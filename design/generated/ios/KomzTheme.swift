@@ -21,6 +21,7 @@ public enum KomzTheme {
         public static let surfaceVariant = KomzTheme.adaptiveColor(light: 0xEAF0F6, dark: 0x202B3A)
         public static let border = KomzTheme.adaptiveColor(light: 0xD3DDE8, dark: 0x324155)
         public static let borderStrong = KomzTheme.adaptiveColor(light: 0x6C819A, dark: 0x6E85A3)
+        public static let controlBorder = KomzTheme.adaptiveColor(light: 0x6C819A, dark: 0x6E85A3)
         public static let textPrimary = KomzTheme.adaptiveColor(light: 0x111B27, dark: 0xF1F5FA)
         public static let textSecondary = KomzTheme.adaptiveColor(light: 0x44556B, dark: 0xA6B7CC)
         public static let recording = KomzTheme.adaptiveColor(light: 0xC43425, dark: 0xF47A6B)

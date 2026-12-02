@@ -72,6 +72,10 @@ The canonical catalog lives at [`models/catalog.json`](../models/catalog.json) a
     {
       "id": "fr-fastconformer-115m-int8",
       "name": "Light — temporary French model",
+      "names": {
+        "fr": "Léger — modèle français temporaire",
+        "en": "Light — temporary French model"
+      },
       "language": "fr",
       "featureDim": 80,
       "downloadSize": 106902947,
@@ -84,6 +88,10 @@ The canonical catalog lives at [`models/catalog.json`](../models/catalog.json) a
     {
       "id": "fr-parakeet-tdt-0.6b-v3-int8",
       "name": "Pro — temporary French model",
+      "names": {
+        "fr": "Pro — modèle français temporaire",
+        "en": "Pro — temporary French model"
+      },
       "language": "fr",
       "featureDim": 128,
       "downloadSize": 670576784,
@@ -98,6 +106,22 @@ The canonical catalog lives at [`models/catalog.json`](../models/catalog.json) a
   ]
 }
 ```
+
+### Localized pack names (`names`)
+
+Each pack keeps `"name"` as its required English fallback and may include an optional `"names"` object mapping UI language codes (`"fr"`, `"en"`, and later `"br"`) to localized display names:
+
+```json
+"name": "Light — temporary French model",
+"names": {
+  "fr": "Léger — modèle français temporaire",
+  "en": "Light — temporary French model"
+}
+```
+
+- Clients display `names[uiLanguage] ?? name` (matching the active UI language code, e.g. `"fr"` or `"en"`, and falling back to `"name"` when `"names"` is absent or does not contain the active UI language).
+- `"name"` must always remain present as the English fallback for older clients and `config.json`.
+- Official packs in [`models/catalog.json`](../models/catalog.json) should provide at least `"fr"` and `"en"` entries in `"names"` (and human-authored `"br"` entries once Breton UI localization is added).
 
 ### Delivery modes & verification
 
@@ -125,6 +149,10 @@ When an open Breton `nemo_transducer` model is exported to int8 ONNX for `sherpa
    {
      "id": "br-fastconformer-115m-int8",
      "name": "Light — Breton",
+     "names": {
+       "fr": "Léger — breton",
+       "en": "Light — Breton"
+     },
      "language": "br",
      "featureDim": 80,
      "downloadSize": 105000000,

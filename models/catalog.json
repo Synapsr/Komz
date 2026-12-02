@@ -9,6 +9,10 @@
     {
       "id": "fr-fastconformer-115m-int8",
       "name": "Light — temporary French model",
+      "names": {
+        "fr": "Léger — modèle français temporaire",
+        "en": "Light — temporary French model"
+      },
       "language": "fr",
       "featureDim": 80,
       "downloadSize": 106902947,
@@ -21,6 +25,10 @@
     {
       "id": "fr-parakeet-tdt-0.6b-v3-int8",
       "name": "Pro — temporary French model",
+      "names": {
+        "fr": "Pro — modèle français temporaire",
+        "en": "Pro — temporary French model"
+      },
       "language": "fr",
       "featureDim": 128,
       "downloadSize": 670576784,

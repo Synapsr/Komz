@@ -12,42 +12,60 @@ struct RecordButtonView: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                Circle()
-                    .fill(
-                        isRecording
-                            ? KomzTheme.Colors.recordingSubtle
-                            : KomzTheme.Colors.accentSubtle
-                    )
-                    .frame(
-                        width: KomzTheme.Sizes.recordButtonRing,
-                        height: KomzTheme.Sizes.recordButtonRing
-                    )
-                    .scaleEffect(isRecording && !reduceMotion ? (1.0 + CGFloat(audioLevel) * 0.12) : 1.0)
-                    .animation(
-                        reduceMotion ? nil : .easeOut(duration: KomzTheme.Motion.fast),
-                        value: audioLevel
-                    )
-
-                Circle()
-                    .fill(isRecording ? KomzTheme.Colors.recording : KomzTheme.Colors.accent)
-                    .frame(
-                        width: KomzTheme.Sizes.recordButton,
-                        height: KomzTheme.Sizes.recordButton
-                    )
-
                 if isRecording {
-                    RoundedRectangle(cornerRadius: KomzTheme.Radius.sm)
-                        .fill(KomzTheme.Colors.textOnRecording)
-                        .frame(
-                            width: KomzTheme.Sizes.recordButtonStop,
-                            height: KomzTheme.Sizes.recordButtonStop
+                    Circle()
+                        .fill(KomzTheme.Colors.recordingSubtle)
+                        .overlay(
+                            Circle()
+                                .stroke(KomzTheme.Colors.recording, lineWidth: 2)
                         )
+                        .frame(
+                            width: KomzTheme.Sizes.recordButtonRing,
+                            height: KomzTheme.Sizes.recordButtonRing
+                        )
+                        .scaleEffect(!reduceMotion ? (1.0 + CGFloat(audioLevel) * 0.12) : 1.0)
+                        .animation(
+                            reduceMotion ? nil : .easeOut(duration: KomzTheme.Motion.fast),
+                            value: audioLevel
+                        )
+                }
+
+                if isProcessing {
+                    Circle()
+                        .fill(KomzTheme.Colors.surfaceVariant)
+                        .overlay(
+                            Circle()
+                                .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1.5)
+                        )
+                        .frame(
+                            width: KomzTheme.Sizes.recordButton,
+                            height: KomzTheme.Sizes.recordButton
+                        )
+                    ProgressView()
+                        .tint(KomzTheme.Colors.accent)
+                        .controlSize(.large)
                 } else {
-                    Image(systemName: "mic.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: KomzTheme.Sizes.iconLg, height: KomzTheme.Sizes.iconLg)
-                        .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                    Circle()
+                        .fill(isRecording ? KomzTheme.Colors.recording : KomzTheme.Colors.accent)
+                        .frame(
+                            width: KomzTheme.Sizes.recordButton,
+                            height: KomzTheme.Sizes.recordButton
+                        )
+
+                    if isRecording {
+                        RoundedRectangle(cornerRadius: KomzTheme.Radius.sm)
+                            .fill(KomzTheme.Colors.textOnRecording)
+                            .frame(
+                                width: KomzTheme.Sizes.recordButtonStop,
+                                height: KomzTheme.Sizes.recordButtonStop
+                            )
+                    } else {
+                        Image(systemName: "mic.fill")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: KomzTheme.Sizes.iconLg, height: KomzTheme.Sizes.iconLg)
+                            .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                    }
                 }
             }
             .frame(

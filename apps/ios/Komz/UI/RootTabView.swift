@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct RootTabView: View {
     @Environment(AppState.self) private var appState
@@ -16,7 +17,7 @@ struct RootTabView: View {
             TabView(selection: $selectedTab) {
                 TranscribeView()
                     .tabItem {
-                        Label(KomzStrings.text("main.nav.record"), systemImage: "waveform")
+                        Label(KomzStrings.text("main.nav.record"), systemImage: "mic.fill")
                     }
                     .tag(Tab.transcribe)
 
@@ -24,7 +25,7 @@ struct RootTabView: View {
                     selectedTab = .transcribe
                 })
                     .tabItem {
-                        Label(KomzStrings.text("main.nav.history"), systemImage: "clock")
+                        Label(KomzStrings.text("main.nav.history"), systemImage: "clock.arrow.circlepath")
                     }
                     .tag(Tab.history)
 
@@ -36,15 +37,22 @@ struct RootTabView: View {
             }
 
             if let toast = appState.toastMessage {
-                Text(toast)
-                    .font(KomzTheme.Typography.callout)
-                    .foregroundStyle(KomzTheme.Colors.textOnAccent)
-                    .padding(.horizontal, KomzTheme.Spacing.space5)
-                    .padding(.vertical, KomzTheme.Spacing.space3)
-                    .background(KomzTheme.Colors.accent, in: Capsule())
-                    .padding(.bottom, KomzTheme.Spacing.space16)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .accessibilityAddTraits(.isStaticText)
+                HStack(spacing: KomzTheme.Spacing.space2) {
+                    Image(systemName: "checkmark")
+                        .font(KomzTheme.Typography.callout)
+                    Text(toast)
+                        .font(KomzTheme.Typography.callout)
+                }
+                .foregroundStyle(KomzTheme.Colors.background)
+                .padding(.horizontal, KomzTheme.Spacing.space5)
+                .padding(.vertical, KomzTheme.Spacing.space3)
+                .background(KomzTheme.Colors.textPrimary, in: Capsule())
+                .padding(.bottom, KomzTheme.Spacing.space16)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .accessibilityAddTraits(.isStaticText)
+                .onAppear {
+                    UIAccessibility.post(notification: .announcement, argument: toast)
+                }
             }
         }
         .animation(

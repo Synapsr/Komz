@@ -117,7 +117,7 @@ struct TranscribeView: View {
                         isImportingFile = true
                     } label: {
                         HStack(spacing: KomzTheme.Spacing.space2) {
-                            Image(systemName: "folder.badge.plus")
+                            Image(systemName: "doc.badge.arrow.up")
                                 .font(KomzTheme.Typography.callout)
                             Text(KomzStrings.text("main.import_button"))
                                 .font(KomzTheme.Typography.headline)
@@ -186,12 +186,15 @@ struct TranscribeView: View {
                 Spacer()
 
                 if activePack != nil {
-                    Text(KomzStrings.text("main.offline_badge"))
-                        .font(KomzTheme.Typography.caption)
-                        .foregroundStyle(KomzTheme.Colors.textOnSuccessSubtle)
-                        .padding(.horizontal, KomzTheme.Spacing.space2)
-                        .padding(.vertical, KomzTheme.Spacing.space1)
-                        .background(KomzTheme.Colors.successSubtle, in: Capsule())
+                    HStack(spacing: KomzTheme.Spacing.space1) {
+                        Image(systemName: "checkmark.shield")
+                        Text(KomzStrings.text("main.offline_badge"))
+                    }
+                    .font(KomzTheme.Typography.caption)
+                    .foregroundStyle(KomzTheme.Colors.textOnSuccessSubtle)
+                    .padding(.horizontal, KomzTheme.Spacing.space2)
+                    .padding(.vertical, KomzTheme.Spacing.space1)
+                    .background(KomzTheme.Colors.successSubtle, in: Capsule())
                 }
 
                 Image(systemName: "chevron.right")
@@ -384,7 +387,7 @@ struct TranscribeView: View {
                             appState.showToast(KomzStrings.text("result.copied_toast"))
                         } label: {
                             HStack(spacing: KomzTheme.Spacing.space2) {
-                                Image(systemName: "doc.on.doc.fill")
+                                Image(systemName: "doc.on.doc")
                                 Text(KomzStrings.text("result.copy"))
                             }
                             .font(KomzTheme.Typography.headline)

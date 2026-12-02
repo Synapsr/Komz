@@ -76,6 +76,33 @@ public struct ModelPackDescriptor: Codable, Sendable, Equatable, Identifiable {
         self.files = files
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case names
+        case language
+        case version
+        case featureDim
+        case downloadSize
+        case recommendedFor
+        case archive
+        case files
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(String.self, forKey: .id)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.names = try container.decodeIfPresent([String: String].self, forKey: .names)
+        self.language = try container.decode(String.self, forKey: .language)
+        self.version = try container.decodeIfPresent(String.self, forKey: .version)
+        self.featureDim = try container.decodeIfPresent(Int.self, forKey: .featureDim) ?? ModelPackContract.defaultFeatureDim
+        self.downloadSize = try container.decode(Int64.self, forKey: .downloadSize)
+        self.recommendedFor = try container.decodeIfPresent([String].self, forKey: .recommendedFor) ?? []
+        self.archive = try container.decodeIfPresent(ModelArchiveDescriptor.self, forKey: .archive)
+        self.files = try container.decodeIfPresent([ModelFileDescriptor].self, forKey: .files)
+    }
+
     public func localizedName(for locale: Locale = .current) -> String {
         Self.resolveLocalizedName(names: names, fallback: name, locale: locale)
     }

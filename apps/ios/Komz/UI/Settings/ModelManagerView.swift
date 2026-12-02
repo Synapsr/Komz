@@ -63,7 +63,7 @@ struct ModelManagerView: View {
                     isImportingFolder = true
                 } label: {
                     HStack(spacing: KomzTheme.Spacing.space3) {
-                        Image(systemName: "folder.badge.plus")
+                        Image(systemName: "folder")
                             .foregroundStyle(KomzTheme.Colors.accent)
                         VStack(alignment: .leading, spacing: KomzTheme.Spacing.space1) {
                             Text(KomzStrings.text("packs.import_folder.cta"))
@@ -245,7 +245,7 @@ private struct CatalogPackRow: View {
                         appState.modelManager.startOrResumeDownload(for: pack)
                     } label: {
                         HStack(spacing: KomzTheme.Spacing.space2) {
-                            Image(systemName: "arrow.down.circle.fill")
+                            Image(systemName: "arrow.down.circle")
                             Text(KomzStrings.format("packs.action.download", sizeText))
                         }
                         .font(KomzTheme.Typography.headline)

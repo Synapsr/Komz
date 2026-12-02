@@ -72,10 +72,28 @@ body {
 
 .main-area {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: var(--komz-space-4) var(--komz-space-5) var(--komz-space-6);
   display: flex;
   flex-direction: column;
+}
+
+.sticky-footer {
+  flex-shrink: 0;
+  background: var(--komz-color-surface);
+  border-top: 1px solid var(--komz-color-border);
+  padding: var(--komz-space-3) var(--komz-space-5) var(--komz-space-5);
+  box-shadow: 0 -2px 10px rgba(17, 27, 39, 0.05);
+}
+
+.sticky-footer-inner {
+  width: 100%;
+  max-width: var(--komz-size-max-content-width-desktop);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--komz-space-3);
 }
 
 .main-area.centered > .content-column {
@@ -185,6 +203,13 @@ body {
 
   .main-area {
     padding: var(--komz-space-8) var(--komz-space-10);
+  }
+
+  .sticky-footer {
+    background: var(--komz-color-background);
+    border-top: 1px solid var(--komz-color-border);
+    padding: var(--komz-space-3) var(--komz-space-8) var(--komz-space-4);
+    box-shadow: none;
   }
 
   .desktop-only {
@@ -352,7 +377,7 @@ body {
   justify-content: center;
   gap: var(--komz-space-2);
   min-height: var(--komz-size-button-height);
-  padding: 0 var(--komz-space-5);
+  padding: 0 var(--komz-space-4);
   border-radius: var(--komz-radius-md);
   font-family: var(--komz-font-sans);
   font-size: var(--komz-text-callout-size);
@@ -416,6 +441,20 @@ body {
 
 .btn-row > .btn {
   flex: 1 1 140px;
+}
+
+/* Stack modal/sheet/error action pairs vertically on narrow phones so labels stay single-line */
+@media (max-width: 719px) {
+  .sheet-panel .btn-row,
+  .card .btn-row {
+    flex-direction: column-reverse;
+  }
+
+  .sheet-panel .btn-row > .btn,
+  .card .btn-row > .btn {
+    flex: 0 0 auto;
+    width: 100%;
+  }
 }
 
 /* ==========================================================================
@@ -700,7 +739,7 @@ body {
 
 @media (min-width: 720px) {
   .main-area.compact-desktop {
-    padding: var(--komz-space-5) var(--komz-space-8);
+    padding: var(--komz-space-3) var(--komz-space-8);
   }
 }
 
@@ -717,7 +756,7 @@ body {
 
 @media (min-width: 720px) {
   .main-area.compact-desktop {
-    padding: var(--komz-space-5) var(--komz-space-8);
+    padding: var(--komz-space-3) var(--komz-space-8);
   }
 }
 

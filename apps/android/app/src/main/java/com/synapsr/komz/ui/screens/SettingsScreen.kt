@@ -75,7 +75,6 @@ fun SettingsScreen(
     settingsState: SettingsSnapshot,
     pendingFeedbackCount: Int,
     snackbarHostState: SnackbarHostState,
-    onBack: () -> Unit,
     onDownloadPack: (ModelPack) -> Unit,
     onCancelDownload: (String) -> Unit,
     onSetActivePack: (String) -> Unit,
@@ -85,7 +84,8 @@ fun SettingsScreen(
     onSaveAdvancedUrls: (feedbackUrl: String, catalogUrl: String) -> Unit,
     onRetryFeedback: () -> Unit,
     onSelectLanguage: (String) -> Unit,
-    onSelectAppearance: (String) -> Unit
+    onSelectAppearance: (String) -> Unit,
+    bottomBar: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -110,17 +110,10 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.a11y_back)
-                        )
-                    }
-                }
+                title = { Text(stringResource(R.string.settings_title)) }
             )
         },
+        bottomBar = bottomBar,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Column(

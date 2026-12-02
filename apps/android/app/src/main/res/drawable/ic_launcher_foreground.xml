@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Komz Android adaptive icon foreground (5-bar voice wave inside 66dp safe zone) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Calm stylized waveform bars -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M29,46a3,3 0 0,1 6,0v16a3,3 0 0,1 -6,0z" />
+        android:pathData="M29.6,45.3A3.6,3.6 0 0,1 33.2,48.9V59.1A3.6,3.6 0 0,1 26,59.1V48.9A3.6,3.6 0 0,1 29.6,45.3Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M40,36a3,3 0 0,1 6,0v36a3,3 0 0,1 -6,0z" />
+        android:pathData="M41.8,37.3A3.6,3.6 0 0,1 45.4,40.9V67.1A3.6,3.6 0 0,1 38.2,67.1V40.9A3.6,3.6 0 0,1 41.8,37.3Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M51,28a3,3 0 0,1 6,0v52a3,3 0 0,1 -6,0z" />
+        android:pathData="M54,30.4A3.6,3.6 0 0,1 57.6,34V74A3.6,3.6 0 0,1 50.4,74V34A3.6,3.6 0 0,1 54,30.4Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M62,38a3,3 0 0,1 6,0v32a3,3 0 0,1 -6,0z" />
+        android:pathData="M66.2,37.3A3.6,3.6 0 0,1 69.8,40.9V67.1A3.6,3.6 0 0,1 62.6,67.1V40.9A3.6,3.6 0 0,1 66.2,37.3Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M73,47a3,3 0 0,1 6,0v14a3,3 0 0,1 -6,0z" />
+        android:pathData="M78.4,45.3A3.6,3.6 0 0,1 82,48.9V59.1A3.6,3.6 0 0,1 74.8,59.1V48.9A3.6,3.6 0 0,1 78.4,45.3Z" />
 </vector>

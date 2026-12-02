@@ -61,9 +61,10 @@ import io.synapsr.komz.design.KomzThemeTokens
 @Composable
 fun HistoryScreen(
     items: List<TranscriptionEntity>,
-    onBack: () -> Unit,
+    onStartRecordingTab: () -> Unit,
     onDeleteItem: (String) -> Unit,
-    onDeleteAll: () -> Unit
+    onDeleteAll: () -> Unit,
+    bottomBar: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
     val extraColors = KomzThemeTokens.colors
@@ -76,14 +77,6 @@ fun HistoryScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.history_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.a11y_back)
-                        )
-                    }
-                },
                 actions = {
                     if (items.isNotEmpty()) {
                         IconButton(onClick = { showDeleteAllConfirm = true }) {
@@ -95,7 +88,8 @@ fun HistoryScreen(
                     }
                 }
             )
-        }
+        },
+        bottomBar = bottomBar
     ) { innerPadding ->
         if (items.isEmpty()) {
             Box(
@@ -107,7 +101,7 @@ fun HistoryScreen(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Dimens.space2)
+                    verticalArrangement = Arrangement.spacedBy(Dimens.space3)
                 ) {
                     Text(
                         text = stringResource(R.string.history_empty_title),
@@ -118,6 +112,13 @@ fun HistoryScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Spacer(modifier = Modifier.height(Dimens.space2))
+                    Button(
+                        onClick = onStartRecordingTab,
+                        modifier = Modifier.height(Dimens.buttonHeight)
+                    ) {
+                        Text(stringResource(R.string.history_empty_cta))
+                    }
                 }
             }
         } else {

@@ -7,13 +7,19 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,19 +30,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -46,8 +51,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +67,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -85,6 +91,7 @@ import com.synapsr.komz.ui.CaptureUiState
 import com.synapsr.komz.ui.ModelsUiState
 import io.synapsr.komz.design.Dimens
 import io.synapsr.komz.design.KomzThemeTokens
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,11 +106,21 @@ fun MainScreen(
     onCancelImport: () -> Unit,
     onResetForNewRecording: () -> Unit,
     onSubmitFeedback: (item: TranscriptionEntity, rating: String, correctedText: String?, consent: Boolean) -> Unit,
-    onOpenHistory: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    bottomBar: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
     val extraColors = KomzThemeTokens.colors
+
+    val reducedMotion = remember(context) {
+        runCatching {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) == 0f
+        }.getOrDefault(false)
+    }
 
     var showMicRationale by rememberSaveable { mutableStateOf(false) }
     var showMicSettingsDialog by rememberSaveable { mutableStateOf(false) }
@@ -150,21 +167,36 @@ fun MainScreen(
                     )
                 },
                 actions = {
-                    IconButton(onClick = onOpenHistory) {
-                        Icon(
-                            imageVector = Icons.Default.History,
-                            contentDescription = stringResource(R.string.main_nav_history)
-                        )
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.main_nav_settings)
-                        )
+                    Surface(
+                        shape = RoundedCornerShape(Dimens.radiusFull),
+                        color = extraColors.successSubtle,
+                        modifier = Modifier.padding(end = Dimens.space4)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.space1),
+                            modifier = Modifier.padding(
+                                horizontal = Dimens.space3,
+                                vertical = Dimens.space1
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.VerifiedUser,
+                                contentDescription = null,
+                                tint = extraColors.onSuccessSubtle,
+                                modifier = Modifier.size(Dimens.iconSm)
+                            )
+                            Text(
+                                text = stringResource(R.string.main_offline_badge),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = extraColors.onSuccessSubtle
+                            )
+                        }
                     }
                 }
             )
         },
+        bottomBar = bottomBar,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Column(
@@ -317,6 +349,7 @@ fun MainScreen(
 
                             OutlinedButton(
                                 onClick = onResetForNewRecording,
+                                border = BorderStroke(1.5.dp, extraColors.controlBorder),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(Dimens.minTouchTarget)
@@ -334,59 +367,76 @@ fun MainScreen(
                 }
             }
 
-            // Feedback prompt directly under a finished transcript result
+            // Feedback prompt directly under a finished transcript result (design/README.md §6):
+            // hairline border separator + two equal-width outlined buttons with icon + text
             val activeResult = captureState.activeResult
             if (!isBusy && activeResult != null) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.space3)
                 ) {
+                    HorizontalDivider(color = extraColors.border)
+                    Text(
+                        text = if (activeResult.localRating != null) {
+                            stringResource(R.string.feedback_sheet_title_good)
+                        } else {
+                            stringResource(R.string.feedback_prompt)
+                        },
+                        style = MaterialTheme.typography.titleMedium
+                    )
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Dimens.space4, vertical = Dimens.space3),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.space3)
                     ) {
-                        Text(
-                            text = if (activeResult.localRating != null) {
-                                stringResource(R.string.feedback_sheet_title_good)
-                            } else {
-                                stringResource(R.string.feedback_prompt)
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space2)) {
-                            IconButton(
-                                onClick = { feedbackSheetRating = FeedbackMetadata.RATING_GOOD },
-                                modifier = Modifier.testTag("feedback_thumb_up")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.ThumbUp,
-                                    contentDescription = stringResource(R.string.a11y_feedback_good),
-                                    tint = if (activeResult.localRating == FeedbackMetadata.RATING_GOOD) {
-                                        extraColors.success
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
-                            }
-                            IconButton(
-                                onClick = { feedbackSheetRating = FeedbackMetadata.RATING_BAD },
-                                modifier = Modifier.testTag("feedback_thumb_down")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.ThumbDown,
-                                    contentDescription = stringResource(R.string.a11y_feedback_bad),
-                                    tint = if (activeResult.localRating == FeedbackMetadata.RATING_BAD) {
-                                        MaterialTheme.colorScheme.error
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
-                            }
+                        val goodSelected = activeResult.localRating == FeedbackMetadata.RATING_GOOD
+                        val badSelected = activeResult.localRating == FeedbackMetadata.RATING_BAD
+                        val goodA11y = stringResource(R.string.a11y_feedback_good)
+                        val badA11y = stringResource(R.string.a11y_feedback_bad)
+
+                        OutlinedButton(
+                            onClick = { feedbackSheetRating = FeedbackMetadata.RATING_GOOD },
+                            border = BorderStroke(
+                                1.5.dp,
+                                if (goodSelected) extraColors.success else extraColors.controlBorder
+                            ),
+                            contentPadding = PaddingValues(horizontal = Dimens.space3),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(Dimens.buttonHeight)
+                                .semantics { contentDescription = goodA11y }
+                                .testTag("feedback_thumb_up")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ThumbUp,
+                                contentDescription = null,
+                                tint = if (goodSelected) extraColors.success else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(Dimens.iconSm)
+                            )
+                            Spacer(modifier = Modifier.width(Dimens.space2))
+                            Text(stringResource(R.string.feedback_thumb_up))
+                        }
+
+                        OutlinedButton(
+                            onClick = { feedbackSheetRating = FeedbackMetadata.RATING_BAD },
+                            border = BorderStroke(
+                                1.5.dp,
+                                if (badSelected) MaterialTheme.colorScheme.error else extraColors.controlBorder
+                            ),
+                            contentPadding = PaddingValues(horizontal = Dimens.space3),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(Dimens.buttonHeight)
+                                .semantics { contentDescription = badA11y }
+                                .testTag("feedback_thumb_down")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ThumbDown,
+                                contentDescription = null,
+                                tint = if (badSelected) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(Dimens.iconSm)
+                            )
+                            Spacer(modifier = Modifier.width(Dimens.space2))
+                            Text(stringResource(R.string.feedback_thumb_down))
                         }
                     }
                 }
@@ -394,7 +444,7 @@ fun MainScreen(
 
             Spacer(modifier = Modifier.height(Dimens.space2))
 
-            // Primary capture area: big round record button + live level meter + timer
+            // Primary capture area: big round record button + 14-bar level meter + tabular timer
             when (captureState.phase) {
                 CapturePhase.LOADING_MODEL -> {
                     Column(
@@ -418,7 +468,16 @@ fun MainScreen(
                             .padding(vertical = Dimens.space6)
                             .semantics { contentDescription = processingA11y }
                     ) {
-                        CircularProgressIndicator()
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.5.dp, extraColors.controlBorder),
+                            modifier = Modifier.size(Dimens.recordButton)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
                         Text(
                             text = stringResource(R.string.recording_status_finalizing),
                             style = MaterialTheme.typography.bodyLarge
@@ -446,6 +505,7 @@ fun MainScreen(
                         )
                         OutlinedButton(
                             onClick = onCancelImport,
+                            border = BorderStroke(1.5.dp, extraColors.controlBorder),
                             modifier = Modifier.height(Dimens.minTouchTarget)
                         ) {
                             Text(stringResource(R.string.import_cancel))
@@ -455,7 +515,9 @@ fun MainScreen(
                 else -> {
                     val animatedLevel by animateFloatAsState(
                         targetValue = if (isRecording) captureState.liveLevel else 0f,
-                        animationSpec = tween(durationMillis = Dimens.durationFastMs),
+                        animationSpec = tween(
+                            durationMillis = if (reducedMotion) Dimens.durationInstantMs else Dimens.durationFastMs
+                        ),
                         label = "micLevel"
                     )
                     val recordButtonCd = if (isRecording) {
@@ -464,26 +526,18 @@ fun MainScreen(
                         stringResource(R.string.a11y_record_button_start)
                     }
 
-                    // Timer & live level meter during recording
+                    // Tabular timer & 14-bar pill live level meter during recording
                     if (isRecording) {
                         val formattedTimer = UiFormatters.formatDuration(captureState.elapsedMs)
                         val timerA11y = stringResource(R.string.a11y_recording_timer, formattedTimer)
                         Text(
                             text = formattedTimer,
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFeatureSettings = "tnum"
+                            ),
                             modifier = Modifier.semantics { contentDescription = timerA11y }
                         )
-                        val levelCd = stringResource(R.string.a11y_level_meter)
-                        LinearProgressIndicator(
-                            progress = { animatedLevel },
-                            color = if (animatedLevel > 0.85f) extraColors.meterPeak else extraColors.meterActive,
-                            trackColor = extraColors.meterInactive,
-                            modifier = Modifier
-                                .fillMaxWidth(0.75f)
-                                .height(Dimens.progressBarHeight)
-                                .clip(CircleShape)
-                                .semantics { contentDescription = levelCd }
-                        )
+                        LiveLevelMeterBars(level = animatedLevel)
                         Text(
                             text = stringResource(R.string.recording_status_listening),
                             style = MaterialTheme.typography.bodyMedium,
@@ -491,18 +545,35 @@ fun MainScreen(
                         )
                     }
 
-                    // Big round record/stop button with animated level ring from design tokens
+                    // Big round record/stop button (96dp) with 116dp breathing ring (design/README.md §1)
+                    val pulseScale = if (isRecording && !reducedMotion) {
+                        val transition = rememberInfiniteTransition(label = "recordPulse")
+                        val animated by transition.animateFloat(
+                            initialValue = 1.0f,
+                            targetValue = 1.08f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(durationMillis = Dimens.durationPulseMs),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "pulseScale"
+                        )
+                        animated
+                    } else {
+                        1.0f
+                    }
+
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(Dimens.recordButtonRing + Dimens.space6)
+                        modifier = Modifier.size(Dimens.recordButtonRing + Dimens.space4)
                     ) {
                         if (isRecording) {
                             Box(
                                 modifier = Modifier
                                     .size(Dimens.recordButtonRing)
-                                    .scale(1f + animatedLevel * 0.2f)
+                                    .scale(pulseScale)
                                     .clip(CircleShape)
                                     .background(extraColors.recordingSubtle)
+                                    .border(2.dp, extraColors.recording, CircleShape)
                             )
                         }
                         FilledIconButton(
@@ -529,13 +600,23 @@ fun MainScreen(
                             ),
                             modifier = Modifier
                                 .size(Dimens.recordButton)
+                                .semantics { contentDescription = recordButtonCd }
                                 .testTag("record_button")
                         ) {
-                            Icon(
-                                imageVector = if (isRecording) Icons.Default.Stop else Icons.Default.Mic,
-                                contentDescription = recordButtonCd,
-                                modifier = Modifier.size(Dimens.iconLg)
-                            )
+                            if (isRecording) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(Dimens.recordButtonStop)
+                                        .clip(RoundedCornerShape(Dimens.radiusSm))
+                                        .background(extraColors.onRecording)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Mic,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(Dimens.iconLg)
+                                )
+                            }
                         }
                     }
 
@@ -555,6 +636,7 @@ fun MainScreen(
                         OutlinedButton(
                             onClick = { audioPickerLauncher.launch(arrayOf("audio/*")) },
                             enabled = activePack != null && !isImporting,
+                            border = BorderStroke(1.5.dp, extraColors.controlBorder),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(Dimens.buttonHeight)
@@ -647,5 +729,48 @@ fun MainScreen(
 
     if (showPrivacyDialog) {
         PrivacyDialog(onDismiss = { showPrivacyDialog = false })
+    }
+}
+
+/**
+ * 14-bar centered pill live audio level meter following design/README.md §2:
+ * height 48dp, bar width 6dp, bar gap 4dp, using meterInactive / meterActive / meterPeak (> 85%).
+ */
+@Composable
+private fun LiveLevelMeterBars(level: Float) {
+    val extraColors = KomzThemeTokens.colors
+    val meterCd = stringResource(R.string.a11y_level_meter)
+    val barCount = 14
+    val center = (barCount - 1) / 2f
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Dimens.levelMeterBarGap),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .height(Dimens.levelMeterHeight)
+            .semantics(mergeDescendants = true) { contentDescription = meterCd }
+    ) {
+        for (i in 0 until barCount) {
+            val distanceNorm = abs(i - center) / center // 0 at center, 1 at edges
+            val envelope = (1f - distanceNorm * 0.65f)
+            val barFill = (level * envelope).coerceIn(0f, 1f)
+            val minFraction = 0.16f
+            val heightFraction = (minFraction + barFill * (1f - minFraction)).coerceIn(minFraction, 1f)
+
+            val barColor = when {
+                level < 0.04f -> extraColors.meterInactive
+                level > 0.85f && distanceNorm < 0.35f -> extraColors.meterPeak
+                barFill > 0.08f -> extraColors.meterActive
+                else -> extraColors.meterInactive
+            }
+
+            Box(
+                modifier = Modifier
+                    .width(Dimens.levelMeterBarWidth)
+                    .height(Dimens.levelMeterHeight * heightFraction)
+                    .clip(RoundedCornerShape(Dimens.radiusFull))
+                    .background(barColor)
+            )
+        }
     }
 }

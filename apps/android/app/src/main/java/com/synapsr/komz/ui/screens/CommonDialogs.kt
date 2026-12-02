@@ -256,7 +256,19 @@ fun FeedbackSheet(
             if (hasAudio) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    color = if (consentChecked) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    },
+                    border = BorderStroke(
+                        width = 1.5.dp,
+                        color = if (consentChecked) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            KomzThemeTokens.colors.controlBorder
+                        }
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(

@@ -196,7 +196,6 @@ class KomzEndToEndInstrumentedTest {
                                 )
                             }
                         },
-                        onOpenHistory = {},
                         onOpenSettings = {}
                     )
                 }

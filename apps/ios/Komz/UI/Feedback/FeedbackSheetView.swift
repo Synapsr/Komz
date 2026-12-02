@@ -32,11 +32,11 @@ struct FeedbackSheetView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(header: Text(String(localized: "feedback.rating_section"))) {
-                    Picker(String(localized: "feedback.rating_section"), selection: $rating) {
-                        Label(String(localized: "feedback.good_short"), systemImage: "hand.thumbsup.fill")
+                Section {
+                    Picker(KomzStrings.text("feedback.prompt"), selection: $rating) {
+                        Text(KomzStrings.text("feedback.thumb_up"))
                             .tag(FeedbackRating.good)
-                        Label(String(localized: "feedback.bad_short"), systemImage: "hand.thumbsdown.fill")
+                        Text(KomzStrings.text("feedback.thumb_down"))
                             .tag(FeedbackRating.bad)
                     }
                     .pickerStyle(.segmented)
@@ -44,43 +44,49 @@ struct FeedbackSheetView: View {
                 }
 
                 Section(
-                    header: Text(String(localized: "feedback.corrected_text_label")),
-                    footer: Text(String(localized: "feedback.corrected_text_footer"))
+                    header: Text(KomzStrings.text("feedback.correct_text.label")),
+                    footer: Text(KomzStrings.text("feedback.sheet.subtitle"))
                 ) {
                     TextEditor(text: $correctedText)
-                        .frame(minHeight: 110)
-                        .font(.body)
+                        .frame(minHeight: KomzTheme.Spacing.space16 * 1.75)
+                        .font(KomzTheme.Typography.body)
                         .accessibilityIdentifier("feedback_corrected_text_editor")
                 }
 
                 Section {
                     Toggle(isOn: $consentAccepted) {
-                        Text(String(localized: "feedback.consent_text"))
-                            .font(.subheadline)
+                        Text(KomzStrings.text("feedback.consent.label"))
+                            .font(KomzTheme.Typography.callout)
+                            .foregroundStyle(KomzTheme.Colors.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .tint(KomzTheme.accent)
+                    .tint(KomzTheme.Colors.accent)
+                    .accessibilityLabel(KomzStrings.text("a11y.consent_checkbox"))
                     .accessibilityIdentifier("feedback_consent_toggle")
 
                     Button {
                         showPrivacySheet = true
                     } label: {
-                        Label(String(localized: "feedback.privacy_link"), systemImage: "hand.raised")
-                            .font(.subheadline)
+                        HStack(spacing: KomzTheme.Spacing.space2) {
+                            Image(systemName: "hand.raised")
+                            Text(KomzStrings.text("feedback.consent.privacy_link"))
+                        }
+                        .font(KomzTheme.Typography.callout)
+                        .foregroundStyle(KomzTheme.Colors.accent)
                     }
                 } footer: {
                     if !consentAccepted {
-                        Text(String(localized: "feedback.no_consent_footer"))
+                        Text(KomzStrings.text("feedback.consent.local_note"))
                     } else if !appState.feedbackService.isServerConfigured {
-                        Text(String(localized: "feedback.server_not_configured_notice"))
+                        Text(KomzStrings.text("feedback.status.unconfigured_body"))
                     }
                 }
 
                 if let errorMessage {
                     Section {
                         Text(errorMessage)
-                            .font(.subheadline)
-                            .foregroundStyle(.red)
+                            .font(KomzTheme.Typography.callout)
+                            .foregroundStyle(KomzTheme.Colors.danger)
                     }
                 }
 
@@ -95,26 +101,32 @@ struct FeedbackSheetView: View {
                             } else {
                                 Text(
                                     consentAccepted
-                                        ? String(localized: "feedback.send_button")
-                                        : String(localized: "feedback.save_local_button")
+                                        ? KomzStrings.text("feedback.send")
+                                        : KomzStrings.text("feedback.save_local")
                                 )
-                                .font(.headline)
+                                .font(KomzTheme.Typography.headline)
+                                .foregroundStyle(KomzTheme.Colors.accent)
                             }
                             Spacer()
                         }
-                        .frame(minHeight: 44)
+                        .frame(minHeight: KomzTheme.Sizes.minTouchTarget)
                     }
                     .disabled(isSubmitting)
                     .accessibilityIdentifier("feedback_submit_button")
                 }
             }
-            .navigationTitle(String(localized: "feedback.sheet_title"))
+            .navigationTitle(
+                rating == .good
+                    ? KomzStrings.text("feedback.sheet.title_good")
+                    : KomzStrings.text("feedback.sheet.title_bad")
+            )
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "common.cancel")) {
+                    Button(KomzStrings.text("feedback.cancel")) {
                         dismiss()
                     }
+                    .accessibilityLabel(KomzStrings.text("a11y.close_sheet"))
                 }
             }
             .sheet(isPresented: $showPrivacySheet) {
@@ -122,7 +134,7 @@ struct FeedbackSheetView: View {
                     PrivacyView()
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
-                                Button(String(localized: "common.done")) {
+                                Button(KomzStrings.text("privacy.close")) {
                                     showPrivacySheet = false
                                 }
                             }
@@ -155,13 +167,13 @@ struct FeedbackSheetView: View {
 
                 switch result {
                 case .savedLocallyOnly:
-                    appState.showToast(String(localized: "feedback.toast.saved_locally"))
+                    appState.showToast(KomzStrings.text("feedback.status.local_saved_title"))
                 case .uploadedImmediately:
-                    appState.showToast(String(localized: "feedback.toast.sent"))
+                    appState.showToast(KomzStrings.text("feedback.status.sent_title"))
                 case .queuedOffline:
-                    appState.showToast(String(localized: "feedback.toast.queued_offline"))
+                    appState.showToast(KomzStrings.text("feedback.status.queued_title"))
                 case .queuedServerNotConfigured:
-                    appState.showToast(String(localized: "feedback.toast.queued_no_server"))
+                    appState.showToast(KomzStrings.text("feedback.status.unconfigured_title"))
                 }
 
                 isSubmitting = false

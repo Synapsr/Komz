@@ -14,38 +14,42 @@ struct AboutLicensesView: View {
     var body: some View {
         List {
             Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Komz")
-                        .font(.title2.weight(.bold))
-                    Text(String(localized: "about.tagline"))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Text("Version \(appState.configuration.appVersion)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
+                    Text(KomzStrings.text("settings.about.title"))
+                        .font(KomzTheme.Typography.title)
+                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+                    Text(KomzStrings.text("settings.about.body"))
+                        .font(KomzTheme.Typography.callout)
+                        .foregroundStyle(KomzTheme.Colors.textSecondary)
+                    Text(KomzStrings.format("settings.about.version", appState.configuration.appVersion))
+                        .font(KomzTheme.Typography.caption)
+                        .foregroundStyle(KomzTheme.Colors.textSecondary)
                 }
-                .padding(.vertical, 6)
+                .padding(.vertical, KomzTheme.Spacing.space2)
             }
 
-            Section(header: Text(String(localized: "about.licenses_section"))) {
+            Section(header: Text(KomzStrings.text("settings.licenses.link"))) {
                 ForEach(licenses, id: \.name) { item in
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: KomzTheme.Spacing.space1) {
                         Text(item.name)
-                            .font(.headline)
+                            .font(KomzTheme.Typography.headline)
+                            .foregroundStyle(KomzTheme.Colors.textPrimary)
                         Text(item.license)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        Text(item.url)
-                            .font(.caption)
-                            .foregroundStyle(KomzTheme.accent)
+                            .font(KomzTheme.Typography.callout)
+                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+                        Text(verbatim: item.url)
+                            .font(KomzTheme.Typography.caption)
+                            .foregroundStyle(KomzTheme.Colors.accent)
                             .textSelection(.enabled)
                     }
-                    .padding(.vertical, 4)
+                    .padding(.vertical, KomzTheme.Spacing.space1)
                 }
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(String(localized: "settings.about_licenses"))
+        .scrollContentBackground(.hidden)
+        .background(KomzTheme.Colors.background)
+        .navigationTitle(KomzStrings.text("settings.licenses.link"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

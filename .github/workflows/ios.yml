@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - 'apps/ios/**'
+      - 'design/generated/ios/**'
       - '.github/workflows/ios.yml'
   pull_request:
     paths:
       - 'apps/ios/**'
+      - 'design/generated/ios/**'
       - '.github/workflows/ios.yml'
   workflow_dispatch:
 

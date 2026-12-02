@@ -26,6 +26,7 @@ public enum TranscriptionPhase: Equatable, Sendable {
 @Observable
 public final class AppState {
     private static let onboardingCompletedKey = "komz.onboardingCompleted"
+    private static let appearanceKey = "komz.appAppearance"
 
     public let configuration: AppConfiguration
     public let modelManager: ModelDownloadManager
@@ -41,6 +42,12 @@ public final class AppState {
         }
     }
 
+    public var appearance: AppAppearance {
+        didSet {
+            UserDefaults.standard.set(appearance.rawValue, forKey: Self.appearanceKey)
+        }
+    }
+
     public var phase: TranscriptionPhase = .idle
     public var currentTranscript: String = ""
     public var liveAudioLevel: Float = 0
@@ -49,6 +56,7 @@ public final class AppState {
     public var lastSessionAudioSamples: [Float]?
     public var historyRecords: [TranscriptionRecord] = []
     public var toastMessage: String?
+    public var importedFileName: String?
 
     private var activeRecordingTask: Task<Void, Never>?
     private var activeImportTask: Task<Void, Never>?
@@ -81,6 +89,7 @@ public final class AppState {
         self.asrEngine = SherpaOnnxASREngine()
         self.micService = MicrophoneCaptureService()
         self.fileImporter = AudioFileImporter()
+        self.appearance = AppAppearance(rawValue: UserDefaults.standard.string(forKey: Self.appearanceKey) ?? "") ?? .system
 
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-UITestOnboarding") {
@@ -141,7 +150,7 @@ public final class AppState {
 
     public func startRecording() {
         guard let activePack = modelManager.activePack else {
-            phase = .error(String(localized: "error.no_model_installed"))
+            phase = .error(KomzStrings.text("errors.model_load_failed.body"))
             return
         }
 
@@ -226,7 +235,7 @@ public final class AppState {
 
     public func importAudioFile(url: URL) {
         guard let activePack = modelManager.activePack else {
-            phase = .error(String(localized: "error.no_model_installed"))
+            phase = .error(KomzStrings.text("errors.model_load_failed.body"))
             return
         }
 
@@ -236,6 +245,7 @@ public final class AppState {
         elapsedSeconds = 0
         lastCompletedRecord = nil
         lastSessionAudioSamples = nil
+        importedFileName = url.lastPathComponent
         phase = .loadingModel
 
         let importer = fileImporter
@@ -389,12 +399,28 @@ public final class AppState {
     }
 
     private func seedDemoStateForUITests() {
+        // Seed a consistent active Light pack so result & model manager screenshots reflect real state
+        let demoPackDir = modelManager.modelsRoot.appendingPathComponent(PackDisplayHelper.lightPackID, isDirectory: true)
+        let fm = FileManager.default
+        try? fm.createDirectory(at: demoPackDir, withIntermediateDirectories: true)
+        for filename in ModelPackContract.requiredFilenames {
+            let fileURL = demoPackDir.appendingPathComponent(filename)
+            if !fm.fileExists(atPath: fileURL.path) {
+                try? Data("demo".utf8).write(to: fileURL)
+            }
+        }
+        if let lightDescriptor = modelManager.catalog.packs.first(where: { $0.id == PackDisplayHelper.lightPackID }) {
+            try? ModelPackConfig.fromCatalogPack(lightDescriptor).write(to: demoPackDir)
+        }
+        modelManager.reloadInstalledPacks()
+        modelManager.setActivePack(id: PackDisplayHelper.lightPackID)
+
         let demoTranscript = "Demat ! Ceci est une démonstration de Komz, la dictée vocale hors-ligne conçue à Brest."
         let demoRecord = TranscriptionRecord(
             transcript: demoTranscript,
             source: .mic,
             durationMs: 4200,
-            modelId: "fr-fastconformer-115m-int8",
+            modelId: PackDisplayHelper.lightPackID,
             modelVersion: "demo"
         )
         let olderRecord = TranscriptionRecord(
@@ -402,7 +428,7 @@ public final class AppState {
             transcript: "Kenavo ar wech all — test d'import audio hors-ligne.",
             source: .import,
             durationMs: 6800,
-            modelId: "fr-fastconformer-115m-int8",
+            modelId: PackDisplayHelper.lightPackID,
             modelVersion: "demo",
             localRating: .good,
             feedbackState: .localOnly

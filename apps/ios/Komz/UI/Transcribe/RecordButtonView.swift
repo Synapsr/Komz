@@ -1,7 +1,10 @@
 import SwiftUI
 
 struct RecordButtonView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let isRecording: Bool
+    let isProcessing: Bool
     let isDisabled: Bool
     let audioLevel: Float
     let action: () -> Void
@@ -9,47 +12,63 @@ struct RecordButtonView: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                if isRecording {
-                    Circle()
-                        .fill(KomzTheme.recordingRed.opacity(0.18))
-                        .frame(
-                            width: 118 + CGFloat(audioLevel) * 34,
-                            height: 118 + CGFloat(audioLevel) * 34
-                        )
-                        .animation(.easeOut(duration: 0.1), value: audioLevel)
-                }
+                Circle()
+                    .fill(
+                        isRecording
+                            ? KomzTheme.Colors.recordingSubtle
+                            : KomzTheme.Colors.accentSubtle
+                    )
+                    .frame(
+                        width: KomzTheme.Sizes.recordButtonRing,
+                        height: KomzTheme.Sizes.recordButtonRing
+                    )
+                    .scaleEffect(isRecording && !reduceMotion ? (1.0 + CGFloat(audioLevel) * 0.12) : 1.0)
+                    .animation(
+                        reduceMotion ? nil : .easeOut(duration: KomzTheme.Motion.fast),
+                        value: audioLevel
+                    )
 
                 Circle()
-                    .fill(isRecording ? KomzTheme.recordingRed : KomzTheme.accent)
-                    .frame(width: 108, height: 108)
-                    .shadow(color: (isRecording ? KomzTheme.recordingRed : KomzTheme.accent).opacity(0.32), radius: 10, y: 4)
+                    .fill(isRecording ? KomzTheme.Colors.recording : KomzTheme.Colors.accent)
+                    .frame(
+                        width: KomzTheme.Sizes.recordButton,
+                        height: KomzTheme.Sizes.recordButton
+                    )
 
                 if isRecording {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(.white)
-                        .frame(width: 34, height: 34)
+                    RoundedRectangle(cornerRadius: KomzTheme.Radius.sm)
+                        .fill(KomzTheme.Colors.textOnRecording)
+                        .frame(
+                            width: KomzTheme.Sizes.recordButtonStop,
+                            height: KomzTheme.Sizes.recordButtonStop
+                        )
                 } else {
                     Image(systemName: "mic.fill")
-                        .font(.system(size: 40, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: KomzTheme.Sizes.iconLg, height: KomzTheme.Sizes.iconLg)
+                        .foregroundStyle(KomzTheme.Colors.textOnAccent)
                 }
             }
-            .frame(width: 156, height: 156)
+            .frame(
+                width: KomzTheme.Sizes.recordButtonRing,
+                height: KomzTheme.Sizes.recordButtonRing
+            )
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .disabled(isDisabled)
         .opacity(isDisabled ? 0.5 : 1.0)
-        .accessibilityLabel(
-            isRecording
-                ? String(localized: "transcribe.stop_recording")
-                : String(localized: "transcribe.start_recording")
-        )
-        .accessibilityHint(
-            isRecording
-                ? String(localized: "transcribe.stop_recording.hint")
-                : String(localized: "transcribe.start_recording.hint")
-        )
+        .accessibilityLabel(accessibilityLabelText)
         .accessibilityIdentifier("main_record_button")
+    }
+
+    private var accessibilityLabelText: String {
+        if isProcessing {
+            return KomzStrings.text("a11y.record_button_processing")
+        }
+        return isRecording
+            ? KomzStrings.text("a11y.record_button_stop")
+            : KomzStrings.text("a11y.record_button_start")
     }
 }

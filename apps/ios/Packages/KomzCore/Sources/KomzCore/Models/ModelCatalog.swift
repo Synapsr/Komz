@@ -43,6 +43,7 @@ public struct ModelFileDescriptor: Codable, Sendable, Equatable {
 public struct ModelPackDescriptor: Codable, Sendable, Equatable, Identifiable {
     public let id: String
     public let name: String
+    public let names: [String: String]?
     public let language: String
     public let version: String?
     public let featureDim: Int
@@ -54,6 +55,7 @@ public struct ModelPackDescriptor: Codable, Sendable, Equatable, Identifiable {
     public init(
         id: String,
         name: String,
+        names: [String: String]? = nil,
         language: String,
         version: String? = nil,
         featureDim: Int,
@@ -64,6 +66,7 @@ public struct ModelPackDescriptor: Codable, Sendable, Equatable, Identifiable {
     ) {
         self.id = id
         self.name = name
+        self.names = names
         self.language = language
         self.version = version
         self.featureDim = featureDim
@@ -71,6 +74,29 @@ public struct ModelPackDescriptor: Codable, Sendable, Equatable, Identifiable {
         self.recommendedFor = recommendedFor
         self.archive = archive
         self.files = files
+    }
+
+    public func localizedName(for locale: Locale = .current) -> String {
+        Self.resolveLocalizedName(names: names, fallback: name, locale: locale)
+    }
+
+    public static func resolveLocalizedName(
+        names: [String: String]?,
+        fallback: String,
+        locale: Locale = .current
+    ) -> String {
+        guard let names, !names.isEmpty else { return fallback }
+        let normalizedTag = locale.identifier.replacingOccurrences(of: "_", with: "-").lowercased()
+        if let exact = names.first(where: { $0.key.lowercased() == normalizedTag })?.value,
+           !exact.isEmpty {
+            return exact
+        }
+        if let langCode = locale.language.languageCode?.identifier.lowercased(),
+           let matched = names.first(where: { $0.key.lowercased() == langCode })?.value,
+           !matched.isEmpty {
+            return matched
+        }
+        return fallback
     }
 
     public var isRecommendedForMobile: Bool {
@@ -111,6 +137,10 @@ public struct ModelCatalog: Codable, Sendable, Equatable {
         {
           "id": "fr-fastconformer-115m-int8",
           "name": "Light — temporary French model",
+          "names": {
+            "fr": "Léger — modèle français temporaire",
+            "en": "Light — temporary French model"
+          },
           "language": "fr",
           "featureDim": 80,
           "downloadSize": 106902947,
@@ -120,6 +150,10 @@ public struct ModelCatalog: Codable, Sendable, Equatable {
         {
           "id": "fr-parakeet-tdt-0.6b-v3-int8",
           "name": "Pro — temporary French model",
+          "names": {
+            "fr": "Pro — modèle français temporaire",
+            "en": "Pro — temporary French model"
+          },
           "language": "fr",
           "featureDim": 128,
           "downloadSize": 670576784,

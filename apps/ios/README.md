@@ -17,8 +17,8 @@ All speech recognition runs **100% offline** on device. Network access is used e
   - `Audio/`: `MicrophoneCaptureService` (`AVAudioEngine` + `AVAudioConverter` → 16 kHz mono Float32, `AVAudioSession` interruption & route-change handling) and `AudioFileImporter` (`AVAudioFile` + `AVAssetReader` fallback).
   - `Models/`: `ModelDownloadManager` (background-capable resumable `URLSession`, disk-space check, Wi-Fi hint via `NWPathMonitor`).
   - `Feedback/`: `FeedbackService` (automatic retry on foreground & network restoration via `NWPathMonitor`).
-  - `UI/`: Onboarding, Transcribe (record/import/result/feedback), History, Settings (Model Manager, Privacy, About & Open-Source Licenses).
-  - `Resources/`: French (`fr`, default) and English (`en`) `Localizable.strings` + `InfoPlist.strings` (community Breton `br.lproj` can be added directly without code changes).
+  - `UI/`: Onboarding, Transcribe (record/import/result/feedback), History, Settings (Model Manager, Privacy, About & Open-Source Licenses). Styled directly from the shared design system (`../../design/generated/ios/KomzTheme.swift`) and localized directly from `../../design/generated/ios/Localizable.xcstrings` (referenced in `project.yml`, never copied), plus a tiny `KomzOverrides.strings` table for iOS-only/pending keys.
+  - `Resources/`: French (`fr`, default) and English (`en`) `InfoPlist.strings` (microphone usage description) and `KomzOverrides.strings`.
 
 ## Prerequisites (macOS)
 

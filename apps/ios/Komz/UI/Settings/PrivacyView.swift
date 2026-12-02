@@ -3,50 +3,58 @@ import SwiftUI
 struct PrivacyView: View {
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: KomzTheme.Spacing.space5) {
                 sectionCard(
                     icon: "wifi.slash",
-                    title: String(localized: "privacy.offline.title"),
-                    body: String(localized: "privacy.offline.body")
+                    title: KomzStrings.text("privacy.point_offline.title"),
+                    body: KomzStrings.text("privacy.point_offline.body")
                 )
 
                 sectionCard(
                     icon: "chart.bar.xaxis",
-                    title: String(localized: "privacy.no_tracking.title"),
-                    body: String(localized: "privacy.no_tracking.body")
+                    title: KomzStrings.text("privacy.point_no_tracking.title"),
+                    body: KomzStrings.text("privacy.point_no_tracking.body")
+                )
+
+                sectionCard(
+                    icon: "network",
+                    title: KomzStrings.text("privacy.point_network.title"),
+                    body: KomzStrings.text("privacy.point_network.body")
                 )
 
                 sectionCard(
                     icon: "checkmark.shield.fill",
-                    title: String(localized: "privacy.feedback.title"),
-                    body: String(localized: "privacy.feedback.body")
-                )
-
-                sectionCard(
-                    icon: "iphone",
-                    title: String(localized: "privacy.storage.title"),
-                    body: String(localized: "privacy.storage.body")
+                    title: KomzStrings.text("privacy.point_dataset.title"),
+                    body: KomzStrings.text("privacy.point_dataset.body")
                 )
             }
-            .padding(KomzTheme.standardPadding)
+            .padding(KomzTheme.Sizes.cardPadding)
         }
-        .background(Color(.systemGroupedBackground))
-        .navigationTitle(String(localized: "settings.privacy"))
+        .background(KomzTheme.Colors.background)
+        .navigationTitle(KomzStrings.text("privacy.title"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private func sectionCard(icon: String, title: String, body: String) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(title, systemImage: icon)
-                .font(.headline)
-                .foregroundStyle(KomzTheme.accent)
+        VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
+            HStack(spacing: KomzTheme.Spacing.space2) {
+                Image(systemName: icon)
+                    .foregroundStyle(KomzTheme.Colors.accent)
+                Text(title)
+                    .font(KomzTheme.Typography.headline)
+                    .foregroundStyle(KomzTheme.Colors.accent)
+            }
             Text(body)
-                .font(.body)
-                .foregroundStyle(.primary)
+                .font(KomzTheme.Typography.body)
+                .foregroundStyle(KomzTheme.Colors.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(18)
+        .padding(KomzTheme.Sizes.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: KomzTheme.cardCornerRadius))
+        .background(KomzTheme.Colors.surface, in: RoundedRectangle(cornerRadius: KomzTheme.Radius.lg))
+        .overlay(
+            RoundedRectangle(cornerRadius: KomzTheme.Radius.lg)
+                .stroke(KomzTheme.Colors.border, lineWidth: 1)
+        )
     }
 }

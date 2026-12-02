@@ -229,6 +229,7 @@ public struct ModelPackInstaller: Sendable {
         let finalConfig = ModelPackConfig(
             id: sanitizedID,
             name: resolvedName,
+            names: validated.config.names,
             language: validated.config.language,
             version: validated.config.version,
             featureDim: validated.config.featureDim,

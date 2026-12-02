@@ -19,6 +19,8 @@ final class KomzUITests: XCTestCase {
 
         let skipButton = app.buttons["onboarding_skip_button"]
         XCTAssertTrue(skipButton.waitForExistence(timeout: 10))
+        // Verify localized French pack name ("Léger") appears on onboarding model screen
+        XCTAssertTrue(app.staticTexts["Léger"].waitForExistence(timeout: 5))
         attachScreenshot(name: "02-onboarding-models", app: app)
     }
 
@@ -30,6 +32,26 @@ final class KomzUITests: XCTestCase {
 
         let transcript = app.staticTexts["transcript_result_text"]
         XCTAssertTrue(transcript.waitForExistence(timeout: 10))
+
+        // Verify the round record button is completely above the tab bar (never clipped)
+        let recordButton = app.buttons["main_record_button"]
+        let tabBar = app.tabBars.firstMatch
+        XCTAssertTrue(recordButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(
+            recordButton.frame.maxY,
+            tabBar.frame.minY,
+            "Record button (\(recordButton.frame)) must not be clipped by the tab bar (\(tabBar.frame))"
+        )
+
+        // Verify consistent active pack banner (no "Aucun pack" warning when active pack is installed)
+        let banner = app.buttons["active_model_banner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            banner.label.contains("Léger") || app.staticTexts["Pack actif : Léger"].exists,
+            "Active pack banner should show localized pack name 'Léger'"
+        )
+
         attachScreenshot(name: "03-transcribe-result", app: app)
 
         // Open feedback sheet via thumbs-down button
@@ -49,22 +71,23 @@ final class KomzUITests: XCTestCase {
         submitButton.tap()
         XCTAssertTrue(transcript.waitForExistence(timeout: 5))
 
-        // History tab
-        let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(tabBar.waitForExistence(timeout: 5))
+        // History tab — wait for transition and list content to settle cleanly
         tabBar.buttons.element(boundBy: 1).tap()
+        let deleteAll = app.buttons["history_delete_all_button"]
+        XCTAssertTrue(deleteAll.waitForExistence(timeout: 5))
+        sleep(1)
         attachScreenshot(name: "05-history", app: app)
 
         // Settings tab
         tabBar.buttons.element(boundBy: 2).tap()
+        let modelManagerLink = app.buttons["settings_model_manager_link"]
+        XCTAssertTrue(modelManagerLink.waitForExistence(timeout: 5))
+        sleep(1)
         attachScreenshot(name: "06-settings", app: app)
 
-        let modelManagerLink = app.buttons["settings_model_manager_link"]
-        if modelManagerLink.waitForExistence(timeout: 5) {
-            modelManagerLink.tap()
-            sleep(1)
-            attachScreenshot(name: "07-model-manager", app: app)
-        }
+        modelManagerLink.tap()
+        sleep(1)
+        attachScreenshot(name: "07-model-manager", app: app)
     }
 
     @MainActor

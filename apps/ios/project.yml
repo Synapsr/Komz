@@ -32,6 +32,9 @@ targets:
       - path: Komz
         excludes:
           - Resources/Info.plist
+      - path: ../../design/generated/ios/KomzTheme.swift
+      - path: ../../design/generated/ios/Localizable.xcstrings
+        buildPhase: resources
     dependencies:
       - package: KomzCore
       - framework: Frameworks/sherpa-onnx.xcframework

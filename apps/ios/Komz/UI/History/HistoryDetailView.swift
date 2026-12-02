@@ -9,72 +9,88 @@ struct HistoryDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: KomzTheme.Spacing.space5) {
+                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
                     HStack {
-                        Label(
-                            record.source == .mic
-                                ? String(localized: "history.source.mic")
-                                : String(localized: "history.source.import"),
-                            systemImage: record.source == .mic ? "mic.fill" : "doc.badge.waveform"
-                        )
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(KomzTheme.accent)
+                        HStack(spacing: KomzTheme.Spacing.space1) {
+                            Image(systemName: record.source == .mic ? "mic.fill" : "doc.badge.waveform")
+                            Text(
+                                record.source == .mic
+                                    ? KomzStrings.text("history.source.mic")
+                                    : KomzStrings.text("history.source.import")
+                            )
+                        }
+                        .font(KomzTheme.Typography.caption)
+                        .foregroundStyle(KomzTheme.Colors.accent)
 
                         Spacer()
 
                         Text(record.createdAt, format: .dateTime.day().month().year().hour().minute())
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(KomzTheme.Typography.caption)
+                            .foregroundStyle(KomzTheme.Colors.textSecondary)
                     }
 
                     Text(record.transcript)
-                        .font(.title3)
+                        .font(KomzTheme.Typography.body)
+                        .foregroundStyle(KomzTheme.Colors.textPrimary)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
                     Divider()
+                        .overlay(KomzTheme.Colors.border)
 
-                    HStack {
-                        Text(record.modelId)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Text(KomzTheme.formatDuration(seconds: Double(record.durationMs) / 1000.0))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                    let durationStr = KomzFormatters.duration(seconds: Double(record.durationMs) / 1000.0)
+                    let packName = PackDisplayHelper.displayName(
+                        packID: record.modelId,
+                        config: appState.modelManager.installedPacks.first(where: { $0.id == record.modelId })?.config
+                    )
+                    Text(KomzStrings.format("result.meta", durationStr, packName))
+                        .font(KomzTheme.Typography.caption)
+                        .foregroundStyle(KomzTheme.Colors.textSecondary)
                 }
-                .padding(20)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: KomzTheme.cardCornerRadius))
+                .padding(KomzTheme.Sizes.cardPadding)
+                .background(KomzTheme.Colors.surface, in: RoundedRectangle(cornerRadius: KomzTheme.Radius.lg))
+                .overlay(
+                    RoundedRectangle(cornerRadius: KomzTheme.Radius.lg)
+                        .stroke(KomzTheme.Colors.border, lineWidth: 1)
+                )
 
-                VStack(spacing: 12) {
+                VStack(spacing: KomzTheme.Spacing.space3) {
                     Button {
                         UIPasteboard.general.string = record.transcript
-                        appState.showToast(String(localized: "transcribe.copied_toast"))
+                        appState.showToast(KomzStrings.text("result.copied_toast"))
                     } label: {
-                        Label(String(localized: "common.copy"), systemImage: "doc.on.doc.fill")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 50)
+                        HStack(spacing: KomzTheme.Spacing.space2) {
+                            Image(systemName: "doc.on.doc.fill")
+                            Text(KomzStrings.text("history.action.copy"))
+                        }
+                        .font(KomzTheme.Typography.headline)
+                        .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: KomzTheme.Sizes.buttonHeight)
+                        .background(KomzTheme.Colors.accent, in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md))
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(KomzTheme.accent)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(KomzStrings.text("a11y.copy_transcript"))
 
                     ShareLink(item: record.transcript) {
-                        Label(String(localized: "common.share"), systemImage: "square.and.arrow.up")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 48)
+                        HStack(spacing: KomzTheme.Spacing.space2) {
+                            Image(systemName: "square.and.arrow.up")
+                            Text(KomzStrings.text("result.share"))
+                        }
+                        .font(KomzTheme.Typography.headline)
+                        .foregroundStyle(KomzTheme.Colors.textOnAccentSubtle)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: KomzTheme.Sizes.buttonHeight)
+                        .background(KomzTheme.Colors.accentSubtle, in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md))
                     }
-                    .buttonStyle(.bordered)
-                    .tint(KomzTheme.accent)
+                    .accessibilityLabel(KomzStrings.text("a11y.share_transcript"))
                 }
             }
-            .padding(KomzTheme.standardPadding)
+            .padding(KomzTheme.Sizes.cardPadding)
         }
-        .background(Color(.systemGroupedBackground))
-        .navigationTitle(String(localized: "history.detail_title"))
+        .background(KomzTheme.Colors.background)
+        .navigationTitle(KomzStrings.text("result.title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -86,7 +102,7 @@ struct HistoryDetailView: View {
                 } label: {
                     Image(systemName: "trash")
                 }
-                .accessibilityLabel(String(localized: "common.delete"))
+                .accessibilityLabel(KomzStrings.text("a11y.delete_item"))
             }
         }
     }

@@ -23,6 +23,7 @@ public enum ModelPackContract {
 public struct ModelPackConfig: Codable, Sendable, Equatable {
     public let id: String
     public let name: String
+    public let names: [String: String]?
     public let language: String
     public let version: String?
     public let featureDim: Int
@@ -33,6 +34,7 @@ public struct ModelPackConfig: Codable, Sendable, Equatable {
     public init(
         id: String,
         name: String,
+        names: [String: String]? = nil,
         language: String = "fr",
         version: String? = nil,
         featureDim: Int = ModelPackContract.defaultFeatureDim,
@@ -42,6 +44,7 @@ public struct ModelPackConfig: Codable, Sendable, Equatable {
     ) {
         self.id = id
         self.name = name
+        self.names = names
         self.language = language
         self.version = version
         self.featureDim = featureDim
@@ -50,9 +53,14 @@ public struct ModelPackConfig: Codable, Sendable, Equatable {
         self.numThreads = numThreads
     }
 
+    public func localizedName(for locale: Locale = .current) -> String {
+        ModelPackDescriptor.resolveLocalizedName(names: names, fallback: name, locale: locale)
+    }
+
     private enum CodingKeys: String, CodingKey {
         case id
         case name
+        case names
         case language
         case version
         case featureDim
@@ -65,6 +73,7 @@ public struct ModelPackConfig: Codable, Sendable, Equatable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.id = try container.decodeIfPresent(String.self, forKey: .id) ?? ""
         self.name = try container.decodeIfPresent(String.self, forKey: .name) ?? ""
+        self.names = try container.decodeIfPresent([String: String].self, forKey: .names)
         self.language = try container.decodeIfPresent(String.self, forKey: .language) ?? "fr"
         self.version = try container.decodeIfPresent(String.self, forKey: .version)
         self.featureDim = try container.decodeIfPresent(Int.self, forKey: .featureDim) ?? ModelPackContract.defaultFeatureDim
@@ -80,6 +89,7 @@ public struct ModelPackConfig: Codable, Sendable, Equatable {
         ModelPackConfig(
             id: pack.id,
             name: pack.name,
+            names: pack.names,
             language: pack.language,
             version: pack.version,
             featureDim: pack.featureDim,
@@ -107,6 +117,7 @@ public struct ModelPackConfig: Codable, Sendable, Equatable {
         return ModelPackConfig(
             id: decoded.id.isEmpty ? resolvedID : decoded.id,
             name: decoded.name.isEmpty ? resolvedName : decoded.name,
+            names: decoded.names,
             language: decoded.language,
             version: decoded.version,
             featureDim: decoded.featureDim,

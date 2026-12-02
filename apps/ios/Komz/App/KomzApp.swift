@@ -15,7 +15,8 @@ struct KomzApp: App {
                 }
             }
             .environment(appState)
-            .tint(KomzTheme.accent)
+            .tint(KomzTheme.Colors.accent)
+            .preferredColorScheme(appState.appearance.colorScheme)
             .onChange(of: scenePhase) { _, newPhase in
                 appState.onScenePhaseChanged(newPhase)
             }

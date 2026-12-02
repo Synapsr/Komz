@@ -69,4 +69,40 @@ final class ModelCatalogTests: XCTestCase {
         XCTAssertEqual(config.modelType, "nemo_transducer")
         XCTAssertEqual(config.numThreads, 2)
     }
+
+    func testLocalizedPackNamesAndFallback() throws {
+        let json = """
+        {
+          "version": 1,
+          "vad": { "name": "silero_vad.onnx", "url": "https://example.org/vad.onnx", "size": 643854 },
+          "packs": [
+            {
+              "id": "br-conformer-v1",
+              "name": "Breton Conformer",
+              "names": { "fr": "Breton Conformer (FR)", "en": "Breton Conformer (EN)", "br": "Brezhoneg" },
+              "language": "br",
+              "featureDim": 80,
+              "downloadSize": 1000
+            },
+            {
+              "id": "legacy-pack",
+              "name": "Legacy Name Only",
+              "language": "fr",
+              "featureDim": 80,
+              "downloadSize": 1000
+            }
+          ]
+        }
+        """
+        let catalog = try ModelCatalog.decode(from: Data(json.utf8))
+        let localized = catalog.packs[0]
+        XCTAssertEqual(localized.localizedName(for: Locale(identifier: "fr_FR")), "Breton Conformer (FR)")
+        XCTAssertEqual(localized.localizedName(for: Locale(identifier: "en_US")), "Breton Conformer (EN)")
+        XCTAssertEqual(localized.localizedName(for: Locale(identifier: "br")), "Brezhoneg")
+        XCTAssertEqual(localized.localizedName(for: Locale(identifier: "de_DE")), "Breton Conformer")
+
+        let legacy = catalog.packs[1]
+        XCTAssertNil(legacy.names)
+        XCTAssertEqual(legacy.localizedName(for: Locale(identifier: "fr_FR")), "Legacy Name Only")
+    }
 }

@@ -1,0 +1,129 @@
+package com.synapsr.komz.data.settings
+
+import android.content.Context
+import android.content.SharedPreferences
+import com.synapsr.komz.BuildConfig
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.util.UUID
+
+data class SettingsSnapshot(
+    val activeModelPackId: String?,
+    val onboardingCompleted: Boolean,
+    val feedbackServerUrlOverride: String,
+    val effectiveFeedbackServerUrl: String,
+    val remoteCatalogUrlOverride: String,
+    val effectiveRemoteCatalogUrl: String,
+    val appLanguage: String, // "" = system, "fr", "en"
+    val appearanceMode: String // "system", "light", "dark"
+)
+
+interface FeedbackConfigProvider {
+    val clientId: String
+    val effectiveFeedbackServerUrl: String
+}
+
+class AppPreferences(
+    context: Context,
+    private val defaultFeedbackUrl: String = BuildConfig.FEEDBACK_URL,
+    private val defaultCatalogUrl: String = BuildConfig.CATALOG_URL
+) : FeedbackConfigProvider {
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private val _state = MutableStateFlow(readSnapshot())
+    val state: StateFlow<SettingsSnapshot> = _state.asStateFlow()
+
+    override val clientId: String
+        get() {
+            val existing = prefs.getString(KEY_CLIENT_ID, null)
+            if (!existing.isNullOrBlank()) return existing
+            val created = UUID.randomUUID().toString()
+            prefs.edit().putString(KEY_CLIENT_ID, created).apply()
+            return created
+        }
+
+    var activeModelPackId: String?
+        get() = prefs.getString(KEY_ACTIVE_MODEL_PACK_ID, null)
+        set(value) {
+            prefs.edit().putString(KEY_ACTIVE_MODEL_PACK_ID, value).apply()
+            refresh()
+        }
+
+    var onboardingCompleted: Boolean
+        get() = prefs.getBoolean(KEY_ONBOARDING_COMPLETED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETED, value).apply()
+            refresh()
+        }
+
+    var feedbackServerUrlOverride: String
+        get() = prefs.getString(KEY_FEEDBACK_URL_OVERRIDE, "")?.trim().orEmpty()
+        set(value) {
+            prefs.edit().putString(KEY_FEEDBACK_URL_OVERRIDE, value.trim()).apply()
+            refresh()
+        }
+
+    override val effectiveFeedbackServerUrl: String
+        get() = feedbackServerUrlOverride.ifBlank { defaultFeedbackUrl.trim() }.trimEnd('/')
+
+    var remoteCatalogUrlOverride: String
+        get() = prefs.getString(KEY_CATALOG_URL_OVERRIDE, "")?.trim().orEmpty()
+        set(value) {
+            prefs.edit().putString(KEY_CATALOG_URL_OVERRIDE, value.trim()).apply()
+            refresh()
+        }
+
+    val effectiveRemoteCatalogUrl: String
+        get() = remoteCatalogUrlOverride.ifBlank { defaultCatalogUrl.trim() }
+
+    var appLanguage: String
+        get() = prefs.getString(KEY_APP_LANGUAGE, "")?.trim().orEmpty()
+        set(value) {
+            prefs.edit().putString(KEY_APP_LANGUAGE, value.trim()).apply()
+            refresh()
+        }
+
+    var appearanceMode: String
+        get() = prefs.getString(KEY_APPEARANCE_MODE, APPEARANCE_SYSTEM)?.trim().orEmpty()
+            .ifBlank { APPEARANCE_SYSTEM }
+        set(value) {
+            prefs.edit().putString(KEY_APPEARANCE_MODE, value.trim()).apply()
+            refresh()
+        }
+
+    private fun refresh() {
+        _state.value = readSnapshot()
+    }
+
+    private fun readSnapshot(): SettingsSnapshot {
+        val fbOverride = feedbackServerUrlOverride
+        val catOverride = remoteCatalogUrlOverride
+        return SettingsSnapshot(
+            activeModelPackId = activeModelPackId,
+            onboardingCompleted = onboardingCompleted,
+            feedbackServerUrlOverride = fbOverride,
+            effectiveFeedbackServerUrl = fbOverride.ifBlank { defaultFeedbackUrl.trim() }.trimEnd('/'),
+            remoteCatalogUrlOverride = catOverride,
+            effectiveRemoteCatalogUrl = catOverride.ifBlank { defaultCatalogUrl.trim() },
+            appLanguage = appLanguage,
+            appearanceMode = appearanceMode
+        )
+    }
+
+    companion object {
+        const val APPEARANCE_SYSTEM = "system"
+        const val APPEARANCE_LIGHT = "light"
+        const val APPEARANCE_DARK = "dark"
+
+        private const val PREFS_NAME = "komz_preferences"
+        private const val KEY_CLIENT_ID = "client_id"
+        private const val KEY_ACTIVE_MODEL_PACK_ID = "active_model_pack_id"
+        private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
+        private const val KEY_FEEDBACK_URL_OVERRIDE = "feedback_url_override"
+        private const val KEY_CATALOG_URL_OVERRIDE = "catalog_url_override"
+        private const val KEY_APP_LANGUAGE = "app_language"
+        private const val KEY_APPEARANCE_MODE = "appearance_mode"
+    }
+}

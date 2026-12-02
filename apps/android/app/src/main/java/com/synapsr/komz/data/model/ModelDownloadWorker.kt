@@ -1,0 +1,414 @@
+package com.synapsr.komz.data.model
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.pm.ServiceInfo
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.work.CoroutineWorker
+import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.synapsr.komz.KomzApplication
+import com.synapsr.komz.R
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import kotlin.coroutines.coroutineContext
+
+enum class DownloadPhase {
+    IDLE,
+    DOWNLOADING,
+    EXTRACTING,
+    COMPLETED,
+    FAILED,
+    CANCELLED
+}
+
+data class ModelDownloadProgress(
+    val packId: String,
+    val phase: DownloadPhase,
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long = 0L,
+    val errorMessage: String? = null
+) {
+    val fraction: Float
+        get() = when {
+            phase == DownloadPhase.COMPLETED -> 1f
+            totalBytes <= 0L -> 0f
+            else -> (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+        }
+}
+
+/**
+ * In-process observable state for active model downloads, kept in sync by [ModelDownloadWorker].
+ */
+object ModelDownloadTracker {
+    private val _downloads = MutableStateFlow<Map<String, ModelDownloadProgress>>(emptyMap())
+    val downloads: StateFlow<Map<String, ModelDownloadProgress>> = _downloads.asStateFlow()
+
+    fun update(progress: ModelDownloadProgress) {
+        _downloads.update { it + (progress.packId to progress) }
+    }
+
+    fun clear(packId: String) {
+        _downloads.update { it - packId }
+    }
+}
+
+/**
+ * Resumable HTTP Range downloader helper, separated for direct JVM unit testing with MockWebServer.
+ */
+object ResumableFileDownloader {
+    suspend fun downloadFileResumable(
+        httpClient: OkHttpClient,
+        url: String,
+        targetFile: File,
+        onBytesAdvanced: suspend (totalFileBytes: Long, expectedFileTotal: Long?) -> Unit
+    ): Long = withContext(Dispatchers.IO) {
+        targetFile.parentFile?.mkdirs()
+        val existingBytes = if (targetFile.isFile) targetFile.length() else 0L
+
+        val requestBuilder = Request.Builder().url(url).get()
+        if (existingBytes > 0L) {
+            requestBuilder.header("Range", "bytes=$existingBytes-")
+        }
+
+        httpClient.newCall(requestBuilder.build()).execute().use { response ->
+            // 416 Range Not Satisfiable can mean file is already completely downloaded.
+            if (response.code == 416 && existingBytes > 0L) {
+                onBytesAdvanced(existingBytes, existingBytes)
+                return@withContext existingBytes
+            }
+
+            if (!response.isSuccessful && response.code != 206) {
+                throw IOException("HTTP ${response.code} downloading $url")
+            }
+
+            val append = response.code == 206 && existingBytes > 0L
+            val contentLength = response.body?.contentLength()?.takeIf { it > 0L }
+            val expectedTotal = when {
+                append && contentLength != null -> existingBytes + contentLength
+                !append && contentLength != null -> contentLength
+                else -> null
+            }
+
+            val body = response.body ?: throw IOException("Empty response body for $url")
+            var writtenTotal = if (append) existingBytes else 0L
+            var lastReportedBytes = writtenTotal
+
+            FileOutputStream(targetFile, append).use { output ->
+                body.byteStream().use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        coroutineContext.ensureActive()
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        output.write(buffer, 0, read)
+                        writtenTotal += read
+                        if (writtenTotal - lastReportedBytes >= 256 * 1024) {
+                            lastReportedBytes = writtenTotal
+                            onBytesAdvanced(writtenTotal, expectedTotal)
+                        }
+                    }
+                    output.flush()
+                }
+            }
+            onBytesAdvanced(writtenTotal, expectedTotal)
+            writtenTotal
+        }
+    }
+}
+
+/**
+ * WorkManager foreground worker that downloads and atomically installs a model pack
+ * with HTTP Range resumption and progress notifications.
+ */
+class ModelDownloadWorker(
+    appContext: Context,
+    workerParams: WorkerParameters
+) : CoroutineWorker(appContext, workerParams) {
+
+    override suspend fun doWork(): Result {
+        val packJson = inputData.getString(KEY_PACK_JSON)
+            ?: return Result.failure(Data.Builder().putString(KEY_ERROR, "Missing pack definition").build())
+
+        val pack = runCatching { json.decodeFromString<ModelPack>(packJson) }.getOrElse { e ->
+            return Result.failure(Data.Builder().putString(KEY_ERROR, e.message).build())
+        }
+
+        val container = (applicationContext as KomzApplication).container
+        val packManager = container.modelPackManager
+        val httpClient = container.httpClient
+
+        val totalSize = when {
+            pack.downloadSize > 0L -> pack.downloadSize
+            !pack.files.isNullOrEmpty() -> pack.files.sumOf { it.size }
+            else -> 0L
+        }
+
+        val displayName = pack.localizedName()
+
+        ensureNotificationChannel()
+        setForegroundSafe(
+            pack = pack,
+            title = applicationContext.getString(R.string.packs_download_notification_title, displayName),
+            percent = 0,
+            indeterminate = totalSize <= 0L
+        )
+
+        ModelDownloadTracker.update(
+            ModelDownloadProgress(
+                packId = pack.id,
+                phase = DownloadPhase.DOWNLOADING,
+                downloadedBytes = 0L,
+                totalBytes = totalSize
+            )
+        )
+
+        val workDir = File(packManager.downloadsDir, ModelPackManager.sanitizePackId(pack.id)).apply {
+            mkdirs()
+        }
+
+        return try {
+            packManager.checkDiskSpace(pack)
+
+            if (pack.isArchivePack) {
+                val archive = pack.archive!!
+                val partFile = File(workDir, "archive.tar.bz2.part")
+                var lastNotifiedPercent = -1
+
+                ResumableFileDownloader.downloadFileResumable(
+                    httpClient = httpClient,
+                    url = archive.url,
+                    targetFile = partFile
+                ) { downloaded, expected ->
+                    val denom = totalSize.takeIf { it > 0L } ?: expected ?: 0L
+                    ModelDownloadTracker.update(
+                        ModelDownloadProgress(
+                            packId = pack.id,
+                            phase = DownloadPhase.DOWNLOADING,
+                            downloadedBytes = downloaded,
+                            totalBytes = denom
+                        )
+                    )
+                    val pct = if (denom > 0L) ((downloaded * 100L) / denom).toInt().coerceIn(0, 100) else 0
+                    if (pct != lastNotifiedPercent) {
+                        lastNotifiedPercent = pct
+                        setForegroundSafe(
+                            pack = pack,
+                            title = applicationContext.getString(R.string.packs_download_notification_title, displayName),
+                            percent = pct,
+                            indeterminate = denom <= 0L
+                        )
+                    }
+                }
+
+                ModelDownloadTracker.update(
+                    ModelDownloadProgress(
+                        packId = pack.id,
+                        phase = DownloadPhase.EXTRACTING,
+                        downloadedBytes = totalSize,
+                        totalBytes = totalSize
+                    )
+                )
+                setForegroundSafe(
+                    pack = pack,
+                    title = applicationContext.getString(R.string.packs_download_notification_installing, displayName),
+                    percent = 100,
+                    indeterminate = true
+                )
+
+                packManager.installFromTarBz2Archive(pack, partFile)
+                partFile.delete()
+                workDir.deleteRecursively()
+            } else if (pack.isPerFilePack) {
+                val files = pack.files!!
+                var completedPreviousFilesBytes = 0L
+                var lastNotifiedPercent = -1
+
+                for (fileSpec in files) {
+                    val destFile = File(workDir, fileSpec.name)
+                    if (destFile.isFile && fileSpec.size > 0L && destFile.length() == fileSpec.size) {
+                        completedPreviousFilesBytes += fileSpec.size
+                        continue
+                    }
+                    ResumableFileDownloader.downloadFileResumable(
+                        httpClient = httpClient,
+                        url = fileSpec.url,
+                        targetFile = destFile
+                    ) { fileDownloaded, _ ->
+                        val aggregate = completedPreviousFilesBytes + fileDownloaded
+                        ModelDownloadTracker.update(
+                            ModelDownloadProgress(
+                                packId = pack.id,
+                                phase = DownloadPhase.DOWNLOADING,
+                                downloadedBytes = aggregate,
+                                totalBytes = totalSize
+                            )
+                        )
+                        val pct = if (totalSize > 0L) {
+                            ((aggregate * 100L) / totalSize).toInt().coerceIn(0, 100)
+                        } else {
+                            0
+                        }
+                        if (pct != lastNotifiedPercent) {
+                            lastNotifiedPercent = pct
+                            setForegroundSafe(
+                                pack = pack,
+                                title = applicationContext.getString(R.string.packs_download_notification_title, displayName),
+                                percent = pct,
+                                indeterminate = totalSize <= 0L
+                            )
+                        }
+                    }
+                    completedPreviousFilesBytes += destFile.length()
+                }
+
+                ModelDownloadTracker.update(
+                    ModelDownloadProgress(
+                        packId = pack.id,
+                        phase = DownloadPhase.EXTRACTING,
+                        downloadedBytes = totalSize,
+                        totalBytes = totalSize
+                    )
+                )
+                packManager.installFromPerFileDirectory(pack, workDir)
+                workDir.deleteRecursively()
+            } else {
+                throw IOException("Unsupported model pack format for ${pack.id}")
+            }
+
+            // If no active pack is set yet, activate the newly installed pack automatically.
+            if (container.preferences.activeModelPackId.isNullOrBlank()) {
+                container.preferences.activeModelPackId = pack.id
+            }
+            container.preferences.onboardingCompleted = true
+
+            ModelDownloadTracker.update(
+                ModelDownloadProgress(
+                    packId = pack.id,
+                    phase = DownloadPhase.COMPLETED,
+                    downloadedBytes = totalSize,
+                    totalBytes = totalSize
+                )
+            )
+            Result.success()
+        } catch (_: CancellationException) {
+            ModelDownloadTracker.update(
+                ModelDownloadProgress(
+                    packId = pack.id,
+                    phase = DownloadPhase.CANCELLED
+                )
+            )
+            Result.failure()
+        } catch (e: InsufficientDiskSpaceException) {
+            val req = android.text.format.Formatter.formatShortFileSize(applicationContext, e.requiredBytes)
+            val avail = android.text.format.Formatter.formatShortFileSize(applicationContext, e.availableBytes)
+            val msg = applicationContext.getString(R.string.errors_storage_full_body, req, avail)
+            ModelDownloadTracker.update(
+                ModelDownloadProgress(
+                    packId = pack.id,
+                    phase = DownloadPhase.FAILED,
+                    errorMessage = msg
+                )
+            )
+            Result.failure(Data.Builder().putString(KEY_ERROR, msg).build())
+        } catch (e: Exception) {
+            val msg = e.message ?: applicationContext.getString(R.string.errors_download_failed_body)
+            ModelDownloadTracker.update(
+                ModelDownloadProgress(
+                    packId = pack.id,
+                    phase = DownloadPhase.FAILED,
+                    errorMessage = msg
+                )
+            )
+            Result.failure(Data.Builder().putString(KEY_ERROR, msg).build())
+        }
+    }
+
+    private suspend fun setForegroundSafe(
+        pack: ModelPack,
+        title: String,
+        percent: Int,
+        indeterminate: Boolean
+    ) {
+        val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle(title)
+            .setContentText(if (indeterminate) null else "$percent%")
+            .setProgress(100, percent, indeterminate)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
+
+        val notifId = NOTIFICATION_ID_BASE + (pack.id.hashCode() and 0x0FFF)
+        val foregroundInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(
+                notifId,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            )
+        } else {
+            ForegroundInfo(notifId, notification)
+        }
+        runCatching { setForeground(foregroundInfo) }
+    }
+
+    private fun ensureNotificationChannel() {
+        val manager = applicationContext.getSystemService(NotificationManager::class.java) ?: return
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            applicationContext.getString(R.string.packs_download_channel_name),
+            NotificationManager.IMPORTANCE_LOW
+        )
+        manager.createNotificationChannel(channel)
+    }
+
+    companion object {
+        const val KEY_PACK_JSON = "pack_json"
+        const val KEY_ERROR = "error"
+        private const val CHANNEL_ID = "komz_model_downloads"
+        private const val NOTIFICATION_ID_BASE = 4100
+
+        private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
+
+        fun workName(packId: String): String = "model_download_$packId"
+
+        fun enqueue(context: Context, pack: ModelPack) {
+            val input = Data.Builder()
+                .putString(KEY_PACK_JSON, json.encodeToString(ModelPack.serializer(), pack))
+                .build()
+            val request = OneTimeWorkRequestBuilder<ModelDownloadWorker>()
+                .setInputData(input)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                workName(pack.id),
+                ExistingWorkPolicy.REPLACE,
+                request
+            )
+        }
+
+        fun cancel(context: Context, packId: String) {
+            WorkManager.getInstance(context).cancelUniqueWork(workName(packId))
+            ModelDownloadTracker.update(
+                ModelDownloadProgress(packId = packId, phase = DownloadPhase.CANCELLED)
+            )
+        }
+    }
+}

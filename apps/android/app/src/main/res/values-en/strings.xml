@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Local Android-only English overrides for keys not yet present in design/strings/*.json.
+    All shared UI copy comes directly from design/generated/android/res/.
+-->
+<resources>
+    <string name="onboarding_welcome_continue">Choose a pack</string>
+    <string name="onboarding_skip">Set up later</string>
+
+    <string name="packs_disk_available">Available storage: %1$s</string>
+    <string name="packs_none_installed">No voice pack installed</string>
+    <string name="packs_none_installed_cta">Install a pack in Settings</string>
+    <string name="packs_loading">Loading model…</string>
+    <string name="packs_custom_badge">Custom</string>
+    <string name="packs_import_success">Model imported: %1$s</string>
+    <string name="packs_download_channel_name">Model downloads</string>
+    <string name="packs_download_notification_title">Downloading %1$s</string>
+    <string name="packs_download_notification_installing">Installing %1$s…</string>
+
+    <string name="permissions_mic_rationale_title">Microphone access</string>
+    <string name="permissions_mic_rationale_body">Komz needs microphone access to hear your voice and transcribe it locally on your device. Nothing leaves your phone without your explicit consent.</string>
+    <string name="permissions_mic_allow">Allow microphone</string>
+
+    <string name="feedback_audio_unavailable">Audio for this item is no longer kept on the device — only a local rating can be saved.</string>
+
+    <string name="settings_catalog_url_label">Remote model catalog URL (optional)</string>
+    <string name="settings_catalog_url_placeholder">https://models.komz.example/catalog.json</string>
+    <string name="settings_catalog_refresh">Refresh catalog</string>
+    <string name="settings_feedback_retry_now">Retry sending now</string>
+    <string name="settings_language_system">System</string>
+    <string name="settings_saved_toast">Settings saved</string>
+    <string name="settings_licenses_body">Open-source libraries:\n• sherpa-onnx (v2.0.3) — Apache-2.0\n• ONNX Runtime — MIT\n• Silero VAD — MIT\n• AndroidX &amp; Jetpack Compose — Apache-2.0\n• OkHttp — Apache-2.0\n• Apache Commons Compress — Apache-2.0\n• Kotlin &amp; kotlinx.serialization — Apache-2.0</string>
+
+    <string name="errors_generic">Error: %1$s</string>
+</resources>

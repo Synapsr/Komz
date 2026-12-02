@@ -136,9 +136,4 @@ jobs:
           disk-size: 4096M
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
-          script: |
-            set -euo pipefail
-            adb shell mkdir -p /sdcard/Android/data/com.synapsr.komz/files/models/fr-fastconformer-115m-int8
-            adb push /tmp/komz-light-model/. /sdcard/Android/data/com.synapsr.komz/files/models/fr-fastconformer-115m-int8/
-            cd apps/android
-            ./gradlew connectedDebugAndroidTest --no-daemon
+          script: adb shell mkdir -p /sdcard/Android/data/com.synapsr.komz/files/models/fr-fastconformer-115m-int8 && adb push /tmp/komz-light-model/. /sdcard/Android/data/com.synapsr.komz/files/models/fr-fastconformer-115m-int8/ && cd apps/android && ./gradlew connectedDebugAndroidTest --no-daemon

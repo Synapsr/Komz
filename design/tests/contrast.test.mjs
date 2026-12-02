@@ -84,6 +84,9 @@ const UI_COMPONENT_PAIRS = [
   ['border-strong', 'background'],
   ['border-strong', 'surface'],
   ['border-strong', 'surface-variant'],
+  ['control-border', 'background'],
+  ['control-border', 'surface'],
+  ['control-border', 'surface-variant'],
 ];
 
 for (const mode of ['light', 'dark']) {

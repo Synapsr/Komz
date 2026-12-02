@@ -44,6 +44,7 @@ export interface FileSource {
 export interface ModelPack {
   id: string;
   name: string;
+  names?: Record<string, string> | null;
   language: string;
   version?: string | null;
   featureDim: number;
@@ -64,6 +65,7 @@ export interface Catalog {
 export interface InstalledPack {
   id: string;
   name: string;
+  names?: Record<string, string> | null;
   language: string;
   version?: string | null;
   featureDim: number;

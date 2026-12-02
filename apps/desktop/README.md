@@ -19,8 +19,12 @@ apps/desktop/
 │   ├── icons/
 │   ├── Info.plist              # macOS microphone usage description (FR + EN)
 │   └── tauri.conf.json
-└── src/                        # Svelte 5 + TypeScript frontend (FR default + EN)
+└── src/                        # Svelte 5 + TypeScript frontend (imports tokens & i18n from ../../design/generated/web)
 ```
+
+### Shared Design System
+
+Colors, typography, spacing, radii, component sizes, and FR/EN UI strings are imported directly from `design/generated/web/` via the `@design` Vite/TypeScript alias (no copied tokens or duplicate string catalogs). Only a minimal desktop-specific override map lives in `src/lib/i18n/desktop-overrides.ts`.
 
 ### Native `sherpa-onnx` Linking
 

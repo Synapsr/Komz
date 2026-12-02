@@ -1,5 +1,6 @@
 use crate::error::{KomzError, KomzResult};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
@@ -15,6 +16,10 @@ pub const EMBEDDED_CATALOG_JSON: &str = r#"{
     {
       "id": "fr-fastconformer-115m-int8",
       "name": "Light — temporary French model",
+      "names": {
+        "fr": "Léger — modèle français temporaire",
+        "en": "Light — temporary French model"
+      },
       "language": "fr",
       "featureDim": 80,
       "downloadSize": 106902947,
@@ -27,6 +32,10 @@ pub const EMBEDDED_CATALOG_JSON: &str = r#"{
     {
       "id": "fr-parakeet-tdt-0.6b-v3-int8",
       "name": "Pro — temporary French model",
+      "names": {
+        "fr": "Pro — modèle français temporaire",
+        "en": "Pro — temporary French model"
+      },
       "language": "fr",
       "featureDim": 128,
       "downloadSize": 670576784,
@@ -80,6 +89,8 @@ pub struct VadEntry {
 pub struct ModelPack {
     pub id: String,
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub names: Option<BTreeMap<String, String>>,
     pub language: String,
     #[serde(default)]
     pub version: Option<String>,
@@ -206,6 +217,16 @@ impl Catalog {
 }
 
 impl ModelPack {
+    /// Return the localized pack display name for `lang`, falling back to `name`.
+    pub fn localized_name(&self, lang: &str) -> &str {
+        self.names
+            .as_ref()
+            .and_then(|map| map.get(lang))
+            .map(String::as_str)
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or(&self.name)
+    }
+
     /// Estimate disk space required to safely download + extract + install this pack.
     pub fn required_disk_bytes(&self) -> u64 {
         // Archive needs space for compressed tarball + extracted ONNX files (~2.2x);
@@ -249,11 +270,18 @@ mod tests {
         assert_eq!(light.feature_dim, 80);
         assert_eq!(light.sample_rate, 16000);
         assert_eq!(light.model_type, "nemo_transducer");
+        assert_eq!(
+            light.localized_name("fr"),
+            "Léger — modèle français temporaire"
+        );
+        assert_eq!(light.localized_name("en"), "Light — temporary French model");
+        assert_eq!(light.localized_name("br"), "Light — temporary French model");
         assert!(light.archive.is_some());
         assert!(light.files.is_none());
 
         let pro = cat.find_pack("fr-parakeet-tdt-0.6b-v3-int8").unwrap();
         assert_eq!(pro.feature_dim, 128);
+        assert_eq!(pro.localized_name("fr"), "Pro — modèle français temporaire");
         assert_eq!(pro.files.as_ref().unwrap().len(), 4);
         assert!(pro.recommended_for.contains(&"desktop".to_string()));
     }

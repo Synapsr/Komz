@@ -1,16 +1,14 @@
 <script lang="ts">
-  import type { Dictionary } from "../lib/i18n";
   import { formatDuration } from "../lib/format";
+  import { localizedPackName, type Translator } from "../lib/i18n";
   import type {
     FeedbackRating,
     HistoryItem,
     InstalledPack,
-    UiLanguage,
   } from "../lib/types";
 
   interface Props {
-    t: Dictionary;
-    lang: UiLanguage;
+    i18n: Translator;
     activePack: InstalledPack | null;
     isRecording: boolean;
     isFinalizing: boolean;
@@ -34,7 +32,7 @@
   }
 
   let {
-    t,
+    i18n,
     activePack,
     isRecording,
     isFinalizing,
@@ -73,28 +71,28 @@
   function feedbackStatusMessage(item: HistoryItem): string | null {
     switch (item.feedbackStatus) {
       case "sent":
-        return t.feedback.statusSent;
+        return i18n.t("feedback.status.sent_body");
       case "queued":
-        return t.feedback.statusQueued;
+        return i18n.t("feedback.status.queued_body");
       case "unconfigured":
-        return t.feedback.statusUnconfigured;
+        return i18n.t("feedback.status.unconfigured_body");
       case "local_only":
-        return t.feedback.statusLocalOnly;
+        return i18n.t("feedback.status.local_saved_body");
       case "failed":
-        return t.feedback.statusFailed;
+        return i18n.t("errors.feedback_too_large.title");
       default:
         return null;
     }
   }
 </script>
 
-<section class="transcribe-view" aria-label={t.nav.transcribe}>
+<section class="transcribe-view" aria-label={i18n.t("main.nav.record")}>
   {#if !activePack}
     <div class="card empty-model">
-      <h2>{t.transcribe.noModelTitle}</h2>
-      <p>{t.transcribe.noModelBody}</p>
-      <button type="button" class="btn btn-primary" onclick={onOpenSettings}>
-        {t.transcribe.openSettings}
+      <h2>{i18n.t("settings.no_model.title")}</h2>
+      <p>{i18n.t("settings.no_model.body")}</p>
+      <button type="button" class="btn btn-primary btn-lg" onclick={onOpenSettings}>
+        {i18n.t("settings.no_model.cta")}
       </button>
     </div>
   {:else}
@@ -118,13 +116,17 @@
           class:recording={isRecording}
           disabled={busy}
           aria-pressed={isRecording}
-          aria-label={isRecording ? t.transcribe.recordStop : t.transcribe.recordStart}
+          aria-label={isFinalizing
+            ? i18n.t("a11y.record_button_processing")
+            : isRecording
+              ? i18n.t("a11y.record_button_stop")
+              : i18n.t("a11y.record_button_start")}
           onclick={onToggleRecord}
         >
           {#if isRecording}
             <span class="stop-square" aria-hidden="true"></span>
           {:else}
-            <svg viewBox="0 0 24 24" width="38" height="38" fill="none" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" aria-hidden="true">
               <path
                 d="M12 15a3.5 3.5 0 0 0 3.5-3.5V6.5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Z"
                 fill="currentColor"
@@ -142,25 +144,43 @@
 
       <div class="status-area" aria-live="polite">
         {#if isRecording}
-          <div class="timer" aria-label={t.transcribe.listening}>
+          <div
+            class="timer"
+            aria-label={i18n.t("a11y.recording_timer", { duration: formatDuration(elapsedMs) })}
+          >
             {formatDuration(elapsedMs)}
           </div>
-          <div class="level-meter" aria-hidden="true">
+          <div
+            class="level-meter"
+            role="meter"
+            aria-label={i18n.t("a11y.level_meter")}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(audioLevel * 100)}
+          >
             {#each meterBars as height}
-              <span class="meter-bar" style:height={`${Math.round(height * 28)}px`}></span>
+              <span
+                class="meter-bar"
+                class:peak={audioLevel > 0.85}
+                style:height={`${Math.round(height * 40)}px`}
+              ></span>
             {/each}
           </div>
           <p class="status-label">
-            {speechDetected ? t.transcribe.speechDetected : t.transcribe.waitingSpeech}
+            {speechDetected
+              ? i18n.t("recording.status.transcribing")
+              : i18n.t("recording.status.listening")}
           </p>
+          <p class="hint-sub">{i18n.t("recording.silence_hint")}</p>
         {:else if isFinalizing}
-          <p class="status-label">{t.transcribe.finalizing}</p>
+          <p class="status-label">{i18n.t("recording.status.finalizing")}</p>
         {:else if isImporting}
           <div class="import-box">
             <p class="status-label">
-              {t.transcribe.importingFile} <strong>{importFilename}</strong>… ({Math.round(
-                importProgress * 100,
-              )}%)
+              {i18n.t("import.file_label", { fileName: importFilename })}
+            </p>
+            <p class="hint-sub">
+              {i18n.t("import.progress", { percent: Math.round(importProgress * 100) })}
             </p>
             <div class="progress-track">
               <div
@@ -170,8 +190,9 @@
             </div>
           </div>
         {:else}
-          <p class="record-cta">{t.transcribe.recordStart}</p>
-          <p class="space-hint">{t.transcribe.spaceHint}</p>
+          <p class="record-cta">{i18n.t("main.idle.hint")}</p>
+          <p class="hint-sub">{i18n.t("main.idle.desktop_shortcut")}</p>
+          <p class="hint-sub">{i18n.t("main.idle.drop_hint")}</p>
         {/if}
       </div>
 
@@ -180,6 +201,7 @@
           type="button"
           class="btn btn-secondary"
           disabled={isRecording || busy}
+          aria-label={i18n.t("a11y.import_audio")}
           onclick={onImportAudio}
         >
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
@@ -191,23 +213,28 @@
               stroke-linejoin="round"
             />
           </svg>
-          {t.transcribe.importAudio}
+          {i18n.t("main.import_button")}
         </button>
       </div>
     </div>
 
-    {#if displayedText || currentResult}
+    {#if displayedText || currentResult || isRecording}
       <article class="card transcript-card" aria-labelledby="transcript-heading">
         <div class="transcript-head">
           <div class="transcript-title-group">
-            <h2 id="transcript-heading">{t.transcribe.transcriptHeading}</h2>
+            <h2 id="transcript-heading">{i18n.t("result.title")}</h2>
             {#if currentResult}
               <span class="badge">
                 {currentResult.source === "mic"
-                  ? t.transcribe.sourceMic
-                  : (currentResult.sourceFilename ?? t.transcribe.sourceImport)}
+                  ? i18n.t("history.source.mic")
+                  : (currentResult.sourceFilename ?? i18n.t("history.source.import"))}
               </span>
-              <span class="badge">{formatDuration(currentResult.durationMs)}</span>
+              <span class="badge">
+                {i18n.t("result.meta", {
+                  duration: formatDuration(currentResult.durationMs),
+                  packName: localizedPackName(activePack, i18n.lang),
+                })}
+              </span>
             {/if}
           </div>
         </div>
@@ -215,8 +242,10 @@
         <div class="transcript-text" aria-live="polite">
           {#if displayedText}
             {displayedText}
+          {:else if isRecording}
+            <span class="empty-note">{i18n.t("recording.live_placeholder")}</span>
           {:else if currentResult}
-            <span class="empty-note">{t.transcribe.emptyTranscript}</span>
+            <span class="empty-note">{i18n.t("result.empty_speech")}</span>
           {/if}
         </div>
 
@@ -224,27 +253,29 @@
           <div class="result-actions">
             <button
               type="button"
-              class="btn btn-primary copy-btn"
+              class="btn btn-primary btn-lg copy-btn"
               disabled={!displayedText}
+              aria-label={i18n.t("a11y.copy_transcript")}
               onclick={() => onCopy(displayedText)}
             >
-              {t.common.copy}
+              {i18n.t("result.copy")}
             </button>
             <button
               type="button"
               class="btn btn-secondary"
               disabled={!displayedText}
+              aria-label={i18n.t("a11y.share_transcript")}
               onclick={() => onExportTxt(displayedText)}
             >
-              {t.transcribe.exportTxt}
+              {i18n.t("result.export_txt")}
             </button>
             <button type="button" class="btn btn-ghost" onclick={onNewRecording}>
-              {t.transcribe.newRecording}
+              {i18n.t("result.new_recording")}
             </button>
           </div>
 
           <div class="feedback-bar">
-            <span class="feedback-prompt">{t.feedback.prompt}</span>
+            <span class="feedback-prompt">{i18n.t("feedback.prompt")}</span>
             <div class="feedback-buttons">
               <button
                 type="button"
@@ -252,10 +283,10 @@
                 class:btn-primary={currentResult.rating === "good"}
                 class:btn-secondary={currentResult.rating !== "good"}
                 disabled={!canSubmitFeedbackAudio && currentResult.feedbackStatus === "none"}
-                aria-label={t.feedback.thumbsUpLabel}
+                aria-label={i18n.t("a11y.feedback_good")}
                 onclick={() => onOpenFeedback("good")}
               >
-                👍
+                👍 {i18n.t("feedback.thumb_up")}
               </button>
               <button
                 type="button"
@@ -263,10 +294,10 @@
                 class:btn-primary={currentResult.rating === "bad"}
                 class:btn-secondary={currentResult.rating !== "bad"}
                 disabled={!canSubmitFeedbackAudio && currentResult.feedbackStatus === "none"}
-                aria-label={t.feedback.thumbsDownLabel}
+                aria-label={i18n.t("a11y.feedback_bad")}
                 onclick={() => onOpenFeedback("bad")}
               >
-                👎
+                👎 {i18n.t("feedback.thumb_down")}
               </button>
             </div>
             {#if feedbackStatusMessage(currentResult)}
@@ -283,11 +314,11 @@
   .transcribe-view {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
-    max-width: 680px;
+    gap: var(--komz-space-5);
+    max-width: var(--komz-size-max-content-width-desktop);
     width: 100%;
     margin: 0 auto;
-    padding-bottom: 1.5rem;
+    padding-bottom: var(--komz-space-6);
   }
 
   .empty-model {
@@ -295,39 +326,39 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
-    gap: 0.75rem;
-    padding: 2rem 1.25rem;
+    gap: var(--komz-space-3);
+    padding: var(--komz-space-8) var(--komz-space-5);
   }
 
   .empty-model h2,
   .empty-model p {
-    margin: 0;
+    margin: var(--komz-space-0);
   }
 
   .empty-model p {
-    color: var(--text-muted);
+    color: var(--komz-color-text-secondary);
   }
 
   .alert-error {
-    padding: 0.75rem 0.9rem;
-    border-radius: var(--radius-sm);
-    background: var(--danger-soft);
-    color: var(--danger);
-    font-size: 0.9rem;
+    padding: var(--komz-space-3) var(--komz-space-4);
+    border-radius: var(--komz-radius-md);
+    background: var(--komz-color-danger-subtle);
+    color: var(--komz-color-text-on-danger-subtle);
+    font-size: var(--komz-text-callout-size);
   }
 
   .recorder-stage {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.9rem;
-    padding: 1.25rem 0 0.4rem;
+    gap: var(--komz-space-4);
+    padding: var(--komz-space-5) var(--komz-space-0) var(--komz-space-2);
   }
 
   .record-ring-wrap {
     position: relative;
-    width: 132px;
-    height: 132px;
+    width: var(--komz-size-record-button-ring);
+    height: var(--komz-size-record-button-ring);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -335,31 +366,34 @@
 
   .pulse-halo {
     position: absolute;
-    inset: 4px;
-    border-radius: 50%;
-    background: rgba(180, 35, 24, 0.16);
-    transition: transform 80ms ease-out;
+    inset: var(--komz-space-0);
+    border-radius: var(--komz-radius-full);
+    background: var(--komz-color-recording-subtle);
+    transition: transform var(--komz-duration-fast) var(--komz-easing-decelerate);
     pointer-events: none;
   }
 
   .record-btn {
     position: relative;
     z-index: 1;
-    width: 108px;
-    height: 108px;
-    border-radius: 50%;
+    width: var(--komz-size-record-button);
+    height: var(--komz-size-record-button);
+    border-radius: var(--komz-radius-full);
     border: none;
-    background: var(--accent);
-    color: var(--accent-on);
+    background: var(--komz-color-accent);
+    color: var(--komz-color-text-on-accent);
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 8px 24px rgba(30, 78, 140, 0.28);
-    transition: background-color 150ms ease, transform 120ms ease, box-shadow 150ms ease;
+    box-shadow: var(--komz-shadow-md);
+    transition:
+      background-color var(--komz-duration-fast) var(--komz-easing-standard),
+      transform var(--komz-duration-fast) var(--komz-easing-standard),
+      box-shadow var(--komz-duration-fast) var(--komz-easing-standard);
   }
 
   .record-btn:hover:not(:disabled) {
-    background: var(--accent-hover);
+    background: var(--komz-color-accent-hover);
     transform: scale(1.03);
   }
 
@@ -368,82 +402,99 @@
   }
 
   .record-btn.recording {
-    background: var(--danger);
-    box-shadow: 0 8px 24px rgba(180, 35, 24, 0.32);
+    background: var(--komz-color-recording);
+    color: var(--komz-color-text-on-recording);
+  }
+
+  .record-btn.recording:hover:not(:disabled) {
+    background: var(--komz-color-recording-hover);
   }
 
   .stop-square {
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-    background: #ffffff;
+    width: var(--komz-size-record-button-stop);
+    height: var(--komz-size-record-button-stop);
+    border-radius: var(--komz-radius-sm);
+    background: var(--komz-color-text-on-recording);
   }
 
   .status-area {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.35rem;
-    min-height: 62px;
+    gap: var(--komz-space-2);
+    min-height: var(--komz-space-16);
     text-align: center;
     width: 100%;
   }
 
   .timer {
-    font-size: 1.35rem;
-    font-weight: 700;
+    font-family: var(--komz-font-mono);
+    font-size: var(--komz-text-title-size);
+    line-height: var(--komz-text-title-line-height);
+    font-weight: var(--komz-text-title-weight);
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.03em;
   }
 
   .level-meter {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    height: 30px;
+    gap: var(--komz-size-level-meter-bar-gap);
+    height: var(--komz-size-level-meter-height);
   }
 
   .meter-bar {
-    width: 5px;
-    border-radius: 999px;
-    background: var(--accent);
-    transition: height 75ms ease-out;
+    width: var(--komz-size-level-meter-bar-width);
+    border-radius: var(--komz-radius-full);
+    background: var(--komz-color-meter-active);
+    transition: height var(--komz-duration-fast) var(--komz-easing-decelerate);
+  }
+
+  .meter-bar.peak {
+    background: var(--komz-color-meter-peak);
   }
 
   .record-cta {
-    margin: 0;
-    font-weight: 600;
-    font-size: 1.05rem;
+    margin: var(--komz-space-0);
+    font-weight: var(--komz-text-headline-weight);
+    font-size: var(--komz-text-headline-size);
+    line-height: var(--komz-text-headline-line-height);
   }
 
-  .space-hint,
   .status-label {
-    margin: 0;
-    font-size: 0.88rem;
-    color: var(--text-muted);
+    margin: var(--komz-space-0);
+    font-size: var(--komz-text-callout-size);
+    font-weight: var(--komz-text-callout-weight);
+    color: var(--komz-color-text-primary);
+  }
+
+  .hint-sub {
+    margin: var(--komz-space-0);
+    font-size: var(--komz-text-caption-size);
+    line-height: var(--komz-text-caption-line-height);
+    color: var(--komz-color-text-secondary);
   }
 
   .import-box {
     width: 100%;
-    max-width: 360px;
+    max-width: 380px;
     display: flex;
     flex-direction: column;
-    gap: 0.45rem;
+    gap: var(--komz-space-2);
   }
 
   .progress-track {
-    height: 8px;
-    border-radius: 999px;
-    background: var(--surface-alt);
+    height: var(--komz-size-progress-bar-height);
+    border-radius: var(--komz-radius-full);
+    background: var(--komz-color-surface-variant);
     overflow: hidden;
   }
 
   .progress-fill {
     height: 100%;
-    background: var(--accent);
-    border-radius: 999px;
-    transition: width 150ms ease;
+    background: var(--komz-color-accent);
+    border-radius: var(--komz-radius-full);
+    transition: width var(--komz-duration-fast) var(--komz-easing-standard);
   }
 
   .secondary-controls {
@@ -454,82 +505,84 @@
   .transcript-card {
     display: flex;
     flex-direction: column;
-    gap: 0.9rem;
+    gap: var(--komz-space-4);
   }
 
   .transcript-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--komz-space-2);
   }
 
   .transcript-title-group {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--komz-space-2);
   }
 
   .transcript-title-group h2 {
-    margin: 0;
-    font-size: 1.02rem;
+    margin: var(--komz-space-0);
+    font-size: var(--komz-text-headline-size);
+    line-height: var(--komz-text-headline-line-height);
+    font-weight: var(--komz-text-headline-weight);
   }
 
   .transcript-text {
-    font-size: 1.08rem;
-    line-height: 1.65;
+    font-size: var(--komz-text-body-size);
+    line-height: var(--komz-text-body-line-height);
     white-space: pre-wrap;
     word-break: break-word;
     user-select: text;
     -webkit-user-select: text;
-    padding: 0.9rem 1rem;
-    border-radius: var(--radius-sm);
-    background: var(--bg);
-    border: 1px solid var(--border);
-    min-height: 84px;
+    padding: var(--komz-space-4);
+    border-radius: var(--komz-radius-md);
+    background: var(--komz-color-background);
+    border: 1px solid var(--komz-color-border);
+    min-height: 88px;
   }
 
   .empty-note {
-    color: var(--text-muted);
+    color: var(--komz-color-text-secondary);
     font-style: italic;
   }
 
   .result-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.6rem;
+    gap: var(--komz-space-3);
     align-items: center;
   }
 
   .copy-btn {
-    min-width: 132px;
+    min-width: 140px;
   }
 
   .feedback-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.65rem;
-    padding-top: 0.8rem;
-    border-top: 1px solid var(--border);
+    gap: var(--komz-space-3);
+    padding-top: var(--komz-space-3);
+    border-top: 1px solid var(--komz-color-border);
   }
 
   .feedback-prompt {
-    font-size: 0.92rem;
-    font-weight: 600;
-    color: var(--text-muted);
+    font-size: var(--komz-text-callout-size);
+    font-weight: var(--komz-text-headline-weight);
+    color: var(--komz-color-text-secondary);
   }
 
   .feedback-buttons {
     display: flex;
-    gap: 0.5rem;
+    gap: var(--komz-space-2);
   }
 
   .feedback-status {
     flex-basis: 100%;
-    margin: 0;
-    font-size: 0.86rem;
-    color: var(--text-muted);
+    margin: var(--komz-space-0);
+    font-size: var(--komz-text-caption-size);
+    color: var(--komz-color-text-secondary);
   }
 </style>

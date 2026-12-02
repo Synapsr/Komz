@@ -1,6 +1,7 @@
 use crate::catalog::ModelPack;
 use crate::error::{KomzError, KomzResult};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -29,6 +30,8 @@ pub struct ModelConfig {
     pub id: String,
     #[serde(default = "default_name")]
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub names: Option<BTreeMap<String, String>>,
     #[serde(default = "default_language")]
     pub language: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -72,6 +75,7 @@ impl Default for ModelConfig {
         Self {
             id: default_id(),
             name: default_name(),
+            names: None,
             language: default_language(),
             version: None,
             feature_dim: DEFAULT_FEATURE_DIM,
@@ -87,6 +91,7 @@ impl ModelConfig {
         Self {
             id: pack.id.clone(),
             name: pack.name.clone(),
+            names: pack.names.clone(),
             language: pack.language.clone(),
             version: pack.version.clone(),
             feature_dim: pack.feature_dim,

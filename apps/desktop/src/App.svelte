@@ -39,7 +39,7 @@
     submitFeedback,
     updateSettings,
   } from "./lib/api";
-  import { getLocaleCode, getTranslations } from "./lib/i18n";
+  import { createTranslator, getLocaleCode, localizedPackName } from "./lib/i18n";
   import type {
     AppBootstrapState,
     AppSettings,
@@ -66,6 +66,10 @@
       {
         id: "fr-fastconformer-115m-int8",
         name: "Light — temporary French model",
+        names: {
+          fr: "Léger — modèle français temporaire",
+          en: "Light — temporary French model",
+        },
         language: "fr",
         featureDim: 80,
         sampleRate: 16000,
@@ -76,6 +80,10 @@
       {
         id: "fr-parakeet-tdt-0.6b-v3-int8",
         name: "Pro — temporary French model",
+        names: {
+          fr: "Pro — modèle français temporaire",
+          en: "Pro — temporary French model",
+        },
         language: "fr",
         featureDim: 128,
         sampleRate: 16000,
@@ -133,9 +141,8 @@
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   const unlisteners: UnlistenFn[] = [];
-  let mediaQuery: MediaQueryList | null = null;
 
-  let t = $derived(getTranslations(settings.uiLanguage));
+  let i18n = $derived(createTranslator(settings.uiLanguage));
   let activePack = $derived(
     installedPacks.find((p) => p.id === settings.activePackId) ??
       installedPacks[0] ??
@@ -152,11 +159,12 @@
   }
 
   function applyTheme(mode: ThemeMode) {
-    const prefersDark =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const effective = mode === "system" ? (prefersDark ? "dark" : "light") : mode;
-    document.documentElement.dataset.theme = effective;
+    // In design/generated/web/tokens.css, omitting data-theme lets prefers-color-scheme drive light/dark.
+    if (mode === "system") {
+      delete document.documentElement.dataset.theme;
+    } else {
+      document.documentElement.dataset.theme = mode;
+    }
   }
 
   $effect(() => {
@@ -183,10 +191,6 @@
   }
 
   onMount(async () => {
-    mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const onSchemeChange = () => applyTheme(settings.theme);
-    mediaQuery.addEventListener("change", onSchemeChange);
-
     if (isTauriRuntime()) {
       try {
         await refreshState();
@@ -236,7 +240,6 @@
         errorMessage = String(err);
       }
     } else {
-      // Non-Tauri browser preview fallback
       availableDiskBytes = 128 * 1024 * 1024 * 1024;
     }
 
@@ -259,7 +262,6 @@
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable) {
         return;
       }
-      // If a non-record button is focused, let native Space activate that button.
       if (tag === "BUTTON" && !target.classList.contains("record-btn")) {
         return;
       }
@@ -306,7 +308,7 @@
   async function handlePickAudioFile() {
     errorMessage = null;
     if (!isTauriRuntime()) return;
-    const selected = await pickAudioFileDialog(t.common.audioFilesFilter);
+    const selected = await pickAudioFileDialog(i18n.t("common.audio_files_filter"));
     if (selected) {
       await handleImportFilePath(selected);
     }
@@ -337,7 +339,7 @@
   async function handleCopy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      showToast(t.common.copied);
+      showToast(i18n.t("result.copied_toast"));
     } catch {
       errorMessage = "Clipboard write failed";
     }
@@ -350,7 +352,7 @@
     if (!target) return;
     try {
       await exportTranscriptFile(target, text);
-      showToast(t.transcribe.exportedToast);
+      showToast(i18n.t("result.exported_toast"));
     } catch (err) {
       errorMessage = String(err);
     }
@@ -384,15 +386,15 @@
       feedbackSheetRating = null;
 
       if (!payload.consentAccepted) {
-        showToast(t.feedback.statusLocalOnly);
+        showToast(i18n.t("feedback.status.local_saved_title"));
       } else if (res.historyItem.feedbackStatus === "sent") {
-        showToast(t.feedback.statusSent);
+        showToast(i18n.t("feedback.status.sent_title"));
       } else if (res.serverUnconfigured) {
-        showToast(t.feedback.statusUnconfigured);
+        showToast(i18n.t("feedback.status.unconfigured_title"));
       } else if (res.historyItem.feedbackStatus === "queued") {
-        showToast(t.feedback.statusQueued);
+        showToast(i18n.t("feedback.status.queued_title"));
       } else {
-        showToast(t.feedback.statusFailed);
+        showToast(i18n.t("errors.feedback_too_large.title"));
       }
     } catch (err) {
       errorMessage = String(err);
@@ -419,7 +421,7 @@
     } catch (err) {
       const msg = String(err);
       if (msg.toLowerCase().includes("cancel")) {
-        showToast(t.onboarding.cancelledMsg);
+        showToast(i18n.t("onboarding.downloading.cancelled"));
       } else {
         errorMessage = msg;
       }
@@ -449,7 +451,7 @@
     switchingPackId = packId;
     try {
       settings = await setActivePack(packId);
-      showToast(t.settings.savedToast);
+      showToast(i18n.t("settings.saved_toast"));
     } catch (err) {
       errorMessage = String(err);
     } finally {
@@ -465,7 +467,7 @@
     try {
       await importModelFolder(dir);
       await refreshState();
-      showToast(t.settings.savedToast);
+      showToast(i18n.t("settings.saved_toast"));
     } catch (err) {
       errorMessage = String(err);
     }
@@ -482,7 +484,7 @@
   async function handleRefreshCatalog() {
     if (!isTauriRuntime()) return;
     catalog = await refreshCatalog();
-    showToast(t.settings.savedToast);
+    showToast(i18n.t("settings.saved_toast"));
   }
 
   async function handleRefreshDevices() {
@@ -521,7 +523,7 @@
     } else {
       settings = { ...settings, feedbackUrl, catalogUrl };
     }
-    showToast(t.settings.savedToast);
+    showToast(i18n.t("settings.saved_toast"));
   }
 
   async function handleRetryFeedbackQueue() {
@@ -530,9 +532,9 @@
     pendingFeedbackCount = report.remaining;
     history = await getHistory();
     if (report.sent.length > 0) {
-      showToast(t.feedback.statusSent);
+      showToast(i18n.t("feedback.status.sent_title"));
     } else if (report.unconfigured) {
-      showToast(t.feedback.statusUnconfigured);
+      showToast(i18n.t("feedback.status.unconfigured_title"));
     }
   }
 
@@ -564,17 +566,23 @@
   <header class="topbar">
     <div class="brand">
       <svg viewBox="0 0 32 32" width="28" height="28" fill="none" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill="var(--accent)" />
-        <rect x="7" y="13" width="2.8" height="6" rx="1.4" fill="white" />
-        <rect x="11.2" y="9.5" width="2.8" height="13" rx="1.4" fill="white" />
-        <rect x="15.4" y="6" width="2.8" height="20" rx="1.4" fill="white" />
-        <rect x="19.6" y="9.5" width="2.8" height="13" rx="1.4" fill="white" />
-        <rect x="23.8" y="13" width="2.8" height="6" rx="1.4" fill="white" />
+        <rect width="32" height="32" rx="8" fill="var(--komz-color-accent)" />
+        <rect x="7" y="13" width="2.8" height="6" rx="1.4" fill="var(--komz-color-text-on-accent)" />
+        <rect x="11.2" y="9.5" width="2.8" height="13" rx="1.4" fill="var(--komz-color-text-on-accent)" />
+        <rect x="15.4" y="6" width="2.8" height="20" rx="1.4" fill="var(--komz-color-text-on-accent)" />
+        <rect x="19.6" y="9.5" width="2.8" height="13" rx="1.4" fill="var(--komz-color-text-on-accent)" />
+        <rect x="23.8" y="13" width="2.8" height="6" rx="1.4" fill="var(--komz-color-text-on-accent)" />
       </svg>
       <div class="brand-text">
-        <span class="brand-name">{t.appName}</span>
+        <span class="brand-name">{i18n.t("main.app_name")}</span>
         {#if activePack && !showOnboarding}
-          <span class="active-model-pill" title={activePack.name}>{activePack.name}</span>
+          {@const activeLabel = localizedPackName(activePack, i18n.lang)}
+          <span
+            class="active-model-pill"
+            title={i18n.t("main.active_pack", { packName: activeLabel })}
+          >
+            {activeLabel}
+          </span>
         {/if}
       </div>
     </div>
@@ -588,7 +596,7 @@
           aria-current={tab === "transcribe" ? "page" : undefined}
           onclick={() => (tab = "transcribe")}
         >
-          {t.nav.transcribe}
+          {i18n.t("main.nav.record")}
         </button>
         <button
           type="button"
@@ -597,7 +605,7 @@
           aria-current={tab === "history" ? "page" : undefined}
           onclick={() => (tab = "history")}
         >
-          {t.nav.history}
+          {i18n.t("main.nav.history")}
           {#if history.length > 0}
             <span class="count-pill">{history.length}</span>
           {/if}
@@ -612,7 +620,7 @@
             void handleRefreshDevices();
           }}
         >
-          {t.nav.settings}
+          {i18n.t("main.nav.settings")}
         </button>
       </nav>
     {/if}
@@ -620,10 +628,10 @@
 
   <main class="main-content">
     {#if loading}
-      <div class="loading-center" role="status">{t.common.loading}</div>
+      <div class="loading-center" role="status">{i18n.t("common.loading")}</div>
     {:else if showOnboarding}
       <Onboarding
-        {t}
+        {i18n}
         {catalog}
         {installedPacks}
         {availableDiskBytes}
@@ -637,8 +645,7 @@
       />
     {:else if tab === "transcribe"}
       <TranscribeView
-        {t}
-        lang={settings.uiLanguage}
+        {i18n}
         {activePack}
         {isRecording}
         {isFinalizing}
@@ -662,17 +669,17 @@
       />
     {:else if tab === "history"}
       <HistoryView
-        {t}
-        lang={settings.uiLanguage}
+        {i18n}
         {history}
         onCopy={handleCopy}
         onExportTxt={handleExportTxt}
         onDeleteItem={handleDeleteHistoryItem}
         onClearAll={handleClearHistory}
+        onGoRecord={() => (tab = "transcribe")}
       />
     {:else}
       <SettingsView
-        {t}
+        {i18n}
         {settings}
         {catalog}
         {installedPacks}
@@ -704,15 +711,15 @@
   {#if isDragOver}
     <div class="drop-overlay" aria-live="polite">
       <div class="drop-card">
-        <strong>{t.transcribe.dropOverlayTitle}</strong>
-        <span>{t.transcribe.dropOverlaySub}</span>
+        <strong>{i18n.t("import.drop_overlay")}</strong>
+        <span>{i18n.t("import.supported_formats")}</span>
       </div>
     </div>
   {/if}
 
   {#if feedbackSheetRating && currentResult}
     <FeedbackSheet
-      {t}
+      {i18n}
       rating={feedbackSheetRating}
       transcript={currentResult.transcript}
       submitting={submittingFeedback}
@@ -724,7 +731,7 @@
 
   {#if showPrivacyModal}
     <PrivacyModal
-      {t}
+      {i18n}
       {appVersion}
       onClose={() => (showPrivacyModal = false)}
     />
@@ -746,22 +753,22 @@
 
   .topbar {
     position: sticky;
-    top: 0;
+    top: var(--komz-space-0);
     z-index: 20;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.65rem 1rem;
-    padding: 0.7rem 1rem;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
+    gap: var(--komz-space-2) var(--komz-space-4);
+    padding: var(--komz-space-3) var(--komz-space-4);
+    background: var(--komz-color-surface);
+    border-bottom: 1px solid var(--komz-color-border);
   }
 
   .brand {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: var(--komz-space-3);
     min-width: 0;
   }
 
@@ -772,120 +779,120 @@
   }
 
   .brand-name {
-    font-weight: 700;
-    font-size: 1.05rem;
-    line-height: 1.15;
+    font-weight: var(--komz-text-title-weight);
+    font-size: var(--komz-text-headline-size);
+    line-height: 1.2;
   }
 
   .active-model-pill {
-    font-size: 0.76rem;
-    color: var(--text-muted);
+    font-size: var(--komz-text-caption-size);
+    color: var(--komz-color-text-secondary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 210px;
+    max-width: 220px;
   }
 
   .nav-tabs {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: var(--komz-space-1);
   }
 
   .nav-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    min-height: 40px;
-    padding: 0.4rem 0.75rem;
-    border-radius: var(--radius-sm);
+    gap: var(--komz-space-2);
+    min-height: var(--komz-size-min-touch-target);
+    padding: var(--komz-space-2) var(--komz-space-3);
+    border-radius: var(--komz-radius-md);
     border: none;
     background: transparent;
-    color: var(--text-muted);
-    font-weight: 600;
-    font-size: 0.9rem;
+    color: var(--komz-color-text-secondary);
+    font-weight: var(--komz-text-headline-weight);
+    font-size: var(--komz-text-callout-size);
   }
 
   .nav-btn:hover {
-    background: var(--surface-alt);
-    color: var(--text);
+    background: var(--komz-color-surface-variant);
+    color: var(--komz-color-text-primary);
   }
 
   .nav-btn.active {
-    background: var(--accent-soft);
-    color: var(--accent-text);
+    background: var(--komz-color-accent-subtle);
+    color: var(--komz-color-text-on-accent-subtle);
   }
 
   .count-pill {
-    font-size: 0.74rem;
-    padding: 0.05rem 0.45rem;
-    border-radius: 999px;
-    background: var(--surface-alt);
-    color: var(--text-muted);
+    font-size: var(--komz-text-caption-size);
+    padding: var(--komz-space-0) var(--komz-space-2);
+    border-radius: var(--komz-radius-full);
+    background: var(--komz-color-surface-variant);
+    color: var(--komz-color-text-secondary);
   }
 
   .main-content {
     flex: 1;
-    padding: 1.1rem 1rem 2rem;
+    padding: var(--komz-space-5) var(--komz-space-4) var(--komz-space-8);
     display: flex;
     flex-direction: column;
   }
 
   .loading-center {
     margin: auto;
-    color: var(--text-muted);
-    font-weight: 600;
+    color: var(--komz-color-text-secondary);
+    font-weight: var(--komz-text-headline-weight);
   }
 
   .drop-overlay {
     position: fixed;
-    inset: 0;
+    inset: var(--komz-space-0);
     z-index: 40;
-    background: rgba(30, 78, 140, 0.2);
+    background: var(--komz-color-scrim);
     backdrop-filter: blur(3px);
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 1.5rem;
+    padding: var(--komz-space-6);
     pointer-events: none;
   }
 
   .drop-card {
-    background: var(--surface);
-    border: 2px dashed var(--accent);
-    border-radius: var(--radius-lg);
-    padding: 2rem 2.5rem;
+    background: var(--komz-color-surface);
+    border: 2px dashed var(--komz-color-accent);
+    border-radius: var(--komz-radius-xl);
+    padding: var(--komz-space-8) var(--komz-space-10);
     text-align: center;
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
-    box-shadow: var(--shadow-md);
+    gap: var(--komz-space-2);
+    box-shadow: var(--komz-shadow-lg);
   }
 
   .drop-card strong {
-    font-size: 1.15rem;
-    color: var(--accent-text);
+    font-size: var(--komz-text-headline-size);
+    color: var(--komz-color-accent);
   }
 
   .drop-card span {
-    font-size: 0.9rem;
-    color: var(--text-muted);
+    font-size: var(--komz-text-callout-size);
+    color: var(--komz-color-text-secondary);
   }
 
   .toast {
     position: fixed;
-    bottom: 1.25rem;
+    bottom: var(--komz-space-5);
     left: 50%;
     transform: translateX(-50%);
     z-index: 70;
-    background: var(--text);
-    color: var(--surface);
-    padding: 0.65rem 1.15rem;
-    border-radius: 999px;
-    font-size: 0.9rem;
-    font-weight: 600;
-    box-shadow: var(--shadow-md);
-    max-width: calc(100vw - 2rem);
+    background: var(--komz-color-text-primary);
+    color: var(--komz-color-surface);
+    padding: var(--komz-space-3) var(--komz-space-5);
+    border-radius: var(--komz-radius-full);
+    font-size: var(--komz-text-callout-size);
+    font-weight: var(--komz-text-headline-weight);
+    box-shadow: var(--komz-shadow-lg);
+    max-width: calc(100vw - var(--komz-space-8));
     text-align: center;
   }
 </style>

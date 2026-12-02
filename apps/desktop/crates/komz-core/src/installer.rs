@@ -10,7 +10,7 @@ use reqwest::header::{HeaderValue, RANGE};
 use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -43,6 +43,8 @@ pub struct DownloadProgress {
 pub struct InstalledPack {
     pub id: String,
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub names: Option<BTreeMap<String, String>>,
     pub language: String,
     pub version: Option<String>,
     pub feature_dim: i32,
@@ -82,6 +84,7 @@ pub fn list_installed_packs(models_root: &Path) -> KomzResult<Vec<InstalledPack>
             packs.push(InstalledPack {
                 id: files.config.id.clone(),
                 name: files.config.name.clone(),
+                names: files.config.names.clone(),
                 language: files.config.language.clone(),
                 version: files.config.version.clone(),
                 feature_dim: files.config.feature_dim,
@@ -263,6 +266,7 @@ where
     Ok(InstalledPack {
         id: installed.config.id.clone(),
         name: installed.config.name.clone(),
+        names: installed.config.names.clone(),
         language: installed.config.language.clone(),
         version: installed.config.version.clone(),
         feature_dim: installed.config.feature_dim,
@@ -305,6 +309,7 @@ pub fn import_local_model_folder(
     Ok(InstalledPack {
         id: installed.config.id.clone(),
         name: installed.config.name.clone(),
+        names: installed.config.names.clone(),
         language: installed.config.language.clone(),
         version: installed.config.version.clone(),
         feature_dim: installed.config.feature_dim,

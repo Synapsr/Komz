@@ -14,7 +14,11 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@design/*": ["../../design/generated/web/*"]
+    }
   },
   "include": ["src/**/*.ts", "src/**/*.svelte"]
 }

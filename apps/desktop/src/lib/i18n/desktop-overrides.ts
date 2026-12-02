@@ -1,0 +1,71 @@
+/**
+ * Desktop-only string keys not yet present in `design/generated/web/i18n/{fr,en}.json`.
+ * Listed in the Desktop PR so the design system thread can fold them into `design/strings/`.
+ */
+export const desktopOverrides = {
+  fr: {
+    "common.audio_files_filter": "Fichiers audio",
+    "common.loading": "Chargement…",
+    "history.corrected_label": "Votre correction",
+    "history.status.failed": "Échec",
+    "history.status.local": "Local",
+    "history.status.sent": "Envoyé",
+    "history.status.unconfigured": "En file locale",
+    "onboarding.downloading.cancelled":
+      "Téléchargement interrompu. Vous pouvez reprendre à tout moment.",
+    "onboarding.downloading.extracting": "Extraction des fichiers…",
+    "packs.free_space": "Espace libre : {space}",
+    "result.export_txt": "Enregistrer (.txt)",
+    "result.exported_toast": "Transcription enregistrée",
+    "settings.audio.input_device": "Périphérique d’entrée",
+    "settings.audio.no_mic": "Aucun microphone détecté sur cet ordinateur.",
+    "settings.audio.refresh": "Actualiser",
+    "settings.audio.section": "Microphone",
+    "settings.audio.system_default": "Microphone par défaut du système",
+    "settings.catalog_url.label": "Adresse personnalisée du catalogue (facultatif)",
+    "settings.catalog_url.placeholder": "Laisser vide pour le catalogue intégré",
+    "settings.feedback_queue.retry": "Réessayer l’envoi",
+    "settings.feedback_url.test": "Tester",
+    "settings.feedback_url.test_fail": "Serveur injoignable",
+    "settings.feedback_url.test_ok": "Serveur joignable",
+    "settings.no_model.body":
+      "Téléchargez ou importez un pack de modèle pour commencer.",
+    "settings.no_model.cta": "Ouvrir les réglages",
+    "settings.no_model.title": "Aucun pack actif",
+    "settings.packs.refresh": "Actualiser le catalogue",
+    "settings.saved_toast": "Réglages enregistrés",
+  },
+  en: {
+    "common.audio_files_filter": "Audio files",
+    "common.loading": "Loading…",
+    "history.corrected_label": "Your correction",
+    "history.status.failed": "Failed",
+    "history.status.local": "Local",
+    "history.status.sent": "Sent",
+    "history.status.unconfigured": "Local queue",
+    "onboarding.downloading.cancelled": "Download paused. You can resume anytime.",
+    "onboarding.downloading.extracting": "Extracting files…",
+    "packs.free_space": "Free space: {space}",
+    "result.export_txt": "Save (.txt)",
+    "result.exported_toast": "Transcript saved",
+    "settings.audio.input_device": "Input device",
+    "settings.audio.no_mic": "No microphone detected on this computer.",
+    "settings.audio.refresh": "Refresh",
+    "settings.audio.section": "Microphone",
+    "settings.audio.system_default": "System default microphone",
+    "settings.catalog_url.label": "Custom catalog URL (optional)",
+    "settings.catalog_url.placeholder": "Leave empty to use embedded catalog",
+    "settings.feedback_queue.retry": "Retry now",
+    "settings.feedback_url.test": "Test",
+    "settings.feedback_url.test_fail": "Server unreachable",
+    "settings.feedback_url.test_ok": "Server reachable",
+    "settings.no_model.body":
+      "Download or import a model pack to start transcribing.",
+    "settings.no_model.cta": "Open settings",
+    "settings.no_model.title": "No active pack",
+    "settings.packs.refresh": "Refresh catalog",
+    "settings.saved_toast": "Settings saved",
+  },
+} as const;
+
+export type DesktopOverrideKey = keyof (typeof desktopOverrides)["fr"];

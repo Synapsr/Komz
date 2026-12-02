@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { Dictionary } from "../lib/i18n";
+  import type { Translator } from "../lib/i18n";
   import type { FeedbackRating } from "../lib/types";
 
   interface Props {
-    t: Dictionary;
+    i18n: Translator;
     rating: FeedbackRating;
     transcript: string;
     submitting: boolean;
@@ -17,7 +17,7 @@
   }
 
   let {
-    t,
+    i18n,
     rating,
     transcript,
     submitting,
@@ -70,89 +70,93 @@
   >
     <form class="sheet-form" onsubmit={handleSubmit}>
       <div class="sheet-head">
-      <h2 id="feedback-sheet-title">
-        {selectedRating === "good" ? t.feedback.sheetTitleGood : t.feedback.sheetTitleBad}
-      </h2>
-      <button
-        type="button"
-        class="btn btn-ghost"
-        disabled={submitting}
-        onclick={onClose}
-        aria-label={t.common.close}
-      >
-        ✕
-      </button>
-    </div>
-
-    <div class="rating-toggle" role="group" aria-label={t.feedback.prompt}>
-      <button
-        type="button"
-        class="btn"
-        class:btn-primary={selectedRating === "good"}
-        class:btn-secondary={selectedRating !== "good"}
-        aria-pressed={selectedRating === "good"}
-        onclick={() => (selectedRating = "good")}
-      >
-        👍 {t.feedback.thumbsUpLabel}
-      </button>
-      <button
-        type="button"
-        class="btn"
-        class:btn-primary={selectedRating === "bad"}
-        class:btn-secondary={selectedRating !== "bad"}
-        aria-pressed={selectedRating === "bad"}
-        onclick={() => (selectedRating = "bad")}
-      >
-        👎 {t.feedback.thumbsDownLabel}
-      </button>
-    </div>
-
-    <div class="field">
-      <label for="corrected-text">{t.feedback.correctTextLabel}</label>
-      <textarea
-        id="corrected-text"
-        rows="4"
-        bind:value={correctedText}
-        disabled={submitting}
-      ></textarea>
-      <span class="hint">{t.feedback.correctTextHint}</span>
-    </div>
-
-    <div class="consent-box">
-      <label class="consent-label">
-        <input
-          type="checkbox"
-          bind:checked={consentAccepted}
+        <div>
+          <h2 id="feedback-sheet-title">
+            {selectedRating === "good"
+              ? i18n.t("feedback.sheet.title_good")
+              : i18n.t("feedback.sheet.title_bad")}
+          </h2>
+          <p class="sheet-sub">{i18n.t("feedback.sheet.subtitle")}</p>
+        </div>
+        <button
+          type="button"
+          class="btn btn-ghost"
           disabled={submitting}
-        />
-        <span>{t.feedback.consentLabel}</span>
-      </label>
-      <button
-        type="button"
-        class="privacy-link"
-        onclick={onOpenPrivacy}
-      >
-        {t.feedback.privacyLink}
-      </button>
-      {#if !consentAccepted}
-        <p class="local-note">{t.feedback.localOnlyNote}</p>
-      {/if}
-    </div>
+          onclick={onClose}
+          aria-label={i18n.t("a11y.close_sheet")}
+        >
+          ✕
+        </button>
+      </div>
 
-    <div class="sheet-foot">
-      <button type="button" class="btn btn-secondary" disabled={submitting} onclick={onClose}>
-        {t.common.cancel}
-      </button>
-      <button type="submit" class="btn btn-primary" disabled={submitting}>
-        {#if submitting}
-          {t.common.loading}
-        {:else if consentAccepted}
-          {t.feedback.sendBtn}
-        {:else}
-          {t.feedback.saveLocalBtn}
+      <div class="rating-toggle" role="group" aria-label={i18n.t("feedback.prompt")}>
+        <button
+          type="button"
+          class="btn"
+          class:btn-primary={selectedRating === "good"}
+          class:btn-secondary={selectedRating !== "good"}
+          aria-pressed={selectedRating === "good"}
+          aria-label={i18n.t("a11y.feedback_good")}
+          onclick={() => (selectedRating = "good")}
+        >
+          👍 {i18n.t("feedback.thumb_up")}
+        </button>
+        <button
+          type="button"
+          class="btn"
+          class:btn-primary={selectedRating === "bad"}
+          class:btn-secondary={selectedRating !== "bad"}
+          aria-pressed={selectedRating === "bad"}
+          aria-label={i18n.t("a11y.feedback_bad")}
+          onclick={() => (selectedRating = "bad")}
+        >
+          👎 {i18n.t("feedback.thumb_down")}
+        </button>
+      </div>
+
+      <div class="field">
+        <label for="corrected-text">{i18n.t("feedback.correct_text.label")}</label>
+        <textarea
+          id="corrected-text"
+          rows="4"
+          placeholder={i18n.t("feedback.correct_text.placeholder")}
+          bind:value={correctedText}
+          disabled={submitting}
+        ></textarea>
+      </div>
+
+      <div class="consent-box">
+        <label class="consent-label">
+          <input
+            type="checkbox"
+            aria-label={i18n.t("a11y.consent_checkbox")}
+            bind:checked={consentAccepted}
+            disabled={submitting}
+          />
+          <span>{i18n.t("feedback.consent.label")}</span>
+        </label>
+        <button type="button" class="privacy-link" onclick={onOpenPrivacy}>
+          {i18n.t("feedback.consent.privacy_link")}
+        </button>
+        {#if !consentAccepted}
+          <p class="local-note">{i18n.t("feedback.consent.local_note")}</p>
         {/if}
-      </button>
-    </div>
+      </div>
+
+      <div class="sheet-foot">
+        <button type="button" class="btn btn-secondary" disabled={submitting} onclick={onClose}>
+          {i18n.t("feedback.cancel")}
+        </button>
+        <button type="submit" class="btn btn-primary" disabled={submitting}>
+          {#if submitting}
+            {i18n.t("feedback.status.sending")}
+          {:else if consentAccepted}
+            {i18n.t("feedback.send")}
+          {:else}
+            {i18n.t("feedback.save_local")}
+          {/if}
+        </button>
+      </div>
     </form>
   </div>
 </div>
@@ -160,122 +164,127 @@
 <style>
   .backdrop {
     position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.55);
+    inset: var(--komz-space-0);
+    background: var(--komz-color-scrim);
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 1rem;
+    padding: var(--komz-space-4);
     z-index: 50;
   }
 
   .sheet {
     width: 100%;
-    max-width: 520px;
+    max-width: var(--komz-size-sheet-max-width);
     max-height: 90vh;
     overflow-y: auto;
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--komz-shadow-lg);
   }
 
   .sheet-form {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: var(--komz-space-4);
   }
 
   .sheet-head {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
+    align-items: flex-start;
+    gap: var(--komz-space-2);
   }
 
   .sheet-head h2 {
-    margin: 0;
-    font-size: 1.18rem;
+    margin: var(--komz-space-0);
+    font-size: var(--komz-text-headline-size);
+    line-height: var(--komz-text-headline-line-height);
+    font-weight: var(--komz-text-headline-weight);
+  }
+
+  .sheet-sub {
+    margin: var(--komz-space-1) var(--komz-space-0) var(--komz-space-0);
+    font-size: var(--komz-text-callout-size);
+    color: var(--komz-color-text-secondary);
   }
 
   .rating-toggle {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0.6rem;
+    gap: var(--komz-space-3);
   }
 
   .field {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: var(--komz-space-2);
   }
 
   .field label {
-    font-weight: 600;
-    font-size: 0.92rem;
+    font-weight: var(--komz-text-headline-weight);
+    font-size: var(--komz-text-callout-size);
   }
 
   .field textarea {
     width: 100%;
-    padding: 0.7rem 0.85rem;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-strong);
-    background: var(--bg);
+    padding: var(--komz-space-3) var(--komz-space-4);
+    border-radius: var(--komz-radius-md);
+    border: 1px solid var(--komz-color-border-strong);
+    background: var(--komz-color-background);
     resize: vertical;
-    line-height: 1.5;
-  }
-
-  .hint {
-    font-size: 0.84rem;
-    color: var(--text-muted);
+    font-size: var(--komz-text-body-size);
+    line-height: var(--komz-text-body-line-height);
   }
 
   .consent-box {
-    padding: 0.9rem;
-    border-radius: var(--radius-sm);
-    background: var(--surface-alt);
-    border: 1px solid var(--border);
+    padding: var(--komz-space-4);
+    border-radius: var(--komz-radius-md);
+    background: var(--komz-color-surface-variant);
+    border: 1px solid var(--komz-color-border);
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--komz-space-2);
   }
 
   .consent-label {
     display: flex;
     align-items: flex-start;
-    gap: 0.65rem;
-    font-size: 0.9rem;
-    line-height: 1.45;
+    gap: var(--komz-space-3);
+    font-size: var(--komz-text-callout-size);
+    line-height: var(--komz-text-callout-line-height);
     cursor: pointer;
   }
 
   .consent-label input[type="checkbox"] {
-    width: 20px;
-    height: 20px;
-    margin-top: 0.15rem;
+    width: var(--komz-size-icon-md);
+    height: var(--komz-size-icon-md);
+    margin-top: var(--komz-space-0);
     flex-shrink: 0;
-    accent-color: var(--accent);
+    accent-color: var(--komz-color-accent);
   }
 
   .privacy-link {
     align-self: flex-start;
     background: none;
     border: none;
-    padding: 0.15rem 0;
-    color: var(--accent-text);
+    padding: var(--komz-space-1) var(--komz-space-0);
+    color: var(--komz-color-accent);
     text-decoration: underline;
-    font-size: 0.86rem;
-    font-weight: 600;
+    font-size: var(--komz-text-callout-size);
+    font-weight: var(--komz-text-headline-weight);
   }
 
   .local-note {
-    margin: 0;
-    font-size: 0.84rem;
-    color: var(--text-muted);
+    margin: var(--komz-space-0);
+    font-size: var(--komz-text-caption-size);
+    line-height: var(--komz-text-caption-line-height);
+    color: var(--komz-color-text-secondary);
   }
 
   .sheet-foot {
     display: flex;
     justify-content: flex-end;
-    gap: 0.65rem;
-    padding-top: 0.4rem;
-    border-top: 1px solid var(--border);
+    gap: var(--komz-space-3);
+    padding-top: var(--komz-space-3);
+    border-top: 1px solid var(--komz-color-border);
   }
 </style>

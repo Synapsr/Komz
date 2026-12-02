@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Dictionary } from "../lib/i18n";
   import { formatBytes } from "../lib/format";
+  import { localizedPackName, type Translator } from "../lib/i18n";
   import type {
     AppSettings,
     AudioDeviceInfo,
@@ -12,7 +12,7 @@
   } from "../lib/types";
 
   interface Props {
-    t: Dictionary;
+    i18n: Translator;
     settings: AppSettings;
     catalog: Catalog;
     installedPacks: InstalledPack[];
@@ -40,7 +40,7 @@
   }
 
   let {
-    t,
+    i18n,
     settings,
     catalog,
     installedPacks,
@@ -94,47 +94,54 @@
 </script>
 
 <section class="settings-view" aria-labelledby="settings-heading">
-  <h1 id="settings-heading">{t.settings.title}</h1>
+  <h1 id="settings-heading">{i18n.t("settings.title")}</h1>
 
   <!-- Models -->
   <div class="card section-card">
     <div class="card-head">
       <div>
-        <h2>{t.settings.modelsSection}</h2>
+        <h2>{i18n.t("settings.section.models")}</h2>
         {#if availableDiskBytes > 0}
-          <span class="muted">{t.common.freeSpace}: {formatBytes(availableDiskBytes)}</span>
+          <span class="muted">
+            {i18n.t("packs.free_space", { space: formatBytes(availableDiskBytes) })}
+          </span>
         {/if}
       </div>
       <div class="head-actions">
         <button type="button" class="btn btn-ghost" onclick={onRefreshCatalog}>
-          {t.settings.refreshCatalog}
+          {i18n.t("settings.packs.refresh")}
         </button>
       </div>
     </div>
+
+    <p class="temp-banner">{i18n.t("packs.temp_banner")}</p>
 
     <div class="pack-list">
       {#each catalog.packs as pack (pack.id)}
         {@const installed = installedPacks.find((p) => p.id === pack.id)}
         {@const isActive = settings.activePackId === pack.id}
         {@const isDownloading = downloadingPackId === pack.id}
+        {@const displayName = localizedPackName(pack, i18n.lang)}
         <article class="pack-item">
           <div class="pack-info">
             <div class="pack-title">
-              <strong>{pack.name}</strong>
+              <strong>{displayName}</strong>
               {#if isActive}
-                <span class="badge badge-success">{t.common.active}</span>
+                <span class="badge badge-success">{i18n.t("packs.status.active")}</span>
               {:else if installed}
-                <span class="badge">{t.common.installed}</span>
+                <span class="badge">{i18n.t("packs.status.installed")}</span>
+              {:else}
+                <span class="badge">{i18n.t("packs.status.available")}</span>
               {/if}
               {#if pack.recommendedFor.includes("desktop")}
-                <span class="badge badge-accent">{t.common.recommended}</span>
+                <span class="badge badge-accent">{i18n.t("packs.pro.badge")}</span>
               {/if}
             </div>
             <div class="pack-meta">
               <span>{pack.id}</span>
-              <span>•</span>
+              <span>·</span>
               <span>{formatBytes(installed ? installed.sizeBytes : pack.downloadSize)}</span>
-              <span>•</span>
+              <span>·</span>
               <span>dim {pack.featureDim}</span>
             </div>
           </div>
@@ -146,7 +153,7 @@
                 class="btn btn-secondary"
                 onclick={() => onCancelDownload(pack.id)}
               >
-                {t.common.cancel}
+                {i18n.t("packs.action.cancel")}
               </button>
             {:else if installed}
               {#if !isActive}
@@ -156,7 +163,9 @@
                   disabled={switchingPackId !== null}
                   onclick={() => onSetActivePack(pack.id)}
                 >
-                  {switchingPackId === pack.id ? t.common.loading : t.common.useModel}
+                  {switchingPackId === pack.id
+                    ? i18n.t("common.loading")
+                    : i18n.t("packs.action.set_active")}
                 </button>
               {/if}
               <button
@@ -164,7 +173,7 @@
                 class="btn btn-danger"
                 onclick={() => onDeletePack(pack.id)}
               >
-                {t.common.delete}
+                {i18n.t("packs.action.delete")}
               </button>
             {:else}
               <button
@@ -173,16 +182,17 @@
                 disabled={downloadingPackId !== null}
                 onclick={() => onDownloadPack(pack.id)}
               >
-                {t.common.download}
+                {i18n.t("packs.action.download", { size: formatBytes(pack.downloadSize) })}
               </button>
             {/if}
           </div>
 
           {#if isDownloading && downloadProgress && downloadProgress.packId === pack.id}
+            {@const pct = Math.round(downloadProgress.percent)}
             <div class="progress-wrap">
               <div class="progress-meta">
                 <span>{downloadProgress.currentFile}</span>
-                <span>{Math.round(downloadProgress.percent)}%</span>
+                <span>{i18n.t("packs.status.downloading", { percent: pct })}</span>
               </div>
               <div class="progress-track">
                 <div
@@ -200,18 +210,18 @@
         <article class="pack-item">
           <div class="pack-info">
             <div class="pack-title">
-              <strong>{pack.name}</strong>
+              <strong>{localizedPackName(pack, i18n.lang)}</strong>
               {#if isActive}
-                <span class="badge badge-success">{t.common.active}</span>
+                <span class="badge badge-success">{i18n.t("packs.status.active")}</span>
               {:else}
-                <span class="badge">{t.common.installed}</span>
+                <span class="badge">{i18n.t("packs.status.installed")}</span>
               {/if}
             </div>
             <div class="pack-meta">
               <span>{pack.id}</span>
-              <span>•</span>
+              <span>·</span>
               <span>{formatBytes(pack.sizeBytes)}</span>
-              <span>•</span>
+              <span>·</span>
               <span>dim {pack.featureDim}</span>
             </div>
           </div>
@@ -224,7 +234,7 @@
                 disabled={switchingPackId !== null}
                 onclick={() => onSetActivePack(pack.id)}
               >
-                {t.common.useModel}
+                {i18n.t("packs.action.set_active")}
               </button>
             {/if}
             <button
@@ -232,7 +242,7 @@
               class="btn btn-danger"
               onclick={() => onDeletePack(pack.id)}
             >
-              {t.common.delete}
+              {i18n.t("packs.action.delete")}
             </button>
           </div>
         </article>
@@ -241,23 +251,23 @@
 
     <div class="import-folder-box">
       <button type="button" class="btn btn-secondary" onclick={onImportModelFolder}>
-        {t.settings.importModelFolder}
+        {i18n.t("packs.import_folder.title")}
       </button>
-      <p class="muted">{t.settings.importModelHint}</p>
+      <p class="muted">{i18n.t("packs.import_folder.description")}</p>
     </div>
   </div>
 
   <!-- Microphone -->
   <div class="card section-card">
     <div class="card-head">
-      <h2>{t.settings.audioSection}</h2>
+      <h2>{i18n.t("settings.audio.section")}</h2>
       <button type="button" class="btn btn-ghost" onclick={onRefreshDevices}>
-        {t.settings.refreshDevices}
+        {i18n.t("settings.audio.refresh")}
       </button>
     </div>
 
     <div class="field">
-      <label for="mic-select">{t.settings.inputDeviceLabel}</label>
+      <label for="mic-select">{i18n.t("settings.audio.input_device")}</label>
       <select
         id="mic-select"
         value={settings.inputDevice ?? ""}
@@ -266,7 +276,7 @@
           onChangeInputDevice(v ? v : null);
         }}
       >
-        <option value="">{t.settings.systemDefaultDevice}</option>
+        <option value="">{i18n.t("settings.audio.system_default")}</option>
         {#each devices as dev (dev.name)}
           <option value={dev.name}>
             {dev.name}{dev.isDefault ? " ★" : ""}
@@ -274,55 +284,55 @@
         {/each}
       </select>
       {#if devices.length === 0}
-        <span class="muted">{t.settings.noMicFound}</span>
+        <span class="muted">{i18n.t("settings.audio.no_mic")}</span>
       {/if}
     </div>
   </div>
 
-  <!-- Appearance & Language -->
+  <!-- Preferences -->
   <div class="card section-card">
-    <h2>{t.settings.appearanceSection}</h2>
+    <h2>{i18n.t("settings.section.preferences")}</h2>
     <div class="two-col">
       <div class="field">
-        <label for="lang-select">{t.settings.languageLabel}</label>
+        <label for="lang-select">{i18n.t("settings.language.label")}</label>
         <select
           id="lang-select"
           value={settings.uiLanguage}
           onchange={(e) =>
             onChangeLanguage((e.currentTarget as HTMLSelectElement).value as UiLanguage)}
         >
-          <option value="fr">{t.settings.languageFr}</option>
-          <option value="en">{t.settings.languageEn}</option>
+          <option value="fr">{i18n.t("settings.language.fr")}</option>
+          <option value="en">{i18n.t("settings.language.en")}</option>
         </select>
       </div>
 
       <div class="field">
-        <label for="theme-select">{t.settings.themeLabel}</label>
+        <label for="theme-select">{i18n.t("settings.appearance.label")}</label>
         <select
           id="theme-select"
           value={settings.theme}
           onchange={(e) =>
             onChangeTheme((e.currentTarget as HTMLSelectElement).value as ThemeMode)}
         >
-          <option value="system">{t.settings.themeSystem}</option>
-          <option value="light">{t.settings.themeLight}</option>
-          <option value="dark">{t.settings.themeDark}</option>
+          <option value="system">{i18n.t("settings.appearance.system")}</option>
+          <option value="light">{i18n.t("settings.appearance.light")}</option>
+          <option value="dark">{i18n.t("settings.appearance.dark")}</option>
         </select>
       </div>
     </div>
   </div>
 
-  <!-- Advanced -->
+  <!-- Feedback & Advanced -->
   <div class="card section-card">
-    <h2>{t.settings.advancedSection}</h2>
+    <h2>{i18n.t("settings.section.feedback")}</h2>
 
     <div class="field">
-      <label for="feedback-url">{t.settings.feedbackUrlLabel}</label>
+      <label for="feedback-url">{i18n.t("settings.feedback_url.label")}</label>
       <div class="input-row">
         <input
           id="feedback-url"
           type="url"
-          placeholder={t.settings.feedbackUrlPlaceholder}
+          placeholder={i18n.t("settings.feedback_url.placeholder")}
           bind:value={feedbackUrlInput}
         />
         <button
@@ -331,31 +341,34 @@
           disabled={!feedbackUrlInput.trim() || healthState === "checking"}
           onclick={handleTestHealth}
         >
-          {healthState === "checking" ? t.common.loading : t.settings.testConnection}
+          {healthState === "checking"
+            ? i18n.t("common.loading")
+            : i18n.t("settings.feedback_url.test")}
         </button>
       </div>
+      <span class="muted">{i18n.t("settings.feedback_url.helper")}</span>
       {#if healthState === "ok"}
-        <span class="status-ok">{t.settings.connectionOk}</span>
+        <span class="status-ok">{i18n.t("settings.feedback_url.test_ok")}</span>
       {:else if healthState === "fail"}
-        <span class="status-fail">{t.settings.connectionFail}</span>
+        <span class="status-fail">{i18n.t("settings.feedback_url.test_fail")}</span>
       {/if}
     </div>
 
-    <div class="queue-row">
-      <span>{t.settings.pendingQueueLabel}: <strong>{pendingFeedbackCount}</strong></span>
-      {#if pendingFeedbackCount > 0}
+    {#if pendingFeedbackCount > 0}
+      <div class="queue-row">
+        <span>{i18n.tp("feedback.queue.pending", pendingFeedbackCount)}</span>
         <button type="button" class="btn btn-secondary" onclick={onRetryFeedbackQueue}>
-          {t.settings.retryQueueBtn}
+          {i18n.t("settings.feedback_queue.retry")}
         </button>
-      {/if}
-    </div>
+      </div>
+    {/if}
 
     <div class="field">
-      <label for="catalog-url">{t.settings.catalogUrlLabel}</label>
+      <label for="catalog-url">{i18n.t("settings.catalog_url.label")}</label>
       <input
         id="catalog-url"
         type="url"
-        placeholder={t.settings.catalogUrlPlaceholder}
+        placeholder={i18n.t("settings.catalog_url.placeholder")}
         bind:value={catalogUrlInput}
       />
     </div>
@@ -366,18 +379,19 @@
         class="btn btn-primary"
         onclick={() => onSaveAdvanced(feedbackUrlInput, catalogUrlInput)}
       >
-        {t.common.save}
+        {i18n.t("settings.feedback_url.save")}
       </button>
     </div>
   </div>
 
   <!-- Privacy & About -->
   <div class="card section-card">
-    <h2>{t.settings.privacySection}</h2>
+    <h2>{i18n.t("settings.section.privacy_about")}</h2>
+    <p class="muted">{i18n.t("settings.about.body")}</p>
     <div class="about-row">
-      <span class="muted">{t.settings.versionLabel}: Komz {appVersion}</span>
+      <span class="muted">{i18n.t("settings.about.version", { version: appVersion })}</span>
       <button type="button" class="btn btn-secondary" onclick={onOpenPrivacy}>
-        {t.settings.privacyBtn}
+        {i18n.t("settings.privacy.link")} &amp; {i18n.t("settings.licenses.link")}
       </button>
     </div>
   </div>
@@ -387,27 +401,31 @@
   .settings-view {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-    max-width: 680px;
+    gap: var(--komz-space-4);
+    max-width: var(--komz-size-max-content-width-desktop);
     width: 100%;
     margin: 0 auto;
-    padding-bottom: 1.5rem;
+    padding-bottom: var(--komz-space-6);
   }
 
   .settings-view h1 {
-    margin: 0;
-    font-size: 1.35rem;
+    margin: var(--komz-space-0);
+    font-size: var(--komz-text-title-size);
+    line-height: var(--komz-text-title-line-height);
+    font-weight: var(--komz-text-title-weight);
   }
 
   .section-card {
     display: flex;
     flex-direction: column;
-    gap: 0.9rem;
+    gap: var(--komz-space-4);
   }
 
   .section-card h2 {
-    margin: 0;
-    font-size: 1.05rem;
+    margin: var(--komz-space-0);
+    font-size: var(--komz-text-headline-size);
+    line-height: var(--komz-text-headline-line-height);
+    font-weight: var(--komz-text-headline-weight);
   }
 
   .card-head {
@@ -415,19 +433,30 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--komz-space-2);
   }
 
   .muted {
-    margin: 0;
-    font-size: 0.86rem;
-    color: var(--text-muted);
+    margin: var(--komz-space-0);
+    font-size: var(--komz-text-caption-size);
+    line-height: var(--komz-text-caption-line-height);
+    color: var(--komz-color-text-secondary);
+  }
+
+  .temp-banner {
+    margin: var(--komz-space-0);
+    padding: var(--komz-space-3) var(--komz-space-4);
+    border-radius: var(--komz-radius-md);
+    background: var(--komz-color-accent-subtle);
+    color: var(--komz-color-text-on-accent-subtle);
+    font-size: var(--komz-text-callout-size);
+    line-height: var(--komz-text-callout-line-height);
   }
 
   .pack-list {
     display: flex;
     flex-direction: column;
-    gap: 0.7rem;
+    gap: var(--komz-space-3);
   }
 
   .pack-item {
@@ -435,106 +464,106 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.7rem;
-    padding: 0.85rem;
-    border-radius: var(--radius-sm);
-    background: var(--bg);
-    border: 1px solid var(--border);
+    gap: var(--komz-space-3);
+    padding: var(--komz-space-4);
+    border-radius: var(--komz-radius-md);
+    background: var(--komz-color-background);
+    border: 1px solid var(--komz-color-border);
   }
 
   .pack-info {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: var(--komz-space-1);
   }
 
   .pack-title {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--komz-space-2);
   }
 
   .pack-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem;
-    font-size: 0.82rem;
-    color: var(--text-muted);
+    gap: var(--komz-space-2);
+    font-size: var(--komz-text-caption-size);
+    color: var(--komz-color-text-secondary);
   }
 
   .pack-btns {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
+    gap: var(--komz-space-2);
   }
 
   .progress-wrap {
     flex-basis: 100%;
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: var(--komz-space-2);
   }
 
   .progress-meta {
     display: flex;
     justify-content: space-between;
-    font-size: 0.82rem;
-    color: var(--text-muted);
+    font-size: var(--komz-text-caption-size);
+    color: var(--komz-color-text-secondary);
   }
 
   .progress-track {
-    height: 7px;
-    border-radius: 999px;
-    background: var(--surface-alt);
+    height: var(--komz-size-progress-bar-height);
+    border-radius: var(--komz-radius-full);
+    background: var(--komz-color-surface-variant);
     overflow: hidden;
   }
 
   .progress-fill {
     height: 100%;
-    background: var(--accent);
-    border-radius: 999px;
+    background: var(--komz-color-accent);
+    border-radius: var(--komz-radius-full);
   }
 
   .import-folder-box {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.4rem;
-    padding-top: 0.5rem;
-    border-top: 1px solid var(--border);
+    gap: var(--komz-space-2);
+    padding-top: var(--komz-space-3);
+    border-top: 1px solid var(--komz-color-border);
   }
 
   .two-col {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 0.85rem;
+    gap: var(--komz-space-4);
   }
 
   .field {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: var(--komz-space-2);
   }
 
   .field label {
-    font-weight: 600;
-    font-size: 0.9rem;
+    font-weight: var(--komz-text-headline-weight);
+    font-size: var(--komz-text-callout-size);
   }
 
   .field input,
   .field select {
-    min-height: 44px;
-    padding: 0.5rem 0.75rem;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-strong);
-    background: var(--bg);
+    min-height: var(--komz-size-min-touch-target);
+    padding: var(--komz-space-2) var(--komz-space-3);
+    border-radius: var(--komz-radius-md);
+    border: 1px solid var(--komz-color-border-strong);
+    background: var(--komz-color-background);
     width: 100%;
   }
 
   .input-row {
     display: flex;
-    gap: 0.5rem;
+    gap: var(--komz-space-2);
   }
 
   .queue-row,
@@ -543,7 +572,7 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.6rem;
+    gap: var(--komz-space-3);
   }
 
   .save-row {
@@ -552,14 +581,14 @@
   }
 
   .status-ok {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--success);
+    font-size: var(--komz-text-caption-size);
+    font-weight: var(--komz-text-headline-weight);
+    color: var(--komz-color-success);
   }
 
   .status-fail {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--danger);
+    font-size: var(--komz-text-caption-size);
+    font-weight: var(--komz-text-headline-weight);
+    color: var(--komz-color-danger);
   }
 </style>

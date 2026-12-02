@@ -7,10 +7,12 @@ on:
       - "feat/**"
     paths:
       - "apps/desktop/**"
+      - "design/generated/web/**"
       - ".github/workflows/desktop.yml"
   pull_request:
     paths:
       - "apps/desktop/**"
+      - "design/generated/web/**"
       - ".github/workflows/desktop.yml"
   workflow_dispatch:
 

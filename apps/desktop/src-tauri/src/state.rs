@@ -21,12 +21,28 @@ pub struct ActiveRecording {
     pub worker: Option<JoinHandle<Result<RecordingOutcome, String>>>,
 }
 
+pub enum RecordingState {
+    Idle,
+    Starting,
+    Active(ActiveRecording),
+}
+
+impl RecordingState {
+    pub fn is_busy(&self) -> bool {
+        !matches!(self, RecordingState::Idle)
+    }
+
+    pub fn is_active(&self) -> bool {
+        matches!(self, RecordingState::Active(_))
+    }
+}
+
 pub struct AppState {
     pub store: LocalStore,
     pub feedback_queue: FeedbackQueue,
     pub vad_path: PathBuf,
     loaded_engine: Mutex<Option<(String, Arc<AsrEngine>)>>,
-    pub active_recording: Mutex<Option<ActiveRecording>>,
+    pub recording_state: Mutex<RecordingState>,
     pub active_downloads: Mutex<HashMap<String, CancellationToken>>,
     /// Keeps ONLY the latest transcription's 16 kHz mono WAV temporarily for optional feedback submission.
     last_audio: Mutex<Option<(String, PathBuf)>>,
@@ -49,7 +65,7 @@ impl AppState {
             feedback_queue,
             vad_path,
             loaded_engine: Mutex::new(None),
-            active_recording: Mutex::new(None),
+            recording_state: Mutex::new(RecordingState::Idle),
             active_downloads: Mutex::new(HashMap::new()),
             last_audio: Mutex::new(None),
         })

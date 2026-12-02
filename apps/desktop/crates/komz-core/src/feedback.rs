@@ -7,8 +7,11 @@ use chrono::{DateTime, Duration, Utc};
 use reqwest::multipart::{Form, Part};
 use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex as StdMutex};
+use tokio::sync::Mutex as AsyncMutex;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -83,12 +86,18 @@ pub struct QueueFlushReport {
 #[derive(Debug, Clone)]
 pub struct FeedbackQueue {
     dir: PathBuf,
+    io_lock: Arc<StdMutex<()>>,
+    flush_lock: Arc<AsyncMutex<()>>,
 }
 
 impl FeedbackQueue {
     pub fn new(dir: PathBuf) -> KomzResult<Self> {
         fs::create_dir_all(dir.join("audio"))?;
-        Ok(Self { dir })
+        Ok(Self {
+            dir,
+            io_lock: Arc::new(StdMutex::new(())),
+            flush_lock: Arc::new(AsyncMutex::new(())),
+        })
     }
 
     fn queue_file(&self) -> PathBuf {
@@ -99,7 +108,7 @@ impl FeedbackQueue {
         self.dir.join("audio")
     }
 
-    pub fn list(&self) -> KomzResult<Vec<QueuedFeedback>> {
+    fn list_unlocked(&self) -> KomzResult<Vec<QueuedFeedback>> {
         let p = self.queue_file();
         if !p.is_file() {
             return Ok(Vec::new());
@@ -109,8 +118,21 @@ impl FeedbackQueue {
         Ok(items)
     }
 
-    fn save(&self, items: &[QueuedFeedback]) -> KomzResult<()> {
+    pub fn list(&self) -> KomzResult<Vec<QueuedFeedback>> {
+        let _guard = self.io_lock.lock().unwrap();
+        self.list_unlocked()
+    }
+
+    fn save_unlocked(&self, items: &[QueuedFeedback]) -> KomzResult<()> {
         write_json_atomic(&self.queue_file(), items)
+    }
+
+    fn append_entry(&self, entry: QueuedFeedback) -> KomzResult<QueuedFeedback> {
+        let _guard = self.io_lock.lock().unwrap();
+        let mut items = self.list_unlocked()?;
+        items.push(entry.clone());
+        self.save_unlocked(&items)?;
+        Ok(entry)
     }
 
     /// Enqueue a consented feedback submission along with its 16 kHz mono 16-bit PCM WAV.
@@ -155,10 +177,7 @@ impl FeedbackQueue {
             created_at: now,
         };
 
-        let mut items = self.list()?;
-        items.push(entry.clone());
-        self.save(&items)?;
-        Ok(entry)
+        self.append_entry(entry)
     }
 
     /// Enqueue using a pre-written 16 kHz mono 16-bit PCM WAV file on disk.
@@ -200,28 +219,28 @@ impl FeedbackQueue {
             created_at: now,
         };
 
-        let mut items = self.list()?;
-        items.push(entry.clone());
-        self.save(&items)?;
-        Ok(entry)
+        self.append_entry(entry)
     }
 
     /// Attempt to upload all due items in the persistent queue.
-    /// If `force` is true, ignores `next_retry_at` backoff timers (e.g. manual retry button).
+    /// Serializes concurrent flushes and reconciles upload outcomes against the
+    /// latest queue on disk so items enqueued while uploads are in flight are never lost.
     pub async fn flush(&self, feedback_base_url: &str, force: bool) -> KomzResult<QueueFlushReport> {
+        let _flush_guard = self.flush_lock.lock().await;
+
         let base_url = feedback_base_url.trim().trim_end_matches('/');
-        let mut items = self.list()?;
+        let snapshot = self.list()?;
 
         if base_url.is_empty() {
             return Ok(QueueFlushReport {
                 sent: Vec::new(),
                 failed_permanently: Vec::new(),
-                remaining: items.len(),
+                remaining: snapshot.len(),
                 unconfigured: true,
             });
         }
 
-        if items.is_empty() {
+        if snapshot.is_empty() {
             return Ok(QueueFlushReport {
                 sent: Vec::new(),
                 failed_permanently: Vec::new(),
@@ -239,13 +258,13 @@ impl FeedbackQueue {
         let now = Utc::now();
         let mut sent_history_ids = Vec::new();
         let mut failed_history_ids = Vec::new();
-        let mut kept = Vec::new();
+        let mut removed_ids: HashSet<String> = HashSet::new();
+        let mut retried_updates: HashMap<String, (u32, String, Option<String>)> = HashMap::new();
 
-        for mut item in items.drain(..) {
+        for mut item in snapshot {
             if !force {
                 if let Ok(due) = DateTime::parse_from_rfc3339(&item.next_retry_at) {
                     if due.with_timezone(&Utc) > now {
-                        kept.push(item);
                         continue;
                     }
                 }
@@ -255,6 +274,7 @@ impl FeedbackQueue {
                 UploadOutcome::Success => {
                     let _ = fs::remove_file(&item.audio_path);
                     sent_history_ids.push(item.history_id.clone());
+                    removed_ids.insert(item.id);
                 }
                 UploadOutcome::PermanentFailure(reason) => {
                     tracing::warn!(
@@ -264,23 +284,47 @@ impl FeedbackQueue {
                     );
                     let _ = fs::remove_file(&item.audio_path);
                     failed_history_ids.push(item.history_id.clone());
+                    removed_ids.insert(item.id);
                 }
                 UploadOutcome::RetryAfter { delay_secs, reason } => {
                     item.attempts = item.attempts.saturating_add(1);
                     item.last_error = Some(reason);
                     let next = Utc::now() + Duration::seconds(delay_secs as i64);
                     item.next_retry_at = next.to_rfc3339();
-                    kept.push(item);
+                    retried_updates.insert(
+                        item.id,
+                        (item.attempts, item.next_retry_at, item.last_error),
+                    );
                 }
             }
         }
 
-        self.save(&kept)?;
+        // Reconcile against the latest queue under `io_lock` so any items enqueued
+        // concurrently during HTTP uploads are preserved.
+        let remaining = {
+            let _guard = self.io_lock.lock().unwrap();
+            let current = self.list_unlocked()?;
+            let mut reconciled = Vec::with_capacity(current.len());
+            for mut entry in current {
+                if removed_ids.contains(&entry.id) {
+                    continue;
+                }
+                if let Some((attempts, next_retry_at, last_error)) = retried_updates.remove(&entry.id)
+                {
+                    entry.attempts = attempts;
+                    entry.next_retry_at = next_retry_at;
+                    entry.last_error = last_error;
+                }
+                reconciled.push(entry);
+            }
+            self.save_unlocked(&reconciled)?;
+            reconciled.len()
+        };
 
         Ok(QueueFlushReport {
             sent: sent_history_ids,
             failed_permanently: failed_history_ids,
-            remaining: kept.len(),
+            remaining,
             unconfigured: false,
         })
     }
@@ -668,5 +712,51 @@ mod tests {
         assert!(!Path::new(&q1.audio_path).exists());
 
         server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn concurrent_enqueue_during_inflight_flush_is_preserved() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (in_upload_tx, in_upload_rx) = tokio::sync::oneshot::channel::<()>();
+        let (release_tx, release_rx) = tokio::sync::oneshot::channel::<()>();
+
+        let server = tokio::spawn(async move {
+            let (mut sock, _) = listener.accept().await.unwrap();
+            let mut buf = vec![0u8; 32 * 1024];
+            let _ = sock.read(&mut buf).await;
+            let _ = in_upload_tx.send(());
+            let _ = release_rx.await;
+            let resp = "HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: 13\r\nConnection: close\r\n\r\n{\"id\":\"fb-1\"}";
+            sock.write_all(resp.as_bytes()).await.unwrap();
+            sock.shutdown().await.unwrap();
+        });
+
+        let tmp = tempdir().unwrap();
+        let queue = FeedbackQueue::new(tmp.path().to_path_buf()).unwrap();
+        queue
+            .enqueue("first".into(), &[0.0f32; 800], sample_metadata(true))
+            .unwrap();
+
+        let queue_for_flush = queue.clone();
+        let base_url = format!("http://{addr}");
+        let flush_task = tokio::spawn(async move { queue_for_flush.flush(&base_url, true).await });
+
+        // Wait until first upload is actively in flight, then enqueue a second item.
+        in_upload_rx.await.unwrap();
+        let second = queue
+            .enqueue("second".into(), &[0.0f32; 800], sample_metadata(true))
+            .unwrap();
+        let _ = release_tx.send(());
+
+        let report = flush_task.await.unwrap().unwrap();
+        server.await.unwrap();
+
+        assert_eq!(report.sent, vec!["first".to_string()]);
+        assert_eq!(report.remaining, 1);
+        let remaining = queue.list().unwrap();
+        assert_eq!(remaining.len(), 1);
+        assert_eq!(remaining[0].id, second.id);
+        assert_eq!(remaining[0].history_id, "second");
     }
 }

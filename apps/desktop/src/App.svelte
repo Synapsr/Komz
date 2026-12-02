@@ -115,6 +115,7 @@
   let appVersion = $state("0.1.0");
 
   // Recording / import state
+  let isStarting = $state(false);
   let isRecording = $state(false);
   let isFinalizing = $state(false);
   let isImporting = $state(false);
@@ -252,7 +253,7 @@
   });
 
   function handleWindowKeydown(event: KeyboardEvent) {
-    if (event.code !== "Space") return;
+    if (event.code !== "Space" || event.repeat) return;
     if (showOnboarding || tab !== "transcribe" || feedbackSheetRating || showPrivacyModal) {
       return;
     }
@@ -266,12 +267,13 @@
         return;
       }
     }
-    if (!activePack || isFinalizing || isImporting) return;
+    if (!activePack || isStarting || isFinalizing || isImporting) return;
     event.preventDefault();
     void handleToggleRecord();
   }
 
   async function handleToggleRecord() {
+    if (isStarting || isFinalizing || isImporting) return;
     errorMessage = null;
     if (isRecording) {
       isRecording = false;
@@ -291,6 +293,7 @@
         speechDetected = false;
       }
     } else {
+      isStarting = true;
       currentResult = null;
       liveText = "";
       elapsedMs = 0;
@@ -301,6 +304,8 @@
         isRecording = true;
       } catch (err) {
         errorMessage = String(err);
+      } finally {
+        isStarting = false;
       }
     }
   }
@@ -652,6 +657,7 @@
       <TranscribeView
         {i18n}
         {activePack}
+        {isStarting}
         {isRecording}
         {isFinalizing}
         {isImporting}

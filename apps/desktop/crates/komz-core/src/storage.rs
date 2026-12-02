@@ -3,6 +3,7 @@ use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 
 pub const DEFAULT_CONSENT_VERSION: &str = "2026-12-01";
@@ -140,12 +141,18 @@ impl HistoryItem {
 #[derive(Debug, Clone)]
 pub struct LocalStore {
     root: PathBuf,
+    settings_lock: Arc<Mutex<()>>,
+    history_lock: Arc<Mutex<()>>,
 }
 
 impl LocalStore {
     pub fn new(root: PathBuf) -> KomzResult<Self> {
         fs::create_dir_all(&root)?;
-        Ok(Self { root })
+        Ok(Self {
+            root,
+            settings_lock: Arc::new(Mutex::new(())),
+            history_lock: Arc::new(Mutex::new(())),
+        })
     }
 
     pub fn root(&self) -> &Path {
@@ -173,26 +180,28 @@ impl LocalStore {
     }
 
     pub fn load_settings(&self) -> KomzResult<AppSettings> {
+        let _guard = self.settings_lock.lock().unwrap();
         let p = self.settings_path();
         if !p.is_file() {
             let settings = AppSettings::default();
-            self.save_settings(&settings)?;
+            write_json_atomic(&p, &settings)?;
             return Ok(settings);
         }
         let raw = fs::read_to_string(&p)?;
         let mut settings: AppSettings = serde_json::from_str(&raw)?;
         if settings.client_id.trim().is_empty() {
             settings.client_id = generate_client_id();
-            self.save_settings(&settings)?;
+            write_json_atomic(&p, &settings)?;
         }
         Ok(settings)
     }
 
     pub fn save_settings(&self, settings: &AppSettings) -> KomzResult<()> {
+        let _guard = self.settings_lock.lock().unwrap();
         write_json_atomic(&self.settings_path(), settings)
     }
 
-    pub fn load_history(&self) -> KomzResult<Vec<HistoryItem>> {
+    fn load_history_unlocked(&self) -> KomzResult<Vec<HistoryItem>> {
         let p = self.history_path();
         if !p.is_file() {
             return Ok(Vec::new());
@@ -202,15 +211,22 @@ impl LocalStore {
         Ok(items)
     }
 
+    pub fn load_history(&self) -> KomzResult<Vec<HistoryItem>> {
+        let _guard = self.history_lock.lock().unwrap();
+        self.load_history_unlocked()
+    }
+
     pub fn save_history(&self, items: &[HistoryItem]) -> KomzResult<()> {
+        let _guard = self.history_lock.lock().unwrap();
         write_json_atomic(&self.history_path(), items)
     }
 
     pub fn add_history_item(&self, item: HistoryItem) -> KomzResult<Vec<HistoryItem>> {
-        let mut items = self.load_history()?;
+        let _guard = self.history_lock.lock().unwrap();
+        let mut items = self.load_history_unlocked()?;
         items.insert(0, item);
         items.truncate(MAX_HISTORY_ITEMS);
-        self.save_history(&items)?;
+        write_json_atomic(&self.history_path(), &items)?;
         Ok(items)
     }
 
@@ -221,7 +237,8 @@ impl LocalStore {
         corrected_text: Option<String>,
         status: FeedbackStatus,
     ) -> KomzResult<Option<HistoryItem>> {
-        let mut items = self.load_history()?;
+        let _guard = self.history_lock.lock().unwrap();
+        let mut items = self.load_history_unlocked()?;
         let mut updated = None;
         for item in &mut items {
             if item.id == id {
@@ -233,7 +250,7 @@ impl LocalStore {
             }
         }
         if updated.is_some() {
-            self.save_history(&items)?;
+            write_json_atomic(&self.history_path(), &items)?;
         }
         Ok(updated)
     }
@@ -243,7 +260,8 @@ impl LocalStore {
         id: &str,
         status: FeedbackStatus,
     ) -> KomzResult<()> {
-        let mut items = self.load_history()?;
+        let _guard = self.history_lock.lock().unwrap();
+        let mut items = self.load_history_unlocked()?;
         let mut changed = false;
         for item in &mut items {
             if item.id == id {
@@ -253,20 +271,22 @@ impl LocalStore {
             }
         }
         if changed {
-            self.save_history(&items)?;
+            write_json_atomic(&self.history_path(), &items)?;
         }
         Ok(())
     }
 
     pub fn delete_history_item(&self, id: &str) -> KomzResult<Vec<HistoryItem>> {
-        let mut items = self.load_history()?;
+        let _guard = self.history_lock.lock().unwrap();
+        let mut items = self.load_history_unlocked()?;
         items.retain(|i| i.id != id);
-        self.save_history(&items)?;
+        write_json_atomic(&self.history_path(), &items)?;
         Ok(items)
     }
 
     pub fn clear_history(&self) -> KomzResult<()> {
-        self.save_history(&[])
+        let _guard = self.history_lock.lock().unwrap();
+        write_json_atomic(&self.history_path(), &Vec::<HistoryItem>::new())
     }
 }
 
@@ -274,7 +294,11 @@ pub(crate) fn write_json_atomic<T: Serialize + ?Sized>(path: &Path, value: &T) -
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    let tmp = path.with_extension("json.tmp");
+    let file_name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("store.json");
+    let tmp = path.with_file_name(format!("{file_name}.{}.tmp", Uuid::new_v4()));
     let data = serde_json::to_string_pretty(value)?;
     fs::write(&tmp, data)?;
     fs::rename(&tmp, path)?;

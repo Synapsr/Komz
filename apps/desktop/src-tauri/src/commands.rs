@@ -1,5 +1,5 @@
 use crate::audio_capture::{list_input_devices as enumerate_devices, start_mic_capture, AudioDeviceInfo};
-use crate::state::{ActiveRecording, AppState, RecordingOutcome};
+use crate::state::{ActiveRecording, AppState, RecordingOutcome, RecordingState};
 use komz_core::asr::{
     transcribe_samples_with_vad, StreamingTranscriber, TranscriptSegment, VadSettings,
 };
@@ -66,11 +66,20 @@ pub struct FeedbackQueueEvent {
     pub pending_count: usize,
 }
 
+fn deserialize_double_option<'de, T, D>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
+where
+    T: Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    Deserialize::deserialize(deserializer).map(Some)
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingsPatch {
     pub ui_language: Option<String>,
     pub theme: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_double_option")]
     pub input_device: Option<Option<String>>,
     pub feedback_url: Option<String>,
     pub catalog_url: Option<String>,
@@ -94,7 +103,7 @@ pub async fn get_app_state(state: State<'_, Arc<AppState>>) -> Result<AppBootstr
     let pending_feedback_count = state.feedback_queue.list().map(|q| q.len()).unwrap_or(0);
     let available_disk_bytes =
         available_disk_space(state.store.root()).unwrap_or(0);
-    let is_recording = state.active_recording.lock().unwrap().is_some();
+    let is_recording = state.recording_state.lock().unwrap().is_active();
 
     let (catalog, _) = Catalog::load_or_embedded(if settings.catalog_url.is_empty() {
         None
@@ -210,7 +219,7 @@ pub fn cancel_download(state: State<'_, Arc<AppState>>, pack_id: String) {
 
 #[tauri::command]
 pub fn delete_pack(state: State<'_, Arc<AppState>>, pack_id: String) -> Result<Vec<InstalledPack>, String> {
-    if state.active_recording.lock().unwrap().is_some() {
+    if state.recording_state.lock().unwrap().is_busy() {
         return Err("Stop recording before deleting a model pack.".to_string());
     }
     let mut settings = state.store.load_settings().map_err(|e| e.to_string())?;
@@ -232,7 +241,7 @@ pub async fn set_active_pack(
     state: State<'_, Arc<AppState>>,
     pack_id: String,
 ) -> Result<AppSettings, String> {
-    if state.active_recording.lock().unwrap().is_some() {
+    if state.recording_state.lock().unwrap().is_busy() {
         return Err("Stop recording before switching model packs.".to_string());
     }
     let installed = list_installed_packs(&state.store.models_dir()).map_err(|e| e.to_string())?;
@@ -275,14 +284,45 @@ pub async fn import_model_folder(
     Ok(installed)
 }
 
+struct StartingGuard<'a> {
+    state: &'a AppState,
+    armed: bool,
+}
+
+impl<'a> StartingGuard<'a> {
+    fn new(state: &'a AppState) -> Self {
+        Self { state, armed: true }
+    }
+
+    fn disarm(&mut self) {
+        self.armed = false;
+    }
+}
+
+impl Drop for StartingGuard<'_> {
+    fn drop(&mut self) {
+        if self.armed {
+            let mut guard = self.state.recording_state.lock().unwrap();
+            if matches!(*guard, RecordingState::Starting) {
+                *guard = RecordingState::Idle;
+            }
+        }
+    }
+}
+
 #[tauri::command]
 pub async fn start_recording(
     app: AppHandle,
     state: State<'_, Arc<AppState>>,
 ) -> Result<(), String> {
-    if state.active_recording.lock().unwrap().is_some() {
-        return Err("Recording is already in progress.".to_string());
+    {
+        let mut guard = state.recording_state.lock().unwrap();
+        if guard.is_busy() {
+            return Err("Recording is already starting or in progress.".to_string());
+        }
+        *guard = RecordingState::Starting;
     }
+    let mut starting_guard = StartingGuard::new(state.inner());
 
     // Load or reuse the ASR engine off the UI thread before opening the mic.
     let state_for_load = state.inner().clone();
@@ -352,11 +392,12 @@ pub async fn start_recording(
         })
         .map_err(|e| format!("failed to start ASR worker thread: {e}"))?;
 
-    let mut guard = state.active_recording.lock().unwrap();
-    *guard = Some(ActiveRecording {
+    let mut guard = state.recording_state.lock().unwrap();
+    *guard = RecordingState::Active(ActiveRecording {
         mic,
         worker: Some(worker),
     });
+    starting_guard.disarm();
 
     Ok(())
 }
@@ -364,10 +405,17 @@ pub async fn start_recording(
 #[tauri::command]
 pub async fn stop_recording(state: State<'_, Arc<AppState>>) -> Result<HistoryItem, String> {
     let active = {
-        let mut guard = state.active_recording.lock().unwrap();
-        guard
-            .take()
-            .ok_or_else(|| "No active recording to stop.".to_string())?
+        let mut guard = state.recording_state.lock().unwrap();
+        match std::mem::replace(&mut *guard, RecordingState::Idle) {
+            RecordingState::Active(active) => active,
+            RecordingState::Starting => {
+                *guard = RecordingState::Starting;
+                return Err("Recording is still starting.".to_string());
+            }
+            RecordingState::Idle => {
+                return Err("No active recording to stop.".to_string());
+            }
+        }
     };
 
     let state_clone = state.inner().clone();
@@ -401,7 +449,7 @@ pub async fn import_audio_file(
     state: State<'_, Arc<AppState>>,
     file_path: String,
 ) -> Result<HistoryItem, String> {
-    if state.active_recording.lock().unwrap().is_some() {
+    if state.recording_state.lock().unwrap().is_busy() {
         return Err("Stop recording before importing an audio file.".to_string());
     }
 
@@ -687,4 +735,21 @@ pub fn update_settings(
 pub fn export_transcript_file(file_path: String, text: String) -> Result<(), String> {
     std::fs::write(&file_path, text.as_bytes())
         .map_err(|e| format!("Failed to save transcript to {file_path}: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_patch_distinguishes_omitted_and_explicit_null_input_device() {
+        let omitted: SettingsPatch = serde_json::from_str(r#"{"theme":"dark"}"#).unwrap();
+        assert_eq!(omitted.input_device, None);
+
+        let reset: SettingsPatch = serde_json::from_str(r#"{"inputDevice":null}"#).unwrap();
+        assert_eq!(reset.input_device, Some(None));
+
+        let chosen: SettingsPatch = serde_json::from_str(r#"{"inputDevice":"USB Mic"}"#).unwrap();
+        assert_eq!(chosen.input_device, Some(Some("USB Mic".to_string())));
+    }
 }

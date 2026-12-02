@@ -10,6 +10,7 @@
   interface Props {
     i18n: Translator;
     activePack: InstalledPack | null;
+    isStarting: boolean;
     isRecording: boolean;
     isFinalizing: boolean;
     isImporting: boolean;
@@ -34,6 +35,7 @@
   let {
     i18n,
     activePack,
+    isStarting,
     isRecording,
     isFinalizing,
     isImporting,
@@ -61,7 +63,7 @@
       : (currentResult?.transcript ?? liveText),
   );
 
-  let busy = $derived(isFinalizing || isImporting);
+  let busy = $derived(isStarting || isFinalizing || isImporting);
   let meterBars = $derived.by(() => {
     const base = isRecording ? Math.max(0.08, audioLevel) : 0.08;
     const weights = [0.38, 0.55, 0.78, 0.92, 1.0, 0.85, 0.95, 0.88, 0.72, 0.82, 0.58, 0.4];
@@ -172,6 +174,8 @@
               : i18n.t("recording.status.listening")}
           </p>
           <p class="hint-sub">{i18n.t("recording.silence_hint")}</p>
+        {:else if isStarting}
+          <p class="status-label">{i18n.t("common.loading")}</p>
         {:else if isFinalizing}
           <p class="status-label">{i18n.t("recording.status.finalizing")}</p>
         {:else if isImporting}

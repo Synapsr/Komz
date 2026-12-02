@@ -36,10 +36,16 @@ jobs:
       - name: Run design system tests (contrast, strings, schemas)
         run: pnpm --dir design test
 
-      - name: Validate Android strings XML
+      - name: Validate Android XML resources (strings & adaptive icons)
         run: |
-          xmllint --noout design/generated/android/res/values/strings.xml
-          xmllint --noout design/generated/android/res/values-en/strings.xml
+          python3 -c "
+          import glob, xml.etree.ElementTree as ET
+          files = sorted(glob.glob('design/generated/android/res/**/strings.xml', recursive=True) + glob.glob('design/icon/android/*.xml'))
+          assert files, 'No XML files found'
+          for f in files:
+              ET.parse(f)
+              print('Valid XML:', f)
+          "
 
       - name: Validate Web tokens.ts syntax
         run: node --check design/generated/web/tokens.ts

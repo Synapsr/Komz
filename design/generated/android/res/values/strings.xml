@@ -130,9 +130,11 @@
     <string name="packs_import_folder_title">Importer un dossier de modèle</string>
     <string name="packs_light_badge">Recommandé sur téléphone</string>
     <string name="packs_light_description">Rapide et léger (~107 Mo). Idéal pour un usage quotidien sur téléphone.</string>
+    <string name="packs_light_full_name">Léger — modèle français temporaire</string>
     <string name="packs_light_name">Léger</string>
     <string name="packs_pro_badge">Recommandé sur ordinateur</string>
     <string name="packs_pro_description">Plus précis (~670 Mo). Idéal sur ordinateur ou appareil récent.</string>
+    <string name="packs_pro_full_name">Pro — modèle français temporaire</string>
     <string name="packs_pro_name">Pro</string>
     <string name="packs_status_active">Actif</string>
     <string name="packs_status_available">Disponible</string>

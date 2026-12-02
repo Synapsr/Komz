@@ -30,6 +30,7 @@ export const komzColors = {
   "surface-variant": "#EAF0F6",
   "border": "#D3DDE8",
   "border-strong": "#6C819A",
+  "control-border": "#6C819A",
   "text-primary": "#111B27",
   "text-secondary": "#44556B",
   "recording": "#C43425",
@@ -66,6 +67,7 @@ export const komzColors = {
   "surface-variant": "#202B3A",
   "border": "#324155",
   "border-strong": "#6E85A3",
+  "control-border": "#6E85A3",
   "text-primary": "#F1F5FA",
   "text-secondary": "#A6B7CC",
   "recording": "#F47A6B",
@@ -372,9 +374,11 @@ export type KomzStringKey =
   | "packs.import_folder.title"
   | "packs.light.badge"
   | "packs.light.description"
+  | "packs.light.full_name"
   | "packs.light.name"
   | "packs.pro.badge"
   | "packs.pro.description"
+  | "packs.pro.full_name"
   | "packs.pro.name"
   | "packs.status.active"
   | "packs.status.available"

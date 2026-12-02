@@ -2140,6 +2140,23 @@
         }
       }
     },
+    "packs.light.full_name": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Léger — modèle français temporaire"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light — temporary French model"
+          }
+        }
+      }
+    },
     "packs.light.name": {
       "extractionState": "manual",
       "localizations": {
@@ -2187,6 +2204,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Higher accuracy (~670 MB). Ideal on computers and newer devices."
+          }
+        }
+      }
+    },
+    "packs.pro.full_name": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro — modèle français temporaire"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro — temporary French model"
           }
         }
       }

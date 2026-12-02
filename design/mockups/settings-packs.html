@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Komz — Réglages</title>
+  <link rel="stylesheet" href="../generated/web/tokens.css">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      const p = new URLSearchParams(window.location.search).get('theme');
+      if (p === 'light' || p === 'dark') document.documentElement.dataset.theme = p;
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell with-nav">
+    <aside class="desktop-sidebar" aria-label="Navigation principale">
+        <div class="brand-lockup">
+    <img class="brand-icon" src="../icon/komz-icon.svg" alt="" width="32" height="32">
+    <span class="brand-name">Komz</span>
+  </div>
+        <nav class="sidebar-nav">
+          <a class="sidebar-item" href="main-idle.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg><span>Enregistrer</span></a>
+          <a class="sidebar-item" href="history-list.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg><span>Historique</span></a>
+          <a class="sidebar-item active" href="settings-packs.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Réglages</span></a>
+        </nav>
+        <div class="sidebar-footer">
+          <span class="pill pill-success"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Hors ligne</span>
+          <span class="t-caption text-secondary">Pack actif : Léger</span>
+        </div>
+      </aside>
+    <div style="flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;">
+      <header class="mobile-topbar">
+        <div class="brand-lockup">
+    <img class="brand-icon" src="../icon/komz-icon.svg" alt="" width="32" height="32">
+    <span class="brand-name">Komz</span>
+  </div>
+        <span class="pill pill-success"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Hors ligne</span>
+      </header>
+      <main class="main-area">
+        <div class="content-column">
+          
+          <h1 class="t-title">Réglages</h1>
+
+          <section class="stack-md">
+            <h2 class="t-headline">Packs de modèles</h2>
+            <div class="banner banner-accent">
+              <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <span>Modèles français temporaires : le modèle breton sera proposé ici en téléchargement dès qu’il sera prêt.</span>
+            </div>
+
+            <div class="card card-selected pack-card">
+              <div class="pack-header">
+                <div class="stack-sm">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="t-headline">Léger — modèle français temporaire</span>
+                    <span class="pill pill-success"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> Actif</span>
+                  </div>
+                  <p class="t-callout text-secondary">Rapide et léger (~107 Mo). Idéal pour un usage quotidien sur téléphone.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="card pack-card">
+              <div class="pack-header">
+                <div class="stack-sm">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="t-headline">Pro — modèle français temporaire</span>
+                    <span class="pill pill-neutral">Disponible</span>
+                  </div>
+                  <p class="t-callout text-secondary">Plus précis (~670 Mo). Idéal sur ordinateur ou appareil récent.</p>
+                </div>
+              </div>
+              <div class="row-actions">
+                <button class="btn btn-primary btn-sm" type="button"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Télécharger (670 Mo)</button>
+              </div>
+            </div>
+
+            <div class="card pack-card">
+              <div class="pack-header">
+                <div class="stack-sm">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="t-headline">Modèle local (dossier importé)</span>
+                    <span class="pill pill-accent">Installé</span>
+                  </div>
+                  <p class="t-caption text-secondary">br-dev-preview · 118 Mo</p>
+                </div>
+              </div>
+              <div class="row-actions">
+                <button class="btn btn-secondary btn-sm" type="button">Utiliser ce pack</button>
+                <button class="btn btn-danger-outline btn-sm" type="button"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg> Supprimer</button>
+              </div>
+            </div>
+
+            <div class="card pack-card">
+              <div class="stack-sm">
+                <span class="t-headline">Importer un dossier de modèle</span>
+                <p class="t-callout text-secondary">Pour installer un modèle personnalisé ou en cours de développement depuis un dossier local.</p>
+              </div>
+              <button class="btn btn-secondary btn-sm" style="align-self:flex-start;" type="button"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Choisir un dossier</button>
+            </div>
+          </section>
+
+          <section class="card stack-md">
+            <h2 class="t-headline">Préférences</h2>
+            <div class="stack-sm">
+              <span class="t-callout">Apparence</span>
+              <div class="segmented">
+                <span class="segmented-item active">Système</span>
+                <span class="segmented-item">Clair</span>
+                <span class="segmented-item">Sombre</span>
+              </div>
+            </div>
+            <div class="stack-sm">
+              <span class="t-callout">Langue de l’application</span>
+              <div class="segmented segmented-2">
+                <span class="segmented-item active">Français</span>
+                <span class="segmented-item">English</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card stack-md">
+            <h2 class="t-headline">Partage et retours</h2>
+            <div>
+              <label class="field-label" for="feedback-url">Adresse du serveur de retours (avancé)</label>
+              <input id="feedback-url" class="text-input" type="url" value="" placeholder="https://feedback.komz.example">
+              <p class="t-caption text-secondary" style="margin-top:8px;">Laissez vide si aucun serveur n’est configuré. Les avis avec accord restent en attente.</p>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="settings-row">
+              <span class="t-callout">Confidentialité</span>
+              <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+            <div class="settings-row">
+              <span class="t-callout">Licences open source</span>
+              <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+            <div class="settings-row">
+              <span class="t-callout text-secondary">Version 0.1.0</span>
+              <span class="t-caption text-secondary">Apache-2.0 · Synapsr</span>
+            </div>
+          </section>
+        
+        </div>
+      </main>
+      <nav class="mobile-tabbar" aria-label="Navigation principale">
+        <a class="tab-item" href="main-idle.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg><span>Enregistrer</span></a>
+        <a class="tab-item" href="history-list.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg><span>Historique</span></a>
+        <a class="tab-item active" href="settings-packs.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Réglages</span></a>
+      </nav>
+    </div>
+    
+  </div>
+</body>
+</html>

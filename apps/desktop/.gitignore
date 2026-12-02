@@ -1,0 +1,16 @@
+# Build outputs
+/target
+/dist
+/node_modules
+/src-tauri/target
+/src-tauri/gen
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Local downloaded models / dev test files
+/models-local
+*.wav
+*.tar.bz2

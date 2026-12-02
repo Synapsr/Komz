@@ -1,0 +1,31 @@
+[package]
+name = "komz-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Platform-independent offline speech-to-text core for Komz"
+
+[dependencies]
+bzip2.workspace = true
+chrono.workspace = true
+fs4.workspace = true
+futures-util.workspace = true
+hex.workspace = true
+hound.workspace = true
+reqwest.workspace = true
+rubato.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sherpa-onnx.workspace = true
+symphonia.workspace = true
+tar.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { workspace = true, features = ["full"] }

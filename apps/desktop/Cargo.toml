@@ -1,0 +1,41 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/komz-core",
+    "crates/komz-cli",
+    "src-tauri",
+]
+default-members = [
+    "crates/komz-core",
+    "crates/komz-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/Synapsr/Komz"
+
+[workspace.dependencies]
+anyhow = "1"
+bzip2 = "0.5"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4", features = ["derive"] }
+fs4 = "0.12"
+futures-util = "0.3"
+hex = "0.4"
+hound = "3.5"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "multipart", "json"] }
+rubato = "0.16"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sherpa-onnx = "2.0.3"
+symphonia = { version = "0.5", features = ["aac", "adpcm", "alac", "flac", "isomp4", "mp3", "ogg", "pcm", "vorbis", "wav"] }
+tar = "0.4"
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "io-util", "sync", "time"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+tracing = "0.1"
+uuid = { version = "1", features = ["v4", "serde"] }

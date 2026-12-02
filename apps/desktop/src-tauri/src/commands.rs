@@ -1,0 +1,690 @@
+use crate::audio_capture::{list_input_devices as enumerate_devices, start_mic_capture, AudioDeviceInfo};
+use crate::state::{ActiveRecording, AppState, RecordingOutcome};
+use komz_core::asr::{
+    transcribe_samples_with_vad, StreamingTranscriber, TranscriptSegment, VadSettings,
+};
+use komz_core::audio::decode_audio_file_to_16k;
+use komz_core::catalog::{available_disk_space, Catalog};
+use komz_core::feedback::{
+    build_feedback_metadata, check_health, initial_status_after_flush, QueueFlushReport,
+};
+use komz_core::installer::{
+    delete_pack as core_delete_pack, import_local_model_folder, install_pack, list_installed_packs,
+    InstalledPack,
+};
+use komz_core::storage::{
+    AppSettings, AudioSource, FeedbackRating, FeedbackStatus, HistoryItem,
+};
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, Arc};
+use std::thread;
+use std::time::Instant;
+use tauri::{AppHandle, Emitter, State};
+use tokio_util::sync::CancellationToken;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppBootstrapState {
+    pub settings: AppSettings,
+    pub installed_packs: Vec<InstalledPack>,
+    pub catalog: Catalog,
+    pub history: Vec<HistoryItem>,
+    pub pending_feedback_count: usize,
+    pub available_disk_bytes: u64,
+    pub platform: String,
+    pub app_version: String,
+    pub is_recording: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AudioLevelEvent {
+    pub level: f32,
+    pub elapsed_ms: u64,
+    pub speech_detected: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SegmentEvent {
+    pub segment: TranscriptSegment,
+    pub full_text: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportProgressEvent {
+    pub progress: f32,
+    pub filename: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FeedbackQueueEvent {
+    pub pending_count: usize,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsPatch {
+    pub ui_language: Option<String>,
+    pub theme: Option<String>,
+    pub input_device: Option<Option<String>>,
+    pub feedback_url: Option<String>,
+    pub catalog_url: Option<String>,
+    pub onboarding_completed: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FeedbackSubmitResponse {
+    pub history_item: HistoryItem,
+    pub pending_count: usize,
+    pub server_unconfigured: bool,
+}
+
+#[tauri::command]
+pub async fn get_app_state(state: State<'_, Arc<AppState>>) -> Result<AppBootstrapState, String> {
+    let settings = state.store.load_settings().map_err(|e| e.to_string())?;
+    let installed_packs =
+        list_installed_packs(&state.store.models_dir()).map_err(|e| e.to_string())?;
+    let history = state.store.load_history().map_err(|e| e.to_string())?;
+    let pending_feedback_count = state.feedback_queue.list().map(|q| q.len()).unwrap_or(0);
+    let available_disk_bytes =
+        available_disk_space(state.store.root()).unwrap_or(0);
+    let is_recording = state.active_recording.lock().unwrap().is_some();
+
+    let (catalog, _) = Catalog::load_or_embedded(if settings.catalog_url.is_empty() {
+        None
+    } else {
+        Some(settings.catalog_url.as_str())
+    })
+    .await;
+
+    let platform = match std::env::consts::OS {
+        "macos" => "macos",
+        "windows" => "windows",
+        _ => "linux",
+    }
+    .to_string();
+
+    Ok(AppBootstrapState {
+        settings,
+        installed_packs,
+        catalog,
+        history,
+        pending_feedback_count,
+        available_disk_bytes,
+        platform,
+        app_version: env!("CARGO_PKG_VERSION").to_string(),
+        is_recording,
+    })
+}
+
+#[tauri::command]
+pub async fn refresh_catalog(state: State<'_, Arc<AppState>>) -> Result<Catalog, String> {
+    let settings = state.store.load_settings().map_err(|e| e.to_string())?;
+    let (catalog, _) = Catalog::load_or_embedded(if settings.catalog_url.is_empty() {
+        None
+    } else {
+        Some(settings.catalog_url.as_str())
+    })
+    .await;
+    Ok(catalog)
+}
+
+#[tauri::command]
+pub fn check_disk_space(state: State<'_, Arc<AppState>>) -> Result<u64, String> {
+    available_disk_space(state.store.root()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn list_input_devices() -> Vec<AudioDeviceInfo> {
+    enumerate_devices()
+}
+
+#[tauri::command]
+pub async fn download_pack(
+    app: AppHandle,
+    state: State<'_, Arc<AppState>>,
+    pack_id: String,
+) -> Result<InstalledPack, String> {
+    let settings = state.store.load_settings().map_err(|e| e.to_string())?;
+    let (catalog, _) = Catalog::load_or_embedded(if settings.catalog_url.is_empty() {
+        None
+    } else {
+        Some(settings.catalog_url.as_str())
+    })
+    .await;
+
+    let pack = catalog
+        .find_pack(&pack_id)
+        .cloned()
+        .ok_or_else(|| format!("Model pack '{pack_id}' not found in catalog"))?;
+
+    let token = CancellationToken::new();
+    {
+        let mut downloads = state.active_downloads.lock().unwrap();
+        if let Some(prev) = downloads.insert(pack_id.clone(), token.clone()) {
+            prev.cancel();
+        }
+    }
+
+    let models_dir = state.store.models_dir();
+    let app_clone = app.clone();
+    let res = install_pack(&models_dir, &pack, token, move |progress| {
+        let _ = app_clone.emit("download:progress", &progress);
+    })
+    .await;
+
+    {
+        let mut downloads = state.active_downloads.lock().unwrap();
+        downloads.remove(&pack_id);
+    }
+
+    let installed = res.map_err(|e| e.to_string())?;
+
+    // Set as active pack if none is active yet, and mark onboarding completed.
+    let mut updated_settings = state.store.load_settings().map_err(|e| e.to_string())?;
+    if updated_settings.active_pack_id.is_none() {
+        updated_settings.active_pack_id = Some(installed.id.clone());
+    }
+    updated_settings.onboarding_completed = true;
+    state
+        .store
+        .save_settings(&updated_settings)
+        .map_err(|e| e.to_string())?;
+
+    Ok(installed)
+}
+
+#[tauri::command]
+pub fn cancel_download(state: State<'_, Arc<AppState>>, pack_id: String) {
+    let mut downloads = state.active_downloads.lock().unwrap();
+    if let Some(token) = downloads.remove(&pack_id) {
+        token.cancel();
+    }
+}
+
+#[tauri::command]
+pub fn delete_pack(state: State<'_, Arc<AppState>>, pack_id: String) -> Result<Vec<InstalledPack>, String> {
+    if state.active_recording.lock().unwrap().is_some() {
+        return Err("Stop recording before deleting a model pack.".to_string());
+    }
+    let mut settings = state.store.load_settings().map_err(|e| e.to_string())?;
+    if settings.active_pack_id.as_deref() == Some(pack_id.as_str()) {
+        state.invalidate_engine();
+        settings.active_pack_id = None;
+    }
+    core_delete_pack(&state.store.models_dir(), &pack_id).map_err(|e| e.to_string())?;
+    let remaining = list_installed_packs(&state.store.models_dir()).map_err(|e| e.to_string())?;
+    if settings.active_pack_id.is_none() {
+        settings.active_pack_id = remaining.first().map(|p| p.id.clone());
+    }
+    state.store.save_settings(&settings).map_err(|e| e.to_string())?;
+    Ok(remaining)
+}
+
+#[tauri::command]
+pub async fn set_active_pack(
+    state: State<'_, Arc<AppState>>,
+    pack_id: String,
+) -> Result<AppSettings, String> {
+    if state.active_recording.lock().unwrap().is_some() {
+        return Err("Stop recording before switching model packs.".to_string());
+    }
+    let installed = list_installed_packs(&state.store.models_dir()).map_err(|e| e.to_string())?;
+    if !installed.iter().any(|p| p.id == pack_id) {
+        return Err(format!("Model pack '{pack_id}' is not installed."));
+    }
+    let mut settings = state.store.load_settings().map_err(|e| e.to_string())?;
+    settings.active_pack_id = Some(pack_id);
+    settings.onboarding_completed = true;
+    state.store.save_settings(&settings).map_err(|e| e.to_string())?;
+
+    // Recreate recognizer off the UI thread so the next transcription is instant.
+    state.invalidate_engine();
+    let state_clone = state.inner().clone();
+    tokio::task::spawn_blocking(move || state_clone.get_or_load_engine())
+        .await
+        .map_err(|e| e.to_string())??;
+
+    Ok(settings)
+}
+
+#[tauri::command]
+pub async fn import_model_folder(
+    state: State<'_, Arc<AppState>>,
+    folder_path: String,
+) -> Result<InstalledPack, String> {
+    let models_dir = state.store.models_dir();
+    let src = PathBuf::from(&folder_path);
+    let installed = tokio::task::spawn_blocking(move || import_local_model_folder(&models_dir, &src))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+
+    let mut settings = state.store.load_settings().map_err(|e| e.to_string())?;
+    settings.active_pack_id = Some(installed.id.clone());
+    settings.onboarding_completed = true;
+    state.store.save_settings(&settings).map_err(|e| e.to_string())?;
+    state.invalidate_engine();
+
+    Ok(installed)
+}
+
+#[tauri::command]
+pub async fn start_recording(
+    app: AppHandle,
+    state: State<'_, Arc<AppState>>,
+) -> Result<(), String> {
+    if state.active_recording.lock().unwrap().is_some() {
+        return Err("Recording is already in progress.".to_string());
+    }
+
+    // Load or reuse the ASR engine off the UI thread before opening the mic.
+    let state_for_load = state.inner().clone();
+    let engine = tokio::task::spawn_blocking(move || state_for_load.get_or_load_engine())
+        .await
+        .map_err(|e| e.to_string())??;
+
+    let settings = state.store.load_settings().map_err(|e| e.to_string())?;
+    let vad_path = state.vad_path.clone();
+
+    let (sample_tx, sample_rx) = mpsc::sync_channel::<Vec<f32>>(128);
+    let speech_detected = Arc::new(AtomicBool::new(false));
+    let speech_for_mic = speech_detected.clone();
+    let started_at = Instant::now();
+    let app_for_level = app.clone();
+
+    let mic = start_mic_capture(settings.input_device.clone(), sample_tx, move |level| {
+        let _ = app_for_level.emit(
+            "audio:level",
+            AudioLevelEvent {
+                level,
+                elapsed_ms: started_at.elapsed().as_millis() as u64,
+                speech_detected: speech_for_mic.load(Ordering::Relaxed),
+            },
+        );
+    })?;
+
+    let app_for_worker = app.clone();
+    let worker = thread::Builder::new()
+        .name("komz-asr-worker".to_string())
+        .spawn(move || -> Result<RecordingOutcome, String> {
+            let mut transcriber =
+                StreamingTranscriber::new(&engine, &vad_path, VadSettings::default())
+                    .map_err(|e| e.to_string())?;
+            let mut full_audio_16k: Vec<f32> = Vec::new();
+
+            while let Ok(chunk) = sample_rx.recv() {
+                full_audio_16k.extend_from_slice(&chunk);
+                let new_segs = transcriber.push_samples(&chunk).map_err(|e| e.to_string())?;
+                speech_detected.store(transcriber.is_speech_detected(), Ordering::Relaxed);
+                for seg in new_segs {
+                    let full_text = transcriber.current_text();
+                    let _ = app_for_worker.emit(
+                        "transcription:segment",
+                        SegmentEvent {
+                            segment: seg,
+                            full_text,
+                        },
+                    );
+                }
+            }
+
+            let final_res = transcriber.finish().map_err(|e| e.to_string())?;
+            let cfg = engine.config();
+            let item = HistoryItem::new(
+                final_res.text,
+                cfg.id.clone(),
+                cfg.version.clone(),
+                AudioSource::Mic,
+                final_res.duration_ms,
+                None,
+            );
+            Ok(RecordingOutcome {
+                history_item: item,
+                samples_16k: full_audio_16k,
+            })
+        })
+        .map_err(|e| format!("failed to start ASR worker thread: {e}"))?;
+
+    let mut guard = state.active_recording.lock().unwrap();
+    *guard = Some(ActiveRecording {
+        mic,
+        worker: Some(worker),
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn stop_recording(state: State<'_, Arc<AppState>>) -> Result<HistoryItem, String> {
+    let active = {
+        let mut guard = state.active_recording.lock().unwrap();
+        guard
+            .take()
+            .ok_or_else(|| "No active recording to stop.".to_string())?
+    };
+
+    let state_clone = state.inner().clone();
+    let outcome = tokio::task::spawn_blocking(move || -> Result<RecordingOutcome, String> {
+        let mut active = active;
+        // Stopping mic drops sample_tx, which causes the ASR worker to flush VAD and exit cleanly.
+        active.mic.stop();
+        let worker = active
+            .worker
+            .take()
+            .ok_or_else(|| "ASR worker handle missing".to_string())?;
+        worker
+            .join()
+            .map_err(|_| "ASR worker thread panicked".to_string())?
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+
+    state_clone.store_temp_audio(&outcome.history_item.id, &outcome.samples_16k);
+    state_clone
+        .store
+        .add_history_item(outcome.history_item.clone())
+        .map_err(|e| e.to_string())?;
+
+    Ok(outcome.history_item)
+}
+
+#[tauri::command]
+pub async fn import_audio_file(
+    app: AppHandle,
+    state: State<'_, Arc<AppState>>,
+    file_path: String,
+) -> Result<HistoryItem, String> {
+    if state.active_recording.lock().unwrap().is_some() {
+        return Err("Stop recording before importing an audio file.".to_string());
+    }
+
+    let path = PathBuf::from(&file_path);
+    let filename = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("audio")
+        .to_string();
+
+    let state_clone = state.inner().clone();
+    let app_clone = app.clone();
+    let filename_clone = filename.clone();
+
+    let (item, samples_16k) =
+        tokio::task::spawn_blocking(move || -> Result<(HistoryItem, Vec<f32>), String> {
+            let _ = app_clone.emit(
+                "import:progress",
+                ImportProgressEvent {
+                    progress: 0.05,
+                    filename: filename_clone.clone(),
+                },
+            );
+
+            let engine = state_clone.get_or_load_engine()?;
+            let decoded = decode_audio_file_to_16k(&path).map_err(|e| e.to_string())?;
+
+            let _ = app_clone.emit(
+                "import:progress",
+                ImportProgressEvent {
+                    progress: 0.15,
+                    filename: filename_clone.clone(),
+                },
+            );
+
+            let mut progressive_parts: Vec<String> = Vec::new();
+            let result = transcribe_samples_with_vad(
+                &engine,
+                &state_clone.vad_path,
+                &decoded.samples,
+                VadSettings::default(),
+                |p| {
+                    let _ = app_clone.emit(
+                        "import:progress",
+                        ImportProgressEvent {
+                            progress: 0.15 + p * 0.85,
+                            filename: filename_clone.clone(),
+                        },
+                    );
+                },
+                |seg| {
+                    progressive_parts.push(seg.text.clone());
+                    let full_text = komz_core::asr::join_segments(&progressive_parts);
+                    let _ = app_clone.emit(
+                        "transcription:segment",
+                        SegmentEvent {
+                            segment: seg.clone(),
+                            full_text,
+                        },
+                    );
+                },
+            )
+            .map_err(|e| e.to_string())?;
+
+            let cfg = engine.config();
+            let item = HistoryItem::new(
+                result.text,
+                cfg.id.clone(),
+                cfg.version.clone(),
+                AudioSource::Import,
+                decoded.duration_ms,
+                Some(filename_clone),
+            );
+            Ok((item, decoded.samples))
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+
+    state.store_temp_audio(&item.id, &samples_16k);
+    state
+        .store
+        .add_history_item(item.clone())
+        .map_err(|e| e.to_string())?;
+
+    Ok(item)
+}
+
+#[tauri::command]
+pub async fn submit_feedback(
+    app: AppHandle,
+    state: State<'_, Arc<AppState>>,
+    history_id: String,
+    rating: FeedbackRating,
+    corrected_text: Option<String>,
+    consent_accepted: bool,
+    locale: String,
+) -> Result<FeedbackSubmitResponse, String> {
+    let settings = state.store.load_settings().map_err(|e| e.to_string())?;
+    let history = state.store.load_history().map_err(|e| e.to_string())?;
+    let target = history
+        .into_iter()
+        .find(|i| i.id == history_id)
+        .ok_or_else(|| "Transcription item not found.".to_string())?;
+
+    let normalized_correction = corrected_text
+        .map(|s| s)
+        .filter(|s| !s.is_empty() && s != &target.transcript);
+
+    // STRICT privacy rule: without explicit consent, NOTHING leaves the device.
+    if !consent_accepted {
+        let updated = state
+            .store
+            .update_history_feedback(
+                &history_id,
+                rating,
+                normalized_correction,
+                FeedbackStatus::LocalOnly,
+            )
+            .map_err(|e| e.to_string())?
+            .ok_or_else(|| "Transcription item not found.".to_string())?;
+        let pending_count = state.feedback_queue.list().map(|q| q.len()).unwrap_or(0);
+        return Ok(FeedbackSubmitResponse {
+            history_item: updated,
+            pending_count,
+            server_unconfigured: false,
+        });
+    }
+
+    let wav_path = state.temp_audio_for(&history_id).ok_or_else(|| {
+        "Audio for this recording is no longer available locally to upload.".to_string()
+    })?;
+
+    let metadata = build_feedback_metadata(
+        settings.client_id.clone(),
+        rating,
+        target.transcript.clone(),
+        normalized_correction.clone(),
+        target.model_id.clone(),
+        target.model_version.clone(),
+        target.source,
+        target.duration_ms,
+        locale,
+        true,
+    );
+
+    state
+        .feedback_queue
+        .enqueue_wav_file(history_id.clone(), &wav_path, metadata)
+        .map_err(|e| e.to_string())?;
+
+    let report = state
+        .feedback_queue
+        .flush(&settings.feedback_url, true)
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let status = initial_status_after_flush(&history_id, &report);
+
+    for sent_id in &report.sent {
+        let _ = state
+            .store
+            .update_history_feedback_status(sent_id, FeedbackStatus::Sent);
+    }
+    for failed_id in &report.failed_permanently {
+        let _ = state
+            .store
+            .update_history_feedback_status(failed_id, FeedbackStatus::Failed);
+    }
+
+    let updated = state
+        .store
+        .update_history_feedback(&history_id, rating, normalized_correction, status)
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "Transcription item not found.".to_string())?;
+
+    let _ = app.emit(
+        "feedback:queue_updated",
+        FeedbackQueueEvent {
+            pending_count: report.remaining,
+        },
+    );
+
+    Ok(FeedbackSubmitResponse {
+        history_item: updated,
+        pending_count: report.remaining,
+        server_unconfigured: report.unconfigured,
+    })
+}
+
+#[tauri::command]
+pub async fn retry_feedback_queue(
+    app: AppHandle,
+    state: State<'_, Arc<AppState>>,
+) -> Result<QueueFlushReport, String> {
+    let settings = state.store.load_settings().map_err(|e| e.to_string())?;
+    let report = state
+        .feedback_queue
+        .flush(&settings.feedback_url, true)
+        .await
+        .map_err(|e| e.to_string())?;
+
+    for sent_id in &report.sent {
+        let _ = state
+            .store
+            .update_history_feedback_status(sent_id, FeedbackStatus::Sent);
+    }
+    for failed_id in &report.failed_permanently {
+        let _ = state
+            .store
+            .update_history_feedback_status(failed_id, FeedbackStatus::Failed);
+    }
+
+    let _ = app.emit(
+        "feedback:queue_updated",
+        FeedbackQueueEvent {
+            pending_count: report.remaining,
+        },
+    );
+
+    Ok(report)
+}
+
+#[tauri::command]
+pub async fn check_feedback_health(url: String) -> Result<bool, String> {
+    check_health(&url).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn get_history(state: State<'_, Arc<AppState>>) -> Result<Vec<HistoryItem>, String> {
+    state.store.load_history().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn delete_history_item(
+    state: State<'_, Arc<AppState>>,
+    id: String,
+) -> Result<Vec<HistoryItem>, String> {
+    if state.temp_audio_for(&id).is_some() {
+        state.clear_temp_audio();
+    }
+    state.store.delete_history_item(&id).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn clear_history(state: State<'_, Arc<AppState>>) -> Result<(), String> {
+    state.clear_temp_audio();
+    state.store.clear_history().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn update_settings(
+    state: State<'_, Arc<AppState>>,
+    patch: SettingsPatch,
+) -> Result<AppSettings, String> {
+    let mut settings = state.store.load_settings().map_err(|e| e.to_string())?;
+    if let Some(lang) = patch.ui_language {
+        if lang == "fr" || lang == "en" {
+            settings.ui_language = lang;
+        }
+    }
+    if let Some(theme) = patch.theme {
+        if matches!(theme.as_str(), "system" | "light" | "dark") {
+            settings.theme = theme;
+        }
+    }
+    if let Some(device_opt) = patch.input_device {
+        settings.input_device = device_opt.filter(|s| !s.trim().is_empty());
+    }
+    if let Some(url) = patch.feedback_url {
+        settings.feedback_url = url.trim().trim_end_matches('/').to_string();
+    }
+    if let Some(url) = patch.catalog_url {
+        settings.catalog_url = url.trim().to_string();
+    }
+    if let Some(done) = patch.onboarding_completed {
+        settings.onboarding_completed = done;
+    }
+    state.store.save_settings(&settings).map_err(|e| e.to_string())?;
+    Ok(settings)
+}
+
+#[tauri::command]
+pub fn export_transcript_file(file_path: String, text: String) -> Result<(), String> {
+    std::fs::write(&file_path, text.as_bytes())
+        .map_err(|e| format!("Failed to save transcript to {file_path}: {e}"))
+}

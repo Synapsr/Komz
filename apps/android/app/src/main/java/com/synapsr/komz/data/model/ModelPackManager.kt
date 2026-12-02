@@ -57,7 +57,23 @@ class ModelPackManager(
         modelsRootDir.mkdirs()
     }
 
-    fun getPackDir(packId: String): File = File(modelsRootDir, sanitizePackId(packId))
+    fun getPackDir(packId: String): File {
+        val dir = File(modelsRootDir, sanitizePackId(packId))
+        requireDirectChildOfModelsRoot(dir)
+        return dir
+    }
+
+    private fun requireDirectChildOfModelsRoot(candidate: File) {
+        val rootCanonical = modelsRootDir.canonicalFile
+        val candidateCanonical = candidate.canonicalFile
+        if (candidateCanonical.parentFile != rootCanonical ||
+            candidateCanonical.name.startsWith(".")
+        ) {
+            throw SecurityException(
+                "Refusing pack path outside models directory: ${candidate.path}"
+            )
+        }
+    }
 
     fun isPackInstalled(packId: String): Boolean {
         val dir = getPackDir(packId)
@@ -362,6 +378,7 @@ class ModelPackManager(
         }
 
         val finalDir = getPackDir(packId)
+        requireDirectChildOfModelsRoot(finalDir)
         val backupDir = File(modelsRootDir, ".backup-${sanitizePackId(packId)}-${UUID.randomUUID()}")
 
         if (finalDir.exists()) {
@@ -405,8 +422,15 @@ class ModelPackManager(
     }
 
     companion object {
-        fun sanitizePackId(raw: String): String =
-            raw.trim().replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "model-pack" }
+        fun sanitizePackId(raw: String): String {
+            val cleaned = raw.trim()
+                .replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                .trimStart('.')
+            return when {
+                cleaned.isBlank() || cleaned == "." || cleaned == ".." -> "model-pack"
+                else -> cleaned
+            }
+        }
 
         /**
          * Maps archive/folder file names to the strict Komz ASR contract names.

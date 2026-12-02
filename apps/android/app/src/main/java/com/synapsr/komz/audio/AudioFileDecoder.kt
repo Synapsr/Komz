@@ -50,30 +50,28 @@ class AudioFileDecoder(private val context: Context) {
         }.getOrDefault(false)
 
         if (isRiffWave) {
-            val wavResult = runCatching {
-                context.contentResolver.openInputStream(uri)?.use { stream ->
-                    WavReader.read(stream)
-                }
-            }.getOrNull()
-
-            if (wavResult != null) {
-                StreamingWavWriter(outputWavFile, AudioResampler.TARGET_SAMPLE_RATE).use { writer ->
-                    val chunkSize = 16_000 // 1 second per chunk for smooth progressive updates
-                    val total = wavResult.samples16kMono.size
-                    var offset = 0
-                    while (offset < total) {
-                        coroutineContext.ensureActive()
-                        val end = minOf(offset + chunkSize, total)
-                        val chunk = wavResult.samples16kMono.copyOfRange(offset, end)
-                        writer.writeFloatSamples(chunk)
-                        onChunk(chunk, end.toFloat() / total.coerceAtLeast(1))
-                        offset = end
+            try {
+                val stream = context.contentResolver.openInputStream(uri)
+                if (stream != null) {
+                    stream.buffered().use { buffered ->
+                        StreamingWavWriter(outputWavFile, AudioResampler.TARGET_SAMPLE_RATE).use { writer ->
+                            WavReader.streamTo16kMono(buffered) { chunk, progress ->
+                                writer.writeFloatSamples(chunk)
+                                onChunk(chunk, progress)
+                            }
+                            return@withContext DecodedAudioResult(
+                                durationMs = writer.durationMs,
+                                outputWavFile = outputWavFile
+                            )
+                        }
                     }
-                    return@withContext DecodedAudioResult(
-                        durationMs = writer.durationMs,
-                        outputWavFile = outputWavFile
-                    )
                 }
+            } catch (ce: CancellationException) {
+                outputWavFile.delete()
+                throw ce
+            } catch (_: IOException) {
+                // Non-PCM compressed WAV (e.g., ADPCM/MP3-in-RIFF): fall through to MediaCodec.
+                outputWavFile.delete()
             }
         }
 

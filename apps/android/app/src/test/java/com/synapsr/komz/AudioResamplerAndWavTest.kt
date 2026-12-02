@@ -3,6 +3,7 @@ package com.synapsr.komz
 import com.synapsr.komz.audio.AudioResampler
 import com.synapsr.komz.audio.StreamingWavWriter
 import com.synapsr.komz.audio.WavReader
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -89,6 +90,32 @@ class AudioResamplerAndWavTest {
         for (idx in listOf(0, 100, 4000, 15999)) {
             assertEquals(input[idx], decoded.samples16kMono[idx], 1e-3f)
         }
+    }
+
+    @Test
+    fun wavReaderStreamsIncrementallyInMultipleChunks() = runTest {
+        val wavFile = File(tempFolder.root, "streamed.wav")
+        val totalSamples = 32_000 // 2 seconds at 16 kHz
+        val input = FloatArray(totalSamples) { i ->
+            sin(2.0 * PI * 440.0 * i / 16_000.0).toFloat() * 0.5f
+        }
+        AudioResampler.writeWav16kMono(input, wavFile)
+
+        var chunkCount = 0
+        var receivedSamples = 0
+        var lastProgress = 0f
+        wavFile.inputStream().buffered().use { stream ->
+            WavReader.streamTo16kMono(stream, framesPerChunk = 4_000) { chunk, progress ->
+                chunkCount++
+                receivedSamples += chunk.size
+                assertTrue(progress >= lastProgress)
+                lastProgress = progress
+            }
+        }
+
+        assertEquals(8, chunkCount)
+        assertEquals(totalSamples, receivedSamples)
+        assertEquals(1.0f, lastProgress, 1e-4f)
     }
 
     @Test

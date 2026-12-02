@@ -174,6 +174,36 @@ class ModelPackManagerTest {
     }
 
     @Test
+    fun sanitizePackIdAndPathContainmentRejectDotDirectoryTraversal() {
+        val modelsRoot = tempFolder.newFolder("models_safe")
+        val siblingCanary = File(modelsRoot.parentFile, "canary_must_survive.txt").apply {
+            writeText("keep-me")
+        }
+        val manager = ModelPackManager(modelsRoot) { 10L * 1024L * 1024L * 1024L }
+
+        assertEquals("model-pack", ModelPackManager.sanitizePackId(".."))
+        assertEquals("model-pack", ModelPackManager.sanitizePackId("."))
+        assertEquals("model-pack", ModelPackManager.sanitizePackId("..."))
+
+        for (malicious in listOf("..", ".", "../escape", ".hidden")) {
+            val resolved = manager.getPackDir(malicious).canonicalFile
+            assertEquals(modelsRoot.canonicalFile, resolved.parentFile)
+            assertFalse(resolved.name.startsWith("."))
+        }
+
+        val badSource = tempFolder.newFolder("dot_source")
+        File(badSource, "encoder.int8.onnx").writeBytes(byteArrayOf(1))
+        File(badSource, "decoder.int8.onnx").writeBytes(byteArrayOf(2))
+        File(badSource, "joiner.int8.onnx").writeBytes(byteArrayOf(3))
+        File(badSource, "tokens.txt").writeText("<blk> 0\n")
+        File(badSource, "config.json").writeText("""{"id":"..","name":"Traversal"}""")
+
+        val installed = manager.importFromLocalDirectory(badSource)
+        assertEquals(modelsRoot.canonicalFile, installed.directory.canonicalFile.parentFile)
+        assertTrue(siblingCanary.isFile)
+    }
+
+    @Test
     fun resumableFileDownloaderSendsRangeHeaderAndAppendsOn206() = runTest {
         val server = MockWebServer()
         server.start()

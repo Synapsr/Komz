@@ -94,6 +94,10 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
     private var recordingJob: Job? = null
     private var audioCaptureJob: Job? = null
     private var importJob: Job? = null
+    @Volatile
+    private var activeSessionPackId: String? = null
+    @Volatile
+    private var pendingSwitchPackId: String? = null
 
     init {
         refreshInstalledPacks()
@@ -191,16 +195,26 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
         val pack = _modelsState.value.installedPacks.firstOrNull { it.id == packId } ?: return
         container.preferences.activeModelPackId = pack.id
         _modelsState.update { it.copy(activePack = pack) }
-        // Recreate recognizer off the UI thread so the next recording uses the newly selected pack.
+        // Defer recognizer reload if a transcription session is currently active so an in-flight
+        // recording or import finishes consistently with the pack that started it.
+        if (_captureState.value.phase != CapturePhase.IDLE) {
+            pendingSwitchPackId = pack.id
+            return
+        }
+        pendingSwitchPackId = null
         viewModelScope.launch {
             runCatching { container.recognizerEngine.ensureLoaded(pack.directory) }
         }
     }
 
     fun deletePack(packId: String) {
+        if (_captureState.value.phase != CapturePhase.IDLE && activeSessionPackId == packId) {
+            emitMessage(getApplication<Application>().getString(R.string.recording_status_transcribing))
+            return
+        }
         viewModelScope.launch(Dispatchers.IO) {
             val wasActive = _modelsState.value.activePack?.id == packId
-            if (wasActive) {
+            if (wasActive && _captureState.value.phase == CapturePhase.IDLE) {
                 container.recognizerEngine.unload()
             }
             container.modelPackManager.deletePack(packId)
@@ -209,6 +223,15 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
                 container.preferences.activeModelPackId = null
             }
             refreshInstalledPacks()
+        }
+    }
+
+    private fun applyDeferredPackSwitchIfNeeded() {
+        val targetId = pendingSwitchPackId ?: return
+        pendingSwitchPackId = null
+        val pack = _modelsState.value.installedPacks.firstOrNull { it.id == targetId } ?: return
+        viewModelScope.launch {
+            runCatching { container.recognizerEngine.ensureLoaded(pack.directory) }
         }
     }
 
@@ -248,6 +271,7 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         recordingJob = viewModelScope.launch {
+            activeSessionPackId = activePack.id
             _captureState.value = CaptureUiState(phase = CapturePhase.LOADING_MODEL)
 
             var vad: VoiceActivityDetector? = null
@@ -343,7 +367,9 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
                 emitMessage(msg)
             } finally {
                 audioCaptureJob = null
+                activeSessionPackId = null
                 runCatching { vad?.close() }
+                applyDeferredPackSwitchIfNeeded()
             }
         }
     }
@@ -377,6 +403,7 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         importJob = viewModelScope.launch {
+            activeSessionPackId = activePack.id
             _captureState.value = CaptureUiState(phase = CapturePhase.LOADING_MODEL)
             var vad: VoiceActivityDetector? = null
             val wavFile = container.historyRepository.createRecordingAudioFile()
@@ -452,8 +479,10 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 emitMessage(msg)
             } finally {
+                activeSessionPackId = null
                 runCatching { vad?.close() }
                 importJob = null
+                applyDeferredPackSwitchIfNeeded()
             }
         }
     }
@@ -565,8 +594,16 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         super.onCleared()
-        recordingJob?.cancel()
-        importJob?.cancel()
-        runCatching { container.recognizerEngine.close() }
+        val recJob = recordingJob
+        val impJob = importJob
+        recJob?.cancel()
+        impJob?.cancel()
+        // Wait for any in-flight native decode to finish before releasing the recognizer so native
+        // memory is never freed concurrently with an active decode call.
+        kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch {
+            runCatching { recJob?.join() }
+            runCatching { impJob?.join() }
+            runCatching { container.recognizerEngine.unload() }
+        }
     }
 }

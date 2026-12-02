@@ -10,11 +10,11 @@ import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.Vad
 import com.k2fsa.sherpa.onnx.VadModelConfig
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * Real sherpa-onnx v2.0.3 OfflineRecognizer wrapper strictly following the Komz ASR contract:
@@ -22,9 +22,11 @@ import java.io.IOException
  * - featureDim and sampleRate loaded from config.json (defaults: 80, 16000)
  * - decodingMethod = "greedy_search"
  * - Loaded off UI thread, created once and reused across transcriptions; switching pack recreates it.
+ * - All native lifecycle & decode calls are serialized under one [ReentrantLock] so [close] or
+ *   [unload] can never free native memory while an in-flight `decode()` is still executing.
  */
 class SherpaOfflineRecognizerEngine : SpeechRecognizerEngine {
-    private val mutex = Mutex()
+    private val nativeLock = ReentrantLock()
     private var recognizer: OfflineRecognizer? = null
 
     @Volatile
@@ -36,7 +38,7 @@ class SherpaOfflineRecognizerEngine : SpeechRecognizerEngine {
         private set
 
     override suspend fun ensureLoaded(modelDir: File) = withContext(Dispatchers.Default) {
-        mutex.withLock {
+        nativeLock.withLock {
             if (recognizer != null && loadedModelDir?.canonicalPath == modelDir.canonicalPath) {
                 return@withLock
             }
@@ -80,7 +82,7 @@ class SherpaOfflineRecognizerEngine : SpeechRecognizerEngine {
     override suspend fun transcribeSegment(samples: FloatArray, sampleRate: Int): String =
         withContext(Dispatchers.Default) {
             if (samples.isEmpty()) return@withContext ""
-            mutex.withLock {
+            nativeLock.withLock {
                 val activeRecognizer = recognizer
                     ?: throw IllegalStateException("Recognizer is not loaded")
                 val stream = activeRecognizer.createStream()
@@ -95,16 +97,15 @@ class SherpaOfflineRecognizerEngine : SpeechRecognizerEngine {
         }
 
     override suspend fun unload() = withContext(Dispatchers.Default) {
-        mutex.withLock {
+        nativeLock.withLock {
             releaseLocked()
         }
     }
 
     override fun close() {
-        recognizer?.release()
-        recognizer = null
-        loadedModelDir = null
-        loadedConfig = null
+        nativeLock.withLock {
+            releaseLocked()
+        }
     }
 
     private fun releaseLocked() {

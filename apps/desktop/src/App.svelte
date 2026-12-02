@@ -562,8 +562,8 @@
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
-<div class="app-shell">
-  <header class="topbar">
+<div class="app-shell" class:has-sidebar={!showOnboarding}>
+  <aside class="sidebar-or-topbar">
     <div class="brand">
       <svg viewBox="0 0 32 32" width="28" height="28" fill="none" aria-hidden="true">
         <rect width="32" height="32" rx="8" fill="var(--komz-color-accent)" />
@@ -575,15 +575,7 @@
       </svg>
       <div class="brand-text">
         <span class="brand-name">{i18n.t("main.app_name")}</span>
-        {#if activePack && !showOnboarding}
-          {@const activeLabel = localizedPackName(activePack, i18n.lang)}
-          <span
-            class="active-model-pill"
-            title={i18n.t("main.active_pack", { packName: activeLabel })}
-          >
-            {activeLabel}
-          </span>
-        {/if}
+        <span class="badge badge-accent offline-inline">{i18n.t("main.offline_badge")}</span>
       </div>
     </div>
 
@@ -605,7 +597,7 @@
           aria-current={tab === "history" ? "page" : undefined}
           onclick={() => (tab = "history")}
         >
-          {i18n.t("main.nav.history")}
+          <span>{i18n.t("main.nav.history")}</span>
           {#if history.length > 0}
             <span class="count-pill">{history.length}</span>
           {/if}
@@ -623,8 +615,21 @@
           {i18n.t("main.nav.settings")}
         </button>
       </nav>
+
+      <div class="sidebar-footer">
+        <span class="badge badge-accent">{i18n.t("main.offline_badge")}</span>
+        {#if activePack}
+          {@const activeLabel = localizedPackName(activePack, i18n.lang)}
+          <span
+            class="active-model-pill"
+            title={i18n.t("main.active_pack", { packName: activeLabel })}
+          >
+            {activeLabel}
+          </span>
+        {/if}
+      </div>
     {/if}
-  </header>
+  </aside>
 
   <main class="main-content">
     {#if loading}
@@ -751,7 +756,7 @@
     flex-direction: column;
   }
 
-  .topbar {
+  .sidebar-or-topbar {
     position: sticky;
     top: var(--komz-space-0);
     z-index: 20;
@@ -774,7 +779,8 @@
 
   .brand-text {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    gap: var(--komz-space-2);
     min-width: 0;
   }
 
@@ -784,13 +790,15 @@
     line-height: 1.2;
   }
 
+  .sidebar-footer {
+    display: none;
+  }
+
   .active-model-pill {
     font-size: var(--komz-text-caption-size);
     color: var(--komz-color-text-secondary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 220px;
+    line-height: var(--komz-text-caption-line-height);
+    word-break: break-word;
   }
 
   .nav-tabs {
@@ -802,6 +810,7 @@
   .nav-btn {
     display: inline-flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--komz-space-2);
     min-height: var(--komz-size-min-touch-target);
     padding: var(--komz-space-2) var(--komz-space-3);
@@ -833,9 +842,58 @@
 
   .main-content {
     flex: 1;
+    min-width: 0;
     padding: var(--komz-space-5) var(--komz-space-4) var(--komz-space-8);
     display: flex;
     flex-direction: column;
+  }
+
+  @media (min-width: 720px) {
+    .app-shell.has-sidebar {
+      flex-direction: row;
+    }
+
+    .app-shell.has-sidebar .sidebar-or-topbar {
+      width: 224px;
+      flex-shrink: 0;
+      height: 100vh;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: var(--komz-space-5);
+      padding: var(--komz-space-5) var(--komz-space-4);
+      border-bottom: none;
+      border-right: 1px solid var(--komz-color-border);
+    }
+
+    .app-shell.has-sidebar .offline-inline {
+      display: none;
+    }
+
+    .app-shell.has-sidebar .nav-tabs {
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--komz-space-1);
+    }
+
+    .app-shell.has-sidebar .nav-btn {
+      width: 100%;
+    }
+
+    .app-shell.has-sidebar .sidebar-footer {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--komz-space-2);
+      padding-top: var(--komz-space-4);
+      border-top: 1px solid var(--komz-color-border);
+    }
+
+    .app-shell.has-sidebar .main-content {
+      padding: var(--komz-space-8) var(--komz-space-8) var(--komz-space-10);
+    }
   }
 
   .loading-center {

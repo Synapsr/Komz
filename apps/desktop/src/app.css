@@ -34,7 +34,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--komz-color-focus-ring);
+  outline: 3px solid var(--komz-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -80,7 +80,7 @@ button:disabled {
 
 .btn-secondary {
   background: var(--komz-color-surface);
-  border-color: var(--komz-color-border-strong);
+  border: 1.5px solid var(--komz-color-control-border);
   color: var(--komz-color-text-primary);
 }
 

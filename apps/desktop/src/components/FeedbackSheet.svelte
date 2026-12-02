@@ -125,7 +125,7 @@
         ></textarea>
       </div>
 
-      <div class="consent-box">
+      <div class="consent-box" class:consent-checked={consentAccepted}>
         <label class="consent-label">
           <input
             type="checkbox"
@@ -228,7 +228,7 @@
     width: 100%;
     padding: var(--komz-space-3) var(--komz-space-4);
     border-radius: var(--komz-radius-md);
-    border: 1px solid var(--komz-color-border-strong);
+    border: 1.5px solid var(--komz-color-control-border);
     background: var(--komz-color-background);
     resize: vertical;
     font-size: var(--komz-text-body-size);
@@ -239,10 +239,18 @@
     padding: var(--komz-space-4);
     border-radius: var(--komz-radius-md);
     background: var(--komz-color-surface-variant);
-    border: 1px solid var(--komz-color-border);
+    border: 1.5px solid var(--komz-color-control-border);
     display: flex;
     flex-direction: column;
     gap: var(--komz-space-2);
+    transition:
+      background-color var(--komz-duration-fast) var(--komz-easing-standard),
+      border-color var(--komz-duration-fast) var(--komz-easing-standard);
+  }
+
+  .consent-box.consent-checked {
+    background: var(--komz-color-accent-subtle);
+    border-color: var(--komz-color-accent);
   }
 
   .consent-label {

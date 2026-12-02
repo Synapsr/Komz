@@ -64,7 +64,7 @@
   let busy = $derived(isFinalizing || isImporting);
   let meterBars = $derived.by(() => {
     const base = isRecording ? Math.max(0.08, audioLevel) : 0.08;
-    const weights = [0.45, 0.72, 1.0, 0.85, 0.65, 0.95, 0.75, 0.5];
+    const weights = [0.38, 0.55, 0.78, 0.92, 1.0, 0.85, 0.95, 0.88, 0.72, 0.82, 0.58, 0.4];
     return weights.map((w) => Math.min(1, Math.max(0.12, base * w)));
   });
 
@@ -279,7 +279,7 @@
             <div class="feedback-buttons">
               <button
                 type="button"
-                class="btn"
+                class="btn btn-lg"
                 class:btn-primary={currentResult.rating === "good"}
                 class:btn-secondary={currentResult.rating !== "good"}
                 disabled={!canSubmitFeedbackAudio && currentResult.feedbackStatus === "none"}
@@ -290,7 +290,7 @@
               </button>
               <button
                 type="button"
-                class="btn"
+                class="btn btn-lg"
                 class:btn-primary={currentResult.rating === "bad"}
                 class:btn-secondary={currentResult.rating !== "bad"}
                 disabled={!canSubmitFeedbackAudio && currentResult.feedbackStatus === "none"}
@@ -369,8 +369,26 @@
     inset: var(--komz-space-0);
     border-radius: var(--komz-radius-full);
     background: var(--komz-color-recording-subtle);
+    border: 2px solid var(--komz-color-recording);
+    animation: komz-pulse var(--komz-duration-pulse) var(--komz-easing-standard) infinite;
     transition: transform var(--komz-duration-fast) var(--komz-easing-decelerate);
     pointer-events: none;
+  }
+
+  @keyframes komz-pulse {
+    0%,
+    100% {
+      opacity: 0.72;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pulse-halo {
+      animation: none;
+    }
   }
 
   .record-btn {
@@ -561,26 +579,26 @@
 
   .feedback-bar {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-direction: column;
     gap: var(--komz-space-3);
-    padding-top: var(--komz-space-3);
+    padding-top: var(--komz-space-4);
     border-top: 1px solid var(--komz-color-border);
   }
 
   .feedback-prompt {
-    font-size: var(--komz-text-callout-size);
+    font-size: var(--komz-text-headline-size);
+    line-height: var(--komz-text-headline-line-height);
     font-weight: var(--komz-text-headline-weight);
-    color: var(--komz-color-text-secondary);
+    color: var(--komz-color-text-primary);
   }
 
   .feedback-buttons {
-    display: flex;
-    gap: var(--komz-space-2);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--komz-space-3);
   }
 
   .feedback-status {
-    flex-basis: 100%;
     margin: var(--komz-space-0);
     font-size: var(--komz-text-caption-size);
     color: var(--komz-color-text-secondary);

@@ -122,7 +122,7 @@
         {@const isActive = settings.activePackId === pack.id}
         {@const isDownloading = downloadingPackId === pack.id}
         {@const displayName = localizedPackName(pack, i18n.lang)}
-        <article class="pack-item">
+        <article class="pack-item" class:pack-active={isActive}>
           <div class="pack-info">
             <div class="pack-title">
               <strong>{displayName}</strong>
@@ -207,7 +207,7 @@
 
       {#each customPacks as pack (pack.id)}
         {@const isActive = settings.activePackId === pack.id}
-        <article class="pack-item">
+        <article class="pack-item" class:pack-active={isActive}>
           <div class="pack-info">
             <div class="pack-title">
               <strong>{localizedPackName(pack, i18n.lang)}</strong>
@@ -471,6 +471,10 @@
     border: 1px solid var(--komz-color-border);
   }
 
+  .pack-item.pack-active {
+    border: 2px solid var(--komz-color-accent);
+  }
+
   .pack-info {
     display: flex;
     flex-direction: column;
@@ -556,7 +560,7 @@
     min-height: var(--komz-size-min-touch-target);
     padding: var(--komz-space-2) var(--komz-space-3);
     border-radius: var(--komz-radius-md);
-    border: 1px solid var(--komz-color-border-strong);
+    border: 1.5px solid var(--komz-color-control-border);
     background: var(--komz-color-background);
     width: 100%;
   }

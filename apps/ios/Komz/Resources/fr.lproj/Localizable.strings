@@ -1,0 +1,127 @@
+/* Tabs */
+"tab.transcribe" = "Dicter";
+"tab.history" = "Historique";
+"tab.settings" = "Réglages";
+
+/* Common */
+"common.cancel" = "Annuler";
+"common.copy" = "Copier";
+"common.delete" = "Supprimer";
+"common.done" = "Terminé";
+"common.pause" = "Pause";
+"common.resume" = "Reprendre";
+"common.retry" = "Réessayer";
+"common.share" = "Partager";
+
+/* Onboarding */
+"onboarding.welcome.subtitle" = "Transcription vocale hors-ligne, libre et respectueuse de votre vie privée.";
+"onboarding.feature.offline.title" = "100 % hors-ligne";
+"onboarding.feature.offline.detail" = "Une fois le modèle téléchargé, la reconnaissance vocale fonctionne entièrement sur votre appareil, sans connexion Internet.";
+"onboarding.feature.privacy.title" = "Aucun suivi, aucun compte";
+"onboarding.feature.privacy.detail" = "Rien ne quitte votre téléphone sauf si vous choisissez explicitement d'envoyer un retour.";
+"onboarding.feature.temporary_model.title" = "Modèle temporaire en français";
+"onboarding.feature.temporary_model.detail" = "En attendant la publication du modèle breton libre, Komz utilise un modèle temporaire en français de même architecture.";
+"onboarding.continue" = "Continuer";
+"onboarding.models.title" = "Choisissez un modèle vocal";
+"onboarding.models.subtitle" = "Le pack Light (~107 Mo) est recommandé sur iPhone. Vous pourrez changer ou ajouter des modèles à tout moment.";
+"onboarding.start" = "Commencer à utiliser Komz";
+"onboarding.skip_for_now" = "Configurer plus tard";
+
+/* Transcribe */
+"transcribe.no_model_title" = "Aucun modèle installé";
+"transcribe.offline_ready" = "Prêt hors-ligne";
+"transcribe.tap_to_download_model" = "Touchez pour télécharger un modèle";
+"transcribe.result_title" = "Transcription";
+"transcribe.no_speech_detected" = "Aucune parole détectée.";
+"transcribe.copied_toast" = "Texte copié dans le presse-papiers";
+"transcribe.new_recording" = "Nouvel enregistrement";
+"transcribe.loading_model" = "Chargement du modèle sur l'appareil…";
+"transcribe.importing_audio" = "Analyse et transcription du fichier audio…";
+"transcribe.finalizing" = "Finalisation de la transcription…";
+"transcribe.tap_to_record" = "Appuyez sur le bouton pour commencer la dictée";
+"transcribe.start_recording" = "Commencer l'enregistrement";
+"transcribe.stop_recording" = "Arrêter l'enregistrement";
+"transcribe.start_recording.hint" = "Démarre l'enregistrement vocal hors-ligne";
+"transcribe.stop_recording.hint" = "Arrête l'enregistrement et termine la transcription";
+"transcribe.level_meter" = "Niveau sonore du microphone";
+"transcribe.import_audio" = "Importer un fichier audio";
+
+/* Errors */
+"error.no_model_installed" = "Veuillez d'abord télécharger ou importer un pack de modèle vocal dans les Réglages.";
+
+/* Feedback */
+"feedback.prompt_question" = "Cette transcription est-elle bonne ?";
+"feedback.good_short" = "Bonne";
+"feedback.bad_short" = "À corriger";
+"feedback.thumbs_up_accessibility" = "Bonne transcription";
+"feedback.thumbs_down_accessibility" = "Transcription à améliorer";
+"feedback.sheet_title" = "Votre retour";
+"feedback.rating_section" = "Évaluation";
+"feedback.corrected_text_label" = "Texte corrigé (facultatif)";
+"feedback.corrected_text_footer" = "Si la transcription comporte des erreurs, vous pouvez la corriger ci-dessus.";
+"feedback.consent_text" = "J'accepte d'envoyer cet enregistrement et sa transcription au projet Komz afin d'améliorer le modèle breton libre. Ils pourront être publiés dans un jeu de données ouvert.";
+"feedback.privacy_link" = "Lire la politique de confidentialité";
+"feedback.no_consent_footer" = "Sans consentement, rien ne quitte votre appareil : votre évaluation est conservée uniquement en local.";
+"feedback.server_not_configured_notice" = "Le serveur de retours n'est pas encore configuré dans cette version. Votre retour sera conservé en file d'attente locale jusqu'à ce qu'une adresse soit renseignée dans les Réglages.";
+"feedback.send_button" = "Envoyer";
+"feedback.save_local_button" = "Enregistrer en local uniquement";
+"feedback.toast.saved_locally" = "Évaluation enregistrée en local";
+"feedback.toast.sent" = "Merci ! Retour envoyé.";
+"feedback.toast.queued_offline" = "Retour mis en file d'attente (envoi automatique dès que possible)";
+"feedback.toast.queued_no_server" = "Serveur de retours non configuré : retour conservé en file d'attente";
+"feedback.status.local_only" = "Enregistré en local uniquement";
+"feedback.status.queued" = "En attente d'envoi";
+"feedback.status.sent" = "Retour envoyé";
+"feedback.status.failed" = "Échec de l'envoi";
+
+/* History */
+"history.empty.title" = "Aucune transcription";
+"history.empty.description" = "Vos transcriptions enregistrées ou importées apparaîtront ici.";
+"history.delete_all" = "Tout supprimer";
+"history.delete_all.confirm_title" = "Supprimer tout l'historique ?";
+"history.delete_all.confirm_message" = "Cette action supprimera définitivement toutes les transcriptions locales.";
+"history.detail_title" = "Détail";
+"history.source.mic" = "Microphone";
+"history.source.import" = "Fichier importé";
+
+/* Models */
+"models.wifi_hint" = "Connexion cellulaire détectée : le Wi-Fi est recommandé pour télécharger un modèle.";
+"models.recommended_badge" = "Recommandé";
+"models.installed" = "Installé";
+"models.download" = "Télécharger";
+"models.installing" = "Extraction et vérification du modèle…";
+"models.section.installed" = "Modèles installés";
+"models.section.available" = "Catalogue";
+"models.section.custom" = "Modèle personnalisé";
+"models.import_folder" = "Importer un dossier de modèle";
+"models.import_folder.footer" = "Le dossier doit contenir encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, tokens.txt et éventuellement config.json.";
+"models.import_success" = "Modèle « %@ » importé";
+"models.delete_confirm_title" = "Supprimer ce modèle ?";
+
+/* Settings */
+"settings.section.models" = "Modèles vocaux";
+"settings.model_manager" = "Gérer les modèles";
+"settings.section.advanced" = "Avancé";
+"settings.feedback_url.label" = "URL du serveur de retours";
+"settings.feedback_url.footer" = "Laissez vide pour utiliser l'adresse définie à la compilation. Aucune donnée n'est envoyée sans votre consentement explicite.";
+"settings.pending_feedback" = "Retours en attente d'envoi";
+"settings.retry_feedback_now" = "Réessayer l'envoi maintenant";
+"settings.catalog_url.label" = "URL de catalogue distant (optionnel)";
+"settings.refresh_catalog" = "Actualiser le catalogue";
+"settings.section.info" = "Informations";
+"settings.privacy" = "Confidentialité";
+"settings.about_licenses" = "À propos et licences";
+
+/* Privacy */
+"privacy.offline.title" = "Reconnaissance vocale 100 % hors-ligne";
+"privacy.offline.body" = "Toute la transcription s'exécute localement sur votre iPhone grâce à sherpa-onnx. Votre voix n'est jamais envoyée sur un serveur pour être transcrite.";
+"privacy.no_tracking.title" = "Aucune télémétrie, aucun compte";
+"privacy.no_tracking.body" = "Komz ne contient aucun outil d'analyse, aucune publicité et ne demande aucune inscription. Le réseau n'est utilisé que pour télécharger les packs de modèles et envoyer les retours que vous approuvez explicitement.";
+"privacy.feedback.title" = "Retours volontaires avec consentement explicite";
+"privacy.feedback.body" = "Si vous cochez la case de consentement dans la fenêtre de retour, l'audio 16 kHz mono WAV et la transcription (avec votre éventuelle correction) sont envoyés au projet Komz avec un identifiant aléatoire propre à l'installation, non lié à votre identité. Ils peuvent être intégrés à un jeu de données ouvert pour entraîner le modèle breton libre. Sans consentement, rien ne quitte votre appareil.";
+"privacy.storage.title" = "Stockage local maîtrisé";
+"privacy.storage.body" = "Les modèles sont stockés localement et exclus de la sauvegarde iCloud. L'audio n'est conservé temporairement que lorsqu'un retour consenti est en attente d'envoi, puis supprimé automatiquement dès réception.";
+
+/* About */
+"about.tagline" = "Application libre de transcription vocale hors-ligne conçue par Synapsr (Brest).";
+"about.licenses_section" = "Licences open-source";

@@ -1,0 +1,282 @@
+/* GENERATED FILE — DO NOT EDIT DIRECTLY.
+ * Source: design/tokens.json
+ * Regenerate with: pnpm --dir design build
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Font families (native system fonts) */
+  --komz-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --komz-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Type scale (rem units scale with browser zoom and user font size) */
+  --komz-text-display-size: 2rem;
+  --komz-text-display-line-height: 2.5rem;
+  --komz-text-display-weight: 700;
+  --komz-text-display-tracking: -0.02em;
+  --komz-text-title-size: 1.5rem;
+  --komz-text-title-line-height: 2rem;
+  --komz-text-title-weight: 700;
+  --komz-text-title-tracking: -0.01em;
+  --komz-text-headline-size: 1.125rem;
+  --komz-text-headline-line-height: 1.5625rem;
+  --komz-text-headline-weight: 600;
+  --komz-text-headline-tracking: 0em;
+  --komz-text-body-size: 1.0625rem;
+  --komz-text-body-line-height: 1.625rem;
+  --komz-text-body-weight: 400;
+  --komz-text-body-tracking: 0em;
+  --komz-text-callout-size: 0.9375rem;
+  --komz-text-callout-line-height: 1.375rem;
+  --komz-text-callout-weight: 500;
+  --komz-text-callout-tracking: 0em;
+  --komz-text-caption-size: 0.8125rem;
+  --komz-text-caption-line-height: 1.125rem;
+  --komz-text-caption-weight: 400;
+  --komz-text-caption-tracking: 0.01em;
+
+  /* Spacing scale (4px base) */
+  --komz-space-0: 0px;
+  --komz-space-1: 4px;
+  --komz-space-2: 8px;
+  --komz-space-3: 12px;
+  --komz-space-4: 16px;
+  --komz-space-5: 20px;
+  --komz-space-6: 24px;
+  --komz-space-8: 32px;
+  --komz-space-10: 40px;
+  --komz-space-12: 48px;
+  --komz-space-16: 64px;
+
+  /* Corner radii */
+  --komz-radius-none: 0px;
+  --komz-radius-sm: 8px;
+  --komz-radius-md: 12px;
+  --komz-radius-lg: 16px;
+  --komz-radius-xl: 24px;
+  --komz-radius-full: 9999px;
+
+  /* Component sizes */
+  --komz-size-record-button: 96px;
+  --komz-size-record-button-stop: 32px;
+  --komz-size-record-button-ring: 116px;
+  --komz-size-min-touch-target: 48px;
+  --komz-size-button-height: 52px;
+  --komz-size-level-meter-height: 48px;
+  --komz-size-level-meter-bar-width: 6px;
+  --komz-size-level-meter-bar-gap: 4px;
+  --komz-size-card-padding: 20px;
+  --komz-size-sheet-max-width: 520px;
+  --komz-size-sheet-handle-width: 36px;
+  --komz-size-sheet-handle-height: 4px;
+  --komz-size-max-content-width-desktop: 720px;
+  --komz-size-progress-bar-height: 8px;
+  --komz-size-icon-sm: 18px;
+  --komz-size-icon-md: 24px;
+  --komz-size-icon-lg: 32px;
+
+  /* Motion */
+  --komz-duration-instant: 0ms;
+  --komz-duration-fast: 150ms;
+  --komz-duration-normal: 250ms;
+  --komz-duration-slow: 400ms;
+  --komz-duration-pulse: 1400ms;
+  --komz-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --komz-easing-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --komz-easing-accelerate: cubic-bezier(0.3, 0, 1, 1);
+
+  /* Brand scale */
+  --komz-brand-50: #EFF5FC;
+  --komz-brand-100: #DDEAF8;
+  --komz-brand-200: #BBD4F1;
+  --komz-brand-300: #8CB6E8;
+  --komz-brand-400: #5D96DC;
+  --komz-brand-500: #3370BD;
+  --komz-brand-600: #1E4E8C;
+  --komz-brand-700: #173D70;
+  --komz-brand-800: #123059;
+  --komz-brand-900: #0D2240;
+  --komz-brand-950: #071529;
+
+  /* Light theme colors (default) */
+  --komz-color-accent: #1E4E8C;
+  --komz-color-accent-hover: #173D70;
+  --komz-color-accent-subtle: #E6EFFA;
+  --komz-color-text-on-accent: #FFFFFF;
+  --komz-color-text-on-accent-subtle: #143561;
+  --komz-color-background: #F7F9FC;
+  --komz-color-surface: #FFFFFF;
+  --komz-color-surface-variant: #EAF0F6;
+  --komz-color-border: #D3DDE8;
+  --komz-color-border-strong: #6C819A;
+  --komz-color-text-primary: #111B27;
+  --komz-color-text-secondary: #44556B;
+  --komz-color-recording: #C43425;
+  --komz-color-recording-hover: #A6281B;
+  --komz-color-recording-subtle: #FDECE9;
+  --komz-color-text-on-recording: #FFFFFF;
+  --komz-color-text-on-recording-subtle: #8F1F14;
+  --komz-color-success: #176B3E;
+  --komz-color-success-subtle: #E6F5EC;
+  --komz-color-text-on-success: #FFFFFF;
+  --komz-color-text-on-success-subtle: #0E4D2B;
+  --komz-color-warning: #8A4F00;
+  --komz-color-warning-subtle: #FEF3DC;
+  --komz-color-text-on-warning: #FFFFFF;
+  --komz-color-text-on-warning-subtle: #6B3C00;
+  --komz-color-danger: #B52622;
+  --komz-color-danger-subtle: #FDEBEB;
+  --komz-color-text-on-danger: #FFFFFF;
+  --komz-color-text-on-danger-subtle: #8A1916;
+  --komz-color-focus-ring: #1E4E8C;
+  --komz-color-meter-inactive: #D3DDE8;
+  --komz-color-meter-active: #1E4E8C;
+  --komz-color-meter-peak: #C43425;
+  --komz-color-scrim: rgba(17, 27, 39, 0.42);
+
+  /* Light theme shadows */
+  --komz-shadow-none: 0px 0px 0px 0px rgba(0, 0, 0, 0);
+  --komz-shadow-sm: 0px 1px 3px 0px rgba(17, 27, 39, 0.08);
+  --komz-shadow-md: 0px 4px 12px 0px rgba(17, 27, 39, 0.12);
+  --komz-shadow-lg: 0px 12px 32px 0px rgba(17, 27, 39, 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --komz-color-accent: #7BB3F5;
+    --komz-color-accent-hover: #9AC6F8;
+    --komz-color-accent-subtle: #1A3861;
+    --komz-color-text-on-accent: #071529;
+    --komz-color-text-on-accent-subtle: #DDEAF8;
+    --komz-color-background: #0E131A;
+    --komz-color-surface: #161E29;
+    --komz-color-surface-variant: #202B3A;
+    --komz-color-border: #324155;
+    --komz-color-border-strong: #6E85A3;
+    --komz-color-text-primary: #F1F5FA;
+    --komz-color-text-secondary: #A6B7CC;
+    --komz-color-recording: #F47A6B;
+    --komz-color-recording-hover: #F7968A;
+    --komz-color-recording-subtle: #441814;
+    --komz-color-text-on-recording: #1E0705;
+    --komz-color-text-on-recording-subtle: #FAD4CE;
+    --komz-color-success: #5ED492;
+    --komz-color-success-subtle: #113823;
+    --komz-color-text-on-success: #062414;
+    --komz-color-text-on-success-subtle: #CCF2DC;
+    --komz-color-warning: #F0B64D;
+    --komz-color-warning-subtle: #3E2A09;
+    --komz-color-text-on-warning: #241602;
+    --komz-color-text-on-warning-subtle: #FCE6BA;
+    --komz-color-danger: #F57B74;
+    --komz-color-danger-subtle: #471614;
+    --komz-color-text-on-danger: #240605;
+    --komz-color-text-on-danger-subtle: #FBD5D2;
+    --komz-color-focus-ring: #7BB3F5;
+    --komz-color-meter-inactive: #324155;
+    --komz-color-meter-active: #7BB3F5;
+    --komz-color-meter-peak: #F47A6B;
+    --komz-color-scrim: rgba(0, 0, 0, 0.64);
+
+    --komz-shadow-none: 0px 0px 0px 0px rgba(0, 0, 0, 0);
+    --komz-shadow-sm: 0px 1px 3px 0px rgba(0, 0, 0, 0.3);
+    --komz-shadow-md: 0px 4px 12px 0px rgba(0, 0, 0, 0.4);
+    --komz-shadow-lg: 0px 12px 32px 0px rgba(0, 0, 0, 0.5);
+  }
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --komz-color-accent: #1E4E8C;
+  --komz-color-accent-hover: #173D70;
+  --komz-color-accent-subtle: #E6EFFA;
+  --komz-color-text-on-accent: #FFFFFF;
+  --komz-color-text-on-accent-subtle: #143561;
+  --komz-color-background: #F7F9FC;
+  --komz-color-surface: #FFFFFF;
+  --komz-color-surface-variant: #EAF0F6;
+  --komz-color-border: #D3DDE8;
+  --komz-color-border-strong: #6C819A;
+  --komz-color-text-primary: #111B27;
+  --komz-color-text-secondary: #44556B;
+  --komz-color-recording: #C43425;
+  --komz-color-recording-hover: #A6281B;
+  --komz-color-recording-subtle: #FDECE9;
+  --komz-color-text-on-recording: #FFFFFF;
+  --komz-color-text-on-recording-subtle: #8F1F14;
+  --komz-color-success: #176B3E;
+  --komz-color-success-subtle: #E6F5EC;
+  --komz-color-text-on-success: #FFFFFF;
+  --komz-color-text-on-success-subtle: #0E4D2B;
+  --komz-color-warning: #8A4F00;
+  --komz-color-warning-subtle: #FEF3DC;
+  --komz-color-text-on-warning: #FFFFFF;
+  --komz-color-text-on-warning-subtle: #6B3C00;
+  --komz-color-danger: #B52622;
+  --komz-color-danger-subtle: #FDEBEB;
+  --komz-color-text-on-danger: #FFFFFF;
+  --komz-color-text-on-danger-subtle: #8A1916;
+  --komz-color-focus-ring: #1E4E8C;
+  --komz-color-meter-inactive: #D3DDE8;
+  --komz-color-meter-active: #1E4E8C;
+  --komz-color-meter-peak: #C43425;
+  --komz-color-scrim: rgba(17, 27, 39, 0.42);
+
+  --komz-shadow-none: 0px 0px 0px 0px rgba(0, 0, 0, 0);
+  --komz-shadow-sm: 0px 1px 3px 0px rgba(17, 27, 39, 0.08);
+  --komz-shadow-md: 0px 4px 12px 0px rgba(17, 27, 39, 0.12);
+  --komz-shadow-lg: 0px 12px 32px 0px rgba(17, 27, 39, 0.18);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --komz-color-accent: #7BB3F5;
+  --komz-color-accent-hover: #9AC6F8;
+  --komz-color-accent-subtle: #1A3861;
+  --komz-color-text-on-accent: #071529;
+  --komz-color-text-on-accent-subtle: #DDEAF8;
+  --komz-color-background: #0E131A;
+  --komz-color-surface: #161E29;
+  --komz-color-surface-variant: #202B3A;
+  --komz-color-border: #324155;
+  --komz-color-border-strong: #6E85A3;
+  --komz-color-text-primary: #F1F5FA;
+  --komz-color-text-secondary: #A6B7CC;
+  --komz-color-recording: #F47A6B;
+  --komz-color-recording-hover: #F7968A;
+  --komz-color-recording-subtle: #441814;
+  --komz-color-text-on-recording: #1E0705;
+  --komz-color-text-on-recording-subtle: #FAD4CE;
+  --komz-color-success: #5ED492;
+  --komz-color-success-subtle: #113823;
+  --komz-color-text-on-success: #062414;
+  --komz-color-text-on-success-subtle: #CCF2DC;
+  --komz-color-warning: #F0B64D;
+  --komz-color-warning-subtle: #3E2A09;
+  --komz-color-text-on-warning: #241602;
+  --komz-color-text-on-warning-subtle: #FCE6BA;
+  --komz-color-danger: #F57B74;
+  --komz-color-danger-subtle: #471614;
+  --komz-color-text-on-danger: #240605;
+  --komz-color-text-on-danger-subtle: #FBD5D2;
+  --komz-color-focus-ring: #7BB3F5;
+  --komz-color-meter-inactive: #324155;
+  --komz-color-meter-active: #7BB3F5;
+  --komz-color-meter-peak: #F47A6B;
+  --komz-color-scrim: rgba(0, 0, 0, 0.64);
+
+  --komz-shadow-none: 0px 0px 0px 0px rgba(0, 0, 0, 0);
+  --komz-shadow-sm: 0px 1px 3px 0px rgba(0, 0, 0, 0.3);
+  --komz-shadow-md: 0px 4px 12px 0px rgba(0, 0, 0, 0.4);
+  --komz-shadow-lg: 0px 12px 32px 0px rgba(0, 0, 0, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --komz-duration-fast: 0ms;
+    --komz-duration-normal: 0ms;
+    --komz-duration-slow: 0ms;
+    --komz-duration-pulse: 0ms;
+  }
+}

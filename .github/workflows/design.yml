@@ -1,0 +1,64 @@
+name: Design System
+
+on:
+  push:
+    paths:
+      - 'design/**'
+      - '.github/workflows/design.yml'
+  pull_request:
+    paths:
+      - 'design/**'
+      - '.github/workflows/design.yml'
+
+jobs:
+  validate:
+    name: Tokens, strings, generated diff & Kotlin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Regenerate design outputs
+        run: pnpm --dir design build
+
+      - name: Verify generated files have no diff
+        run: |
+          pnpm --dir design check:generated
+          git diff --exit-code design/generated
+
+      - name: Run design system tests (contrast, strings, schemas)
+        run: pnpm --dir design test
+
+      - name: Validate Android strings XML
+        run: |
+          xmllint --noout design/generated/android/res/values/strings.xml
+          xmllint --noout design/generated/android/res/values-en/strings.xml
+
+      - name: Validate Web tokens.ts syntax
+        run: node --check design/generated/web/tokens.ts
+
+      - name: Compile-check Android KomzTheme.kt with kotlinc
+        run: |
+          if ! command -v kotlinc >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y kotlin
+          fi
+          kotlinc design/tests/kotlin-stubs/*.kt design/generated/android/KomzTheme.kt -d /tmp/komz-design.jar
+
+  validate-swift:
+    name: Swift syntax & iOS SDK typecheck
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse and type-check KomzTheme.swift
+        run: |
+          swiftc -parse design/generated/ios/KomzTheme.swift
+          SDK_PATH="$(xcrun --show-sdk-path --sdk iphonesimulator)"
+          swiftc -typecheck -sdk "$SDK_PATH" -target arm64-apple-ios16.0-simulator design/generated/ios/KomzTheme.swift

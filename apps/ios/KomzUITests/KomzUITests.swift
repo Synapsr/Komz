@@ -19,8 +19,8 @@ final class KomzUITests: XCTestCase {
 
         let skipButton = app.buttons["onboarding_skip_button"]
         XCTAssertTrue(skipButton.waitForExistence(timeout: 10))
-        // Verify localized French pack name ("Léger") appears on onboarding model screen
-        XCTAssertTrue(app.staticTexts["Léger"].waitForExistence(timeout: 5))
+        // Verify localized French full pack name appears on onboarding model screen
+        XCTAssertTrue(app.staticTexts["Léger — modèle français temporaire"].waitForExistence(timeout: 5))
         attachScreenshot(name: "02-onboarding-models", app: app)
     }
 

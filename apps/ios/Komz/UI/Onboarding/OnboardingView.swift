@@ -199,17 +199,18 @@ private struct OnboardingPackCard: View {
             HStack(alignment: .top, spacing: KomzTheme.Spacing.space2) {
                 VStack(alignment: .leading, spacing: KomzTheme.Spacing.space1) {
                     HStack(spacing: KomzTheme.Spacing.space2) {
-                        Text(packName)
+                        Text(PackDisplayHelper.fullDisplayName(for: pack))
                             .font(KomzTheme.Typography.headline)
                             .foregroundStyle(KomzTheme.Colors.textPrimary)
-                        if let badge = PackDisplayHelper.badge(for: pack) {
-                            Text(badge)
-                                .font(KomzTheme.Typography.caption)
-                                .padding(.horizontal, KomzTheme.Spacing.space2)
-                                .padding(.vertical, KomzTheme.Spacing.space1)
-                                .background(KomzTheme.Colors.accentSubtle, in: Capsule())
-                                .foregroundStyle(KomzTheme.Colors.textOnAccentSubtle)
-                        }
+                    }
+
+                    if let badge = PackDisplayHelper.badge(for: pack) {
+                        Text(badge)
+                            .font(KomzTheme.Typography.caption)
+                            .padding(.horizontal, KomzTheme.Spacing.space2)
+                            .padding(.vertical, KomzTheme.Spacing.space1)
+                            .background(KomzTheme.Colors.accentSubtle, in: Capsule())
+                            .foregroundStyle(KomzTheme.Colors.textOnAccentSubtle)
                     }
 
                     if let description = PackDisplayHelper.description(for: pack) {

@@ -163,18 +163,16 @@ private struct InstalledPackRow: View {
                         .foregroundStyle(isActive ? KomzTheme.Colors.accent : KomzTheme.Colors.textSecondary)
 
                     VStack(alignment: .leading, spacing: KomzTheme.Spacing.space1) {
-                        HStack(spacing: KomzTheme.Spacing.space2) {
-                            Text(PackDisplayHelper.displayName(for: pack))
-                                .font(KomzTheme.Typography.headline)
-                                .foregroundStyle(KomzTheme.Colors.textPrimary)
-                            if isActive {
-                                Text(KomzStrings.text("packs.status.active"))
-                                    .font(KomzTheme.Typography.caption)
-                                    .foregroundStyle(KomzTheme.Colors.textOnSuccessSubtle)
-                                    .padding(.horizontal, KomzTheme.Spacing.space2)
-                                    .padding(.vertical, KomzTheme.Spacing.space1)
-                                    .background(KomzTheme.Colors.successSubtle, in: Capsule())
-                            }
+                        Text(PackDisplayHelper.fullDisplayName(packID: pack.id, config: pack.config))
+                            .font(KomzTheme.Typography.headline)
+                            .foregroundStyle(KomzTheme.Colors.textPrimary)
+                        if isActive {
+                            Text(KomzStrings.text("packs.status.active"))
+                                .font(KomzTheme.Typography.caption)
+                                .foregroundStyle(KomzTheme.Colors.textOnSuccessSubtle)
+                                .padding(.horizontal, KomzTheme.Spacing.space2)
+                                .padding(.vertical, KomzTheme.Spacing.space1)
+                                .background(KomzTheme.Colors.successSubtle, in: Capsule())
                         }
                         Text("\(pack.config.language.uppercased()) · \(KomzFormatters.byteCount(pack.diskSizeBytes))")
                             .font(KomzTheme.Typography.caption)
@@ -209,18 +207,16 @@ private struct CatalogPackRow: View {
         VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
             HStack(alignment: .top, spacing: KomzTheme.Spacing.space2) {
                 VStack(alignment: .leading, spacing: KomzTheme.Spacing.space1) {
-                    HStack(spacing: KomzTheme.Spacing.space2) {
-                        Text(packName)
-                            .font(KomzTheme.Typography.headline)
-                            .foregroundStyle(KomzTheme.Colors.textPrimary)
-                        if let badge = PackDisplayHelper.badge(for: pack) {
-                            Text(badge)
-                                .font(KomzTheme.Typography.caption)
-                                .padding(.horizontal, KomzTheme.Spacing.space2)
-                                .padding(.vertical, KomzTheme.Spacing.space1)
-                                .background(KomzTheme.Colors.accentSubtle, in: Capsule())
-                                .foregroundStyle(KomzTheme.Colors.textOnAccentSubtle)
-                        }
+                    Text(PackDisplayHelper.fullDisplayName(for: pack))
+                        .font(KomzTheme.Typography.headline)
+                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+                    if let badge = PackDisplayHelper.badge(for: pack) {
+                        Text(badge)
+                            .font(KomzTheme.Typography.caption)
+                            .padding(.horizontal, KomzTheme.Spacing.space2)
+                            .padding(.vertical, KomzTheme.Spacing.space1)
+                            .background(KomzTheme.Colors.accentSubtle, in: Capsule())
+                            .foregroundStyle(KomzTheme.Colors.textOnAccentSubtle)
                     }
 
                     if let description = PackDisplayHelper.description(for: pack) {

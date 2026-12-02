@@ -86,6 +86,28 @@ public enum PackDisplayHelper {
         }
     }
 
+    public static func fullDisplayName(for pack: ModelPackDescriptor, locale: Locale = .current) -> String {
+        switch pack.id {
+        case lightPackID:
+            return KomzStrings.text("packs.light.full_name")
+        case proPackID:
+            return KomzStrings.text("packs.pro.full_name")
+        default:
+            return pack.localizedName(for: locale)
+        }
+    }
+
+    public static func fullDisplayName(packID: String, config: ModelPackConfig?, locale: Locale = .current) -> String {
+        switch packID {
+        case lightPackID:
+            return KomzStrings.text("packs.light.full_name")
+        case proPackID:
+            return KomzStrings.text("packs.pro.full_name")
+        default:
+            return config?.localizedName(for: locale) ?? packID
+        }
+    }
+
     public static func badge(for pack: ModelPackDescriptor) -> String? {
         switch pack.id {
         case lightPackID:

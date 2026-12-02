@@ -131,7 +131,7 @@ struct TranscribeView: View {
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                                .stroke(KomzTheme.Colors.border, lineWidth: 1)
+                                .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1)
                         )
                     }
                     .buttonStyle(.plain)
@@ -407,12 +407,16 @@ struct TranscribeView: View {
                                     Text(KomzStrings.text("result.share"))
                                 }
                                 .font(KomzTheme.Typography.callout)
-                                .foregroundStyle(KomzTheme.Colors.textOnAccentSubtle)
+                                .foregroundStyle(KomzTheme.Colors.textPrimary)
                                 .frame(maxWidth: .infinity)
                                 .frame(minHeight: KomzTheme.Sizes.minTouchTarget)
                                 .background(
-                                    KomzTheme.Colors.accentSubtle,
+                                    KomzTheme.Colors.surface,
                                     in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
+                                        .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1)
                                 )
                             }
                             .accessibilityLabel(KomzStrings.text("a11y.share_transcript"))
@@ -426,13 +430,17 @@ struct TranscribeView: View {
                                         .multilineTextAlignment(.center)
                                 }
                                 .font(KomzTheme.Typography.callout)
-                                .foregroundStyle(KomzTheme.Colors.textOnAccentSubtle)
+                                .foregroundStyle(KomzTheme.Colors.textPrimary)
                                 .frame(maxWidth: .infinity)
                                 .frame(minHeight: KomzTheme.Sizes.minTouchTarget)
                                 .padding(.horizontal, KomzTheme.Spacing.space2)
                                 .background(
                                     KomzTheme.Colors.surfaceVariant,
                                     in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
+                                        .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1)
                                 )
                             }
                             .buttonStyle(.plain)
@@ -491,16 +499,20 @@ struct TranscribeView: View {
                     feedbackInitialRating = .good
                 } label: {
                     HStack(spacing: KomzTheme.Spacing.space2) {
-                        Image(systemName: "hand.thumbsup.fill")
+                        Image(systemName: "hand.thumbsup")
                         Text(KomzStrings.text("feedback.thumb_up"))
                     }
                     .font(KomzTheme.Typography.headline)
-                    .foregroundStyle(KomzTheme.Colors.textOnAccentSubtle)
+                    .foregroundStyle(KomzTheme.Colors.textPrimary)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: KomzTheme.Sizes.buttonHeight)
                     .background(
-                        KomzTheme.Colors.accentSubtle,
+                        KomzTheme.Colors.surface,
                         in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
+                            .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1)
                     )
                 }
                 .buttonStyle(.plain)
@@ -511,16 +523,20 @@ struct TranscribeView: View {
                     feedbackInitialRating = .bad
                 } label: {
                     HStack(spacing: KomzTheme.Spacing.space2) {
-                        Image(systemName: "hand.thumbsdown.fill")
+                        Image(systemName: "hand.thumbsdown")
                         Text(KomzStrings.text("feedback.thumb_down"))
                     }
                     .font(KomzTheme.Typography.headline)
-                    .foregroundStyle(KomzTheme.Colors.textOnAccentSubtle)
+                    .foregroundStyle(KomzTheme.Colors.textPrimary)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: KomzTheme.Sizes.buttonHeight)
                     .background(
-                        KomzTheme.Colors.accentSubtle,
+                        KomzTheme.Colors.surface,
                         in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
+                            .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1)
                     )
                 }
                 .buttonStyle(.plain)

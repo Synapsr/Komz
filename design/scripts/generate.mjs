@@ -444,6 +444,7 @@ function generateAndroidTheme(tokens) {
     meterPeak = ${ktColor(c['meter-peak'])},
     border = ${ktColor(c.border)},
     borderStrong = ${ktColor(c['border-strong'])},
+    controlBorder = ${ktColor(c['control-border'])},
     accentHover = ${ktColor(c['accent-hover'])},
 )`;
 
@@ -524,6 +525,7 @@ data class KomzExtraColors(
     val meterPeak: Color,
     val border: Color,
     val borderStrong: Color,
+    val controlBorder: Color,
     val accentHover: Color,
 )
 
@@ -548,7 +550,7 @@ val KomzLightColorScheme: ColorScheme = lightColorScheme(
     onSurface = ${ktColor(light['text-primary'])},
     surfaceVariant = ${ktColor(light['surface-variant'])},
     onSurfaceVariant = ${ktColor(light['text-secondary'])},
-    outline = ${ktColor(light['border-strong'])},
+    outline = ${ktColor(light['control-border'])},
     outlineVariant = ${ktColor(light.border)},
     error = ${ktColor(light.danger)},
     onError = ${ktColor(light['text-on-danger'])},
@@ -572,7 +574,7 @@ val KomzDarkColorScheme: ColorScheme = darkColorScheme(
     onSurface = ${ktColor(dark['text-primary'])},
     surfaceVariant = ${ktColor(dark['surface-variant'])},
     onSurfaceVariant = ${ktColor(dark['text-secondary'])},
-    outline = ${ktColor(dark['border-strong'])},
+    outline = ${ktColor(dark['control-border'])},
     outlineVariant = ${ktColor(dark.border)},
     error = ${ktColor(dark.danger)},
     onError = ${ktColor(dark['text-on-danger'])},

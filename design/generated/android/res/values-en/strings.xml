@@ -130,9 +130,11 @@
     <string name="packs_import_folder_title">Import a model folder</string>
     <string name="packs_light_badge">Recommended on phones</string>
     <string name="packs_light_description">Fast and compact (~107 MB). Ideal for everyday use on phones.</string>
+    <string name="packs_light_full_name">Light — temporary French model</string>
     <string name="packs_light_name">Light</string>
     <string name="packs_pro_badge">Recommended on computers</string>
     <string name="packs_pro_description">Higher accuracy (~670 MB). Ideal on computers and newer devices.</string>
+    <string name="packs_pro_full_name">Pro — temporary French model</string>
     <string name="packs_pro_name">Pro</string>
     <string name="packs_status_active">Active</string>
     <string name="packs_status_available">Available</string>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Komz — Choisissez un pack vocal</title>
+  <link rel="stylesheet" href="../generated/web/tokens.css">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      const p = new URLSearchParams(window.location.search).get('theme');
+      if (p === 'light' || p === 'dark') document.documentElement.dataset.theme = p;
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    
+    <div style="flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;">
+      
+      <main class="main-area centered compact-desktop">
+        <div class="content-column onboarding-compact">
+          
+          <div class="stack-sm text-center" style="align-items:center;">
+            <img class="brand-icon" src="../icon/komz-icon.svg" alt="Komz" style="width:44px;height:44px;border-radius:11px;">
+            <h1 class="t-title">Bienvenue sur Komz</h1>
+            <p class="t-callout text-secondary" style="max-width:540px;">Parlez, votre voix devient du texte directement sur votre appareil, même sans Internet.</p>
+          </div>
+          <div class="banner banner-accent">
+            <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span>En attendant le modèle breton ouvert, Komz utilise un modèle français temporaire. Vous pourrez passer au breton dès sa sortie, sans changer d’application.</span>
+          </div>
+          <div class="stack-sm">
+            <h2 class="t-headline">Choisissez un pack vocal</h2>
+            <p class="t-callout text-secondary">Téléchargez-le une seule fois. Ensuite, tout fonctionne hors ligne.</p>
+          </div>
+          <div class="pack-grid">
+            <div class="card card-selected pack-card">
+              <div class="pack-header">
+                <div class="stack-sm">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="t-headline">Léger — modèle français temporaire</span>
+                    <span class="pill pill-accent">Recommandé sur téléphone</span>
+                  </div>
+                  <p class="t-callout text-secondary">Rapide et léger (~107 Mo). Idéal pour un usage quotidien sur téléphone.</p>
+                </div>
+                <span class="radio-dot selected" aria-hidden="true"></span>
+              </div>
+            </div>
+            <div class="card pack-card">
+              <div class="pack-header">
+                <div class="stack-sm">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="t-headline">Pro — modèle français temporaire</span>
+                    <span class="pill pill-neutral">Recommandé sur ordinateur</span>
+                  </div>
+                  <p class="t-callout text-secondary">Plus précis (~670 Mo). Idéal sur ordinateur ou appareil récent.</p>
+                </div>
+                <span class="radio-dot" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
+          <p class="t-caption text-secondary" style="display:flex;align-items:center;gap:8px;">
+            <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg> Le téléchargement est plus rapide et sans frais en Wi-Fi.
+          </p>
+          <button class="btn btn-primary btn-full" type="button">
+            <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Télécharger Léger (107 Mo)
+          </button>
+          <div class="step-dots" aria-hidden="true">
+            <span class="step-dot active"></span><span class="step-dot"></span><span class="step-dot"></span>
+          </div>
+        
+        </div>
+      </main>
+      
+    </div>
+    
+  </div>
+</body>
+</html>

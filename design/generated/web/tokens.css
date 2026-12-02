@@ -110,6 +110,7 @@
   --komz-color-surface-variant: #EAF0F6;
   --komz-color-border: #D3DDE8;
   --komz-color-border-strong: #6C819A;
+  --komz-color-control-border: #6C819A;
   --komz-color-text-primary: #111B27;
   --komz-color-text-secondary: #44556B;
   --komz-color-recording: #C43425;
@@ -154,6 +155,7 @@
     --komz-color-surface-variant: #202B3A;
     --komz-color-border: #324155;
     --komz-color-border-strong: #6E85A3;
+    --komz-color-control-border: #6E85A3;
     --komz-color-text-primary: #F1F5FA;
     --komz-color-text-secondary: #A6B7CC;
     --komz-color-recording: #F47A6B;
@@ -198,6 +200,7 @@
   --komz-color-surface-variant: #EAF0F6;
   --komz-color-border: #D3DDE8;
   --komz-color-border-strong: #6C819A;
+  --komz-color-control-border: #6C819A;
   --komz-color-text-primary: #111B27;
   --komz-color-text-secondary: #44556B;
   --komz-color-recording: #C43425;
@@ -241,6 +244,7 @@
   --komz-color-surface-variant: #202B3A;
   --komz-color-border: #324155;
   --komz-color-border-strong: #6E85A3;
+  --komz-color-control-border: #6E85A3;
   --komz-color-text-primary: #F1F5FA;
   --komz-color-text-secondary: #A6B7CC;
   --komz-color-recording: #F47A6B;

@@ -46,6 +46,7 @@ data class KomzExtraColors(
     val meterPeak: Color,
     val border: Color,
     val borderStrong: Color,
+    val controlBorder: Color,
     val accentHover: Color,
 )
 
@@ -69,6 +70,7 @@ val KomzLightExtraColors = KomzExtraColors(
     meterPeak = Color(0xFFC43425),
     border = Color(0xFFD3DDE8),
     borderStrong = Color(0xFF6C819A),
+    controlBorder = Color(0xFF6C819A),
     accentHover = Color(0xFF173D70),
 )
 
@@ -92,6 +94,7 @@ val KomzDarkExtraColors = KomzExtraColors(
     meterPeak = Color(0xFFF47A6B),
     border = Color(0xFF324155),
     borderStrong = Color(0xFF6E85A3),
+    controlBorder = Color(0xFF6E85A3),
     accentHover = Color(0xFF9AC6F8),
 )
 

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Komz — Historique</title>
+  <link rel="stylesheet" href="../generated/web/tokens.css">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      const p = new URLSearchParams(window.location.search).get('theme');
+      if (p === 'light' || p === 'dark') document.documentElement.dataset.theme = p;
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell with-nav">
+    <aside class="desktop-sidebar" aria-label="Navigation principale">
+        <div class="brand-lockup">
+    <img class="brand-icon" src="../icon/komz-icon.svg" alt="" width="32" height="32">
+    <span class="brand-name">Komz</span>
+  </div>
+        <nav class="sidebar-nav">
+          <a class="sidebar-item" href="main-idle.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg><span>Enregistrer</span></a>
+          <a class="sidebar-item active" href="history-list.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg><span>Historique</span></a>
+          <a class="sidebar-item" href="settings-packs.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Réglages</span></a>
+        </nav>
+        <div class="sidebar-footer">
+          <span class="pill pill-success"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Hors ligne</span>
+          <span class="t-caption text-secondary">Pack actif : Léger</span>
+        </div>
+      </aside>
+    <div style="flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;">
+      <header class="mobile-topbar">
+        <div class="brand-lockup">
+    <img class="brand-icon" src="../icon/komz-icon.svg" alt="" width="32" height="32">
+    <span class="brand-name">Komz</span>
+  </div>
+        <span class="pill pill-success"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Hors ligne</span>
+      </header>
+      <main class="main-area">
+        <div class="content-column">
+          
+          <div class="flex-between">
+            <div>
+              <h1 class="t-title">Historique</h1>
+              <p class="t-caption text-secondary">3 transcriptions</p>
+            </div>
+            <button class="btn btn-danger-outline btn-sm" type="button"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg> Tout effacer</button>
+          </div>
+          <div class="history-list">
+            <article class="card history-row">
+              <div class="history-meta">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="pill pill-accent">Micro</span>
+                  <span class="t-caption text-secondary">Aujourd’hui · 10:42 · 00:18</span>
+                </div>
+                <span class="pill pill-warning">Avis en attente</span>
+              </div>
+              <p class="t-body history-excerpt">Bonjour, je viens d’arriver au port de Brest. Le temps est calme ce matin, et l’enregistrement fonctionne très bien sans connexion Internet.</p>
+              <div class="row-actions">
+                <button class="btn btn-secondary btn-sm" type="button"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copier</button>
+                <button class="btn btn-ghost btn-sm" type="button">Ouvrir</button>
+                <button class="btn btn-ghost btn-sm" style="color:var(--komz-color-danger);" type="button"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg> Supprimer</button>
+              </div>
+            </article>
+            <article class="card history-row">
+              <div class="history-meta">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="pill pill-neutral">Fichier</span>
+                  <span class="t-caption text-secondary">Hier · 16:15 · 02:34</span>
+                </div>
+              </div>
+              <p class="t-body history-excerpt">Réunion de l’association culturelle : penser à confirmer la salle de Quimper avant vendredi et envoyer le programme aux bénévoles.</p>
+              <div class="row-actions">
+                <button class="btn btn-secondary btn-sm" type="button"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copier</button>
+                <button class="btn btn-ghost btn-sm" type="button">Ouvrir</button>
+                <button class="btn btn-ghost btn-sm" style="color:var(--komz-color-danger);" type="button"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg> Supprimer</button>
+              </div>
+            </article>
+            <article class="card history-row">
+              <div class="history-meta">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="pill pill-accent">Micro</span>
+                  <span class="t-caption text-secondary">28 nov. · 09:05 · 00:41</span>
+                </div>
+              </div>
+              <p class="t-body history-excerpt">Liste pour le marché de samedi : pain au sarrasin, pommes de terre nouvelles, cidre fermier et deux bouquets de persil.</p>
+              <div class="row-actions">
+                <button class="btn btn-secondary btn-sm" type="button"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copier</button>
+                <button class="btn btn-ghost btn-sm" type="button">Ouvrir</button>
+                <button class="btn btn-ghost btn-sm" style="color:var(--komz-color-danger);" type="button"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg> Supprimer</button>
+              </div>
+            </article>
+          </div>
+        
+        </div>
+      </main>
+      <nav class="mobile-tabbar" aria-label="Navigation principale">
+        <a class="tab-item" href="main-idle.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg><span>Enregistrer</span></a>
+        <a class="tab-item active" href="history-list.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg><span>Historique</span></a>
+        <a class="tab-item" href="settings-packs.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Réglages</span></a>
+      </nav>
+    </div>
+    
+  </div>
+</body>
+</html>

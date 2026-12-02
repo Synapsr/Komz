@@ -412,5 +412,12 @@ public final class AppState {
         lastSessionAudioSamples = [Float](repeating: 0.05, count: 16_000)
         historyRecords = [demoRecord, olderRecord]
         phase = .result
+
+        Task {
+            try? await historyStore.deleteAll()
+            try? await historyStore.add(olderRecord)
+            try? await historyStore.add(demoRecord)
+            await reloadHistory()
+        }
     }
 }

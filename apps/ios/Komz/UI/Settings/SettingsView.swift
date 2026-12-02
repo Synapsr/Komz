@@ -32,11 +32,15 @@ struct SettingsView: View {
                         Text(String(localized: "settings.feedback_url.label"))
                             .font(.subheadline.weight(.medium))
                         TextField(
-                            appState.feedbackService.buildFeedbackURL.isEmpty
-                                ? "https://feedback.komz.bzh"
-                                : appState.feedbackService.buildFeedbackURL,
-                            text: $feedbackURLDraft
-                        )
+                            text: $feedbackURLDraft,
+                            prompt: Text(
+                                verbatim: appState.feedbackService.buildFeedbackURL.isEmpty
+                                    ? "https://feedback.komz.bzh"
+                                    : appState.feedbackService.buildFeedbackURL
+                            )
+                        ) {
+                            Text(String(localized: "settings.feedback_url.label"))
+                        }
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -75,13 +79,18 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(String(localized: "settings.catalog_url.label"))
                             .font(.subheadline.weight(.medium))
-                        TextField("https://example.org/catalog.json", text: $catalogURLDraft)
-                            .keyboardType(.URL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .onChange(of: catalogURLDraft) { _, newValue in
-                                appState.modelManager.remoteCatalogURLOverride = newValue
-                            }
+                        TextField(
+                            text: $catalogURLDraft,
+                            prompt: Text(verbatim: "https://example.org/catalog.json")
+                        ) {
+                            Text(String(localized: "settings.catalog_url.label"))
+                        }
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .onChange(of: catalogURLDraft) { _, newValue in
+                            appState.modelManager.remoteCatalogURLOverride = newValue
+                        }
                     }
 
                     if !catalogURLDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

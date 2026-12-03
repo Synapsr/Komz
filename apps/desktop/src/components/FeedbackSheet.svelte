@@ -12,6 +12,7 @@
     rating: FeedbackRating;
     transcript: string;
     submitting: boolean;
+    canUploadAudio?: boolean;
     outcome?: FeedbackOutcome | null;
     onSubmit: (payload: {
       rating: FeedbackRating;
@@ -27,6 +28,7 @@
     rating,
     transcript,
     submitting,
+    canUploadAudio = true,
     outcome = null,
     onSubmit,
     onOpenPrivacy,
@@ -55,7 +57,7 @@
     onSubmit({
       rating: selectedRating,
       correctedText,
-      consentAccepted,
+      consentAccepted: canUploadAudio && consentAccepted,
     });
   }
 </script>
@@ -163,29 +165,31 @@
           ></textarea>
         </div>
 
-        <div class="consent-box">
-          <label class="consent-label">
-            <input
-              type="checkbox"
-              class="consent-input"
-              bind:checked={consentAccepted}
-              aria-label={i18n.t("a11y.consent_checkbox")}
-            />
-            <span class="consent-copy">
-              <span>{i18n.t("feedback.consent.label")}</span>
-              <button
-                type="button"
-                class="privacy-link"
-                onclick={(e) => {
-                  e.preventDefault();
-                  onOpenPrivacy();
-                }}
-              >
-                {i18n.t("feedback.consent.privacy_link")}
-              </button>
-            </span>
-          </label>
-        </div>
+        {#if canUploadAudio}
+          <div class="consent-box">
+            <label class="consent-label">
+              <input
+                type="checkbox"
+                class="consent-input"
+                bind:checked={consentAccepted}
+                aria-label={i18n.t("a11y.consent_checkbox")}
+              />
+              <span class="consent-copy">
+                <span>{i18n.t("feedback.consent.label")}</span>
+                <button
+                  type="button"
+                  class="privacy-link"
+                  onclick={(e) => {
+                    e.preventDefault();
+                    onOpenPrivacy();
+                  }}
+                >
+                  {i18n.t("feedback.consent.privacy_link")}
+                </button>
+              </span>
+            </label>
+          </div>
+        {/if}
 
         <p class="t-caption text-secondary local-note">
           {i18n.t("feedback.consent.local_note")}
@@ -196,7 +200,9 @@
             {i18n.t("feedback.cancel")}
           </button>
           <button type="submit" class="btn btn-primary">
-            {consentAccepted ? i18n.t("feedback.send") : i18n.t("feedback.save_local")}
+            {canUploadAudio && consentAccepted
+              ? i18n.t("feedback.send")
+              : i18n.t("feedback.save_local")}
           </button>
         </div>
       </form>

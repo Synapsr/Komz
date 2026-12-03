@@ -501,6 +501,13 @@
     }
   }
 
+  async function handleRefreshDiskSpace(): Promise<number> {
+    if (!isTauriRuntime()) return availableDiskBytes;
+    const fresh = await checkDiskSpace();
+    availableDiskBytes = fresh;
+    return fresh;
+  }
+
   async function handleContinueOnboarding() {
     if (isTauriRuntime()) {
       settings = await updateSettings({ onboardingCompleted: true });
@@ -666,6 +673,7 @@
           onCancelDownload={handleCancelDownload}
           onImportFolder={handleImportModelFolder}
           onContinue={handleContinueOnboarding}
+          onRefreshDiskSpace={handleRefreshDiskSpace}
           onClearError={() => (errorMessage = null)}
         />
       {:else if tab === "transcribe"}
@@ -799,6 +807,7 @@
       rating={feedbackSheetRating}
       transcript={activeFeedbackItem.transcript}
       submitting={submittingFeedback}
+      canUploadAudio={latestAudioHistoryId === activeFeedbackItem.id}
       outcome={feedbackOutcome}
       onSubmit={handleSubmitFeedback}
       onOpenPrivacy={() => (showPrivacyModal = true)}

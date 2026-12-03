@@ -18,6 +18,7 @@
     onCancelDownload: (packId: string) => void;
     onImportFolder: () => void;
     onContinue: () => void;
+    onRefreshDiskSpace?: () => Promise<number>;
     onClearError?: () => void;
   }
 
@@ -34,6 +35,7 @@
     onCancelDownload,
     onImportFolder,
     onContinue,
+    onRefreshDiskSpace,
     onClearError,
   }: Props = $props();
 
@@ -94,17 +96,25 @@
     return null;
   }
 
-  function lowDiskNeeded(pack: ModelPack): number | null {
-    if (availableDiskBytes <= 0) return null;
+  function lowDiskNeeded(pack: ModelPack, freeBytes = availableDiskBytes): number | null {
+    if (freeBytes <= 0) return null;
     const multiplier = pack.archive ? 2.5 : 1.2;
     const needed = Math.round(pack.downloadSize * multiplier);
-    return availableDiskBytes < needed ? needed : null;
+    return freeBytes < needed ? needed : null;
   }
 
-  function startInstall(pack: ModelPack | null) {
+  async function startInstall(pack: ModelPack | null) {
     if (!pack) return;
     storageErrorPack = null;
-    if (lowDiskNeeded(pack) !== null) {
+    let freeBytes = availableDiskBytes;
+    if (onRefreshDiskSpace) {
+      try {
+        freeBytes = await onRefreshDiskSpace();
+      } catch {
+        freeBytes = availableDiskBytes;
+      }
+    }
+    if (lowDiskNeeded(pack, freeBytes) !== null) {
       storageErrorPack = pack;
       showOtherModelSheet = false;
       return;

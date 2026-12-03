@@ -1,8 +1,11 @@
 import type { UiLanguage } from "./types";
 
-export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
-  const units = ["B", "KB", "MB", "GB", "TB"];
+export function formatBytes(bytes: number, lang: UiLanguage = "en"): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) {
+    return lang === "fr" ? "0 o" : "0 B";
+  }
+  const units =
+    lang === "fr" ? ["o", "Ko", "Mo", "Go", "To"] : ["B", "KB", "MB", "GB", "TB"];
   let value = bytes;
   let idx = 0;
   while (value >= 1024 && idx < units.length - 1) {

@@ -568,23 +568,73 @@
 <svelte:window onkeydown={handleWindowKeydown} />
 
 <div class="app-shell" class:has-sidebar={!showOnboarding} class:onboarding-shell={showOnboarding}>
-  <aside class="sidebar-or-topbar">
-    <div class="brand">
-      <svg viewBox="0 0 32 32" width="28" height="28" fill="none" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill="var(--komz-color-accent)" />
-        <rect x="7" y="13" width="2.8" height="6" rx="1.4" fill="var(--komz-color-text-on-accent)" />
-        <rect x="11.2" y="9.5" width="2.8" height="13" rx="1.4" fill="var(--komz-color-text-on-accent)" />
-        <rect x="15.4" y="6" width="2.8" height="20" rx="1.4" fill="var(--komz-color-text-on-accent)" />
-        <rect x="19.6" y="9.5" width="2.8" height="13" rx="1.4" fill="var(--komz-color-text-on-accent)" />
-        <rect x="23.8" y="13" width="2.8" height="6" rx="1.4" fill="var(--komz-color-text-on-accent)" />
-      </svg>
-      <div class="brand-text">
-        <span class="brand-name">{i18n.t("main.app_name")}</span>
-        <span class="badge badge-accent offline-inline">{i18n.t("main.offline_badge")}</span>
+  {#if !showOnboarding}
+    <aside class="sidebar-or-topbar">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="var(--komz-color-accent)" />
+          <rect
+            x="7"
+            y="13"
+            width="2.8"
+            height="6"
+            rx="1.4"
+            fill="var(--komz-color-text-on-accent)"
+          />
+          <rect
+            x="11.2"
+            y="9.5"
+            width="2.8"
+            height="13"
+            rx="1.4"
+            fill="var(--komz-color-text-on-accent)"
+          />
+          <rect
+            x="15.4"
+            y="6"
+            width="2.8"
+            height="20"
+            rx="1.4"
+            fill="var(--komz-color-text-on-accent)"
+          />
+          <rect
+            x="19.6"
+            y="9.5"
+            width="2.8"
+            height="13"
+            rx="1.4"
+            fill="var(--komz-color-text-on-accent)"
+          />
+          <rect
+            x="23.8"
+            y="13"
+            width="2.8"
+            height="6"
+            rx="1.4"
+            fill="var(--komz-color-text-on-accent)"
+          />
+        </svg>
+        <div class="brand-text">
+          <span class="brand-name">{i18n.t("main.app_name")}</span>
+          <span class="badge badge-success offline-inline">
+            <svg
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+            </svg>
+            {i18n.t("main.offline_badge")}
+          </span>
+        </div>
       </div>
-    </div>
 
-    {#if !showOnboarding}
       <nav class="nav-tabs" aria-label="Navigation">
         <button
           type="button"
@@ -593,7 +643,25 @@
           aria-current={tab === "transcribe" ? "page" : undefined}
           onclick={() => (tab = "transcribe")}
         >
-          {i18n.t("main.nav.record")}
+          <span class="nav-label">
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="9" y="2" width="6" height="12" rx="3" />
+              <path d="M5 10a7 7 0 0 0 14 0" />
+              <line x1="12" y1="17" x2="12" y2="21" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+            </svg>
+            <span>{i18n.t("main.nav.record")}</span>
+          </span>
         </button>
         <button
           type="button"
@@ -602,7 +670,23 @@
           aria-current={tab === "history" ? "page" : undefined}
           onclick={() => (tab = "history")}
         >
-          <span>{i18n.t("main.nav.history")}</span>
+          <span class="nav-label">
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <polyline points="12 7 12 12 15.5 14" />
+            </svg>
+            <span>{i18n.t("main.nav.history")}</span>
+          </span>
           {#if history.length > 0}
             <span class="count-pill">{history.length}</span>
           {/if}
@@ -617,24 +701,54 @@
             void handleRefreshDevices();
           }}
         >
-          {i18n.t("main.nav.settings")}
+          <span class="nav-label">
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="3" />
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
+              />
+            </svg>
+            <span>{i18n.t("main.nav.settings")}</span>
+          </span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
-        <span class="badge badge-accent">{i18n.t("main.offline_badge")}</span>
+        <span class="badge badge-success offline-pill">
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+          </svg>
+          <span>{i18n.t("main.offline_badge")}</span>
+        </span>
         {#if activePack}
           {@const activeLabel = localizedPackName(activePack, i18n.lang)}
-          <span
-            class="active-model-pill"
-            title={i18n.t("main.active_pack", { packName: activeLabel })}
-          >
-            {activeLabel}
+          <span class="active-model-pill" title={activeLabel}>
+            {i18n.t("main.active_pack", { packName: activeLabel })}
           </span>
         {/if}
       </div>
-    {/if}
-  </aside>
+    </aside>
+  {/if}
 
   <main class="main-content">
     {#if loading}
@@ -803,12 +917,25 @@
 
   .brand-name {
     font-weight: var(--komz-text-title-weight);
-    font-size: var(--komz-text-headline-size);
+    font-size: var(--komz-text-title-size);
     line-height: 1.2;
+  }
+
+  .nav-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--komz-space-3);
   }
 
   .sidebar-footer {
     display: none;
+  }
+
+  .offline-pill {
+    width: 100%;
+    justify-content: flex-start;
+    padding: var(--komz-space-2) var(--komz-space-3);
+    gap: var(--komz-space-2);
   }
 
   .active-model-pill {

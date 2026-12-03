@@ -54,7 +54,7 @@ const ICONS = {
   chevronRight: `<svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>`,
 };
 
-function renderPage({ title, withNav = true, activeTab = 'record', centered = false, compactDesktop = false, body, overlay = '' }) {
+function renderPage({ title, withNav = true, activeTab = 'record', centered = false, compactDesktop = false, body, stickyFooter = '', overlay = '' }) {
   const brandHtml = `<div class="brand-lockup">
     <img class="brand-icon" src="../icon/komz-icon.svg" alt="" width="32" height="32">
     <span class="brand-name">${esc(t('main.app_name'))}</span>
@@ -115,6 +115,7 @@ function renderPage({ title, withNav = true, activeTab = 'record', centered = fa
           ${body}
         </div>
       </main>
+      ${stickyFooter ? `<footer class="sticky-footer"><div class="sticky-footer-inner">${stickyFooter}</div></footer>` : ''}
       ${mobileTabs}
     </div>
     ${overlay}
@@ -221,6 +222,8 @@ export const SCREENS = [
               </div>
             </div>
           </div>
+        `,
+        stickyFooter: `
           <p class="t-caption text-secondary" style="display:flex;align-items:center;gap:8px;">
             ${ICONS.wifi} ${esc(t('onboarding.choose_pack.wifi_hint'))}
           </p>
@@ -621,13 +624,13 @@ export const SCREENS = [
         activeTab: 'history',
         centered: true,
         body: `
-          <div class="card stack-lg text-center" style="padding:36px 24px;">
+          <div class="card stack-lg text-center" style="padding:32px 18px;">
             <div class="icon-circle accent">${ICONS.history}</div>
             <div class="stack-sm">
               <h1 class="t-title">${esc(t('history.empty.title'))}</h1>
               <p class="t-body text-secondary">${esc(t('history.empty.body'))}</p>
             </div>
-            <button class="btn btn-primary btn-full" type="button">${ICONS.mic} ${esc(t('history.empty.cta'))}</button>
+            <button class="btn btn-primary btn-full" type="button">${esc(t('history.empty.cta'))}</button>
           </div>
         `,
       }),

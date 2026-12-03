@@ -167,6 +167,8 @@ pnpm --dir design render:icons
 - **Spacing grid:** strict `4pt` multiples (`space1` = 4 through `space16` = 64). Default screen padding: `20pt` on phone, `32–40pt` on desktop.
 - **Phone (`< 720px`, reference `390×844`):** single column, compact top bar (Komz mark + offline pill), 3-tab bottom navigation (`Enregistrer`, `Historique`, `Réglages`).
 - **Desktop (`>= 720px`, reference `960×640`):** `224px` left sidebar navigation with active pack/offline footer; centered content column capped at `max-content-width-desktop` (`720px`).
+- **Sticky bottom primary action:** on any screen whose body can scroll on phones (or under large Dynamic Type / Android font scaling) and that has a single primary progression CTA — notably onboarding pack selection (`onboarding-choose-pack`) — pin the primary button and its immediate contextual hint (e.g. Wi-Fi recommendation) in a sticky bottom bar above the safe area (`safeAreaInset(edge: .bottom)` on iOS, `Scaffold(bottomBar = ...)` on Android, flex footer outside the scroll region on Desktop). The main action must **always** remain visible without scrolling.
+- **Stacked sheet/dialog action pairs on phones:** on narrow phone viewports (`< 720px`), stack primary + secondary/cancel actions full-width vertically (primary action on top, cancel/dismiss below) instead of squeezing two buttons side-by-side so French labels such as `Enregistrer en local` or `Choisir un autre fichier` never wrap onto multiple lines. On desktop (`>= 720px`), place them side-by-side (`Cancel` left, primary action right).
 
 ### Motion & Reduced Motion
 - Durations: `instant` (`0ms`), `fast` (`150ms`), `normal` (`250ms`), `slow` (`400ms`), `pulse` (`1400ms`).

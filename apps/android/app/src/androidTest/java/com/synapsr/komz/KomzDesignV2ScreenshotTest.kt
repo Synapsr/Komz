@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -36,10 +38,12 @@ import com.synapsr.komz.ui.screens.OnboardingScreen
 import com.synapsr.komz.ui.screens.SettingsScreen
 import com.synapsr.komz.ui.screens.applyKomzEdgeToEdge
 import io.synapsr.komz.design.KomzTheme
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 
@@ -191,11 +195,12 @@ class KomzDesignV2ScreenshotTest {
 
         composeRule.setContent {
             KomzTheme(darkTheme = isDark, fontFamily = KomzAlloFontFamily) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .testTag("v2_case_${activeCase.slug}_${if (isDark) "dark" else "light"}")
-                ) {
+                key(activeCase, isDark) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("v2_case_${activeCase.slug}_${if (isDark) "dark" else "light"}")
+                    ) {
                 when (activeCase) {
                     ScreenCase.ONBOARDING -> OnboardingScreen(
                         modelsState = modelsOnboarding,
@@ -353,6 +358,7 @@ class KomzDesignV2ScreenshotTest {
                         initialShowPacksManager = true
                     )
                 }
+                    }
                 }
             }
         }
@@ -382,6 +388,7 @@ class KomzDesignV2ScreenshotTest {
                 )
                 composeRule.activity.applyKomzEdgeToEdge(dark)
             }
+            var previousBytes: ByteArray? = null
             for (screen in cases) {
                 val expectedTag = "v2_case_${screen.slug}_$themeName"
                 composeRule.runOnIdle {
@@ -391,23 +398,59 @@ class KomzDesignV2ScreenshotTest {
                 composeRule.waitUntil(timeoutMillis = 5_000L) {
                     composeRule.onAllNodesWithTag(expectedTag).fetchSemanticsNodes().isNotEmpty()
                 }
-                if (screen == ScreenCase.MAIN_IDLE) {
-                    composeRule.waitUntil(timeoutMillis = 5_000L) {
+                when (screen) {
+                    ScreenCase.ONBOARDING_OTHER_MODEL -> composeRule.waitUntil(timeoutMillis = 5_000L) {
+                        composeRule.onAllNodesWithText(
+                            composeRule.activity.getString(R.string.onboarding_skip),
+                            useUnmergedTree = true
+                        ).fetchSemanticsNodes().isNotEmpty()
+                    }
+                    ScreenCase.MAIN_IDLE -> composeRule.waitUntil(timeoutMillis = 5_000L) {
                         composeRule.onAllNodesWithTag("record_toggle_button").fetchSemanticsNodes().isNotEmpty()
                     }
+                    ScreenCase.RECORDING_ACTIVE -> composeRule.waitUntil(timeoutMillis = 5_000L) {
+                        composeRule.onAllNodesWithTag("recording_timer").fetchSemanticsNodes().isNotEmpty()
+                    }
+                    ScreenCase.RESULT -> composeRule.waitUntil(timeoutMillis = 5_000L) {
+                        composeRule.onAllNodesWithTag("copy_transcript_button").fetchSemanticsNodes().isNotEmpty()
+                    }
+                    ScreenCase.FEEDBACK_UNCHECKED -> composeRule.waitUntil(timeoutMillis = 5_000L) {
+                        composeRule.onAllNodesWithTag("feedback_submit_button").fetchSemanticsNodes().isNotEmpty()
+                    }
+                    ScreenCase.SETTINGS_PACKS_MANAGER -> composeRule.waitUntil(timeoutMillis = 5_000L) {
+                        composeRule.onAllNodesWithText(
+                            composeRule.activity.getString(R.string.packs_import_folder_title),
+                            useUnmergedTree = true
+                        ).fetchSemanticsNodes().isNotEmpty()
+                    }
+                    else -> Unit
                 }
                 composeRule.waitForIdle()
-                // Let ModalBottomSheet / AGSL shader / system bar appearance draw cleanly
-                SystemClock.sleep(600)
-                composeRule.waitForIdle()
+                // Let ModalBottomSheet / AGSL shader / system bar appearance commit to SurfaceFlinger
+                var pngBytes = ByteArray(0)
+                for (attempt in 1..4) {
+                    SystemClock.sleep(if (attempt == 1) 700L else 500L)
+                    composeRule.waitForIdle()
+                    val bitmap = uiAutomation.takeScreenshot()
+                    assertTrue("Failed to capture screenshot for ${screen.slug}-$langTag-$themeName", bitmap != null)
+                    val baos = ByteArrayOutputStream()
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, baos)
+                    bitmap.recycle()
+                    pngBytes = baos.toByteArray()
+                    if (previousBytes == null || !pngBytes.contentEquals(previousBytes)) {
+                        break
+                    }
+                }
+                assertFalse(
+                    "Screenshot for ${screen.slug}-$langTag-$themeName matched previous screen frame",
+                    previousBytes != null && pngBytes.contentEquals(previousBytes)
+                )
+                previousBytes = pngBytes
 
-                val bitmap = uiAutomation.takeScreenshot()
-                assertTrue("Failed to capture screenshot for ${screen.slug}-$langTag-$themeName", bitmap != null)
                 val outFile = File(outDir, "${screen.slug}-$langTag-$themeName.png")
                 FileOutputStream(outFile).use { stream ->
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+                    stream.write(pngBytes)
                 }
-                bitmap.recycle()
                 assertTrue(outFile.isFile && outFile.length() > 1_000L)
             }
         }

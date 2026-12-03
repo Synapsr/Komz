@@ -1,0 +1,151 @@
+{
+  "library": "@phosphor-icons/core",
+  "license": "MIT",
+  "icons": [
+    {
+      "name": "microphone",
+      "weight": "regular",
+      "file": "microphone.svg"
+    },
+    {
+      "name": "microphone-fill",
+      "weight": "fill",
+      "file": "microphone-fill.svg"
+    },
+    {
+      "name": "microphone-slash",
+      "weight": "regular",
+      "file": "microphone-slash.svg"
+    },
+    {
+      "name": "clock-counter-clockwise",
+      "weight": "regular",
+      "file": "clock-counter-clockwise.svg"
+    },
+    {
+      "name": "clock-counter-clockwise-fill",
+      "weight": "fill",
+      "file": "clock-counter-clockwise-fill.svg"
+    },
+    {
+      "name": "gear-six",
+      "weight": "regular",
+      "file": "gear-six.svg"
+    },
+    {
+      "name": "gear-six-fill",
+      "weight": "fill",
+      "file": "gear-six-fill.svg"
+    },
+    {
+      "name": "file-arrow-up",
+      "weight": "regular",
+      "file": "file-arrow-up.svg"
+    },
+    {
+      "name": "copy",
+      "weight": "regular",
+      "file": "copy.svg"
+    },
+    {
+      "name": "export",
+      "weight": "regular",
+      "file": "export.svg"
+    },
+    {
+      "name": "plus",
+      "weight": "regular",
+      "file": "plus.svg"
+    },
+    {
+      "name": "thumbs-up",
+      "weight": "regular",
+      "file": "thumbs-up.svg"
+    },
+    {
+      "name": "thumbs-down",
+      "weight": "regular",
+      "file": "thumbs-down.svg"
+    },
+    {
+      "name": "download-simple",
+      "weight": "regular",
+      "file": "download-simple.svg"
+    },
+    {
+      "name": "folder-open",
+      "weight": "regular",
+      "file": "folder-open.svg"
+    },
+    {
+      "name": "trash",
+      "weight": "regular",
+      "file": "trash.svg"
+    },
+    {
+      "name": "check",
+      "weight": "regular",
+      "file": "check.svg"
+    },
+    {
+      "name": "x",
+      "weight": "regular",
+      "file": "x.svg"
+    },
+    {
+      "name": "arrow-left",
+      "weight": "regular",
+      "file": "arrow-left.svg"
+    },
+    {
+      "name": "caret-right",
+      "weight": "regular",
+      "file": "caret-right.svg"
+    },
+    {
+      "name": "wifi-high",
+      "weight": "regular",
+      "file": "wifi-high.svg"
+    },
+    {
+      "name": "cloud-slash",
+      "weight": "regular",
+      "file": "cloud-slash.svg"
+    },
+    {
+      "name": "hard-drive",
+      "weight": "regular",
+      "file": "hard-drive.svg"
+    },
+    {
+      "name": "warning-circle",
+      "weight": "regular",
+      "file": "warning-circle.svg"
+    },
+    {
+      "name": "shield-check",
+      "weight": "regular",
+      "file": "shield-check.svg"
+    },
+    {
+      "name": "pause",
+      "weight": "regular",
+      "file": "pause.svg"
+    },
+    {
+      "name": "play",
+      "weight": "regular",
+      "file": "play.svg"
+    },
+    {
+      "name": "info",
+      "weight": "regular",
+      "file": "info.svg"
+    },
+    {
+      "name": "file-x",
+      "weight": "regular",
+      "file": "file-x.svg"
+    }
+  ]
+}

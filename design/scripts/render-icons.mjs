@@ -22,45 +22,58 @@ function findChrome() {
 
 const fullSvg = fs.readFileSync(path.join(ICON_DIR, 'komz-icon.svg'), 'utf8');
 const monoSvg = fs.readFileSync(path.join(ICON_DIR, 'komz-icon-monochrome.svg'), 'utf8');
+const innerFull = fullSvg.replace(/<svg[^>]*>|<\/svg>/g, '');
 
 const foregroundSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <g fill="#FFFFFF">
-    <rect x="246" y="430" width="68" height="164" rx="34"/>
-    <rect x="362" y="354" width="68" height="316" rx="34"/>
-    <rect x="478" y="288" width="68" height="448" rx="34"/>
-    <rect x="594" y="354" width="68" height="316" rx="34"/>
-    <rect x="710" y="430" width="68" height="164" rx="34"/>
+    <rect x="254" y="438" width="64" height="148" rx="32"/>
+    <rect x="366" y="358" width="64" height="308" rx="32"/>
+    <rect x="480" y="294" width="64" height="436" rx="32"/>
+    <rect x="594" y="358" width="64" height="308" rx="32"/>
+    <rect x="706" y="438" width="64" height="148" rx="32"/>
   </g>
 </svg>`;
 
-const backgroundSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <rect width="1024" height="1024" fill="#1E4E8C"/>
-</svg>`;
+const backgroundSvg = fullSvg.replace(/<!-- 5-bar[\s\S]*?<\/g>/, '');
 
 const tauriSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <linearGradient id="komz-tauri-bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#255CA3"/>
-      <stop offset="100%" stop-color="#194278"/>
-    </linearGradient>
+    <clipPath id="tauri-squircle">
+      <rect x="64" y="64" width="896" height="896" rx="206"/>
+    </clipPath>
   </defs>
-  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#komz-tauri-bg)"/>
-  <g fill="#FFFFFF">
-    <rect x="278" y="440" width="60" height="144" rx="30"/>
-    <rect x="380" y="374" width="60" height="276" rx="30"/>
-    <rect x="482" y="316" width="60" height="392" rx="30"/>
-    <rect x="584" y="374" width="60" height="276" rx="30"/>
-    <rect x="686" y="440" width="60" height="144" rx="30"/>
+  <g clip-path="url(#tauri-squircle)">
+    ${innerFull}
   </g>
 </svg>`;
 
 const EXPORTS = [
+  // iOS (universal 1024x1024 opaque, both legacy path and AppIcon.appiconset)
   { out: 'ios/AppIcon-1024.png', size: 1024, svg: fullSvg, omitBackground: false },
-  { out: 'tauri/icon-1024.png', size: 1024, svg: tauriSvg, omitBackground: true },
+  { out: 'ios/AppIcon.appiconset/AppIcon-1024.png', size: 1024, svg: fullSvg, omitBackground: false },
+
+  // Android adaptive layers + Play Store
   { out: 'android/ic_launcher_foreground-432.png', size: 432, svg: foregroundSvg, omitBackground: true },
   { out: 'android/ic_launcher_background-432.png', size: 432, svg: backgroundSvg, omitBackground: false },
   { out: 'android/ic_launcher_monochrome-432.png', size: 432, svg: monoSvg, omitBackground: true },
   { out: 'android/ic_launcher_playstore-512.png', size: 512, svg: fullSvg, omitBackground: false },
+
+  // Tauri desktop sizes (source 1024 + standard macOS/Linux/Windows bundle PNGs)
+  { out: 'tauri/icon-1024.png', size: 1024, svg: tauriSvg, omitBackground: true },
+  { out: 'tauri/icon-512.png', size: 512, svg: tauriSvg, omitBackground: true },
+  { out: 'tauri/128x128@2x.png', size: 256, svg: tauriSvg, omitBackground: true },
+  { out: 'tauri/128x128.png', size: 128, svg: tauriSvg, omitBackground: true },
+  { out: 'tauri/32x32.png', size: 32, svg: tauriSvg, omitBackground: true },
+  { out: 'tauri/Square310x310Logo.png', size: 310, svg: tauriSvg, omitBackground: true },
+  { out: 'tauri/Square284x284Logo.png', size: 284, svg: tauriSvg, omitBackground: true },
+  { out: 'tauri/Square150x150Logo.png', size: 150, svg: tauriSvg, omitBackground: true },
+  { out: 'tauri/Square142x142Logo.png', size: 142, svg: tauriSvg, omitBackground: true },
+  { out: 'tauri/Square107x107Logo.png', size: 107, svg: tauriSvg, omitBackground: true },
+  { out: 'tauri/Square89x89Logo.png', size: 89, svg: tauriSvg, omitBackground: true },
+  { out: 'tauri/Square71x71Logo.png', size: 71, svg: tauriSvg, omitBackground: true },
+  { out: 'tauri/StoreLogo.png', size: 50, svg: tauriSvg, omitBackground: true },
+  { out: 'tauri/Square44x44Logo.png', size: 44, svg: tauriSvg, omitBackground: true },
+  { out: 'tauri/Square30x30Logo.png', size: 30, svg: tauriSvg, omitBackground: true },
 ];
 
 async function main() {

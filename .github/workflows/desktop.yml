@@ -127,12 +127,32 @@ jobs:
           path: apps/desktop/target/sherpa-onnx-prebuilt
           key: sherpa-onnx-prebuilt-v2.0.3-${{ matrix.platform }}
 
-      - name: Invalidate stale sherpa-onnx-sys fingerprints if prebuilt libs are absent
+      - name: Validate sherpa-onnx prebuilt libraries and clear stale fingerprints
         shell: bash
         run: |
-          if [ ! -d "apps/desktop/target/sherpa-onnx-prebuilt" ]; then
-            echo "sherpa-onnx-prebuilt missing; clearing cached sherpa-onnx-sys fingerprints"
-            find apps/desktop/target -maxdepth 4 \( -name "sherpa-onnx-sys-*" -o -name "sherpa_onnx_sys-*" \) -exec rm -rf {} + 2>/dev/null || true
+          prebuilt="apps/desktop/target/sherpa-onnx-prebuilt"
+          lib_name="libsherpa-onnx-c-api.a"
+          if [ "${{ matrix.platform }}" = "windows" ]; then
+            lib_name="sherpa-onnx-c-api.lib"
+          fi
+
+          removed_any=0
+          if [ -d "$prebuilt" ]; then
+            find "$prebuilt" -maxdepth 1 -type f -size 0 -delete 2>/dev/null || true
+            for dir in "$prebuilt"/*/; do
+              [ -d "$dir" ] || continue
+              if [ ! -f "${dir}lib/${lib_name}" ]; then
+                echo "Removing incomplete prebuilt dir (missing lib/${lib_name}): $dir"
+                rm -rf "$dir"
+                removed_any=1
+              fi
+            done
+          fi
+
+          valid_count=$(find "$prebuilt" -maxdepth 3 -type f -name "$lib_name" 2>/dev/null | wc -l | tr -d ' ')
+          if [ "$removed_any" -eq 1 ] || [ "$valid_count" -eq 0 ]; then
+            echo "Clearing cached sherpa-onnx-sys fingerprints (removed_any=$removed_any, valid_count=$valid_count)"
+            find apps/desktop/target -maxdepth 5 \( -name "sherpa-onnx-sys-*" -o -name "sherpa_onnx_sys-*" \) -exec rm -rf {} + 2>/dev/null || true
           fi
 
       - name: Set up MSVC environment

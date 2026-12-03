@@ -208,7 +208,7 @@ public final class AppState {
                     case .chunk(let chunk):
                         self.liveAudioLevel = chunk.level
                         self.recordedSamples.append(contentsOf: chunk.samples)
-                        let updated = try await pipeline.process(samples: chunk.samples) { update in
+                        let updated = try await pipeline.process(samples: chunk.samples) { @Sendable update in
                             Task { @MainActor [weak self] in
                                 self?.currentTranscript = update.fullText
                             }
@@ -226,7 +226,7 @@ public final class AppState {
                 self.liveAudioLevel = 0
                 self.phase = .finalizing
 
-                let finalText = try await pipeline.finish { update in
+                let finalText = try await pipeline.finish { @Sendable update in
                     Task { @MainActor [weak self] in
                         self?.currentTranscript = update.fullText
                     }
@@ -284,7 +284,7 @@ public final class AppState {
                 self.activePipeline = pipeline
                 self.phase = .importing(progress: 0.02)
 
-                let samples = try await importer.decodeTo16kHzMono(url: url) { progress in
+                let samples = try await importer.decodeTo16kHzMono(url: url) { @Sendable progress in
                     Task { @MainActor [weak self] in
                         self?.phase = .importing(progress: progress)
                     }
@@ -292,13 +292,13 @@ public final class AppState {
 
                 let finalText = try await pipeline.transcribeBatch(
                     samples: samples,
-                    onProgress: { batchProgress in
+                    onProgress: { @Sendable batchProgress in
                         let mapped = 0.4 + batchProgress * 0.6
                         Task { @MainActor [weak self] in
                             self?.phase = .importing(progress: mapped)
                         }
                     },
-                    onSegment: { update in
+                    onSegment: { @Sendable update in
                         Task { @MainActor [weak self] in
                             self?.currentTranscript = update.fullText
                         }

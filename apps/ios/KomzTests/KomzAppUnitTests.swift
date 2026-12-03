@@ -1,7 +1,31 @@
+@preconcurrency import AVFoundation
 import Foundation
 @testable import Komz
 import KomzCore
+import Network
 import XCTest
+
+private final class UncheckedSendableBox<T>: @unchecked Sendable {
+    let value: T
+    init(_ value: T) { self.value = value }
+}
+
+private final class AtomicBoolBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _value = false
+
+    func setTrue() {
+        lock.lock()
+        _value = true
+        lock.unlock()
+    }
+
+    var value: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return _value
+    }
+}
 
 private actor CountingMockTransport: HTTPTransportProtocol {
     private(set) var requestCount = 0
@@ -194,5 +218,243 @@ final class KomzAppUnitTests: XCTestCase {
         XCTAssertGreaterThan(samples16k.count, 15_500)
         XCTAssertLessThan(samples16k.count, 16_500)
         XCTAssertTrue(samples16k.allSatisfy { $0 >= -1.0 && $0 <= 1.0 })
+    }
+
+    /// Regression test for the TestFlight EXC_BREAKPOINT (`_swift_task_checkIsolatedSwift`) crash:
+    /// constructs the AVAudioEngine tap callback from `@MainActor` (just like `MicrophoneCaptureService.startCapture`)
+    /// and invokes it from a background DispatchQueue to verify zero MainActor isolation trap.
+    @MainActor
+    func testAudioTapBlockRunsSafelyOnBackgroundQueueAndResamplesTo16kHz() async throws {
+        let sourceFormat = try XCTUnwrap(
+            AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48_000, channels: 2, interleaved: false)
+        )
+        let targetFormat = try XCTUnwrap(
+            AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)
+        )
+        let converter = try XCTUnwrap(AVAudioConverter(from: sourceFormat, to: targetFormat))
+
+        let (stream, continuation) = AsyncStream<AudioCaptureEvent>.makeStream(bufferingPolicy: .unbounded)
+        let processor = AudioTapProcessor(
+            converter: converter,
+            targetFormat: targetFormat,
+            sourceSampleRate: sourceFormat.sampleRate,
+            continuation: continuation
+        )
+
+        // Create a 100 ms 48 kHz stereo 440 Hz sine PCM buffer.
+        let frameCount: AVAudioFrameCount = 4_800
+        let pcmBuffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: sourceFormat, frameCapacity: frameCount))
+        pcmBuffer.frameLength = frameCount
+        let left = try XCTUnwrap(pcmBuffer.floatChannelData?[0])
+        let right = try XCTUnwrap(pcmBuffer.floatChannelData?[1])
+        for i in 0..<Int(frameCount) {
+            let value = sin(2.0 * Float.pi * 440.0 * Float(i) / 48_000.0) * 0.5
+            left[i] = value
+            right[i] = value
+        }
+
+        let tapBlockBox = UncheckedSendableBox(processor.makeTapBlock())
+        let bufferBox = UncheckedSendableBox(pcmBuffer)
+        let timeBox = UncheckedSendableBox(AVAudioTime(sampleTime: 0, atRate: 48_000))
+
+        // Invoke tapBlock strictly off the main thread across multiple consecutive buffers,
+        // mirroring AVFAudio's realtime audio thread, then immediately call finish() without
+        // waiting so we also verify queued buffers drain cleanly.
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global(qos: .userInitiated).async {
+                dispatchPrecondition(condition: .notOnQueue(.main))
+                tapBlockBox.value(bufferBox.value, timeBox.value)
+                tapBlockBox.value(bufferBox.value, timeBox.value)
+                processor.finish()
+                done.resume()
+            }
+        }
+
+        var receivedSamples: [Float] = []
+        var maxLevel: Float = 0
+        for await event in stream {
+            if case .chunk(let chunk) = event {
+                receivedSamples.append(contentsOf: chunk.samples)
+                maxLevel = max(maxLevel, chunk.level)
+            }
+        }
+
+        // Two 100 ms 48 kHz buffers -> ~3,200 16 kHz samples minus AVAudioConverter FIR priming latency (~240 frames).
+        XCTAssertGreaterThan(receivedSamples.count, 2_800)
+        XCTAssertLessThan(receivedSamples.count, 3_300)
+        XCTAssertGreaterThan(maxLevel, 0.05)
+        XCTAssertTrue(receivedSamples.allSatisfy { $0 >= -1.0 && $0 <= 1.0 })
+    }
+
+    /// Regression test exercising all audited system callbacks (NotificationCenter observers,
+    /// URLSession download delegate & resume-data cancel block, AVAudioConverter input block,
+    /// and AudioFileImporter progress callback) from a background queue while constructed on `@MainActor`.
+    @MainActor
+    func testSystemCallbacksExecuteSafelyOnBackgroundQueue() async throws {
+        // 1. Interruption & route-change NotificationCenter observer blocks
+        let interruptionExp = expectation(description: "interruption callback")
+        let interruptionExpBox = UncheckedSendableBox(interruptionExp)
+        let interruptionBlock = MicrophoneCaptureService.makeInterruptionObserverBlock { typeRaw in
+            XCTAssertEqual(typeRaw, AVAudioSession.InterruptionType.began.rawValue)
+            interruptionExpBox.value.fulfill()
+        }
+
+        let routeExp = expectation(description: "route change callback")
+        let routeExpBox = UncheckedSendableBox(routeExp)
+        let routeBlock = MicrophoneCaptureService.makeRouteChangeObserverBlock { reasonRaw in
+            XCTAssertEqual(reasonRaw, AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue)
+            routeExpBox.value.fulfill()
+        }
+
+        // 2. ModelDownloadManager pause/cancel resumeData block
+        let resumeExp = expectation(description: "resume data callback")
+        let resumeExpBox = UncheckedSendableBox(resumeExp)
+        let resumeBlock = ModelDownloadManager.makeResumeDataBlock { data in
+            XCTAssertEqual(data, Data("resume".utf8))
+            resumeExpBox.value.fulfill()
+        }
+
+        // 3. DownloadDelegateBridge progress callback
+        let progressExp = expectation(description: "download progress delegate")
+        let progressExpBox = UncheckedSendableBox(progressExp)
+        let bridge = DownloadDelegateBridge()
+        bridge.configure(
+            onProgress: { _, written, expected in
+                XCTAssertEqual(written, 512)
+                XCTAssertEqual(expected, 1024)
+                progressExpBox.value.fulfill()
+            },
+            onFinished: { _, _ in },
+            onError: { _, _, _ in }
+        )
+        let dummyTask = URLSession.shared.downloadTask(with: URL(string: "https://example.invalid/pack.tar.bz2")!)
+        defer { dummyTask.cancel() }
+        let dummyTaskBox = UncheckedSendableBox(dummyTask)
+
+        // 4. AVAudioConverter input block
+        let format = try XCTUnwrap(
+            AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)
+        )
+        let tinyBuffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 64))
+        tinyBuffer.frameLength = 64
+        let inputBlockBox = UncheckedSendableBox(AudioTapProcessor.makeConverterInputBlock(for: tinyBuffer))
+        let converterExp = expectation(description: "converter input block")
+        let converterExpBox = UncheckedSendableBox(converterExp)
+
+        DispatchQueue.global(qos: .utility).async {
+            dispatchPrecondition(condition: .notOnQueue(.main))
+
+            let interruptionNotif = Notification(
+                name: AVAudioSession.interruptionNotification,
+                object: nil,
+                userInfo: [AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue]
+            )
+            interruptionBlock(interruptionNotif)
+
+            let routeNotif = Notification(
+                name: AVAudioSession.routeChangeNotification,
+                object: nil,
+                userInfo: [AVAudioSessionRouteChangeReasonKey: AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue]
+            )
+            routeBlock(routeNotif)
+
+            resumeBlock(Data("resume".utf8))
+            bridge.urlSession(
+                URLSession.shared,
+                downloadTask: dummyTaskBox.value,
+                didWriteData: 512,
+                totalBytesWritten: 512,
+                totalBytesExpectedToWrite: 1024
+            )
+
+            var status: AVAudioConverterInputStatus = .noDataNow
+            let first = inputBlockBox.value(64, &status)
+            XCTAssertNotNil(first)
+            XCTAssertEqual(status, .haveData)
+            let second = inputBlockBox.value(64, &status)
+            XCTAssertNil(second)
+            XCTAssertEqual(status, .noDataNow)
+            converterExpBox.value.fulfill()
+        }
+
+        await fulfillment(of: [interruptionExp, routeExp, resumeExp, progressExp, converterExp], timeout: 5.0)
+
+        // 5. AudioFileImporter progress callback invoked off MainActor when called from @MainActor
+        let sine: [Float] = (0..<16_000).map { i in
+            sin(2.0 * Float.pi * 440.0 * Float(i) / 16_000.0) * 0.4
+        }
+        let wavData = try WAVCodec.encodePCM16Mono(samples: sine, sampleRate: 16_000)
+        let wavURL = tempRoot.appendingPathComponent("off-main-progress.wav")
+        try wavData.write(to: wavURL)
+
+        let sawOffMainProgress = AtomicBoolBox()
+        let importer = AudioFileImporter()
+        let decoded = try await importer.decodeTo16kHzMono(url: wavURL) { _ in
+            if !Thread.isMainThread {
+                sawOffMainProgress.setTrue()
+            }
+        }
+        XCTAssertGreaterThan(decoded.count, 15_000)
+        XCTAssertTrue(sawOffMainProgress.value, "AudioFileImporter should decode and report progress off the main thread")
+
+        // 6. NWPathMonitor handlers constructed via nonisolated factories fire on background queues
+        let feedbackNetExp = expectation(description: "feedback NWPathMonitor")
+        feedbackNetExp.assertForOverFulfill = false
+        let feedbackNetExpBox = UncheckedSendableBox(feedbackNetExp)
+        let monitor1 = NWPathMonitor()
+        monitor1.pathUpdateHandler = FeedbackService.makePathUpdateHandler { _ in
+            feedbackNetExpBox.value.fulfill()
+        }
+        monitor1.start(queue: DispatchQueue(label: "io.synapsr.komz.test.feedbacknet"))
+
+        let modelNetExp = expectation(description: "model NWPathMonitor")
+        modelNetExp.assertForOverFulfill = false
+        let modelNetExpBox = UncheckedSendableBox(modelNetExp)
+        let monitor2 = NWPathMonitor()
+        monitor2.pathUpdateHandler = ModelDownloadManager.makePathUpdateHandler { _ in
+            modelNetExpBox.value.fulfill()
+        }
+        monitor2.start(queue: DispatchQueue(label: "io.synapsr.komz.test.modelnet"))
+
+        await fulfillment(of: [feedbackNetExp, modelNetExp], timeout: 5.0)
+        monitor1.cancel()
+        monitor2.cancel()
+    }
+
+    /// Exercises a real `AVAudioEngine` input tap on Simulator when a virtual audio input is present.
+    @MainActor
+    func testRealAVAudioEngineTapStartsWithoutIsolationCrashWhenInputAvailable() async throws {
+        let engine = AVAudioEngine()
+        let inputNode = engine.inputNode
+        let inputFormat = inputNode.outputFormat(forBus: 0)
+        guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0 else {
+            throw XCTSkip("Simulator VM does not expose an active audio input format.")
+        }
+        let targetFormat = try XCTUnwrap(
+            AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)
+        )
+        let converter = try XCTUnwrap(AVAudioConverter(from: inputFormat, to: targetFormat))
+        let (_, continuation) = AsyncStream<AudioCaptureEvent>.makeStream(bufferingPolicy: .unbounded)
+        let processor = AudioTapProcessor(
+            converter: converter,
+            targetFormat: targetFormat,
+            sourceSampleRate: inputFormat.sampleRate,
+            continuation: continuation
+        )
+
+        processor.installTap(on: inputNode, bus: 0, bufferSize: 2048, format: inputFormat)
+        engine.prepare()
+        do {
+            try engine.start()
+        } catch {
+            inputNode.removeTap(onBus: 0)
+            processor.finish()
+            throw XCTSkip("AVAudioEngine could not start on headless simulator: \(error.localizedDescription)")
+        }
+
+        try? await Task.sleep(for: .milliseconds(350))
+        inputNode.removeTap(onBus: 0)
+        engine.stop()
+        processor.finish()
     }
 }

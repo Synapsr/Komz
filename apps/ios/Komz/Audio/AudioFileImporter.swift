@@ -37,8 +37,12 @@ public struct AudioFileImporter: Sendable {
             }
         }
 
-        // Fast path: AVAudioFile + AVAudioConverter (WAV, CAF, MP3, M4A/AAC, FLAC, AIFF)
-        if let samples = try? decodeWithAVAudioFile(url: url, onProgress: onProgress), !samples.isEmpty {
+        // Fast path: AVAudioFile + AVAudioConverter on a detached background task
+        // so synchronous file I/O and resampling never run on MainActor.
+        let fastSamples: [Float]? = await Task.detached(priority: .userInitiated) {
+            try? Self.decodeWithAVAudioFile(url: url, onProgress: onProgress)
+        }.value
+        if let samples = fastSamples, !samples.isEmpty {
             return samples
         }
 
@@ -50,7 +54,7 @@ public struct AudioFileImporter: Sendable {
         return samples
     }
 
-    private func decodeWithAVAudioFile(
+    private nonisolated static func decodeWithAVAudioFile(
         url: URL,
         onProgress: (@Sendable (Double) -> Void)?
     ) throws -> [Float] {
@@ -88,24 +92,10 @@ public struct AudioFileImporter: Sendable {
             try audioFile.read(into: readBuffer, frameCount: readChunkFrames)
             guard readBuffer.frameLength > 0 else { break }
 
-            final class ReadBox: @unchecked Sendable {
-                var consumed = false
-                let buffer: AVAudioPCMBuffer
-                init(_ buffer: AVAudioPCMBuffer) { self.buffer = buffer }
-            }
-            let box = ReadBox(readBuffer)
-
             outBuffer.frameLength = 0
             var error: NSError?
-            let status = converter.convert(to: outBuffer, error: &error) { _, outStatus in
-                if box.consumed {
-                    outStatus.pointee = .noDataNow
-                    return nil
-                }
-                box.consumed = true
-                outStatus.pointee = .haveData
-                return box.buffer
-            }
+            let inputBlock = AudioTapProcessor.makeConverterInputBlock(for: readBuffer)
+            let status = converter.convert(to: outBuffer, error: &error, withInputFrom: inputBlock)
 
             if let error {
                 throw AudioFileImportError.unreadableFile(error.localizedDescription)

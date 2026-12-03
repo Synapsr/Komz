@@ -60,7 +60,7 @@ KOMZ_CATALOG_URL="https://models.example.org/catalog.json" \
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 # Launch Komz
-adb shell am start -n com.synapsr.komz/.MainActivity
+adb shell am start -n io.synapsr.komz/com.synapsr.komz.MainActivity
 ```
 
 ## Testing
@@ -81,18 +81,21 @@ Covers embedded/remote catalog parsing, `config.json` defaults, atomic `tar.bz2`
 
 `KomzEndToEndInstrumentedTest` runs:
 1. Full UI test for transcript rendering, clipboard Copy, Feedback sheet default-unchecked consent, editable correction, and multipart upload to a local `MockWebServer`.
-2. Real `sherpa-onnx` v2.0.3 + Silero VAD transcription of `fr-french.wav` when the Light pack (`fr-fastconformer-115m-int8`) is installed in `filesDir/models/` or pushed to `/sdcard/Android/data/com.synapsr.komz/files/models/fr-fastconformer-115m-int8/` (skipped gracefully via `Assume.assumeTrue` if absent).
+2. Real `sherpa-onnx` v2.0.3 + Silero VAD transcription of `fr-french.wav` when the Light pack (`fr-fastconformer-115m-int8`) is installed in `filesDir/models/` or pushed to `/sdcard/Android/data/io.synapsr.komz/files/models/fr-fastconformer-115m-int8/` (skipped gracefully via `Assume.assumeTrue` if absent).
 
 ## Rotation & Background Behavior
 
 - **Screen rotation / configuration change**: active microphone recording and transcription are owned by `KomzViewModel`, so recording continues uninterrupted across device rotations.
 - **Moving to the background**: when `MainActivity.onStop()` runs and `!isChangingConfigurations`, an active microphone recording stops cleanly, flushes the VAD, finalizes any buffered speech, saves the transcript, and releases the microphone immediately.
 
-## Signing (TODO)
+## Release Builds & Google Play Signing
 
-Release signing is intentionally not configured yet and no keystore is stored in the repository.
-
-Before publishing release builds (Play Store, F-Droid, or GitHub Releases):
-1. Generate a release keystore (`keytool -genkeypair ...`) and store it outside the repository (e.g., CI secrets).
-2. Add a `signingConfigs.release` block in `app/build.gradle.kts` reading `KOMZ_KEYSTORE_PATH`, `KOMZ_KEYSTORE_PASSWORD`, `KOMZ_KEY_ALIAS`, and `KOMZ_KEY_PASSWORD` from environment variables.
-3. Enable `isMinifyEnabled = true` and `isShrinkResources = true` for `buildTypes.release` after testing with `app/proguard-rules.pro`.
+- **Application ID**: `io.synapsr.komz` (namespace `com.synapsr.komz`).
+- **Versioning**: `versionName` is `0.1.0`; `versionCode` defaults to `1` and can be overridden via `KOMZ_VERSION_CODE` (CI passes `github.run_number`).
+- **R8 & Resource Shrinking**: `release` enables `isMinifyEnabled = true` and `isShrinkResources = true` with keep rules in `app/proguard-rules.pro` for `com.k2fsa.sherpa.onnx.**` JNI classes, `kotlinx.serialization`, WorkManager workers, and Room.
+- **Upload Key Signing**: `signingConfigs.release` is configured automatically only when all four environment variables are set (local/debug builds remain unaffected):
+  - `KOMZ_UPLOAD_STORE_FILE`
+  - `KOMZ_UPLOAD_STORE_PASSWORD`
+  - `KOMZ_UPLOAD_KEY_ALIAS`
+  - `KOMZ_UPLOAD_KEY_PASSWORD`
+- **Play Internal Testing AAB**: `.github/workflows/android-release.yml` builds signed `:app:bundleRelease` AABs on `main` pushes and manual dispatches using the GitHub `play` environment (verifying the signature with `jarsigner -verify` and uploading artifact `komz-android-release-aab` for 30 days), and validates an unsigned `:app:bundleRelease` on pull requests.

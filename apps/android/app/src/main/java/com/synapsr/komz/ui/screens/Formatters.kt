@@ -5,20 +5,52 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.text.format.DateUtils
-import android.text.format.Formatter
-import android.widget.Toast
 import com.synapsr.komz.R
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.util.Locale
+import kotlin.math.roundToLong
 
 object UiFormatters {
-    fun currentLanguage(context: Context): String {
+    fun currentLocale(context: Context): Locale {
         val locales = context.resources.configuration.locales
-        val activeLocale = if (!locales.isEmpty) locales[0] else Locale.getDefault()
-        return activeLocale?.language?.ifBlank { Locale.getDefault().language } ?: "fr"
+        return if (!locales.isEmpty && locales[0] != null) locales[0] else Locale.getDefault()
     }
 
+    fun currentLanguage(context: Context): String =
+        currentLocale(context).language.ifBlank { Locale.getDefault().language }.ifBlank { "fr" }
+
+    /**
+     * Decimal SI file size formatting per Komz design v2 (`design/DIRECTION.md`):
+     * - Base 1000 (`o`/`ko`/`Mo`/`Go` in French; `B`/`KB`/`MB`/`GB` in English)
+     * - No decimals at `>= 100` (e.g. Light `106,902,947` B -> `107 Mo` / `107 MB`; Pro `670,576,784` B -> `671 Mo` / `671 MB`)
+     * - Up to 1 decimal with locale separator below `100` (e.g. `5,3 Go` / `5.3 GB`)
+     */
     fun formatBytes(context: Context, bytes: Long): String =
-        Formatter.formatShortFileSize(context, bytes.coerceAtLeast(0L))
+        formatBytesForLocale(bytes, currentLocale(context))
+
+    fun formatBytesForLocale(bytes: Long, locale: Locale): String {
+        val safe = bytes.coerceAtLeast(0L)
+        val isFrench = locale.language.equals("fr", ignoreCase = true)
+        val units = if (isFrench) {
+            arrayOf("o", "ko", "Mo", "Go", "To")
+        } else {
+            arrayOf("B", "KB", "MB", "GB", "TB")
+        }
+        var value = safe.toDouble()
+        var unitIndex = 0
+        while (value >= 1000.0 && unitIndex < units.lastIndex) {
+            value /= 1000.0
+            unitIndex++
+        }
+        val formattedNumber = if (unitIndex == 0 || value >= 100.0) {
+            value.roundToLong().toString()
+        } else {
+            val symbols = DecimalFormatSymbols.getInstance(locale)
+            DecimalFormat("0.#", symbols).format(value)
+        }
+        return "$formattedNumber ${units[unitIndex]}"
+    }
 
     fun formatDuration(durationMs: Long): String {
         val totalSeconds = (durationMs.coerceAtLeast(0L)) / 1000L
@@ -32,6 +64,32 @@ object UiFormatters {
         }
     }
 
+    fun formatRelativeDay(context: Context, epochMs: Long): String {
+        val isToday = DateUtils.isToday(epochMs)
+        val isFrench = currentLanguage(context).equals("fr", ignoreCase = true)
+        return if (isToday) {
+            if (isFrench) "Aujourd’hui" else "Today"
+        } else {
+            DateUtils.formatDateTime(
+                context,
+                epochMs,
+                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
+            )
+        }
+    }
+
+    fun formatHistoryMeta(context: Context, epochMs: Long, durationMs: Long, source: String): String {
+        val day = formatRelativeDay(context, epochMs)
+        val time = DateUtils.formatDateTime(context, epochMs, DateUtils.FORMAT_SHOW_TIME)
+        val duration = formatDuration(durationMs)
+        val base = "$day · $time · $duration"
+        return if (source == "import") {
+            "$base · ${context.getString(R.string.history_source_import)}"
+        } else {
+            base
+        }
+    }
+
     fun formatTimestamp(context: Context, epochMs: Long): String =
         DateUtils.formatDateTime(
             context,
@@ -39,10 +97,10 @@ object UiFormatters {
             DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH
         )
 
-    fun copyToClipboard(context: Context, text: String) {
+    fun copyToClipboard(context: Context, text: String, onCopied: (() -> Unit)? = null) {
         val cm = context.getSystemService(ClipboardManager::class.java) ?: return
         cm.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.main_app_name), text))
-        Toast.makeText(context, context.getString(R.string.result_copied_toast), Toast.LENGTH_SHORT).show()
+        onCopied?.invoke()
     }
 
     fun shareText(context: Context, text: String) {

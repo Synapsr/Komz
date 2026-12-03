@@ -29,6 +29,7 @@ import com.synapsr.komz.data.model.ModelCatalogRepository
 import com.synapsr.komz.ui.CapturePhase
 import com.synapsr.komz.ui.CaptureUiState
 import com.synapsr.komz.ui.ModelsUiState
+import com.synapsr.komz.ui.screens.KomzAlloFontFamily
 import com.synapsr.komz.ui.screens.MainScreen
 import io.synapsr.komz.design.KomzTheme
 import kotlinx.coroutines.runBlocking
@@ -186,7 +187,7 @@ class KomzEndToEndInstrumentedTest {
 
             composeRule.setContent {
                 activityContext = LocalContext.current
-                KomzTheme {
+                KomzTheme(fontFamily = KomzAlloFontFamily) {
                     MainScreen(
                         captureState = CaptureUiState(
                             phase = CapturePhase.IDLE,
@@ -197,6 +198,7 @@ class KomzEndToEndInstrumentedTest {
                             installedPacks = listOf(fakeInstalledPack),
                             activePack = fakeInstalledPack
                         ),
+                        darkTheme = false,
                         feedbackServerConfigured = true,
                         snackbarHostState = androidx.compose.material3.SnackbarHostState(),
                         onStartRecording = {},
@@ -223,7 +225,8 @@ class KomzEndToEndInstrumentedTest {
                                 )
                             }
                         },
-                        onOpenSettings = {}
+                        onOpenSettings = {},
+                        staticSkyOverride = true
                     )
                 }
             }
@@ -237,7 +240,7 @@ class KomzEndToEndInstrumentedTest {
 
             // 1. Transcript is displayed and Copy copies exact text to Android clipboard
             composeRule.onNodeWithTag("transcript_text").assertIsDisplayed()
-            composeRule.onNodeWithTag("copy_transcript_button").performScrollTo().performClick()
+            composeRule.onNodeWithTag("copy_transcript_button").assertIsDisplayed().performClick()
             composeRule.waitForIdle()
 
             var copied: String? = null
@@ -250,8 +253,8 @@ class KomzEndToEndInstrumentedTest {
             }
             assertEquals(transcriptText, copied)
 
-            // 2. Tap thumbs-down -> FeedbackSheet opens with consent UNCHECKED by default
-            composeRule.onNodeWithTag("feedback_thumb_down").performScrollTo().performClick()
+            // 2. Tap thumbs-down in inline feedback strip -> FeedbackSheet opens with consent UNCHECKED
+            composeRule.onNodeWithTag("feedback_thumb_down").assertIsDisplayed().performClick()
             composeRule.waitForIdle()
 
             composeRule.onNodeWithTag("feedback_consent_checkbox").performScrollTo().assertIsOff()

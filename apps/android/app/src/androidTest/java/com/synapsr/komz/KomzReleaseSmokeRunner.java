@@ -373,7 +373,7 @@ public final class KomzReleaseSmokeRunner extends Instrumentation {
             int chunkSize = ByteBuffer.wrap(bytes, pos + 4, 4).order(ByteOrder.LITTLE_ENDIAN).getInt();
             pos += 8;
             if ("fmt ".equals(id)) {
-                ByteBuffer bb = ByteBuffer.wrap(bytes, pos, 16).order(ByteOrder.LITTLE_ENDIAN);
+                ByteBuffer bb = ByteBuffer.wrap(bytes, pos, 16).slice().order(ByteOrder.LITTLE_ENDIAN);
                 channels = bb.getShort(2) & 0xFFFF;
                 bitsPerSample = bb.getShort(14) & 0xFFFF;
             } else if ("data".equals(id)) {
@@ -387,7 +387,7 @@ public final class KomzReleaseSmokeRunner extends Instrumentation {
         assertTrue("Expected 16-bit PCM WAV, got " + bitsPerSample, bitsPerSample == 16);
         int bytesPerFrame = channels * 2;
         int frames = dataSize / bytesPerFrame;
-        ByteBuffer bb = ByteBuffer.wrap(bytes, dataOffset, frames * bytesPerFrame).order(ByteOrder.LITTLE_ENDIAN);
+        ByteBuffer bb = ByteBuffer.wrap(bytes, dataOffset, frames * bytesPerFrame).slice().order(ByteOrder.LITTLE_ENDIAN);
         float[] out = new float[frames];
         for (int i = 0; i < frames; i++) {
             float sum = 0f;

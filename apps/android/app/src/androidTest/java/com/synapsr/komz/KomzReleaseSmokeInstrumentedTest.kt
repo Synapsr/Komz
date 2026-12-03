@@ -1,9 +1,8 @@
 package com.synapsr.komz
 
+import android.content.Intent
 import android.net.Uri
 import android.util.Log
-import androidx.lifecycle.Lifecycle
-import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -23,9 +22,10 @@ import java.io.File
 
 /**
  * Instrumented smoke test designed to verify the R8-minified, resource-shrunk release build
- * (without relying on `debugImplementation` test manifests):
- * 1. Confirms package id (`io.synapsr.komz`), launches [MainActivity], exercises kotlinx.serialization
- *    catalog/config parsing and Room persistence under R8.
+ * (without relying on `debugImplementation` test manifests or `BootstrapActivity`):
+ * 1. Confirms package id (`io.synapsr.komz`), exercises kotlinx.serialization catalog/config
+ *    parsing and Room persistence under R8, and launches [MainActivity] directly via
+ *    [android.app.Instrumentation.startActivitySync].
  * 2. Runs real sherpa-onnx v2.0.3 + bundled Silero VAD transcription of `fr-french.wav` through
  *    the production `AudioFileDecoder` + `TranscriptionPipeline` path.
  */
@@ -33,12 +33,15 @@ import java.io.File
 class KomzReleaseSmokeInstrumentedTest {
 
     @Test
-    fun releaseBuildLaunchesMainActivityAndExercisesSerializationAndRoom() = runBlocking {
+    fun releaseBuildLaunchesMainActivityAndExercisesSerializationAndRoom() {
+        runBlocking {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
         val app = ApplicationProvider.getApplicationContext<KomzApplication>()
         val expectRelease = InstrumentationRegistry.getArguments()
             .getString("komz_expect_release", "false")
             .equals("true", ignoreCase = true)
 
+        Log.i(TAG, "Starting release smoke launch test (pkg=${app.packageName}, debug=${BuildConfig.DEBUG})")
         assertEquals("io.synapsr.komz", app.packageName)
         assertEquals("0.1.0", BuildConfig.VERSION_NAME)
         assertTrue("versionCode must be >= 1", BuildConfig.VERSION_CODE >= 1)
@@ -57,7 +60,10 @@ class KomzReleaseSmokeInstrumentedTest {
                 ModelPackConfig(
                     id = ModelCatalogRepository.LIGHT_PACK_ID,
                     name = "Light — temporary French model",
-                    names = mapOf("fr" to "Léger — modèle français temporaire", "en" to "Light — temporary French model"),
+                    names = mapOf(
+                        "fr" to "Léger — modèle français temporaire",
+                        "en" to "Light — temporary French model"
+                    ),
                     language = "fr",
                     featureDim = 80,
                     sampleRate = 16_000,
@@ -67,6 +73,7 @@ class KomzReleaseSmokeInstrumentedTest {
         )
         assertEquals(ModelCatalogRepository.LIGHT_PACK_ID, roundTripped.id)
         assertEquals(80, roundTripped.featureDim)
+        Log.i(TAG, "Serialization check passed (${catalog.packs.size} catalog packs)")
 
         // Verify Room database persistence under R8
         val saved = app.container.historyRepository.saveTranscription(
@@ -84,13 +91,28 @@ class KomzReleaseSmokeInstrumentedTest {
         } finally {
             app.container.historyRepository.deleteItem(saved.id)
         }
+        Log.i(TAG, "Room persistence check passed")
 
-        // Launch the real MainActivity to confirm Compose, Allo font, Phosphor drawables, and shader boot cleanly
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.moveToState(Lifecycle.State.RESUMED)
-            scenario.onActivity { activity ->
-                assertFalse("MainActivity should remain active after launch", activity.isFinishing)
-                assertNotNull(activity.window?.decorView)
+        // Launch MainActivity directly via Instrumentation (no BootstrapActivity / ui-test-manifest required)
+        val launchIntent = Intent(app, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        val activity = instrumentation.startActivitySync(launchIntent)
+        try {
+            assertNotNull("Expected MainActivity instance from startActivitySync", activity)
+            var decorAttached = false
+            var finishing = true
+            instrumentation.runOnMainSync {
+                finishing = activity.isFinishing
+                decorAttached = activity.window?.decorView != null
+            }
+            assertFalse("MainActivity should remain active after launch", finishing)
+            assertTrue("MainActivity window decorView must be initialized", decorAttached)
+        } finally {
+            instrumentation.runOnMainSync {
+                if (!activity.isFinishing) {
+                    activity.finish()
+                }
             }
         }
         Log.i(
@@ -98,10 +120,12 @@ class KomzReleaseSmokeInstrumentedTest {
             "Release smoke launch passed: pkg=${app.packageName}, debug=${BuildConfig.DEBUG}, " +
                 "version=${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
         )
+        }
     }
 
     @Test
-    fun releaseBuildTranscribesFrenchTestWavWithSherpaOnnxAndSileroVad() = runBlocking {
+    fun releaseBuildTranscribesFrenchTestWavWithSherpaOnnxAndSileroVad() {
+        runBlocking {
         val app = ApplicationProvider.getApplicationContext<KomzApplication>()
         val testContext = InstrumentationRegistry.getInstrumentation().context
         val args = InstrumentationRegistry.getArguments()
@@ -142,9 +166,10 @@ class KomzReleaseSmokeInstrumentedTest {
             inputWav.outputStream().use { output -> input.copyTo(output) }
         }
 
+        Log.i(TAG, "Loading Silero VAD + Light model pack from ${modelDir!!.absolutePath}")
         val vad = app.container.createVad()
         try {
-            app.container.recognizerEngine.ensureLoaded(modelDir!!)
+            app.container.recognizerEngine.ensureLoaded(modelDir)
             val pipeline = TranscriptionPipeline(
                 vad = vad,
                 recognizer = app.container.recognizerEngine
@@ -181,6 +206,7 @@ class KomzReleaseSmokeInstrumentedTest {
             app.container.recognizerEngine.unload()
             inputWav.delete()
             decodedWav.delete()
+        }
         }
     }
 

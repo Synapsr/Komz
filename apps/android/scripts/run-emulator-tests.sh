@@ -77,6 +77,52 @@ install_with_retry() {
   return 1
 }
 
+dump_failure_logcat() {
+  local label="$1"
+  echo "=== Logcat dump after ${label} failure ===" >&2
+  adb logcat -d -t 200 AndroidRuntime:E TestRunner:V KomzE2E:V KomzReleaseSmoke:V ActivityManager:W '*:S' >&2 || true
+  echo "=== Recent full logcat tail (last 80 lines) ===" >&2
+  adb logcat -d -t 80 >&2 || true
+}
+
+run_instrument_with_timeout() {
+  local label="$1"
+  local timeout_secs="$2"
+  shift 2
+  local log_file
+  log_file="$(mktemp)"
+  local rc=0
+  set +e
+  timeout --kill-after=30 "$timeout_secs" adb shell am instrument -w "$@" 2>&1 | tee "$log_file"
+  rc="${PIPESTATUS[0]}"
+  set -e
+  if [[ "$rc" -eq 124 || "$rc" -eq 137 ]]; then
+    echo "${label} TIMED OUT after ${timeout_secs}s!" >&2
+    dump_failure_logcat "$label"
+    rm -f "$log_file"
+    exit 1
+  fi
+  if [[ "$rc" -ne 0 ]]; then
+    echo "${label} exited with code ${rc}!" >&2
+    dump_failure_logcat "$label"
+    rm -f "$log_file"
+    exit 1
+  fi
+  if grep -q "FAILURES!!!" "$log_file" || grep -q "INSTRUMENTATION_FAILED" "$log_file" || grep -q "Process crashed" "$log_file"; then
+    echo "${label} reported FAILURES!" >&2
+    dump_failure_logcat "$label"
+    rm -f "$log_file"
+    exit 1
+  fi
+  if ! grep -qE "OK \([0-9]+ tests?\)" "$log_file"; then
+    echo "${label} did not report OK!" >&2
+    dump_failure_logcat "$label"
+    rm -f "$log_file"
+    exit 1
+  fi
+  rm -f "$log_file"
+}
+
 install_with_retry "$APP_APK"
 install_with_retry "$TEST_APK"
 
@@ -95,13 +141,11 @@ run_screenshot_suite() {
   adb shell am force-stop "$APP_ID" || true
   adb shell cmd locale set-app-locales "$APP_ID" --locales "$locale"
   dismiss_system_dialogs
-  local out
-  out="$(adb shell am instrument -w -e komz_capture_lang "$lang" -e class com.synapsr.komz.KomzDesignV2ScreenshotTest "${TEST_APP_ID}/androidx.test.runner.AndroidJUnitRunner" 2>&1)"
-  echo "$out"
-  if echo "$out" | grep -q "FAILURES!!!"; then
-    echo "Screenshot capture reported FAILURES for $locale!" >&2
-    exit 1
-  fi
+  adb logcat -c || true
+  run_instrument_with_timeout "KomzDesignV2ScreenshotTest ($locale)" 300 \
+    -e komz_capture_lang "$lang" \
+    -e class com.synapsr.komz.KomzDesignV2ScreenshotTest \
+    "${TEST_APP_ID}/androidx.test.runner.AndroidJUnitRunner"
 }
 
 run_screenshot_suite "fr-FR" "fr"
@@ -120,20 +164,13 @@ echo "Running KomzEndToEndInstrumentedTest (debug: real sherpa-onnx French WAV A
 adb shell am force-stop "$APP_ID" || true
 dismiss_system_dialogs
 adb logcat -c || true
-OUTPUT="$(adb shell am instrument -w -e komz_require_asr_test true -e class com.synapsr.komz.KomzEndToEndInstrumentedTest "${TEST_APP_ID}/androidx.test.runner.AndroidJUnitRunner" 2>&1)"
-echo "$OUTPUT"
+run_instrument_with_timeout "KomzEndToEndInstrumentedTest (debug)" 600 \
+  -e komz_require_asr_test true \
+  -e class com.synapsr.komz.KomzEndToEndInstrumentedTest \
+  "${TEST_APP_ID}/androidx.test.runner.AndroidJUnitRunner"
 
 echo "--- KomzE2E logcat ---"
 adb logcat -d -s KomzE2E || true
-
-if echo "$OUTPUT" | grep -q "FAILURES!!!"; then
-  echo "Debug instrumented tests reported FAILURES!" >&2
-  exit 1
-fi
-if ! echo "$OUTPUT" | grep -qE "OK \([0-9]+ tests?\)"; then
-  echo "Debug instrumented test runner did not report OK!" >&2
-  exit 1
-fi
 
 if [[ -n "$RELEASE_APP_APK" && -n "$RELEASE_TEST_APK" ]]; then
   echo "Running KomzReleaseSmokeInstrumentedTest against R8-minified RELEASE build..."
@@ -150,20 +187,14 @@ if [[ -n "$RELEASE_APP_APK" && -n "$RELEASE_TEST_APK" ]]; then
   adb shell am force-stop "$APP_ID" || true
   dismiss_system_dialogs
   adb logcat -c || true
-  RELEASE_OUTPUT="$(adb shell am instrument -w -e komz_require_asr_test true -e komz_expect_release true -e class com.synapsr.komz.KomzReleaseSmokeInstrumentedTest "${TEST_APP_ID}/androidx.test.runner.AndroidJUnitRunner" 2>&1)"
-  echo "$RELEASE_OUTPUT"
+  run_instrument_with_timeout "KomzReleaseSmokeInstrumentedTest (release R8)" 600 \
+    -e komz_require_asr_test true \
+    -e komz_expect_release true \
+    -e class com.synapsr.komz.KomzReleaseSmokeInstrumentedTest \
+    "${TEST_APP_ID}/androidx.test.runner.AndroidJUnitRunner"
 
   echo "--- KomzReleaseSmoke logcat ---"
   adb logcat -d -s KomzReleaseSmoke || true
-
-  if echo "$RELEASE_OUTPUT" | grep -q "FAILURES!!!"; then
-    echo "Release smoke instrumented tests reported FAILURES!" >&2
-    exit 1
-  fi
-  if ! echo "$RELEASE_OUTPUT" | grep -qE "OK \([0-9]+ tests?\)"; then
-    echo "Release smoke instrumented test runner did not report OK!" >&2
-    exit 1
-  fi
 elif [[ "${KOMZ_REQUIRE_RELEASE_SMOKE:-false}" == "true" ]]; then
   echo "Release smoke test was required but APKs were not found: RELEASE_APP_APK='$RELEASE_APP_APK' RELEASE_TEST_APK='$RELEASE_TEST_APK'" >&2
   exit 1

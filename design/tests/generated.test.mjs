@@ -100,8 +100,10 @@ test('Android strings.xml files are well-formed and properly escaped', () => {
 test('KomzTheme.swift and KomzTheme.kt have balanced braces and expected symbols', () => {
   const swift = fs.readFileSync(path.join(GENERATED_DIR, 'ios/KomzTheme.swift'), 'utf8');
   assert.ok(swift.includes('public enum KomzTheme'));
-  assert.ok(swift.includes('0x1E4E8C'));
+  assert.ok(swift.includes('0x0A0A0B'));
+  assert.ok(swift.includes('0x0F766E'));
   assert.ok(swift.includes('recordButton: CGFloat = 96'));
+  assert.ok(swift.includes('AlloRound0'));
   assert.equal((swift.match(/\{/g) || []).length, (swift.match(/\}/g) || []).length);
 
   const kt = fs.readFileSync(path.join(GENERATED_DIR, 'android/KomzTheme.kt'), 'utf8');
@@ -110,14 +112,18 @@ test('KomzTheme.swift and KomzTheme.kt have balanced braces and expected symbols
   assert.ok(kt.includes('KomzDarkColorScheme'));
   assert.ok(kt.includes('object Dimens'));
   assert.ok(kt.includes('val recordButton: Dp = 96.dp'));
+  assert.ok(kt.includes('val signature: Color'));
   assert.ok(!kt.includes('dynamicDarkColorScheme'), 'Dynamic color must stay OFF');
   assert.ok(!kt.includes('dynamicLightColorScheme'), 'Dynamic color must stay OFF');
   assert.equal((kt.match(/\{/g) || []).length, (kt.match(/\}/g) || []).length);
 });
 
-test('Web tokens.css exposes light, dark, data-theme overrides, and reduced-motion', () => {
+test('Web tokens.css exposes light, dark, data-theme overrides, Allo font, and reduced-motion', () => {
   const css = fs.readFileSync(path.join(GENERATED_DIR, 'web/tokens.css'), 'utf8');
-  assert.ok(css.includes('--komz-color-accent: #1E4E8C;'));
+  assert.ok(css.includes('@font-face'));
+  assert.ok(css.includes('AlloRound0.woff2'));
+  assert.ok(css.includes('--komz-color-accent: #0A0A0B;'));
+  assert.ok(css.includes('--komz-color-signature: #0F766E;'));
   assert.ok(css.includes('@media (prefers-color-scheme: dark)'));
   assert.ok(css.includes('[data-theme="dark"]'));
   assert.ok(css.includes('[data-theme="light"]'));

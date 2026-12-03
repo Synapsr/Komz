@@ -382,73 +382,71 @@ struct TranscribeView: View {
 
                 VStack(spacing: KomzTheme.Spacing.space3) {
                     if !appState.currentTranscript.isEmpty {
-                        Button {
-                            UIPasteboard.general.string = appState.currentTranscript
-                            appState.showToast(KomzStrings.text("result.copied_toast"))
-                        } label: {
-                            HStack(spacing: KomzTheme.Spacing.space2) {
-                                Image(systemName: "doc.on.doc")
-                                Text(KomzStrings.text("result.copy"))
-                            }
-                            .font(KomzTheme.Typography.headline)
-                            .foregroundStyle(KomzTheme.Colors.textOnAccent)
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: KomzTheme.Sizes.buttonHeight)
-                            .background(
-                                KomzTheme.Colors.accent,
-                                in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(KomzStrings.text("a11y.copy_transcript"))
-                        .accessibilityIdentifier("copy_transcript_button")
-
                         HStack(spacing: KomzTheme.Spacing.space3) {
+                            Button {
+                                UIPasteboard.general.string = appState.currentTranscript
+                                appState.showToast(KomzStrings.text("result.copied_toast"))
+                            } label: {
+                                HStack(spacing: KomzTheme.Spacing.space2) {
+                                    Image(systemName: "doc.on.doc")
+                                    Text(KomzStrings.text("result.copy"))
+                                }
+                                .font(KomzTheme.Typography.headline)
+                                .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: KomzTheme.Sizes.buttonHeight)
+                                .background(
+                                    KomzTheme.Colors.accent,
+                                    in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(KomzStrings.text("a11y.copy_transcript"))
+                            .accessibilityIdentifier("copy_transcript_button")
+
                             ShareLink(item: appState.currentTranscript) {
                                 HStack(spacing: KomzTheme.Spacing.space2) {
                                     Image(systemName: "square.and.arrow.up")
                                     Text(KomzStrings.text("result.share"))
                                 }
-                                .font(KomzTheme.Typography.callout)
+                                .font(KomzTheme.Typography.headline)
                                 .foregroundStyle(KomzTheme.Colors.textPrimary)
                                 .frame(maxWidth: .infinity)
-                                .frame(minHeight: KomzTheme.Sizes.minTouchTarget)
+                                .frame(minHeight: KomzTheme.Sizes.buttonHeight)
                                 .background(
                                     KomzTheme.Colors.surface,
                                     in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
                                 )
                                 .overlay(
                                     RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                                        .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1)
+                                        .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1.5)
                                 )
                             }
                             .accessibilityLabel(KomzStrings.text("a11y.share_transcript"))
-
-                            Button {
-                                appState.resetForNewRecording()
-                            } label: {
-                                HStack(spacing: KomzTheme.Spacing.space2) {
-                                    Image(systemName: "arrow.counterclockwise")
-                                    Text(KomzStrings.text("result.new_recording"))
-                                        .multilineTextAlignment(.center)
-                                }
-                                .font(KomzTheme.Typography.callout)
-                                .foregroundStyle(KomzTheme.Colors.textPrimary)
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: KomzTheme.Sizes.minTouchTarget)
-                                .padding(.horizontal, KomzTheme.Spacing.space2)
-                                .background(
-                                    KomzTheme.Colors.surfaceVariant,
-                                    in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                                        .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1)
-                                )
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("new_recording_button")
                         }
+
+                        Button {
+                            appState.resetForNewRecording()
+                        } label: {
+                            HStack(spacing: KomzTheme.Spacing.space2) {
+                                Image(systemName: "mic")
+                                Text(KomzStrings.text("result.new_recording"))
+                            }
+                            .font(KomzTheme.Typography.headline)
+                            .foregroundStyle(KomzTheme.Colors.textPrimary)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: KomzTheme.Sizes.buttonHeight)
+                            .background(
+                                KomzTheme.Colors.surfaceVariant,
+                                in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
+                                    .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1.5)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("new_recording_button")
                     } else {
                         Button {
                             appState.resetForNewRecording()

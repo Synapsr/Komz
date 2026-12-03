@@ -17,8 +17,11 @@ final class KomzUITests: XCTestCase {
 
         continueButton.tap()
 
+        let primaryCTA = app.buttons["onboarding_primary_cta_button"]
+        XCTAssertTrue(primaryCTA.waitForExistence(timeout: 10))
+        XCTAssertTrue(primaryCTA.isHittable, "Sticky onboarding primary CTA must be immediately visible without scrolling")
         let skipButton = app.buttons["onboarding_skip_button"]
-        XCTAssertTrue(skipButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(skipButton.waitForExistence(timeout: 5))
         // Verify localized French full pack name appears on onboarding model screen
         XCTAssertTrue(app.staticTexts["Léger — modèle français temporaire"].waitForExistence(timeout: 5))
         attachScreenshot(name: "02-onboarding-models", app: app)
@@ -63,11 +66,19 @@ final class KomzUITests: XCTestCase {
         XCTAssertTrue(consentToggle.waitForExistence(timeout: 5))
         // Strict privacy rule: consent MUST be unchecked by default
         XCTAssertEqual(consentToggle.value as? String, "0", "Feedback consent toggle must be unchecked by default")
+        // Verify stacked action pair on iPhone: primary submit button is above cancel button
+        let submitButton = app.buttons["feedback_submit_button"]
+        let cancelButton = app.buttons["feedback_cancel_button"]
+        XCTAssertTrue(submitButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(cancelButton.waitForExistence(timeout: 5))
+        XCTAssertLessThan(
+            submitButton.frame.maxY,
+            cancelButton.frame.minY,
+            "Feedback sheet actions must be stacked vertically on iPhone (primary above cancel)"
+        )
         attachScreenshot(name: "04-feedback-sheet", app: app)
 
         // Submit without consent -> saves locally only and dismisses sheet
-        let submitButton = app.buttons["feedback_submit_button"]
-        XCTAssertTrue(submitButton.waitForExistence(timeout: 5))
         submitButton.tap()
         XCTAssertTrue(transcript.waitForExistence(timeout: 5))
 

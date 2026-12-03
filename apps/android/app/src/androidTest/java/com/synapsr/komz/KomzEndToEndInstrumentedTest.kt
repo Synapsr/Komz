@@ -2,12 +2,14 @@ package com.synapsr.komz
 
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
@@ -59,6 +61,10 @@ class KomzEndToEndInstrumentedTest {
         val appContext = ApplicationProvider.getApplicationContext<Context>()
         val testContext = InstrumentationRegistry.getInstrumentation().context
 
+        val requireAsrTest = InstrumentationRegistry.getArguments()
+            .getString("komz_require_asr_test", "false")
+            .equals("true", ignoreCase = true)
+
         val candidateDirs = listOfNotNull(
             File(appContext.filesDir, "models/${ModelCatalogRepository.LIGHT_PACK_ID}"),
             appContext.getExternalFilesDir(null)?.let {
@@ -69,10 +75,17 @@ class KomzEndToEndInstrumentedTest {
         val modelDir = candidateDirs.firstOrNull {
             it.isDirectory && ModelPackConfig.validateModelDirectory(it).isEmpty()
         }
-        assumeTrue(
-            "Skipping ASR integration test: Light model pack not present in ${candidateDirs.joinToString()}",
-            modelDir != null
-        )
+        if (requireAsrTest) {
+            assertNotNull(
+                "Light model pack is required in CI but not found in ${candidateDirs.joinToString()}",
+                modelDir
+            )
+        } else {
+            assumeTrue(
+                "Skipping ASR integration test: Light model pack not present in ${candidateDirs.joinToString()}",
+                modelDir != null
+            )
+        }
 
         val decodedWav = testContext.assets.open("fr-french.wav").use { WavReader.read(it) }
         assertTrue("Test WAV must contain audio samples", decodedWav.samples16kMono.isNotEmpty())
@@ -157,8 +170,10 @@ class KomzEndToEndInstrumentedTest {
             var submittedRating: String? = null
             var submittedCorrection: String? = null
             var submittedConsent: Boolean? = null
+            var activityContext: Context? = null
 
             composeRule.setContent {
+                activityContext = LocalContext.current
                 KomzTheme {
                     MainScreen(
                         captureState = CaptureUiState(
@@ -203,26 +218,29 @@ class KomzEndToEndInstrumentedTest {
 
             // 1. Transcript is displayed and Copy copies exact text to Android clipboard
             composeRule.onNodeWithTag("transcript_text").assertIsDisplayed()
-            composeRule.onNodeWithTag("copy_transcript_button").performClick()
+            composeRule.onNodeWithTag("copy_transcript_button").performScrollTo().performClick()
             composeRule.waitForIdle()
 
-            val clipboard = app.getSystemService(ClipboardManager::class.java)
-            val copied = clipboard?.primaryClip?.getItemAt(0)?.text?.toString()
+            var copied: String? = null
+            composeRule.runOnIdle {
+                val clipboard = (activityContext ?: app).getSystemService(ClipboardManager::class.java)
+                copied = clipboard?.primaryClip?.getItemAt(0)?.text?.toString()
+            }
             assertEquals(transcriptText, copied)
 
             // 2. Tap thumbs-down -> FeedbackSheet opens with consent UNCHECKED by default
-            composeRule.onNodeWithTag("feedback_thumb_down").performClick()
+            composeRule.onNodeWithTag("feedback_thumb_down").performScrollTo().performClick()
             composeRule.waitForIdle()
 
-            composeRule.onNodeWithTag("feedback_consent_checkbox").assertIsOff()
+            composeRule.onNodeWithTag("feedback_consent_checkbox").performScrollTo().assertIsOff()
 
             // 3. Edit corrected text, check consent, tap Send
-            composeRule.onNodeWithTag("feedback_corrected_field").performTextClearance()
+            composeRule.onNodeWithTag("feedback_corrected_field").performScrollTo().performTextClearance()
             composeRule.onNodeWithTag("feedback_corrected_field")
                 .performTextInput("Bonjour de Brest, c'hwi a zo mat.")
-            composeRule.onNodeWithTag("feedback_consent_checkbox").performClick()
+            composeRule.onNodeWithTag("feedback_consent_checkbox").performScrollTo().performClick()
             composeRule.onNodeWithTag("feedback_consent_checkbox").assertIsOn()
-            composeRule.onNodeWithTag("feedback_submit_button").performClick()
+            composeRule.onNodeWithTag("feedback_submit_button").performScrollTo().performClick()
             composeRule.waitForIdle()
 
             assertEquals(FeedbackMetadata.RATING_BAD, submittedRating)

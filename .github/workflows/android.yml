@@ -113,7 +113,7 @@ jobs:
             ./sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8/joiner.int8.onnx \
             ./sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8/tokens.txt
           cat > /tmp/komz-light-model/config.json <<'EOF'
-          {"id":"fr-fastconformer-115m-int8","name":"Light — temporary French model","language":"fr","featureDim":80,"sampleRate":16000,"modelType":"nemo_transducer"}
+          {"id":"fr-fastconformer-115m-int8","name":"Light — temporary French model","names":{"fr":"Léger — modèle français temporaire","en":"Light — temporary French model"},"language":"fr","featureDim":80,"sampleRate":16000,"modelType":"nemo_transducer"}
           EOF
           rm -f /tmp/light.tar.bz2
 
@@ -126,6 +126,10 @@ jobs:
         working-directory: apps/android
         run: ./scripts/fetch-sherpa-onnx.sh
 
+      - name: Build debug and androidTest APKs before launching emulator
+        working-directory: apps/android
+        run: ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon
+
       - name: Run instrumented tests on Android emulator (ASR + Copy + Feedback)
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -136,4 +140,13 @@ jobs:
           disk-size: 4096M
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
-          script: adb shell mkdir -p /sdcard/Android/data/com.synapsr.komz/files/models/fr-fastconformer-115m-int8 && adb push /tmp/komz-light-model/. /sdcard/Android/data/com.synapsr.komz/files/models/fr-fastconformer-115m-int8/ && cd apps/android && ./gradlew connectedDebugAndroidTest --no-daemon
+          script: bash apps/android/scripts/run-emulator-tests.sh
+
+      - name: Upload emulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: komz-android-emulator-screenshots
+          path: /tmp/komz-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 14

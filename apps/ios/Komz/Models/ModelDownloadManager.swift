@@ -20,10 +20,23 @@ public enum PackDownloadState: Sendable, Equatable {
     }
 }
 
-private final class DownloadDelegateBridge: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
-    var onProgress: (@Sendable (Int, Int64, Int64) -> Void)?
-    var onFinished: (@Sendable (Int, URL) -> Void)?
-    var onError: (@Sendable (Int, Error, Data?) -> Void)?
+internal final class DownloadDelegateBridge: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _onProgress: (@Sendable (Int, Int64, Int64) -> Void)?
+    private var _onFinished: (@Sendable (Int, URL) -> Void)?
+    private var _onError: (@Sendable (Int, Error, Data?) -> Void)?
+
+    func configure(
+        onProgress: @escaping @Sendable (Int, Int64, Int64) -> Void,
+        onFinished: @escaping @Sendable (Int, URL) -> Void,
+        onError: @escaping @Sendable (Int, Error, Data?) -> Void
+    ) {
+        lock.lock()
+        _onProgress = onProgress
+        _onFinished = onFinished
+        _onError = onError
+        lock.unlock()
+    }
 
     func urlSession(
         _ session: URLSession,
@@ -32,7 +45,10 @@ private final class DownloadDelegateBridge: NSObject, URLSessionDownloadDelegate
         totalBytesWritten: Int64,
         totalBytesExpectedToWrite: Int64
     ) {
-        onProgress?(downloadTask.taskIdentifier, totalBytesWritten, totalBytesExpectedToWrite)
+        lock.lock()
+        let callback = _onProgress
+        lock.unlock()
+        callback?(downloadTask.taskIdentifier, totalBytesWritten, totalBytesExpectedToWrite)
     }
 
     func urlSession(
@@ -45,11 +61,15 @@ private final class DownloadDelegateBridge: NSObject, URLSessionDownloadDelegate
             .appendingPathComponent("komz-dl", isDirectory: true)
         try? FileManager.default.createDirectory(at: stagingDir, withIntermediateDirectories: true)
         let persistedTemp = stagingDir.appendingPathComponent("\(UUID().uuidString).part")
+        lock.lock()
+        let finishedCallback = _onFinished
+        let errorCallback = _onError
+        lock.unlock()
         do {
             try FileManager.default.moveItem(at: location, to: persistedTemp)
-            onFinished?(downloadTask.taskIdentifier, persistedTemp)
+            finishedCallback?(downloadTask.taskIdentifier, persistedTemp)
         } catch {
-            onError?(downloadTask.taskIdentifier, error, nil)
+            errorCallback?(downloadTask.taskIdentifier, error, nil)
         }
     }
 
@@ -61,7 +81,10 @@ private final class DownloadDelegateBridge: NSObject, URLSessionDownloadDelegate
         guard let error else { return }
         let nsError = error as NSError
         let resumeData = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
-        onError?(task.taskIdentifier, error, resumeData)
+        lock.lock()
+        let callback = _onError
+        lock.unlock()
+        callback?(task.taskIdentifier, error, resumeData)
     }
 }
 
@@ -251,22 +274,43 @@ public final class ModelDownloadManager {
             currentProgress = 0
         }
 
-        task.cancel { [weak self] resumeData in
+        let currentFileIndex = context.currentFileIndex
+        let completedBytesBeforeCurrentFile = context.completedBytesBeforeCurrentFile
+        let downloadedFiles = context.downloadedFiles
+
+        Self.cancelDownloadTask(task) { [weak self] resumeData in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 if let resumeData {
                     self.resumeDataByPack[packID] = (
-                        fileIndex: context.currentFileIndex,
+                        fileIndex: currentFileIndex,
                         resumeData: resumeData,
-                        completedBytes: context.completedBytesBeforeCurrentFile,
-                        downloadedFiles: context.downloadedFiles
+                        completedBytes: completedBytesBeforeCurrentFile,
+                        downloadedFiles: downloadedFiles
                     )
                     self.downloadStates[packID] = .paused(progress: currentProgress, canResume: true)
                 } else {
-                    self.cleanupDownloadedTempFiles(context.downloadedFiles)
+                    self.cleanupDownloadedTempFiles(downloadedFiles)
                     self.downloadStates[packID] = .paused(progress: 0, canResume: false)
                 }
             }
+        }
+    }
+
+    /// Cancels a `URLSessionDownloadTask` from a non-isolated context so the Obj-C
+    /// completion block invoked on URLSession's delegate queue never inherits MainActor isolation.
+    internal nonisolated static func cancelDownloadTask(
+        _ task: URLSessionDownloadTask,
+        onResumeData: @escaping @Sendable (Data?) -> Void
+    ) {
+        task.cancel(byProducingResumeData: makeResumeDataBlock(onResumeData: onResumeData))
+    }
+
+    internal nonisolated static func makeResumeDataBlock(
+        onResumeData: @escaping @Sendable (Data?) -> Void
+    ) -> @Sendable (Data?) -> Void {
+        { resumeData in
+            onResumeData(resumeData)
         }
     }
 
@@ -320,21 +364,23 @@ public final class ModelDownloadManager {
     }
 
     private func wireSessionCallbacks() {
-        delegateBridge.onProgress = { [weak self] taskID, written, expected in
-            Task { @MainActor [weak self] in
-                self?.handleProgress(taskID: taskID, written: written, expected: expected)
+        delegateBridge.configure(
+            onProgress: { @Sendable [weak self] taskID, written, expected in
+                Task { @MainActor [weak self] in
+                    self?.handleProgress(taskID: taskID, written: written, expected: expected)
+                }
+            },
+            onFinished: { @Sendable [weak self] taskID, tempFileURL in
+                Task { @MainActor [weak self] in
+                    self?.handleFileFinished(taskID: taskID, tempFileURL: tempFileURL)
+                }
+            },
+            onError: { @Sendable [weak self] taskID, error, resumeData in
+                Task { @MainActor [weak self] in
+                    self?.handleError(taskID: taskID, error: error, resumeData: resumeData)
+                }
             }
-        }
-        delegateBridge.onFinished = { [weak self] taskID, tempFileURL in
-            Task { @MainActor [weak self] in
-                self?.handleFileFinished(taskID: taskID, tempFileURL: tempFileURL)
-            }
-        }
-        delegateBridge.onError = { [weak self] taskID, error, resumeData in
-            Task { @MainActor [weak self] in
-                self?.handleError(taskID: taskID, error: error, resumeData: resumeData)
-            }
-        }
+        )
     }
 
     private func handleProgress(taskID: Int, written: Int64, expected: Int64) {
@@ -444,12 +490,20 @@ public final class ModelDownloadManager {
     }
 
     private func startNetworkMonitoring() {
-        pathMonitor.pathUpdateHandler = { [weak self] path in
-            let expensive = path.isExpensive || path.usesInterfaceType(.cellular)
+        pathMonitor.pathUpdateHandler = Self.makePathUpdateHandler { [weak self] expensive in
             Task { @MainActor [weak self] in
                 self?.isOnCellular = expensive
             }
         }
         pathMonitor.start(queue: pathQueue)
+    }
+
+    internal nonisolated static func makePathUpdateHandler(
+        onCellularChanged: @escaping @Sendable (Bool) -> Void
+    ) -> @Sendable (NWPath) -> Void {
+        { path in
+            let expensive = path.isExpensive || path.usesInterfaceType(.cellular)
+            onCellularChanged(expensive)
+        }
     }
 }

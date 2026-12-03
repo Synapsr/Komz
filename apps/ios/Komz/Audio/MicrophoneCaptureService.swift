@@ -38,11 +38,21 @@ public enum MicrophoneCaptureError: Error, LocalizedError, Sendable {
     }
 }
 
-private final class AudioTapBridge: @unchecked Sendable {
+/// Non-isolated audio tap bridge.
+///
+/// The tap block is constructed strictly outside `@MainActor` so Swift 6 never attaches
+/// a MainActor executor check (`_swift_task_checkIsolatedSwift`) to the callback that
+/// AVFAudio invokes on its realtime audio thread. On that realtime thread we perform only
+/// a lightweight PCM copy and hand resampling/level metering off to a dedicated serial
+/// background processing queue.
+internal final class AudioTapProcessor: @unchecked Sendable {
+    private let processingQueue: DispatchQueue
     private let converter: AVAudioConverter
     private let targetFormat: AVAudioFormat
     private let ratio: Double
     private let continuation: AsyncStream<AudioCaptureEvent>.Continuation
+    private let stateLock = NSLock()
+    private var isStopped = false
 
     init(
         converter: AVAudioConverter,
@@ -50,13 +60,94 @@ private final class AudioTapBridge: @unchecked Sendable {
         sourceSampleRate: Double,
         continuation: AsyncStream<AudioCaptureEvent>.Continuation
     ) {
+        self.processingQueue = DispatchQueue(label: "io.synapsr.komz.audioprocessing", qos: .userInitiated)
         self.converter = converter
         self.targetFormat = targetFormat
         self.ratio = targetFormat.sampleRate / max(1.0, sourceSampleRate)
         self.continuation = continuation
     }
 
-    func process(buffer: AVAudioPCMBuffer) {
+    /// Creates a strictly non-isolated tap block safe for AVFAudio's realtime audio thread.
+    nonisolated func makeTapBlock() -> AVAudioNodeTapBlock {
+        // Explicit @Sendable closure created in a nonisolated method so Swift 6
+        // never infers MainActor isolation on the AVAudioNodeTapBlock thunk.
+        let handler: @Sendable (AVAudioPCMBuffer, AVAudioTime) -> Void = { [weak self] buffer, _ in
+            guard let self else { return }
+            self.enqueueRealtimeBuffer(buffer)
+        }
+        return handler
+    }
+
+    /// Installs the non-isolated tap directly onto an audio node from a non-isolated context.
+    nonisolated func installTap(
+        on node: AVAudioNode,
+        bus: AVAudioNodeBus = 0,
+        bufferSize: AVAudioFrameCount = 2048,
+        format: AVAudioFormat
+    ) {
+        node.removeTap(onBus: bus)
+        node.installTap(onBus: bus, bufferSize: bufferSize, format: format, block: makeTapBlock())
+    }
+
+    /// Stops accepting new buffers and finishes the stream once pending work drains.
+    nonisolated func finish() {
+        stateLock.lock()
+        isStopped = true
+        stateLock.unlock()
+        processingQueue.async { [continuation] in
+            continuation.finish()
+        }
+    }
+
+    /// Waits for all queued audio buffers to finish processing (used by tests).
+    nonisolated func waitForIdle() {
+        processingQueue.sync {}
+    }
+
+    private nonisolated func enqueueRealtimeBuffer(_ buffer: AVAudioPCMBuffer) {
+        stateLock.lock()
+        let stopped = isStopped
+        stateLock.unlock()
+        guard !stopped else { return }
+
+        guard let copied = Self.copyPCMBuffer(buffer) else { return }
+        processingQueue.async { [weak self] in
+            guard let self else { return }
+            self.stateLock.lock()
+            let stoppedNow = self.isStopped
+            self.stateLock.unlock()
+            guard !stoppedNow else { return }
+            self.processOnQueue(buffer: copied)
+        }
+    }
+
+    /// Fast, allocation-bounded copy of the incoming realtime buffer so AVFAudio can
+    /// immediately recycle its internal audio I/O buffer.
+    private nonisolated static func copyPCMBuffer(_ source: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        let frameLength = source.frameLength
+        guard frameLength > 0,
+              let copy = AVAudioPCMBuffer(pcmFormat: source.format, frameCapacity: frameLength) else {
+            return nil
+        }
+        copy.frameLength = frameLength
+
+        let srcList = UnsafeMutableAudioBufferListPointer(source.mutableAudioBufferList)
+        let dstList = UnsafeMutableAudioBufferListPointer(copy.mutableAudioBufferList)
+        let bufferCount = min(srcList.count, dstList.count)
+        for index in 0..<bufferCount {
+            let byteCount = Int(min(srcList[index].mDataByteSize, dstList[index].mDataByteSize))
+            guard byteCount > 0,
+                  let srcData = srcList[index].mData,
+                  let dstData = dstList[index].mData else {
+                continue
+            }
+            memcpy(dstData, srcData, byteCount)
+            dstList[index].mDataByteSize = UInt32(byteCount)
+        }
+        return copy
+    }
+
+    private nonisolated func processOnQueue(buffer: AVAudioPCMBuffer) {
         let estimatedFrames = AVAudioFrameCount(ceil(Double(buffer.frameLength) * ratio)) + 64
         guard let outputBuffer = AVAudioPCMBuffer(
             pcmFormat: targetFormat,
@@ -65,23 +156,9 @@ private final class AudioTapBridge: @unchecked Sendable {
             return
         }
 
-        final class InputBox: @unchecked Sendable {
-            var consumed = false
-            let buffer: AVAudioPCMBuffer
-            init(_ buffer: AVAudioPCMBuffer) { self.buffer = buffer }
-        }
-        let box = InputBox(buffer)
-
         var conversionError: NSError?
-        let status = converter.convert(to: outputBuffer, error: &conversionError) { _, outStatus in
-            if box.consumed {
-                outStatus.pointee = .noDataNow
-                return nil
-            }
-            box.consumed = true
-            outStatus.pointee = .haveData
-            return box.buffer
-        }
+        let inputBlock = Self.makeConverterInputBlock(for: buffer)
+        let status = converter.convert(to: outputBuffer, error: &conversionError, withInputFrom: inputBlock)
 
         guard conversionError == nil,
               status != .error,
@@ -98,11 +175,33 @@ private final class AudioTapBridge: @unchecked Sendable {
         let level = AudioLevelMeter.normalizedLevel(for: samples)
         continuation.yield(.chunk(AudioCaptureChunk(samples: samples, level: level)))
     }
+
+    internal nonisolated static func makeConverterInputBlock(
+        for buffer: AVAudioPCMBuffer
+    ) -> AVAudioConverterInputBlock {
+        final class InputBox: @unchecked Sendable {
+            var consumed = false
+            let buffer: AVAudioPCMBuffer
+            init(_ buffer: AVAudioPCMBuffer) { self.buffer = buffer }
+        }
+        let box = InputBox(buffer)
+        let block: @Sendable (AVAudioPacketCount, UnsafeMutablePointer<AVAudioConverterInputStatus>) -> AVAudioBuffer? = { _, outStatus in
+            if box.consumed {
+                outStatus.pointee = .noDataNow
+                return nil
+            }
+            box.consumed = true
+            outStatus.pointee = .haveData
+            return box.buffer
+        }
+        return block
+    }
 }
 
 @MainActor
 public final class MicrophoneCaptureService {
     private var engine: AVAudioEngine?
+    private var tapProcessor: AudioTapProcessor?
     private var continuation: AsyncStream<AudioCaptureEvent>.Continuation?
     private var interruptionObserver: NSObjectProtocol?
     private var routeChangeObserver: NSObjectProtocol?
@@ -160,37 +259,27 @@ public final class MicrophoneCaptureService {
             throw MicrophoneCaptureError.converterCreationFailed
         }
 
-        var capturedContinuation: AsyncStream<AudioCaptureEvent>.Continuation?
-        let stream = AsyncStream<AudioCaptureEvent>(bufferingPolicy: .unbounded) { cont in
-            capturedContinuation = cont
-        }
+        let (stream, cont) = AsyncStream<AudioCaptureEvent>.makeStream(bufferingPolicy: .unbounded)
 
-        guard let cont = capturedContinuation else {
-            throw MicrophoneCaptureError.engineStartFailed("Stream initialization failed")
-        }
-
-        let bridge = AudioTapBridge(
+        let processor = AudioTapProcessor(
             converter: converter,
             targetFormat: targetFormat,
             sourceSampleRate: inputFormat.sampleRate,
             continuation: cont
         )
-
-        inputNode.removeTap(onBus: 0)
-        inputNode.installTap(onBus: 0, bufferSize: 2048, format: inputFormat) { buffer, _ in
-            bridge.process(buffer: buffer)
-        }
+        processor.installTap(on: inputNode, bus: 0, bufferSize: 2048, format: inputFormat)
 
         audioEngine.prepare()
         do {
             try audioEngine.start()
         } catch {
             inputNode.removeTap(onBus: 0)
-            cont.finish()
+            processor.finish()
             throw MicrophoneCaptureError.engineStartFailed(error.localizedDescription)
         }
 
         self.engine = audioEngine
+        self.tapProcessor = processor
         self.continuation = cont
         self.isCapturing = true
         installSessionObservers()
@@ -205,7 +294,12 @@ public final class MicrophoneCaptureService {
             engine.stop()
         }
         engine = nil
-        continuation?.finish()
+        if let processor = tapProcessor {
+            tapProcessor = nil
+            processor.finish()
+        } else {
+            continuation?.finish()
+        }
         continuation = nil
         if isCapturing {
             isCapturing = false
@@ -216,37 +310,66 @@ public final class MicrophoneCaptureService {
     private func installSessionObservers() {
         removeSessionObservers()
         let center = NotificationCenter.default
+        let session = AVAudioSession.sharedInstance()
 
         interruptionObserver = center.addObserver(
             forName: AVAudioSession.interruptionNotification,
-            object: AVAudioSession.sharedInstance(),
-            queue: .main
-        ) { [weak self] notification in
-            let typeRaw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-            Task { @MainActor [weak self] in
-                guard let self, let typeRaw,
-                      let type = AVAudioSession.InterruptionType(rawValue: typeRaw) else { return }
-                if type == .began {
-                    self.continuation?.yield(.interrupted)
-                    self.stopCapture()
+            object: session,
+            queue: .main,
+            using: Self.makeInterruptionObserverBlock { [weak self] typeRaw in
+                Task { @MainActor [weak self] in
+                    self?.handleInterruption(typeRaw: typeRaw)
                 }
             }
-        }
+        )
 
         routeChangeObserver = center.addObserver(
             forName: AVAudioSession.routeChangeNotification,
-            object: AVAudioSession.sharedInstance(),
-            queue: .main
-        ) { [weak self] notification in
-            let reasonRaw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
-            Task { @MainActor [weak self] in
-                guard let self, let reasonRaw,
-                      let reason = AVAudioSession.RouteChangeReason(rawValue: reasonRaw) else { return }
-                if reason == .oldDeviceUnavailable {
-                    self.continuation?.yield(.routeChanged)
-                    self.stopCapture()
+            object: session,
+            queue: .main,
+            using: Self.makeRouteChangeObserverBlock { [weak self] reasonRaw in
+                Task { @MainActor [weak self] in
+                    self?.handleRouteChange(reasonRaw: reasonRaw)
                 }
             }
+        )
+    }
+
+    private func handleInterruption(typeRaw: UInt) {
+        guard let type = AVAudioSession.InterruptionType(rawValue: typeRaw) else { return }
+        if type == .began {
+            continuation?.yield(.interrupted)
+            stopCapture()
+        }
+    }
+
+    private func handleRouteChange(reasonRaw: UInt) {
+        guard let reason = AVAudioSession.RouteChangeReason(rawValue: reasonRaw) else { return }
+        if reason == .oldDeviceUnavailable {
+            continuation?.yield(.routeChanged)
+            stopCapture()
+        }
+    }
+
+    internal nonisolated static func makeInterruptionObserverBlock(
+        onType: @escaping @Sendable (UInt) -> Void
+    ) -> @Sendable (Notification) -> Void {
+        { notification in
+            guard let typeRaw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt else {
+                return
+            }
+            onType(typeRaw)
+        }
+    }
+
+    internal nonisolated static func makeRouteChangeObserverBlock(
+        onReason: @escaping @Sendable (UInt) -> Void
+    ) -> @Sendable (Notification) -> Void {
+        { notification in
+            guard let reasonRaw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt else {
+                return
+            }
+            onReason(reasonRaw)
         }
     }
 

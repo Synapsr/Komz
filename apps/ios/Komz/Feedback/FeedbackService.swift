@@ -211,8 +211,7 @@ public final class FeedbackService {
     }
 
     private func startNetworkMonitor() {
-        pathMonitor.pathUpdateHandler = { [weak self] path in
-            let reachable = path.status == .satisfied
+        pathMonitor.pathUpdateHandler = Self.makePathUpdateHandler { [weak self] reachable in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 let wasReachable = self.isNetworkReachable
@@ -223,5 +222,13 @@ public final class FeedbackService {
             }
         }
         pathMonitor.start(queue: monitorQueue)
+    }
+
+    internal nonisolated static func makePathUpdateHandler(
+        onReachabilityChanged: @escaping @Sendable (Bool) -> Void
+    ) -> @Sendable (NWPath) -> Void {
+        { path in
+            onReachabilityChanged(path.status == .satisfied)
+        }
     }
 }

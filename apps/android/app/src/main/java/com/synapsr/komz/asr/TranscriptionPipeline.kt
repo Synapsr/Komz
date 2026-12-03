@@ -220,6 +220,7 @@ class LiveTranscriptionPipeline(
     private var lastDecodeMs = 0L
     private var currentProvisional = ""
     private var finishing = false
+    private var flushCompleted = false
     private var cancelled = false
 
     private var workerJob: Job? = null
@@ -297,28 +298,37 @@ class LiveTranscriptionPipeline(
             inActiveSpeech = false
         }
 
-        if (pendingVadCount > 0) {
-            val padded = FloatArray(vad.windowSize)
-            pendingVadBuffer.copyInto(padded, 0, 0, pendingVadCount)
-            pendingVadCount = 0
-            vad.acceptWaveform(padded)
-        }
-        vad.flush()
-        val trailingSegments = vad.drainSegments()
-
-        synchronized(stateLock) {
-            for (segment in trailingSegments) {
-                if (segment.samples.isNotEmpty()) {
-                    pendingFinalSegments.addLast(
-                        QueuedFinalSegment(
-                            samples = segment.samples,
-                            epoch = speechEpoch
-                        )
-                    )
-                    speechEpoch++
-                }
+        try {
+            if (pendingVadCount > 0) {
+                val padded = FloatArray(vad.windowSize)
+                pendingVadBuffer.copyInto(padded, 0, 0, pendingVadCount)
+                pendingVadCount = 0
+                vad.acceptWaveform(padded)
             }
-            jobToJoin = workerJob
+            vad.flush()
+            val trailingSegments = vad.drainSegments()
+
+            synchronized(stateLock) {
+                for (segment in trailingSegments) {
+                    if (segment.samples.isNotEmpty()) {
+                        pendingFinalSegments.addLast(
+                            QueuedFinalSegment(
+                                samples = segment.samples,
+                                epoch = speechEpoch
+                            )
+                        )
+                        speechEpoch++
+                    }
+                }
+                flushCompleted = true
+                jobToJoin = workerJob
+            }
+        } catch (t: Throwable) {
+            synchronized(stateLock) {
+                flushCompleted = true
+            }
+            wakeSignal.trySend(Unit)
+            throw t
         }
 
         wakeSignal.trySend(Unit)
@@ -355,6 +365,7 @@ class LiveTranscriptionPipeline(
         synchronized(stateLock) {
             cancelled = true
             finishing = true
+            flushCompleted = true
             previewToCancel = activePreviewJob
             workerToCancel = workerJob
             activeSpeechBuffer.clear()
@@ -381,6 +392,7 @@ class LiveTranscriptionPipeline(
             lastPreviewCompletedAtMs = null
             lastDecodeMs = 0L
             finishing = false
+            flushCompleted = false
             cancelled = false
             workerJob = null
             activePreviewJob = null
@@ -457,8 +469,14 @@ class LiveTranscriptionPipeline(
             return WorkerAction.TranscribeFinal(finalSegment)
         }
 
-        if (finishing || cancelled) {
+        if (cancelled || flushCompleted) {
             return WorkerAction.Done
+        }
+
+        // Stop starting new previews once finish() has begun, but keep the worker alive until
+        // finish() has flushed VAD and enqueued any trailing segments (flushCompleted = true).
+        if (finishing) {
+            return WorkerAction.WaitForSignal
         }
 
         if (!hasEnoughAudioForPreviewLocked()) {

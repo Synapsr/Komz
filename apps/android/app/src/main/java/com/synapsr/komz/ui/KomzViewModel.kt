@@ -99,6 +99,8 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
     private var audioCaptureJob: Job? = null
     private var importJob: Job? = null
     @Volatile
+    private var stopRecordingRequested: Boolean = false
+    @Volatile
     private var activeSessionPackId: String? = null
     @Volatile
     private var pendingSwitchPackId: String? = null
@@ -271,7 +273,12 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startRecording() {
         val currentPhase = _captureState.value.phase
-        if (currentPhase != CapturePhase.IDLE) return
+        if (currentPhase != CapturePhase.IDLE ||
+            recordingJob?.isActive == true ||
+            importJob?.isActive == true
+        ) {
+            return
+        }
 
         val activePack = _modelsState.value.activePack
         if (activePack == null) {
@@ -279,16 +286,19 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
-        recordingJob = viewModelScope.launch {
-            activeSessionPackId = activePack.id
-            val alreadyLoaded = runCatching {
-                container.recognizerEngine.loadedModelDir?.canonicalPath ==
-                    activePack.directory.canonicalPath
-            }.getOrDefault(false)
-            if (!alreadyLoaded) {
-                _captureState.value = CaptureUiState(phase = CapturePhase.LOADING_MODEL)
-            }
+        // Reserve the recording session synchronously before suspending so rapid double-taps
+        // can never start overlapping AudioRecord captures even when the model is already loaded.
+        stopRecordingRequested = false
+        activeSessionPackId = activePack.id
+        val alreadyLoaded = runCatching {
+            container.recognizerEngine.loadedModelDir?.canonicalPath ==
+                activePack.directory.canonicalPath
+        }.getOrDefault(false)
+        _captureState.value = CaptureUiState(
+            phase = if (alreadyLoaded) CapturePhase.RECORDING else CapturePhase.LOADING_MODEL
+        )
 
+        recordingJob = viewModelScope.launch {
             var vad: VoiceActivityDetector? = null
             var livePipeline: LiveTranscriptionPipeline? = null
             val wavFile = container.historyRepository.createRecordingAudioFile()
@@ -303,7 +313,9 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 livePipeline = pipeline
 
-                _captureState.value = CaptureUiState(phase = CapturePhase.RECORDING)
+                if (_captureState.value.phase != CapturePhase.RECORDING) {
+                    _captureState.value = CaptureUiState(phase = CapturePhase.RECORDING)
+                }
 
                 // Decouple mic capture (vumeter + timer + WAV) from VAD and serialized ASR
                 // inference so AudioRecord and UI feedback are never blocked by decode().
@@ -329,19 +341,24 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
 
                     val capture = launch(Dispatchers.IO) {
                         try {
-                            val summary = container.audioRecorder.recordUntilCancelled(wavFile) { samples, rms, elapsedMs ->
-                                recordedDurationMs = elapsedMs
-                                _captureState.update {
-                                    it.copy(liveLevel = rms, elapsedMs = elapsedMs)
+                            if (!stopRecordingRequested) {
+                                val summary = container.audioRecorder.recordUntilCancelled(wavFile) { samples, rms, elapsedMs ->
+                                    recordedDurationMs = elapsedMs
+                                    _captureState.update {
+                                        it.copy(liveLevel = rms, elapsedMs = elapsedMs)
+                                    }
+                                    audioChannel.trySend(samples)
                                 }
-                                audioChannel.trySend(samples)
+                                recordedDurationMs = summary.durationMs
                             }
-                            recordedDurationMs = summary.durationMs
                         } finally {
                             audioChannel.close()
                         }
                     }
                     audioCaptureJob = capture
+                    if (stopRecordingRequested) {
+                        capture.cancel()
+                    }
 
                     try {
                         // Wait for mic capture to end (via stopRecording()) and drain buffered audio.
@@ -410,6 +427,7 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
             } finally {
                 livePipeline?.cancel()
                 audioCaptureJob = null
+                stopRecordingRequested = false
                 activeSessionPackId = null
                 runCatching { vad?.close() }
                 applyDeferredPackSwitchIfNeeded()
@@ -422,6 +440,7 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun stopRecording() {
         if (_captureState.value.phase == CapturePhase.RECORDING) {
+            stopRecordingRequested = true
             audioCaptureJob?.cancel()
         }
     }

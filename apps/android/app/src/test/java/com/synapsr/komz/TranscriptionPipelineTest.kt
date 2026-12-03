@@ -11,9 +11,11 @@ import com.synapsr.komz.asr.TranscriptionPipeline
 import com.synapsr.komz.asr.VadSpeechSegment
 import com.synapsr.komz.asr.VoiceActivityDetector
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -82,6 +84,7 @@ class TranscriptionPipelineTest {
         var speechActive: Boolean = false
         var flushCount: Int = 0
         var pendingFlushSegment: FloatArray? = null
+        var onFlush: (() -> Unit)? = null
 
         private val queuedSegments = ArrayDeque<VadSpeechSegment>()
         private var sampleCursor = 0L
@@ -98,6 +101,7 @@ class TranscriptionPipelineTest {
 
         override fun flush() {
             flushCount++
+            onFlush?.invoke()
             val tail = pendingFlushSegment
             if (tail != null) {
                 pendingFlushSegment = null
@@ -583,6 +587,53 @@ class TranscriptionPipelineTest {
         assertEquals("", pipeline.currentState.provisionalTranscript)
         assertEquals("Demat c'hwi ! Ñ, ù, é.", pipeline.currentState.committedTranscript)
         assertFalse(finalText.contains("SHOULD BE CANCELLED"))
+    }
+
+    @Test
+    fun finishNeverDropsFlushedTailWhenWorkerResumesBeforeVadFlushCompletes() = runBlocking {
+        // Real multi-threaded dispatcher to exercise the exact race where cancelling the active
+        // preview resumes the ASR worker thread before vad.flush() returns trailing segments.
+        val vad = ScriptedLiveVad()
+        val previewStarted = CompletableDeferred<Unit>()
+        val previewCancelled = CompletableDeferred<Unit>()
+
+        val recognizer = ScriptedRecognizer { _, samples, _ ->
+            if (samples.firstOrNull() == 0.9f) {
+                "Reliquat sauvegardé c'hwi ñ !"
+            } else {
+                previewStarted.complete(Unit)
+                try {
+                    delay(10_000L)
+                    "stale"
+                } finally {
+                    previewCancelled.complete(Unit)
+                }
+            }
+        }
+
+        val pipeline = LiveTranscriptionPipeline(
+            vad = vad,
+            recognizer = recognizer,
+            asrDispatcher = Dispatchers.Default.limitedParallelism(1)
+        )
+        pipeline.start(this)
+
+        vad.speechActive = true
+        pipeline.ingestChunk(FloatArray(30 * 512) { 0.2f })
+        previewStarted.await()
+
+        // Force vad.flush() to wait until AFTER the cancelled preview has already resumed the
+        // worker thread, reproducing the premature-exit window.
+        vad.pendingFlushSegment = FloatArray(8_000) { 0.9f }
+        vad.onFlush = {
+            runBlocking { previewCancelled.await() }
+            Thread.sleep(25L)
+        }
+
+        val finalText = pipeline.finish()
+        assertEquals("Reliquat sauvegardé c'hwi ñ !", finalText)
+        assertEquals("", pipeline.currentState.provisionalTranscript)
+        assertEquals("Reliquat sauvegardé c'hwi ñ !", pipeline.currentState.committedTranscript)
     }
 
     @Test

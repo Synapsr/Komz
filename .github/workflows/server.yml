@@ -1,0 +1,115 @@
+name: Server & Docs CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'models/catalog.json'
+      - 'docs/**'
+      - '.github/workflows/server.yml'
+  pull_request:
+    paths:
+      - 'server/**'
+      - 'models/catalog.json'
+      - 'docs/**'
+      - '.github/workflows/server.yml'
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-catalog:
+    name: Validate models/catalog.json
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check catalog JSON structure
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const catalog = JSON.parse(fs.readFileSync("models/catalog.json", "utf8"));
+            if (catalog.version !== 1) throw new Error("Expected catalog.version === 1");
+            if (!catalog.vad || !catalog.vad.url || !catalog.vad.size) throw new Error("Invalid vad entry");
+            if (!Array.isArray(catalog.packs) || catalog.packs.length < 1) throw new Error("Missing packs");
+            for (const pack of catalog.packs) {
+              if (!pack.id || typeof pack.name !== "string" || !pack.name.trim() || !pack.language || !pack.featureDim) {
+                throw new Error("Invalid pack metadata: " + JSON.stringify(pack));
+              }
+              if (pack.names !== undefined) {
+                if (!pack.names || typeof pack.names !== "object" || Array.isArray(pack.names)) {
+                  throw new Error("pack.names must be an object map: " + pack.id);
+                }
+                for (const [lang, label] of Object.entries(pack.names)) {
+                  if (!/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(lang)) {
+                    throw new Error(`Invalid language key "${lang}" in pack.names for ${pack.id}`);
+                  }
+                  if (typeof label !== "string" || !label.trim()) {
+                    throw new Error(`Invalid localized name for "${lang}" in pack.names for ${pack.id}`);
+                  }
+                }
+              }
+              if (!pack.names || !pack.names.fr || !pack.names.en) {
+                throw new Error("Canonical catalog packs must include names.fr and names.en: " + pack.id);
+              }
+              if (!pack.archive && !Array.isArray(pack.files)) {
+                throw new Error("Pack must specify archive or files: " + pack.id);
+              }
+            }
+            console.log("Catalog valid:", catalog.packs.map((p) => `${p.id} (${Object.keys(p.names).join(",")})`).join(", "));
+          '
+
+  test:
+    name: Typecheck, lint & test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['22', '24']
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+          cache-dependency-path: server/pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Lint
+        run: pnpm lint
+      - name: Run tests
+        run: pnpm test
+      - name: Build
+        run: pnpm build
+
+  docker:
+    name: Docker build & health smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build server Docker image
+        run: docker build -t komz-feedback-server:ci ./server
+      - name: Smoke test container healthcheck
+        run: |
+          CID=$(docker run -d -p 18080:3000 -e ADMIN_TOKEN=ci-token komz-feedback-server:ci)
+          trap 'docker rm -f "$CID" >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:18080/v1/health | grep -q '"ok":true'; then
+              echo "Healthcheck passed!"
+              exit 0
+            fi
+            sleep 0.5
+          done
+          docker logs "$CID"
+          exit 1

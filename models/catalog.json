@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "vad": {
+    "name": "silero_vad.onnx",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+    "size": 643854
+  },
+  "packs": [
+    {
+      "id": "fr-fastconformer-115m-int8",
+      "name": "Light — temporary French model",
+      "names": {
+        "fr": "Léger — modèle français temporaire",
+        "en": "Light — temporary French model"
+      },
+      "language": "fr",
+      "featureDim": 80,
+      "downloadSize": 106902947,
+      "recommendedFor": ["mobile"],
+      "archive": {
+        "format": "tar.bz2",
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8.tar.bz2"
+      }
+    },
+    {
+      "id": "fr-parakeet-tdt-0.6b-v3-int8",
+      "name": "Pro — temporary French model",
+      "names": {
+        "fr": "Pro — modèle français temporaire",
+        "en": "Pro — temporary French model"
+      },
+      "language": "fr",
+      "featureDim": 128,
+      "downloadSize": 670576784,
+      "recommendedFor": ["desktop"],
+      "files": [
+        {
+          "name": "encoder.int8.onnx",
+          "size": 652282294,
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/encoder.int8.onnx"
+        },
+        {
+          "name": "decoder.int8.onnx",
+          "size": 11845274,
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/decoder.int8.onnx"
+        },
+        {
+          "name": "joiner.int8.onnx",
+          "size": 6355277,
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/joiner.int8.onnx"
+        },
+        {
+          "name": "tokens.txt",
+          "size": 93939,
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/tokens.txt"
+        }
+      ]
+    }
+  ]
+}

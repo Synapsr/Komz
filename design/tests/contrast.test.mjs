@@ -50,6 +50,10 @@ const TEXT_PAIRS = [
   ['text-on-accent', 'accent'],
   ['text-on-accent', 'accent-hover'],
   ['text-on-accent-subtle', 'accent-subtle'],
+  ['signature', 'background'],
+  ['signature', 'surface'],
+  ['signature', 'surface-variant'],
+  ['text-on-signature', 'signature'],
   ['recording', 'background'],
   ['recording', 'surface'],
   ['recording', 'surface-variant'],
@@ -121,9 +125,12 @@ for (const mode of ['light', 'dark']) {
   });
 }
 
-test('Brand accent anchor is exactly #1E4E8C', () => {
-  assert.equal(tokens.color.brand['600'].$value.toUpperCase(), '#1E4E8C');
-  assert.equal(tokens.color.light.accent.$value.toUpperCase(), '#1E4E8C');
+test('Monochrome primary and Breton sea-glass signature anchors match v2 spec', () => {
+  assert.equal(tokens.color.light.accent.$value.toUpperCase(), '#0A0A0B');
+  assert.equal(tokens.color.dark.accent.$value.toUpperCase(), '#FFFFFF');
+  assert.equal(tokens.color.brand['600'].$value.toUpperCase(), '#0F766E');
+  assert.equal(tokens.color.light.signature.$value.toUpperCase(), '#0F766E');
+  assert.equal(tokens.color.dark.signature.$value.toUpperCase(), '#2DD4BF');
 });
 
 test('Component touch targets and key dimensions meet accessibility requirements', () => {

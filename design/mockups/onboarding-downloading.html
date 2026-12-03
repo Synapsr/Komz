@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Komz — Téléchargement en cours</title>
+  <title>Komz — Installation en cours</title>
   <link rel="stylesheet" href="../generated/web/tokens.css">
   <link rel="stylesheet" href="styles.css">
   <script>
@@ -16,15 +16,14 @@
 <body>
   <div class="app-shell">
     
-    <div style="flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;">
+    <div class="shell-body">
       
       <main class="main-area centered">
-        <div class="content-column">
-          
-          <div class="card stack-lg text-center" style="padding:32px 24px;">
-            <div class="icon-circle accent"><svg class="svg-icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
-            <div class="stack-sm">
-              <h1 class="t-title">Téléchargement en cours</h1>
+        
+          <div class="center-card">
+            <div class="icon-circle sea"><svg class="svg-ico-lg" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></svg></div>
+            <div class="stack-xs">
+              <h1 class="t-title">Installation en cours</h1>
               <p class="t-body text-secondary">Préparation du pack Léger sur votre appareil…</p>
             </div>
             <div class="stack-sm">
@@ -33,13 +32,12 @@
               </div>
               <p class="t-callout text-secondary">64 Mo sur 107 Mo (60 %)</p>
             </div>
-            <button class="btn btn-secondary btn-full" type="button">Annuler</button>
-          </div>
-          <div class="step-dots" aria-hidden="true">
-            <span class="step-dot"></span><span class="step-dot active"></span><span class="step-dot"></span>
+            <div class="btn-row">
+              <button class="btn btn-secondary" type="button">Annuler</button>
+              <button class="btn btn-primary" type="button"><svg class="svg-ico-sm" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M200,32H160a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,176H160V48h40ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Zm0,176H56V48H96Z"/></svg> Mettre en pause</button>
+            </div>
           </div>
         
-        </div>
       </main>
       
       

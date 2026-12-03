@@ -47,8 +47,10 @@ jobs:
               print('Valid XML:', f)
           "
 
-      - name: Validate Web tokens.ts syntax
-        run: node --check design/generated/web/tokens.ts
+      - name: Validate Web tokens.ts and Komz Sky TS syntax
+        run: |
+          node --check design/generated/web/tokens.ts
+          node --check design/sky/komz-sky.ts
 
       - name: Compile-check Android KomzTheme.kt with kotlinc
         run: |
@@ -63,8 +65,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Parse and type-check KomzTheme.swift
+      - name: Parse and type-check KomzTheme.swift & KomzSkyView.swift
         run: |
           swiftc -parse design/generated/ios/KomzTheme.swift
+          swiftc -parse design/sky/ios/KomzSkyView.swift
           SDK_PATH="$(xcrun --show-sdk-path --sdk iphonesimulator)"
           swiftc -typecheck -sdk "$SDK_PATH" -target arm64-apple-ios16.0-simulator design/generated/ios/KomzTheme.swift

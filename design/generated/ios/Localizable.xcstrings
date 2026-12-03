@@ -296,13 +296,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de terminer le téléchargement. Vérifiez votre connexion Internet et réessayez."
+            "value": "Vérifiez votre connexion Internet et réessayez."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The download could not be completed. Check your internet connection and try again."
+            "value": "Check your internet connection and try again."
           }
         }
       }
@@ -330,7 +330,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La taille de l’audio dépasse la limite de 25 Mo pour un retour."
+            "value": "L’enregistrement dépasse la limite de 25 Mo pour l’envoi d’un retour."
           }
         },
         "en": {
@@ -347,13 +347,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrement trop long pour l’envoi"
+            "value": "Audio trop volumineux"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recording too large to send"
+            "value": "Recording too large"
           }
         }
       }
@@ -370,7 +370,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The selected folder must contain encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, and tokens.txt."
+            "value": "The folder must contain encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, and tokens.txt."
           }
         }
       }
@@ -381,13 +381,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dossier de modèle invalide"
+            "value": "Dossier invalide"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invalid model folder"
+            "value": "Invalid folder"
           }
         }
       }
@@ -415,13 +415,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Komz a besoin du micro pour vous écouter. Autorisez l’accès au microphone dans les réglages de votre appareil."
+            "value": "Autorisez le microphone dans les réglages de votre appareil pour transcrire votre voix."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Komz needs the microphone to hear your voice. Allow microphone access in your device settings."
+            "value": "Allow microphone access in your device settings to transcribe your voice."
           }
         }
       }
@@ -449,13 +449,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gérer les packs"
+            "value": "Gérer les modèles"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Manage packs"
+            "value": "Manage models"
           }
         }
       }
@@ -466,13 +466,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce pack semble incomplet ou endommagé. Essayez de le télécharger à nouveau."
+            "value": "Ce pack semble incomplet. Essayez de le télécharger à nouveau."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This pack appears incomplete or damaged. Try downloading it again."
+            "value": "This pack appears incomplete. Try downloading it again."
           }
         }
       }
@@ -483,13 +483,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de charger le pack"
+            "value": "Impossible de charger le modèle"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unable to load voice pack"
+            "value": "Unable to load model"
           }
         }
       }
@@ -517,13 +517,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce pack demande %1$@ d’espace libre, mais il ne reste que %2$@. Libérez un peu d’espace puis réessayez."
+            "value": "Ce pack demande %1$@ d’espace libre (%2$@ disponibles). Libérez un peu d’espace puis réessayez."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This pack needs %1$@ of free space, but only %2$@ is available. Free up some space and try again."
+            "value": "This pack needs %1$@ of free space (%2$@ available). Free up some space and try again."
           }
         }
       }
@@ -568,13 +568,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Komz ne peut pas lire ce fichier. Choisissez un fichier WAV, MP3, M4A, FLAC ou OGG."
+            "value": "Choisissez un fichier audio WAV, MP3, M4A, FLAC ou OGG."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Komz cannot read this file. Choose a WAV, MP3, M4A, FLAC, or OGG file."
+            "value": "Choose a WAV, MP3, M4A, FLAC, or OGG audio file."
           }
         }
       }
@@ -585,7 +585,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fichier audio non pris en charge"
+            "value": "Fichier non pris en charge"
           }
         },
         "en": {
@@ -636,13 +636,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sans votre accord, rien ne quitte votre appareil. Votre avis reste enregistré uniquement en local."
+            "value": "Sans accord, rien ne quitte votre appareil."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Without your consent, nothing leaves your device. Your rating is kept locally only."
+            "value": "Without consent, nothing leaves your device."
           }
         }
       }
@@ -653,13 +653,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lire nos engagements de confidentialité"
+            "value": "Confidentialité"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Read our privacy promise"
+            "value": "Privacy"
           }
         }
       }
@@ -721,13 +721,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette transcription est-elle bonne ?"
+            "value": "Bonne transcription ?"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Is this transcription good?"
+            "value": "Good transcript?"
           }
         }
       }
@@ -813,13 +813,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous pouvez corriger le texte ci-dessous si besoin."
+            "value": "Modifiez le texte ci-dessous si besoin."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can edit the text below if anything looks wrong."
+            "value": "Adjust the text below if anything looks wrong."
           }
         }
       }
@@ -830,13 +830,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aidez-nous à améliorer Komz"
+            "value": "Corriger la transcription"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Help us improve Komz"
+            "value": "Edit the transcript"
           }
         }
       }
@@ -864,13 +864,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune donnée n’a été envoyée sur Internet."
+            "value": "Aucune donnée n’a été envoyée."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No data was sent over the internet."
+            "value": "No data was sent."
           }
         }
       }
@@ -881,13 +881,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avis enregistré sur votre appareil"
+            "value": "Enregistré sur l’appareil"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Feedback saved on your device"
+            "value": "Saved on device"
           }
         }
       }
@@ -898,13 +898,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre avis est en file d’attente et sera envoyé automatiquement dès que vous retrouverez une connexion."
+            "value": "Votre retour sera envoyé automatiquement dès que vous retrouverez une connexion."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your feedback is queued and will be sent automatically as soon as you are back online."
+            "value": "Your feedback will send automatically as soon as you are back online."
           }
         }
       }
@@ -966,13 +966,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Merci pour votre aide !"
+            "value": "Merci pour votre aide"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thank you for helping!"
+            "value": "Thank you for helping"
           }
         }
       }
@@ -983,13 +983,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre avis a été conservé sur cet appareil. Vous pouvez renseigner l’adresse du serveur dans les réglages."
+            "value": "Votre avis est conservé sur cet appareil. Vous pouvez définir l’adresse du serveur dans les réglages."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your feedback has been saved on this device. You can set the feedback server URL in Settings."
+            "value": "Your feedback is kept on this device. You can set the server URL in Settings."
           }
         }
       }
@@ -1000,13 +1000,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serveur de retours non configuré"
+            "value": "Serveur non configuré"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Feedback server not configured"
+            "value": "Server not configured"
           }
         }
       }
@@ -1222,19 +1222,53 @@
         }
       }
     },
+    "history.delete_one.confirm_body": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elle sera effacée définitivement de cet appareil."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It will be permanently removed from this device."
+          }
+        }
+      }
+    },
+    "history.delete_one.confirm_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer cette transcription ?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this transcript?"
+          }
+        }
+      }
+    },
     "history.empty.body": {
       "extractionState": "manual",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos enregistrements et fichiers importés apparaîtront ici. Tout reste stocké uniquement sur votre appareil."
+            "value": "Vos enregistrements apparaîtront ici, stockés uniquement sur votre appareil."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your recordings and imported files will appear here, stored only on your device."
+            "value": "Your recordings will appear here, stored only on your device."
           }
         }
       }
@@ -1245,13 +1279,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faire un premier enregistrement"
+            "value": "Enregistrer"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Make your first recording"
+            "value": "Record"
           }
         }
       }
@@ -1262,7 +1296,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune transcription pour l’instant"
+            "value": "Aucune transcription"
           }
         },
         "en": {
@@ -1364,13 +1398,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Relâchez le fichier audio pour le transcrire"
+            "value": "Relâchez pour transcrire"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drop the audio file to transcribe it"
+            "value": "Drop to transcribe"
           }
         }
       }
@@ -1381,13 +1415,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fichier : %@"
+            "value": "%@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "File: %@"
+            "value": "%@"
           }
         }
       }
@@ -1398,13 +1432,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Analyse en cours… %lld %%"
+            "value": "Transcription… %lld %%"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Processing… %lld%%"
+            "value": "Transcribing… %lld%%"
           }
         }
       }
@@ -1415,13 +1449,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formats pris en charge : WAV, MP3, M4A, FLAC, OGG"
+            "value": "WAV, MP3, M4A, FLAC, OGG"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supported formats: WAV, MP3, M4A, FLAC, OGG"
+            "value": "WAV, MP3, M4A, FLAC, OGG"
           }
         }
       }
@@ -1438,7 +1472,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transcribing audio file"
+            "value": "Transcribing file"
           }
         }
       }
@@ -1483,13 +1517,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Astuce : appuyez sur la barre Espace pour démarrer ou arrêter"
+            "value": "Espace ou déposez un fichier audio"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tip: press the Space key to start or stop"
+            "value": "Space or drop an audio file"
           }
         }
       }
@@ -1500,13 +1534,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous pouvez aussi glisser un fichier audio dans cette fenêtre"
+            "value": "Déposez un fichier audio ici"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can also drop an audio file onto this window"
+            "value": "Drop an audio file here"
           }
         }
       }
@@ -1517,13 +1551,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appuyez sur le bouton Enregistrer pour commencer à parler"
+            "value": "Appuyez pour parler"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap the Record button to start speaking"
+            "value": "Tap to speak"
           }
         }
       }
@@ -1534,13 +1568,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importer un fichier audio"
+            "value": "Importer un fichier"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Import an audio file"
+            "value": "Import a file"
           }
         }
       }
@@ -1636,13 +1670,30 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Télécharger %1$@ (%2$@)"
+            "value": "Installer le pack %1$@ · %2$@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download %1$@ (%2$@)"
+            "value": "Install %1$@ pack · %2$@"
+          }
+        }
+      }
+    },
+    "onboarding.choose_pack.other_model": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un autre modèle"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose another model"
           }
         }
       }
@@ -1653,13 +1704,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléchargez-le une seule fois. Ensuite, tout fonctionne hors ligne."
+            "value": "Téléchargé une seule fois. Ensuite, tout fonctionne hors ligne."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download it once. After that, everything works offline."
+            "value": "Download once. After that, everything works offline."
           }
         }
       }
@@ -1670,13 +1721,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un pack vocal"
+            "value": "Choisir un autre modèle"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a voice pack"
+            "value": "Choose another model"
           }
         }
       }
@@ -1687,13 +1738,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le téléchargement est plus rapide et sans frais en Wi-Fi."
+            "value": "Téléchargement unique · Wi-Fi conseillé"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Downloading over Wi-Fi is faster and avoids mobile data charges."
+            "value": "One-time download · Wi-Fi recommended"
           }
         }
       }
@@ -1704,13 +1755,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commencer à transcrire"
+            "value": "Commencer"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start transcribing"
+            "value": "Start"
           }
         }
       }
@@ -1721,13 +1772,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre pack %@ est installé. Komz fonctionne maintenant entièrement hors ligne."
+            "value": "Le pack %@ est prêt. Komz fonctionne maintenant hors ligne."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your %@ pack is installed. Komz now works completely offline."
+            "value": "The %@ pack is ready. Komz now works offline."
           }
         }
       }
@@ -1762,6 +1813,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancel"
+          }
+        }
+      }
+    },
+    "onboarding.downloading.pause": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre en pause"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        }
+      }
+    },
+    "onboarding.downloading.paused": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement en pause"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download paused"
           }
         }
       }
@@ -1823,13 +1908,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléchargement en cours"
+            "value": "Installation en cours"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Downloading"
+            "value": "Installing"
           }
         }
       }
@@ -1857,13 +1942,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parlez, votre voix devient du texte directement sur votre appareil, même sans Internet."
+            "value": "Votre voix devient du texte directement sur votre appareil, même sans Internet."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speak, and your voice turns into text right on your device, even without an internet connection."
+            "value": "Your voice turns into text right on your device, even without an internet connection."
           }
         }
       }
@@ -1874,13 +1959,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En attendant le modèle breton ouvert, Komz utilise un modèle français temporaire. Vous pourrez passer au breton dès sa sortie, sans changer d’application."
+            "value": "Modèle français temporaire · breton à venir"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "While the open Breton model is being trained, Komz ships with a temporary French model. You will be able to switch to Breton as soon as it is ready, with no app changes needed."
+            "value": "Temporary French model · Breton coming soon"
           }
         }
       }
@@ -1891,13 +1976,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bienvenue sur Komz"
+            "value": "Parlez, c’est écrit."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Welcome to Komz"
+            "value": "Speak, it’s written."
           }
         }
       }
@@ -1942,13 +2027,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Télécharger (%@)"
+            "value": "Installer (%@)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download (%@)"
+            "value": "Install (%@)"
           }
         }
       }
@@ -1976,13 +2061,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utiliser ce pack"
+            "value": "Utiliser"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use this pack"
+            "value": "Use"
           }
         }
       }
@@ -2010,13 +2095,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cela libérera %@ sur votre appareil. Vous pourrez le télécharger de nouveau plus tard."
+            "value": "Cela libérera %@ sur votre appareil. Vous pourrez le réinstaller plus tard."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This will free %@ on your device. You can download it again later."
+            "value": "This frees %@ on your device. You can reinstall it later."
           }
         }
       }
@@ -2078,13 +2163,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pour installer un modèle personnalisé ou en cours de développement depuis un dossier local."
+            "value": "Installer un modèle personnalisé depuis un dossier local."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Load a custom or development model from a local folder."
+            "value": "Load a custom model from a local folder."
           }
         }
       }
@@ -2129,13 +2214,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rapide et léger (~107 Mo). Idéal pour un usage quotidien sur téléphone."
+            "value": "Rapide et compact (107 Mo). Idéal sur téléphone."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fast and compact (~107 MB). Ideal for everyday use on phones."
+            "value": "Fast and compact (107 MB). Ideal on phones."
           }
         }
       }
@@ -2197,13 +2282,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus précis (~670 Mo). Idéal sur ordinateur ou appareil récent."
+            "value": "Plus précis (671 Mo). Idéal sur ordinateur."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Higher accuracy (~670 MB). Ideal on computers and newer devices."
+            "value": "Higher accuracy (671 MB). Ideal on computers."
           }
         }
       }
@@ -2316,13 +2401,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modèles français temporaires : le modèle breton sera proposé ici en téléchargement dès qu’il sera prêt."
+            "value": "Modèles français temporaires · le modèle breton apparaîtra ici dès sa sortie."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Temporary French models: the open Breton model will appear right here as a download as soon as it is ready."
+            "value": "Temporary French models · the open Breton model will appear here once ready."
           }
         }
       }
@@ -2333,13 +2418,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Packs de modèles"
+            "value": "Modèles vocaux"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Model packs"
+            "value": "Voice models"
           }
         }
       }
@@ -2367,13 +2452,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si vous acceptez d’envoyer un avis, l’audio et sa transcription aident le projet Komz et peuvent être publiés dans un jeu de données ouvert. N’envoyez pas d’informations personnelles sensibles."
+            "value": "Avec votre accord explicite, l’audio et le texte aident le projet Komz et peuvent être publiés dans un jeu de données ouvert."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If you agree to send feedback, your audio and transcript help the Komz project and may be published in an open dataset. Please avoid sending sensitive personal information."
+            "value": "With your explicit consent, your audio and text help the Komz project and may be published in an open dataset."
           }
         }
       }
@@ -2401,13 +2486,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Internet sert uniquement à télécharger un pack vocal, ou à envoyer un avis si vous cochez explicitement la case d’accord."
+            "value": "Internet sert uniquement à télécharger un modèle vocal, ou à envoyer un avis si vous cochez la case d’accord."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The internet is only used to download voice packs, or to send feedback if you explicitly check the consent box."
+            "value": "The internet is only used to download a voice model, or to send feedback if you check the consent box."
           }
         }
       }
@@ -2418,7 +2503,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un réseau utilisé seulement deux fois"
+            "value": "Réseau limité à deux usages"
           }
         },
         "en": {
@@ -2435,13 +2520,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Komz ne contient ni publicité, ni mesure d’audience, ni identifiant personnel."
+            "value": "Ni publicité, ni mesure d’audience, ni identifiant personnel."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Komz has no ads, no analytics, and no personal identifiers."
+            "value": "No ads, no analytics, and no personal identifiers."
           }
         }
       }
@@ -2469,13 +2554,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre voix est transformée en texte directement sur votre téléphone ou ordinateur. Aucun enregistrement n’est envoyé sur un serveur pour être transcrit."
+            "value": "Votre voix est transcrite localement. Aucun audio n’est envoyé sur Internet pour être transcrit."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your voice is turned into text directly on your phone or computer. No audio is ever sent to a server to be transcribed."
+            "value": "Your voice is transcribed locally. No audio is ever sent over the internet to be transcribed."
           }
         }
       }
@@ -2486,13 +2571,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transcription 100 % sur votre appareil"
+            "value": "100 % sur votre appareil"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "100% on-device transcription"
+            "value": "100% on your device"
           }
         }
       }
@@ -2503,13 +2588,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre vie privée"
+            "value": "Confidentialité"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your privacy"
+            "value": "Privacy"
           }
         }
       }
@@ -2520,13 +2605,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parlez tranquillement, le texte apparaît au fur et à mesure."
+            "value": "Parlez tranquillement, le texte apparaît ici."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speak naturally — text will appear here as you go."
+            "value": "Speak naturally — text appears here as you go."
           }
         }
       }
@@ -2622,13 +2707,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Texte copié"
+            "value": "Copié"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text copied"
+            "value": "Copied"
           }
         }
       }
@@ -2656,13 +2741,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune parole n’a été détectée dans cet enregistrement."
+            "value": "Aucune parole détectée."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No speech was detected in this recording."
+            "value": "No speech detected."
           }
         }
       }
@@ -2697,6 +2782,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "New recording"
+          }
+        }
+      }
+    },
+    "result.new_short": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveau"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New"
           }
         }
       }
@@ -2741,7 +2843,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Komz est un logiciel libre (licence Apache-2.0) créé par Synapsr à Brest pour rendre la transcription vocale en breton accessible à toutes et tous, hors ligne."
+            "value": "Komz est un logiciel libre (Apache-2.0) créé par Synapsr à Brest pour rendre la transcription vocale en breton accessible à toutes et tous, hors ligne."
           }
         },
         "en": {
@@ -2758,13 +2860,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "À propos de Komz"
+            "value": "À propos"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "About Komz"
+            "value": "About"
           }
         }
       }
@@ -2860,13 +2962,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laissez vide si aucun serveur n’est configuré. Les avis avec accord restent en attente."
+            "value": "Laissez vide pour désactiver l’envoi. Les avis avec accord restent en attente."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leave empty if no server is configured. Consented feedback stays queued locally."
+            "value": "Leave empty to disable upload. Consented feedback stays queued locally."
           }
         }
       }
@@ -2877,7 +2979,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adresse du serveur de retours (avancé)"
+            "value": "Serveur de retours (avancé)"
           }
         },
         "en": {
@@ -2962,13 +3064,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Langue de l’application"
+            "value": "Langue"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "App language"
+            "value": "Language"
           }
         }
       }
@@ -3013,7 +3115,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partage et retours"
+            "value": "Retours"
           }
         },
         "en": {
@@ -3030,13 +3132,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Packs de modèles"
+            "value": "Modèles vocaux"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Model packs"
+            "value": "Voice models"
           }
         }
       }

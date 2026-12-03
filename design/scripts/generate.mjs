@@ -250,7 +250,8 @@ function generateIosTheme(tokens) {
 
   const typoLines = Object.entries(typo).map(([k, t]) => {
     const weight = swiftWeight(t.fontWeight);
-    return `        public static let ${toCamelCase(k)}: Font = .system(.${t.iosTextStyle}, design: .default).weight(${weight})`;
+    const isDisplay = t.fontSize >= 24 ? 'true' : 'false';
+    return `        public static let ${toCamelCase(k)}: Font = KomzTheme.Typography.allo(${t.fontSize}, weight: ${weight}, display: ${isDisplay}, relativeTo: .${t.iosTextStyle})`;
   });
 
   const motionLines = Object.entries(durations).map(
@@ -261,6 +262,7 @@ function generateIosTheme(tokens) {
 // Source: design/tokens.json
 // Regenerate with: pnpm --dir design build
 
+import CoreText
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -272,14 +274,55 @@ public enum KomzTheme {
     public enum Colors {
 ${colorLines.join('\n')}
 
-        // Brand scale (#1E4E8C primary anchor)
+        // Brand / signature scale (Breton sea-glass #0F766E anchor)
 ${brandLines.join('\n')}
     }
 
     public enum Typography {
-        // Built on native system text styles so Dynamic Type scales automatically.
+        // Uses bundled Allo (Round 0, OFL-1.1) when registered, falling back
+        // gracefully to native system fonts. All styles scale with Dynamic Type.
 ${typoLines.join('\n')}
-        public static let timer: Font = .system(.title2, design: .default).weight(.semibold).monospacedDigit()
+        public static let timer: Font = KomzTheme.Typography.allo(28, weight: .semibold, display: true, relativeTo: .title2).monospacedDigit()
+
+        /// Register bundled AlloRound0.woff2 once per process (if present in Bundle.main).
+        @discardableResult
+        public static func registerFonts() -> Bool {
+            fontsRegistered
+        }
+
+        public static func allo(
+            _ size: CGFloat,
+            weight: Font.Weight = .regular,
+            display: Bool = false,
+            relativeTo style: Font.TextStyle
+        ) -> Font {
+            if registerFonts() {
+                let cut: String
+                switch weight {
+                case .medium: cut = "Medium"
+                case .semibold: cut = "SemiBold"
+                case .bold, .heavy, .black: cut = "Bold"
+                default: cut = "Regular"
+                }
+                return Font.custom("AlloVariable-\\(display ? "Display" : "")\\(cut)", size: size, relativeTo: style)
+            }
+            return .system(style, design: .default).weight(weight)
+        }
+
+        private static let fontsRegistered: Bool = {
+            guard let url = Bundle.main.url(forResource: "AlloRound0", withExtension: "woff2") else {
+                return false
+            }
+            return CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }()
+    }
+
+    public enum Tracking {
+        public static let display: CGFloat = -1.12
+        public static let title: CGFloat = -0.67
+        public static let headline: CGFloat = -0.27
+        public static let transcript: CGFloat = -0.16
+        public static let timer: CGFloat = -0.84
     }
 
     public enum Spacing {
@@ -446,6 +489,13 @@ function generateAndroidTheme(tokens) {
     borderStrong = ${ktColor(c['border-strong'])},
     controlBorder = ${ktColor(c['control-border'])},
     accentHover = ${ktColor(c['accent-hover'])},
+    surfacePressed = ${ktColor(c['surface-pressed'])},
+    signature = ${ktColor(c.signature)},
+    signatureMid = ${ktColor(c['signature-mid'])},
+    signatureMist = ${ktColor(c['signature-mist'])},
+    signatureSand = ${ktColor(c['signature-sand'])},
+    onSignature = ${ktColor(c['text-on-signature'])},
+    recordingDot = ${ktColor(c['recording-dot'])},
 )`;
 
   const spacingLines = Object.entries(spacing).map(
@@ -470,7 +520,7 @@ function generateAndroidTheme(tokens) {
   };
 
   const textStyle = (t) => `TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = fontFamily,
         fontWeight = ${ktWeight(t.fontWeight)},
         fontSize = ${t.fontSize}.sp,
         lineHeight = ${t.lineHeight}.sp,
@@ -527,6 +577,13 @@ data class KomzExtraColors(
     val borderStrong: Color,
     val controlBorder: Color,
     val accentHover: Color,
+    val surfacePressed: Color,
+    val signature: Color,
+    val signatureMid: Color,
+    val signatureMist: Color,
+    val signatureSand: Color,
+    val onSignature: Color,
+    val recordingDot: Color,
 )
 
 val KomzLightExtraColors = ${makeExtraColors(light)}
@@ -583,7 +640,7 @@ val KomzDarkColorScheme: ColorScheme = darkColorScheme(
     scrim = ${ktColor(dark.scrim)},
 )
 
-val KomzTypography = Typography(
+fun komzTypography(fontFamily: FontFamily = FontFamily.Default): Typography = Typography(
     displaySmall = ${textStyle(typo.display)},
     headlineLarge = ${textStyle(typo.display)},
     titleLarge = ${textStyle(typo.title)},
@@ -594,6 +651,8 @@ val KomzTypography = Typography(
     labelLarge = ${textStyle(typo.callout)},
     labelMedium = ${textStyle(typo.caption)},
 )
+
+val KomzTypography: Typography = komzTypography()
 
 val KomzShapes = Shapes(
     small = RoundedCornerShape(${radius.sm}.dp),
@@ -624,22 +683,25 @@ object KomzThemeTokens {
 }
 
 /**
- * Komz Material 3 theme.
+ * Komz Material 3 theme (v2 monochrome + Breton sea-glass signature).
  * Dynamic color (Material You) is intentionally OFF so Komz preserves its
- * consistent deep blue (#1E4E8C) brand identity and verified WCAG AA contrast.
+ * monochrome clarity and verified WCAG AA contrast.
+ * Pass a FontFamily loaded from design/fonts/allo_round0.ttf when bundled.
  */
 @Composable
 fun KomzTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    fontFamily: FontFamily = FontFamily.Default,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) KomzDarkColorScheme else KomzLightColorScheme
     val extraColors = if (darkTheme) KomzDarkExtraColors else KomzLightExtraColors
+    val typography = if (fontFamily === FontFamily.Default) KomzTypography else komzTypography(fontFamily)
 
     CompositionLocalProvider(LocalKomzColors provides extraColors) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = KomzTypography,
+            typography = typography,
             shapes = KomzShapes,
             content = content,
         )
@@ -748,12 +810,23 @@ function generateWebCss(tokens) {
  * Regenerate with: pnpm --dir design build
  */
 
+@font-face {
+  font-family: "Allo";
+  src: url("../../fonts/AlloRound0.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light dark;
 
-  /* Font families (native system fonts) */
+  /* Font families (Allo Round 0, OFL-1.1, with native system fallback) */
   --komz-font-sans: ${fontSans};
   --komz-font-mono: ${fontMono};
+
+  /* Signature atmospheric gradient (Breton sea-glass -> aqua -> warm sand) */
+  --komz-gradient-signature: radial-gradient(circle at 82% 18%, rgba(246, 222, 192, 0.92) 0%, rgba(155, 231, 218, 0.45) 45%, transparent 72%), linear-gradient(135deg, #0B4F4C 0%, #118A80 52%, #5FD4C4 100%);
 
   /* Type scale (rem units scale with browser zoom and user font size) */
 ${typoVars.join('\n')}

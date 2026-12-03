@@ -1,22 +1,13 @@
-# Komz Design System
+# Komz Design System (v2)
 
-Single source of truth for the visual language, design tokens, localized copy, app icon assets, and reference screen mockups shared by all three Komz clients:
+Single source of truth for the visual language, W3C design tokens, localized copy, **Allo** typeface, **Phosphor** icon subset, app icon exports, and reference screen mockups shared by all three Komz clients:
 
 - **iOS** (`apps/ios/`, SwiftUI)
 - **Android** (`apps/android/`, Jetpack Compose + Material 3)
 - **Desktop** (`apps/desktop/`, Tauri 2 web frontend)
 
-> **Contract rule:** Apps reference files under `design/generated/` directly from their builds — **never copy** generated files into `apps/*`.
-
----
-
-## Design Principles
-
-1. **Calm and reassuring** — Komz is built for everyone, including older Breton speakers who are not tech-savvy. Avoid dense dashboards, technical jargon, and visual noise.
-2. **One obvious action per screen** — Primary actions are large (`52pt` height; `96pt` diameter for the record button), generously spaced, and clearly labeled.
-3. **Offline by default** — Show clearly when Komz works offline (`Hors ligne` / `Offline`). Network activity only ever occurs for model pack downloads and explicitly consented feedback.
-4. **System typography** — Use native system fonts (SF Pro on iOS, Roboto on Android, system UI stack on Desktop) with relative sizing so Dynamic Type, Android font scaling, and browser zoom work without clipping.
-5. **Deep maritime blue identity (`#1E4E8C`)** — Consistent across all platforms; Android Material You dynamic color is intentionally disabled.
+> **Read [`DIRECTION.md`](DIRECTION.md) first** for the v2 visual principles, palette, per-screen layout rules, and v1 → v2 changes.
+> **Contract rule:** Apps reference files under `design/generated/`, `design/fonts/`, `design/icons/`, and `design/icon/` directly from their builds — **never copy** generated code into `apps/*`.
 
 ---
 
@@ -24,11 +15,36 @@ Single source of truth for the visual language, design tokens, localized copy, a
 
 ```text
 design/
-├── tokens.json                       # W3C Design Tokens (light & dark colors, type, spacing, radii, sizes, motion)
+├── DIRECTION.md                      # Complete v2 visual & UX direction + per-screen checklist
+├── tokens.json                       # W3C Design Tokens v2 (monochrome neutrals + Breton sea-glass + Allo)
 ├── strings/
-│   ├── fr.json                       # Source UI strings (French, plain & warm)
+│   ├── fr.json                       # Source UI strings (French, plain & concise)
 │   └── en.json                       # English UI strings
-├── generated/                        # Committed build outputs consumed directly by apps
+├── fonts/
+│   ├── AlloRound0.woff2              # Variable WOFF2 (Desktop/Web & iOS CoreText)
+│   ├── allo_round0.ttf               # Variable TTF (Android res/font/ & optional iOS)
+│   ├── OFL.txt                       # SIL Open Font License 1.1 (bundle alongside fonts)
+│   └── README.md                     # Provenance & glyph coverage verification
+├── icons/
+│   └── phosphor/                     # 29 official MIT Phosphor SVGs + LICENSE + manifest.json
+├── sky/                              # Komz Sky: grainy animated atmospheric shader (Apache-2.0)
+│   ├── README.md                     # Parameters, palette stops, platform ports & previews
+│   ├── komz-sky.vert.glsl            # Canonical GLSL ES 3.00 vertex shader
+│   ├── komz-sky.frag.glsl            # Canonical GLSL ES 3.00 fragment shader (domain warp + TPDF grain)
+│   ├── komz-sky.ts                   # Zero-dep WebGL2 component (half-res, 30 fps, visibility/reduced-motion)
+│   ├── ios/                          # SwiftUI Metal shader (KomzSky.metal + KomzSkyView.swift)
+│   ├── android/                      # Jetpack Compose AGSL RuntimeShader (KomzSkyShader.kt)
+│   ├── frames/                       # Pre-rendered static PNGs (OG 1200×630, 1600×900, 1080×1080, README, UI)
+│   └── preview/                      # 6s seamless loop (.webm, .mp4, .gif) + 400% grain crop PNG
+├── icon/
+│   ├── komz-icon.svg                 # Master 1024×1024 Breton sea-glass waveform SVG
+│   ├── komz-icon-monochrome.svg      # Monochrome SVG waveform
+│   ├── ios/
+│   │   ├── AppIcon-1024.png          # Opaque 1024×1024 universal iOS icon
+│   │   └── AppIcon.appiconset/       # Ready-to-use Xcode AppIcon set (Contents.json + PNG)
+│   ├── android/                      # Adaptive icon XMLs (foreground/background/monochrome) + PNGs
+│   └── tauri/                        # icon-1024.png + all standard Tauri bundle PNG sizes
+├── generated/                        # Committed build outputs consumed directly by apps (backward-compatible symbols)
 │   ├── ios/
 │   │   ├── KomzTheme.swift
 │   │   └── Localizable.xcstrings
@@ -43,25 +59,22 @@ design/
 │       └── i18n/
 │           ├── fr.json
 │           └── en.json
-├── icon/
-│   ├── komz-icon.svg                 # Master 1024×1024 SVG waveform icon
-│   ├── komz-icon-monochrome.svg      # Monochrome SVG waveform
-│   ├── ios/AppIcon-1024.png          # Opaque 1024×1024 iOS App Store icon
-│   ├── tauri/icon-1024.png           # 1024×1024 source PNG for `tauri icon`
-│   └── android/                      # Adaptive icon XMLs (foreground/background/monochrome) + PNG exports
 ├── mockups/
-│   ├── index.html                    # Filterable visual gallery of all 21 screens × 4 variants
-│   ├── styles.css                    # Shared mockup stylesheet built solely on tokens.css
-│   ├── *.html                        # 21 standalone static screen/state mockups
-│   └── png/*.png                     # 84 high-DPI Chromium renders (390×844 & 960×640, light & dark)
+│   ├── index.html                    # Filterable visual gallery (28 screens × 4 variants + before/after)
+│   ├── before-after.png              # Side-by-side v1 → v2 phone light comparison board
+│   ├── styles.css                    # Shared v2 stylesheet consuming generated/web/tokens.css
+│   ├── *.html                        # 28 standalone static screen/state mockups
+│   └── png/*.png                     # 112 high-DPI Chromium renders (390px & 960px, light & dark)
 ├── scripts/
-│   ├── generate.mjs                  # Regenerates all files in design/generated/
-│   ├── build-mockups.mjs             # Builds the 21 HTML mockups + gallery from strings/fr.json
-│   ├── render-mockups.mjs            # Renders 84 mockup PNGs via Playwright Chromium
-│   └── render-icons.mjs              # Renders platform icon PNGs via Playwright Chromium
+│   ├── generate.mjs                  # Regenerates all 9 files in design/generated/
+│   ├── render-sky.mjs                # Renders Komz Sky static frames, 400% grain crop & 6s loop videos
+│   ├── build-mockups.mjs             # Builds the 28 HTML mockups + gallery from strings/fr.json
+│   ├── render-mockups.mjs            # Renders & verifies all 112 PNGs (0 clipping/edge defects)
+│   ├── render-before-after.mjs       # Generates the v1 → v2 phone comparison board
+│   └── render-icons.mjs              # Renders iOS, Android & Tauri icon PNGs from Komz Sky frame + waveform
 └── tests/
-    ├── contrast.test.mjs             # WCAG 2.1 AA text (>=4.5:1) & UI boundary (>=3:1) contrast tests
-    ├── strings.test.mjs              # Key, placeholder, plural, consent verbatim & no-colour-only checks
+    ├── contrast.test.mjs             # WCAG 2.1 AA text (>=4.5:1) & UI control (>=3:1) contrast tests
+    ├── strings.test.mjs              # Key, placeholder, plural, verbatim consent & no-colour-only checks
     ├── generated.test.mjs            # Contract path, freshness, xcstrings, XML, Swift/Kotlin checks
     └── kotlin-stubs/*.kt             # Minimal Compose stubs for `kotlinc` CI verification
 ```
@@ -72,159 +85,99 @@ design/
 # Regenerate all platform files in design/generated/
 pnpm --dir design build
 
-# Verify generated files match sources (used in CI)
+# Verify committed generated files match sources (enforced in CI)
 pnpm --dir design check:generated
 
-# Run contrast, string, and schema tests
+# Run WCAG AA contrast, string parity, and generated schema tests
 pnpm --dir design test
 
-# Rebuild HTML mockups and re-render all 84 PNGs
+# Re-render Komz Sky static frames, 400% grain crop, and 6s preview videos
+pnpm --dir design render:sky
+
+# Rebuild all 28 HTML mockups and render + verify all 112 PNGs
 pnpm --dir design render:mockups
 
-# Re-render icon PNG exports from SVG sources
+# Re-render all iOS, Android, and Tauri icon PNG exports
 pnpm --dir design render:icons
 ```
 
 ---
 
-## Component Rules & States
+## Component Rules & States (v2)
 
-### 1. Record Button (`size.record-button` = `96pt`)
+### 1. Record Button (`idle` 104px → `recording` 96px)
 
-| State | Fill | Icon / Glyph | Outer Ring | Behavior & Accessibility |
+| State | Fill | Icon / Glyph | Outer Halo / Ring | Behavior & Accessibility |
 | --- | --- | --- | --- | --- |
-| **Idle** | `accent` (`#1E4E8C` light / `#7BB3F5` dark) | Microphone (`icon-lg`, `text-on-accent`) | None | Single tap (or `Space` on desktop) starts recording. Label: `a11y.record_button_start`. |
-| **Recording** | `recording` (`#C43425` light / `#F47A6B` dark) | Rounded square stop (`32pt`, `radius-sm`, `text-on-recording`) | `116pt` ring (`recording-subtle` fill, `2pt` `recording` border), calm `1400ms` breathing pulse (static when reduced motion is enabled) | Single tap (or `Space`) stops recording. Label: `a11y.record_button_stop`. |
-| **Processing** | `surface-variant` with `control-border` | Native indeterminate spinner (`accent`) | None | Shown briefly while final VAD segment finishes transcribing. Disabled against double-tap. Label: `a11y.record_button_processing`. |
-| **Disabled** | `surface-variant` (50% opacity) | Microphone (`text-secondary`) | None | Used only if no model pack is loaded or mic permission is denied. Always pair with an actionable explanation. |
+| **Idle** | `accent` (`#0A0A0B` light / `#FFFFFF` dark) | `microphone-fill` (`34px`, `text-on-accent`) | Subtle `144px` concentric neutral hairline (`7–10%` opacity) | Single tap (or `Space` on desktop) starts recording. Label: `a11y.record_button_start`. |
+| **Recording** | Signature sea-glass gradient (`#0F766E` light / `#2DD4BF` dark) | Rounded square stop (`26px`, `radius: 7px`, `text-on-recording`) | `148px` soft radial sea-glass → aqua → warm-sand halo responding to RMS | Single tap (or `Space`) stops recording. Label: `a11y.record_button_stop`. |
+| **Processing** | `surface-variant` | Indeterminate spinner (`accent`) | None | Brief state while final VAD segment transcribes; prevents double-tap. Label: `a11y.record_button_processing`. |
+| **Disabled** | `surface-variant` (`50%` opacity) | `microphone` (`text-secondary`) | None | Only when mic permission is denied or no pack is installed; always paired with clear recovery action. |
 
-### 2. Live Audio Level Meter
+### 2. Live Audio Waveform & Timer
+- **Timer:** `28px` semibold Allo with tabular numerals (`monospacedDigit()` / `tnum`), prefixed by a `9px` live dot (`recording-dot`: `#D9383E` light / `#FF6B6B` dark). Announce on focus or every 30s (never every second).
+- **Waveform:** `44px` tall, 15–19 centered rounded pill bars (`5px` wide, `5px` gap). Silent edges in `meter-inactive`; active speech bars in sea-glass gradient (`#5EEAD4` → `#0F766E` light; `#99F6E4` → `#14B8A6` dark). Single grouped accessibility label (`a11y.level_meter`).
 
-- Height: `size.level-meter-height` (`48pt`).
-- Bars: `12–16` vertically centered rounded pill bars, `6pt` wide (`level-meter-bar-width`), `4pt` gap (`level-meter-bar-gap`).
-- Colors: `meter-inactive` for silence, `meter-active` for normal speech, `meter-peak` for loud peaks (> 85% RMS).
-- Smooth RMS updates (~30 fps). Under reduced motion, lower update cadence (~4 Hz) with no spring overshoot.
-- Accessibility: group as one element with `a11y.level_meter` (never announce individual bars).
+### 3. Editorial Transcript (Live & Result)
+- **No box or border:** text sits directly on `background` (`#FFFFFF` / `#141416`) at `20px / 32px` (phone) and `22px / 36px` (desktop), selectable.
+- **Strict ASR output rule:** display recognizer output **verbatim** — never lowercase, trim inner characters, strip punctuation, or normalize diacritics/apostrophes (`c'h`, `ñ`, `ù`, `ê`, `é`, `è`, `à`). Only join consecutive VAD segments with a single ASCII space.
+- While recording, append segments progressively with a `2.5px` vertical `signature` cursor bar.
 
-### 3. Recording Timer
+### 4. Primary Pills, Secondary Controls & Copy Toast
+- Primary CTA: monochrome pill (`accent` fill, `text-on-accent` text, `52px` height, `radius: 9999px`, `scale(0.97)` press feedback on `200ms cubic-bezier(0.16, 1, 0.3, 1)`).
+- Secondary CTA: borderless `surface-variant` pill (`52px` height) or circular icon button (`52×52px` for Share/Delete, `48×48px` for thumbs & sheet close).
+- Copy toast: non-blocking high-contrast monochrome pill (`Copié` / `Copied`), auto-dismisses after `2.5s`, announces via VoiceOver / TalkBack / ARIA `role="status"`.
 
-- Format: `MM:SS` (switch to `H:MM:SS` past 1 hour).
-- Typography: `title` size (`24pt`) bold with **tabular figures** (`monospacedDigit()` on iOS, `fontFeatureSettings = "tnum"` on Android, `font-variant-numeric: tabular-nums` + `--komz-font-mono` on Desktop) so digits never jitter horizontally.
-- Accessibility: label with `a11y.recording_timer`; avoid announcing every second to screen readers (announce on focus or every 30s).
+### 5. Inline Feedback Strip & Feedback Sheet
+- **Inline strip (bottom of Result):** single borderless `surface-variant` bar (`radius: 18px`, `padding: 8px 10px 8px 18px`) with `Bonne transcription ?` left and two `48×48px` circular `thumbs-up` / `thumbs-down` buttons right (`background`/`surface` fill + `shadow-sm`).
+- **Feedback sheet:** borderless `surface` sheet (`radius: 28px`, `36×4px` drag handle on phone, centered `max-width: 500px` modal on desktop). Contains prefilled editable `Correct text` field (`control-border`), unchecked-by-default consent box (`control-border` checkbox + verbatim spec consent sentence + `Confidentialité` link), short local-only note, and monochrome pill CTA (`Enregistrer en local` → `Envoyer`). Stack action buttons full-width vertically on phone (`< 720px`) so labels stay single-line.
 
-### 4. Transcript Card
-
-- Container: `surface` fill, `1pt` `border`, `radius-lg` (`16pt`), `card-padding` (`20pt`), `elevation.sm`.
-- Text: `body` (`17pt`, line height `26pt`), `text-primary`, selectable.
-- **Strict ASR output rule:** display recognizer output **verbatim** — never lowercase, trim inner characters, strip punctuation, or normalize diacritics/apostrophes (`c'h`, `ñ`, `ù`, `ê`, `é`, `è`, `à`). Only join consecutive VAD segments with a single ASCII space (`" "`).
-- While recording, append segments progressively with a subtle `accent` cursor bar; show `recording.live_placeholder` until the first segment completes.
-
-### 5. Copy Toast
-
-- High-contrast floating pill (`text-primary` background, `background` text) with checkmark icon and `result.copied_toast` (`Texte copié` / `Text copied`).
-- Non-blocking, auto-dismisses after `2.5s`, and posts an accessibility status announcement (`UIAccessibility.post(.announcement)` / `LiveRegionMode.Polite` / `role="status"`).
-
-### 6. Feedback Prompt & 👍 / 👎 Buttons
-
-- Displayed directly beneath the primary result actions, separated by a `1pt` `border` hairline.
-- Question: `feedback.prompt` (`headline`).
-- Two equal-width outlined secondary buttons (`min-height: 52pt`, `1.5pt` `control-border`), always pairing the thumb icon **with** text (`feedback.thumb_up` / `feedback.thumb_down`) — never icon-only.
-
-### 7. Feedback Sheet
-
-- Presentation: native bottom sheet on phone (top corners `radius-xl` `24pt`, `36×4pt` drag handle) and centered modal dialog (`max-width: 520px`, `scrim` backdrop) on desktop.
-- Fields:
-  1. **Correct text (optional):** multiline text field prefilled with the exact transcript, `1.5pt` `control-border`, `radius-md`.
-  2. **Consent box:** distinct container with `1.5pt` `control-border` (`accent` + `accent-subtle` once checked), **unchecked by default**, displaying `feedback.consent.label` verbatim plus `feedback.consent.privacy_link`.
-- Without consent: helper note (`feedback.consent.local_note`) explains nothing leaves the device; primary button reads `feedback.save_local`.
-- With consent: primary button reads `feedback.send`.
-- All states are mocked in `design/mockups/feedback-*.html`: `unchecked`, `checked`, `sending`, `queued-offline`, `sent`, and `unconfigured` (empty `FEEDBACK_URL`).
-
-### 8. Model Pack Card & Progress
-
-- Displays localized pack name (`pack.names[uiLanguage] ?? pack.name`, matching `packs.light.full_name` / `packs.pro.full_name`), recommendation badge (`packs.light.badge` on mobile, `packs.pro.badge` on desktop), and plain description with size.
-- States:
-  - **Active:** `2pt` `accent` border + `pill-success` (`Actif` / `Active`).
-  - **Installed:** `pill-accent` (`Installé` / `Installed`) + `Utiliser ce pack` and `Supprimer` buttons.
-  - **Available:** `pill-neutral` (`Disponible` / `Available`) + primary `Télécharger ({size})` button.
-  - **Downloading:** `accent` border + `pill-accent` percentage + `8pt` linear progress bar (`progress-bar-height`) + `downloaded / total` caption + `Annuler` button.
-  - **Import folder:** dedicated card with `folder` icon and `packs.import_folder.cta` for custom/dev model directories.
-
-### 9. List Rows (History & Settings)
-
-- History rows are individual cards (`radius-lg`, `card-padding`) with source pill (`Micro` / `Fichier`), timestamp & duration, optional `Avis en attente` (`pill-warning`) badge, 2-line transcript excerpt, and clear `48pt+` row actions (`Copier`, `Ouvrir`, `Supprimer`).
-- Settings rows keep `min-height: 48pt`, separated by `1pt` `border` hairlines inside grouped cards.
-
-### 10. Empty States & Error Cards
-
-- Centered single card with a `64pt` tinted circular icon (`icon-circle`), plain `title`, warm non-technical `body`, and one clear primary CTA (e.g., `Ouvrir les réglages`, `Réessayer`, `Choisir un autre fichier`, `Faire un premier enregistrement`).
+### 6. Model Pack Rows, History Lists & Settings
+- **Zero card borders:** group related rows inside `surface-variant` containers (`radius: 18px`) or separated plain list rows; mark the active/selected pack with a clean `2px` `accent` inset outline and `pill-success` (`Actif`).
+- **Decimal SI sizes:** Light = `107 Mo` (`106,902,947` B), Pro = `671 Mo` (`670,576,784` B) — no decimals at `>= 100 MB`.
+- **Sticky bottom action (phones):** pin single primary progression CTAs (such as onboarding pack install + phone-only Wi-Fi hint) in a sticky bottom bar above the safe area so the primary action is always visible without scrolling, even at 200% font scale. **Never show the Wi-Fi hint on desktop.**
 
 ---
 
-## Layout, Motion & Accessibility Rules
+## Accessibility & Motion Rules
 
-### Layout
-- **Spacing grid:** strict `4pt` multiples (`space1` = 4 through `space16` = 64). Default screen padding: `20pt` on phone, `32–40pt` on desktop.
-- **Phone (`< 720px`, reference `390×844`):** single column, compact top bar (Komz mark + offline pill), 3-tab bottom navigation (`Enregistrer`, `Historique`, `Réglages`).
-- **Desktop (`>= 720px`, reference `960×640`):** `224px` left sidebar navigation with active pack/offline footer; centered content column capped at `max-content-width-desktop` (`720px`).
-- **Sticky bottom primary action:** on any screen whose body can scroll on phones (or under large Dynamic Type / Android font scaling) and that has a single primary progression CTA — notably onboarding pack selection (`onboarding-choose-pack`) — pin the primary button and its immediate contextual hint (e.g. Wi-Fi recommendation) in a sticky bottom bar above the safe area (`safeAreaInset(edge: .bottom)` on iOS, `Scaffold(bottomBar = ...)` on Android, flex footer outside the scroll region on Desktop). The main action must **always** remain visible without scrolling.
-- **Stacked sheet/dialog action pairs on phones:** on narrow phone viewports (`< 720px`), stack primary + secondary/cancel actions full-width vertically (primary action on top, cancel/dismiss below) instead of squeezing two buttons side-by-side so French labels such as `Enregistrer en local` or `Choisir un autre fichier` never wrap onto multiple lines. On desktop (`>= 720px`), place them side-by-side (`Cancel` left, primary action right).
-
-### Motion & Reduced Motion
-- Durations: `instant` (`0ms`), `fast` (`150ms`), `normal` (`250ms`), `slow` (`400ms`), `pulse` (`1400ms`).
-- Easing: `standard` `(0.2, 0, 0, 1)`, `decelerate` `(0, 0, 0.2, 1)`, `accelerate` `(0.3, 0, 1, 1)`.
-- **Reduced motion rule:** when reduced motion is active (`@Environment(\.accessibilityReduceMotion)` on iOS, `Settings.Global.ANIMATOR_DURATION_SCALE == 0` on Android, `@media (prefers-reduced-motion: reduce)` on Web), disable the recording pulse animation and slide/scale transitions; use instant swaps or `<= 100ms` opacity fades.
-
-### Accessibility Checklist
-- **Text contrast (WCAG 2.1 AA):** all text/background pairs pass `>= 4.5:1` in light and dark modes (enforced automatically by `design/tests/contrast.test.mjs`).
-- **Control boundaries (WCAG 1.4.11):** interactive inputs, textareas, checkboxes, radio dots, and outlined buttons MUST use `control-border` (`>= 3:1` against `background`, `surface`, and `surface-variant`), never decorative `border`.
-- **No colour-only instructions (WCAG 1.4.1 / 1.3.3):** never instruct users by colour ("tap the blue button"); refer to labels or icons instead (enforced by `design/tests/strings.test.mjs`).
-- **Touch targets:** every interactive element must be at least `48×48pt/dp/px` (`size.min-touch-target`).
-- **Font scaling:** never hardcode fixed pixel container heights around text; allow wrapping and scrolling up to 200% font scale.
-- **Focus visibility:** desktop/keyboard focus uses a `3px` `focus-ring` outline with `2px` offset.
+- **WCAG 2.1 AA text contrast:** ≥ 4.5:1 for all text/background pairs in light and dark modes (verified by `design/tests/contrast.test.mjs`).
+- **WCAG 1.4.11 control contrast:** ≥ 3.0:1 for `control-border` (checkboxes, text inputs) and `focus-ring` across `background`, `surface`, and `surface-variant`.
+- **WCAG 1.4.1 / 1.3.3:** zero colour-only UI wording (enforced by `design/tests/strings.test.mjs`).
+- **Touch targets:** every interactive control is `>= 48×48dp` / `>= 44×44pt`.
+- **Reduced motion:** when `@Environment(\.accessibilityReduceMotion)` (iOS), `ANIMATOR_DURATION_SCALE == 0` (Android), or `prefers-reduced-motion: reduce` (Web) is active, disable press scales, sheet slides, and halo pulsing (`0ms` or `<= 100ms` opacity fade).
 
 ---
 
-## Platform Adaptation & Icon Mapping
+## Cross-Platform Icon Mapping (Phosphor MIT ↔ Native)
 
-Keep native navigation and controls on mobile so Komz feels at home on every OS, while sharing identical tokens, copy, hierarchy, and visual calm:
-
-- **iOS (`apps/ios/`):** SwiftUI `TabView`, `.sheet` / `.confirmationDialog`, native `ShareLink`, SF Symbols, `KomzTheme` colors & Dynamic Type fonts.
-- **Android (`apps/android/`):** Jetpack Compose Material 3 (`NavigationBar`, `ModalBottomSheet`, `AlertDialog`, Android share intent) wrapped in `KomzTheme` (dynamic color **OFF**), Material Symbols Rounded.
-- **Desktop (`apps/desktop/`):** Matches the HTML mockups in `design/mockups/` directly using `tokens.css` and `tokens.ts`, adding drag-and-drop audio import and `Space` to start/stop recording.
-
-### Cross-Platform Icon Mapping
-
-| Concept | iOS (SF Symbols) | Android (Material Symbols) | Desktop (Lucide / Inline SVG) |
+| Concept | Phosphor (`design/icons/phosphor/`) | iOS (SF Symbols) | Android (Material Symbols Rounded) |
 | --- | --- | --- | --- |
-| Record / Microphone | `mic.fill` | `mic` | `mic` |
-| Microphone denied | `mic.slash.fill` | `mic_off` | `mic-off` |
-| Stop recording | `stop.fill` (32pt rounded rect) | `stop` (32dp rounded rect) | 32px rounded square |
-| History | `clock.arrow.circlepath` | `history` | `clock` |
-| Settings | `gearshape` | `settings` | `settings` |
-| Import audio file | `doc.badge.arrow.up` | `audio_file` / `upload_file` | `file-up` |
-| Copy | `doc.on.doc` | `content_copy` | `copy` |
-| Share | `square.and.arrow.up` | `share` | `share` |
-| Feedback good | `hand.thumbsup` | `thumb_up` | `thumbs-up` |
-| Feedback needs fixes | `hand.thumbsdown` | `thumb_down` | `thumbs-down` |
-| Download pack | `arrow.down.circle` | `download` | `download` |
-| Import model folder | `folder` | `folder_open` | `folder` |
-| Delete / Trash | `trash` | `delete` | `trash-2` |
-| Offline / Privacy shield | `checkmark.shield` | `verified_user` | `shield` |
-| Wi-Fi hint | `wifi` | `wifi` | `wifi` |
-| Queued offline / No net | `icloud.slash` | `cloud_off` | `cloud-off` |
-| Storage full | `internaldrive` | `storage` | `hard-drive` |
-| Unsupported file | `doc.badge.ellipsis` | `file_present` / `error_outline` | `file-x` |
-| Info / Temporary note | `info.circle` | `info` | `info` |
-| Success checkmark | `checkmark` | `check` | `check` |
+| Record / Mic (active/hero) | `microphone-fill` | `mic.fill` | `mic` (filled) |
+| Record / Mic (resting) | `microphone` | `mic` | `mic` (outlined) |
+| Mic permission denied | `microphone-slash` | `mic.slash.fill` | `mic_off` |
+| History (resting / active) | `clock-counter-clockwise` / `-fill` | `clock.arrow.circlepath` | `history` |
+| Settings (resting / active) | `gear-six` / `-fill` | `gearshape` / `gearshape.fill` | `settings` |
+| Import audio file | `file-arrow-up` | `doc.badge.arrow.up` | `upload_file` |
+| Copy | `copy` | `doc.on.doc` | `content_copy` |
+| Share | `export` | `square.and.arrow.up` | `share` |
+| New recording | `plus` | `plus` | `add` |
+| Feedback good / bad | `thumbs-up` / `thumbs-down` | `hand.thumbsup` / `hand.thumbsdown` | `thumb_up` / `thumb_down` |
+| Download pack | `download-simple` | `arrow.down.circle` | `download` |
+| Pause / Resume | `pause` / `play` | `pause.fill` / `play.fill` | `pause` / `play_arrow` |
+| Import model folder | `folder-open` | `folder` | `folder_open` |
+| Delete | `trash` | `trash` | `delete` |
+| Check / Close / Back / Caret | `check`, `x`, `arrow-left`, `caret-right` | `checkmark`, `xmark`, `chevron.left`, `chevron.right` | `check`, `close`, `arrow_back`, `chevron_right` |
+| Offline / Privacy shield | `shield-check` | `checkmark.shield` | `verified_user` |
+| Wi-Fi / Offline / Storage / Warn / Bad file | `wifi-high`, `cloud-slash`, `hard-drive`, `warning-circle`, `file-x` | `wifi`, `icloud.slash`, `internaldrive`, `exclamationmark.circle`, `doc.badge.ellipsis` | `wifi`, `cloud_off`, `storage`, `error_outline`, `file_present` |
 
 ---
 
-## How Each App Consumes `design/`
+## How Each App Consumes `design/` (Backward-Compatible)
+
+All v1 symbol names remain intact in `KomzTheme.swift`, `KomzTheme.kt`, `tokens.css`, and `tokens.ts`; v2 tokens (`signature`, `signatureMid`, `signatureMist`, `signatureSand`, `surfacePressed`, `recordingDot`, `transcript`) are additive.
 
 ### iOS (`apps/ios/` — XcodeGen)
-
-Reference the generated files directly in `apps/ios/project.yml` (do not copy them):
 
 ```yaml
 targets:
@@ -233,21 +186,17 @@ targets:
       - path: Sources
       - path: ../../design/generated/ios/KomzTheme.swift
       - path: ../../design/generated/ios/Localizable.xcstrings
+      - path: ../../design/fonts/AlloRound0.woff2
+        buildPhase: resources
+      - path: ../../design/fonts/OFL.txt
+        buildPhase: resources
 ```
 
-Use `design/icon/ios/AppIcon-1024.png` as the single 1024×1024 universal app icon inside `Assets.xcassets/AppIcon.appiconset`.
-
-Usage in SwiftUI:
-
-```swift
-Text("main.idle.hint")
-    .font(KomzTheme.Typography.body)
-    .foregroundStyle(KomzTheme.Colors.textSecondary)
-```
+- `KomzTheme.Typography.*` automatically registers `AlloRound0.woff2` via CoreText (and falls back gracefully to system fonts if the font resource has not been wired yet), scaling cleanly with Dynamic Type.
+- **Komz Sky (animated grainy atmosphere):** include `design/sky/ios/KomzSky.metal` + `design/sky/ios/KomzSkyView.swift` (iOS 17+ `.colorEffect(ShaderLibrary.komzSky(...))`, with bundled static PNG fallback from `design/sky/frames/` below iOS 17).
+- App icon set ready at `design/icon/ios/AppIcon.appiconset/` (plus `design/icon/ios/AppIcon-1024.png`).
 
 ### Android (`apps/android/` — Gradle Kotlin DSL)
-
-Add the generated Kotlin source and Android resource directories directly in `apps/android/app/build.gradle.kts`:
 
 ```kotlin
 android {
@@ -260,26 +209,12 @@ android {
 }
 ```
 
-Adaptive icon XMLs (`ic_launcher_foreground.xml`, `ic_launcher_background.xml`, `ic_launcher_monochrome.xml`, `ic_launcher.xml`) live in `design/icon/android/` and can be referenced or linked directly into `res/drawable` & `res/mipmap-anydpi-v26`.
-
-Usage in Jetpack Compose:
-
-```kotlin
-import io.synapsr.komz.design.Dimens
-import io.synapsr.komz.design.KomzTheme
-import io.synapsr.komz.design.KomzThemeTokens
-
-KomzTheme {
-    // MaterialTheme.colorScheme uses KomzLightColorScheme / KomzDarkColorScheme
-    // Extra semantic tokens (recording, success, warning, controlBorder, meter*):
-    val borderColor = KomzThemeTokens.colors.controlBorder
-    val recordSize = Dimens.recordButton
-}
-```
+- Copy or symlink `design/fonts/allo_round0.ttf` into `res/font/allo_round0.ttf` (with `OFL.txt` in assets/licenses) and construct a variable `FontFamily` passed to `KomzTheme(fontFamily = KomzAlloFontFamily)` (defaulting cleanly to `FontFamily.Default` until wired).
+- **Komz Sky (animated grainy atmosphere):** reference `design/sky/android/KomzSkyShader.kt` (`RuntimeShader` AGSL on API 33+, bundled static PNG fallback from `design/sky/frames/` below API 33).
+- Adaptive icon drawables (`ic_launcher.xml`, `ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`) live in `design/icon/android/`.
+- Dynamic color (Material You) stays **OFF** inside `KomzTheme`.
 
 ### Desktop (`apps/desktop/` — Vite + Tauri 2)
-
-Allow Vite to import from `../../design` in `apps/desktop/vite.config.ts`:
 
 ```ts
 import path from 'node:path';
@@ -289,54 +224,29 @@ export default defineConfig({
   resolve: {
     alias: {
       '@komz/design': path.resolve(__dirname, '../../design/generated/web'),
+      '@komz/icons': path.resolve(__dirname, '../../design/icons/phosphor'),
     },
   },
-  server: {
-    fs: {
-      allow: ['..', '../..'],
-    },
-  },
+  server: { fs: { allow: ['..', '../..'] } },
 });
 ```
 
-Then import directly in your frontend entry point:
-
-```ts
-import '@komz/design/tokens.css';
-import { komzTokens, type KomzStringKey } from '@komz/design/tokens';
-import frStrings from '@komz/design/i18n/fr.json';
-import enStrings from '@komz/design/i18n/en.json';
-```
-
-Generate all desktop platform icons (`.icns`, `.ico`, `.png`) from the shared source:
-
-```bash
-pnpm --dir apps/desktop tauri icon ../../design/icon/tauri/icon-1024.png
-```
+- Importing `@komz/design/tokens.css` automatically loads `../../fonts/AlloRound0.woff2` via `@font-face` and exposes `--komz-gradient-signature`, light/dark tokens, and `prefers-reduced-motion`.
+- **Komz Sky (animated grainy atmosphere):** mount `design/sky/komz-sky.ts` (`mountKomzSky(canvas, { dark, intensity, fallbackImageUrl })`) in the onboarding hero and live recording halo; pass static frames from `design/sky/frames/` as `fallbackImageUrl`.
+- Desktop icons are pre-exported in `design/icon/tauri/` (or regenerate `.icns`/`.ico` with `pnpm --dir apps/desktop tauri icon ../../design/icon/tauri/icon-1024.png`).
 
 ---
 
 ## Adding Breton (`br.json`) Later
 
-No Breton UI strings are shipped yet (and machine-translated Breton must **never** be committed). Once native Breton speakers are ready to translate the interface:
+No machine-generated Breton UI strings are shipped. When native Breton speakers are ready:
 
-1. Copy `design/strings/fr.json` to `design/strings/br.json`.
-2. Translate every value into natural, warm Breton:
-   - Keep every key name unchanged.
-   - Keep placeholder names exact (`{packName}`, `{size}`, `{count}`, `{percent}`, `{downloaded}`, `{total}`, `{needed}`, `{available}`, `{duration}`, `{fileName}`, `{version}`). You may freely reorder placeholders within a sentence — the generator emits positional format specifiers for both iOS and Android.
-   - Keep plural objects (`one` / `other`, and add CLDR Breton plural categories `two`, `few`, `many` if needed for iOS/Android).
-   - Keep the consent string (`feedback.consent.label`) legally faithful to the French/English spec sentence.
-   - Avoid colour-only UI instructions (WCAG 1.3.3).
-3. Update `design/tests/strings.test.mjs` to include `br.json` in the key/placeholder parity checks and remove the temporary guard asserting `br.json` is absent.
-4. Run:
-   ```bash
-   pnpm --dir design build
-   pnpm --dir design test
-   ```
-   The generator auto-discovers every `design/strings/*.json` file, so `Localizable.xcstrings`, `android/res/values-br/strings.xml`, and `web/i18n/br.json` are generated automatically with zero generator changes.
+1. Copy `design/strings/fr.json` to `design/strings/br.json` and translate values (preserving all keys, `{placeholder}` names, plural shapes, verbatim legal meaning of `feedback.consent.label`, and no colour-only wording).
+2. Update `design/tests/strings.test.mjs` to include `br.json` in parity checks and remove the temporary `br.json` guard.
+3. Run `pnpm --dir design build && pnpm --dir design test` — `Localizable.xcstrings`, `android/res/values-br/strings.xml`, and `web/i18n/br.json` regenerate automatically.
 
 ---
 
-## Reference Mockup Gallery
+## Visual Reference Gallery
 
-Open [`design/mockups/index.html`](mockups/index.html) in any browser to browse all **21 screens/states** across Phone (`390×844`) and Desktop (`960×640`), Light and Dark modes.
+Open [`design/mockups/index.html`](mockups/index.html) to browse all **28 v2 screens/states × 4 variants (112 PNGs)** plus the side-by-side [`before-after.png`](mockups/before-after.png) comparison board.

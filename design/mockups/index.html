@@ -3,23 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Komz Design System — Galerie des maquettes</title>
+  <title>Komz Design v2 — Galerie des maquettes</title>
   <link rel="stylesheet" href="../generated/web/tokens.css">
   <link rel="stylesheet" href="styles.css">
   <style>
-    body { padding: 32px 24px 64px; height: auto; }
-    .gallery-wrap { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px; }
-    .gallery-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--komz-color-border); }
+    body { padding: 36px 24px 64px; height: auto; }
+    .gallery-wrap { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px; }
+    .gallery-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
     .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; }
-    .filter-btn { min-height: 40px; padding: 0 14px; border-radius: var(--komz-radius-full); border: 1.5px solid var(--komz-color-control-border); background: var(--komz-color-surface); color: var(--komz-color-text-primary); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
-    .filter-btn.active { background: var(--komz-color-accent); border-color: var(--komz-color-accent); color: var(--komz-color-text-on-accent); }
+    .filter-btn { min-height: 40px; padding: 0 16px; border-radius: var(--komz-radius-full); border: none; background: var(--komz-color-surface-variant); color: var(--komz-color-text-primary); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+    .filter-btn.active { background: var(--komz-color-accent); color: var(--komz-color-text-on-accent); }
+    .board-card { background: var(--komz-color-surface-variant); border-radius: var(--komz-radius-lg); padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .board-card img { width: 100%; height: auto; border-radius: var(--komz-radius-md); display: block; }
     .gallery-section { display: flex; flex-direction: column; gap: 20px; }
-    .gallery-card { background: var(--komz-color-surface); border: 1px solid var(--komz-color-border); border-radius: var(--komz-radius-lg); padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+    .gallery-card { background: var(--komz-color-surface-variant); border-radius: var(--komz-radius-lg); padding: 22px; display: flex; flex-direction: column; gap: 16px; }
     .gallery-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
     .gallery-links { display: flex; gap: 14px; }
     .shot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: start; }
     .shot { margin: 0; display: flex; flex-direction: column; gap: 8px; }
-    .shot img { width: 100%; height: auto; display: block; border-radius: var(--komz-radius-md); border: 1px solid var(--komz-color-border); box-shadow: var(--komz-shadow-sm); }
+    .shot img { width: 100%; height: auto; display: block; border-radius: var(--komz-radius-md); box-shadow: var(--komz-shadow-md); }
     .shot.hidden { display: none; }
   </style>
 </head>
@@ -27,58 +29,104 @@
   <div class="gallery-wrap">
     <header class="gallery-header">
       <div class="brand-lockup">
-        <img class="brand-icon" src="../icon/komz-icon.svg" alt="Komz" style="width:44px;height:44px;border-radius:10px;">
+        <img class="brand-icon" src="../icon/ios/AppIcon-1024.png" alt="Komz" style="width:44px;height:44px;border-radius:11px;">
         <div>
-          <h1 class="t-display">Komz — Maquettes de référence</h1>
-          <p class="t-callout text-secondary">21 écrans &amp; états · Phone 390×844 &amp; Desktop 960×640 · Clair &amp; Sombre</p>
+          <h1 class="t-display">Komz v2 — Maquettes de référence</h1>
+          <p class="t-callout text-secondary">28 écrans &amp; états · Phone 390px &amp; Desktop 960px · Clair &amp; Sombre · Allo + Phosphor</p>
         </div>
       </div>
       <div class="filter-bar" role="group" aria-label="Filtres">
-        <button class="filter-btn active" data-filter="all">Tout (84)</button>
+        <button class="filter-btn active" data-filter="all">Tout (112)</button>
         <button class="filter-btn" data-filter="phone">Téléphone</button>
         <button class="filter-btn" data-filter="desktop">Ordinateur</button>
         <button class="filter-btn" data-filter="light">Clair</button>
         <button class="filter-btn" data-filter="dark">Sombre</button>
       </div>
     </header>
+    <section class="board-card">
+      <div class="flex-between">
+        <h2 class="t-headline">Comparaison v1 → v2</h2>
+        <a class="link-subtle t-caption" href="before-after.png" target="_blank">Ouvrir en pleine résolution</a>
+      </div>
+      <a href="before-after.png" target="_blank"><img src="before-after.png" alt="Comparaison Komz v1 vers v2"></a>
+    </section>
     <section class="gallery-section">
         <h2 class="t-title">Onboarding</h2>
         
           <article class="gallery-card" data-category="Onboarding">
             <div class="gallery-card-head">
               <div>
-                <h3 class="t-headline">Onboarding — Choisir un pack</h3>
+                <h3 class="t-headline">Onboarding — Pack recommandé</h3>
                 <code class="t-caption text-secondary">onboarding-choose-pack.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="onboarding-choose-pack.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="onboarding-choose-pack.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="onboarding-choose-pack.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="onboarding-choose-pack.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
               <figure class="shot phone" data-vp="phone" data-th="light">
                 <a href="png/onboarding-choose-pack-phone-light.png" target="_blank">
-                  <img loading="lazy" src="png/onboarding-choose-pack-phone-light.png" alt="Onboarding — Choisir un pack — Phone light">
+                  <img loading="lazy" src="png/onboarding-choose-pack-phone-light.png" alt="Onboarding — Pack recommandé — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/onboarding-choose-pack-phone-dark.png" target="_blank">
-                  <img loading="lazy" src="png/onboarding-choose-pack-phone-dark.png" alt="Onboarding — Choisir un pack — Phone dark">
+                  <img loading="lazy" src="png/onboarding-choose-pack-phone-dark.png" alt="Onboarding — Pack recommandé — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/onboarding-choose-pack-desktop-light.png" target="_blank">
-                  <img loading="lazy" src="png/onboarding-choose-pack-desktop-light.png" alt="Onboarding — Choisir un pack — Desktop light">
+                  <img loading="lazy" src="png/onboarding-choose-pack-desktop-light.png" alt="Onboarding — Pack recommandé — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/onboarding-choose-pack-desktop-dark.png" target="_blank">
-                  <img loading="lazy" src="png/onboarding-choose-pack-desktop-dark.png" alt="Onboarding — Choisir un pack — Desktop dark">
+                  <img loading="lazy" src="png/onboarding-choose-pack-desktop-dark.png" alt="Onboarding — Pack recommandé — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <article class="gallery-card" data-category="Onboarding">
+            <div class="gallery-card-head">
+              <div>
+                <h3 class="t-headline">Onboarding — Choisir un autre modèle</h3>
+                <code class="t-caption text-secondary">onboarding-other-model.html</code>
+              </div>
+              <div class="gallery-links">
+                <a class="link-subtle t-caption" href="onboarding-other-model.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="onboarding-other-model.html?theme=dark" target="_blank">HTML sombre</a>
+              </div>
+            </div>
+            <div class="shot-grid">
+              <figure class="shot phone" data-vp="phone" data-th="light">
+                <a href="png/onboarding-other-model-phone-light.png" target="_blank">
+                  <img loading="lazy" src="png/onboarding-other-model-phone-light.png" alt="Onboarding — Choisir un autre modèle — Phone light">
+                </a>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
+              </figure>
+              <figure class="shot phone" data-vp="phone" data-th="dark">
+                <a href="png/onboarding-other-model-phone-dark.png" target="_blank">
+                  <img loading="lazy" src="png/onboarding-other-model-phone-dark.png" alt="Onboarding — Choisir un autre modèle — Phone dark">
+                </a>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
+              </figure>
+              <figure class="shot desktop" data-vp="desktop" data-th="light">
+                <a href="png/onboarding-other-model-desktop-light.png" target="_blank">
+                  <img loading="lazy" src="png/onboarding-other-model-desktop-light.png" alt="Onboarding — Choisir un autre modèle — Desktop light">
+                </a>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
+              </figure>
+              <figure class="shot desktop" data-vp="desktop" data-th="dark">
+                <a href="png/onboarding-other-model-desktop-dark.png" target="_blank">
+                  <img loading="lazy" src="png/onboarding-other-model-desktop-dark.png" alt="Onboarding — Choisir un autre modèle — Desktop dark">
+                </a>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -90,8 +138,8 @@
                 <code class="t-caption text-secondary">onboarding-downloading.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="onboarding-downloading.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="onboarding-downloading.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="onboarding-downloading.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="onboarding-downloading.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -99,25 +147,64 @@
                 <a href="png/onboarding-downloading-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/onboarding-downloading-phone-light.png" alt="Onboarding — Téléchargement — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/onboarding-downloading-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/onboarding-downloading-phone-dark.png" alt="Onboarding — Téléchargement — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/onboarding-downloading-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/onboarding-downloading-desktop-light.png" alt="Onboarding — Téléchargement — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/onboarding-downloading-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/onboarding-downloading-desktop-dark.png" alt="Onboarding — Téléchargement — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <article class="gallery-card" data-category="Onboarding">
+            <div class="gallery-card-head">
+              <div>
+                <h3 class="t-headline">Onboarding — Téléchargement en pause</h3>
+                <code class="t-caption text-secondary">onboarding-paused.html</code>
+              </div>
+              <div class="gallery-links">
+                <a class="link-subtle t-caption" href="onboarding-paused.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="onboarding-paused.html?theme=dark" target="_blank">HTML sombre</a>
+              </div>
+            </div>
+            <div class="shot-grid">
+              <figure class="shot phone" data-vp="phone" data-th="light">
+                <a href="png/onboarding-paused-phone-light.png" target="_blank">
+                  <img loading="lazy" src="png/onboarding-paused-phone-light.png" alt="Onboarding — Téléchargement en pause — Phone light">
+                </a>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
+              </figure>
+              <figure class="shot phone" data-vp="phone" data-th="dark">
+                <a href="png/onboarding-paused-phone-dark.png" target="_blank">
+                  <img loading="lazy" src="png/onboarding-paused-phone-dark.png" alt="Onboarding — Téléchargement en pause — Phone dark">
+                </a>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
+              </figure>
+              <figure class="shot desktop" data-vp="desktop" data-th="light">
+                <a href="png/onboarding-paused-desktop-light.png" target="_blank">
+                  <img loading="lazy" src="png/onboarding-paused-desktop-light.png" alt="Onboarding — Téléchargement en pause — Desktop light">
+                </a>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
+              </figure>
+              <figure class="shot desktop" data-vp="desktop" data-th="dark">
+                <a href="png/onboarding-paused-desktop-dark.png" target="_blank">
+                  <img loading="lazy" src="png/onboarding-paused-desktop-dark.png" alt="Onboarding — Téléchargement en pause — Desktop dark">
+                </a>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -129,8 +216,8 @@
                 <code class="t-caption text-secondary">onboarding-done.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="onboarding-done.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="onboarding-done.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="onboarding-done.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="onboarding-done.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -138,25 +225,25 @@
                 <a href="png/onboarding-done-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/onboarding-done-phone-light.png" alt="Onboarding — Terminé — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/onboarding-done-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/onboarding-done-phone-dark.png" alt="Onboarding — Terminé — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/onboarding-done-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/onboarding-done-desktop-light.png" alt="Onboarding — Terminé — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/onboarding-done-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/onboarding-done-desktop-dark.png" alt="Onboarding — Terminé — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -171,8 +258,8 @@
                 <code class="t-caption text-secondary">main-idle.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="main-idle.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="main-idle.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="main-idle.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="main-idle.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -180,25 +267,25 @@
                 <a href="png/main-idle-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/main-idle-phone-light.png" alt="Écran principal — Prêt — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/main-idle-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/main-idle-phone-dark.png" alt="Écran principal — Prêt — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/main-idle-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/main-idle-desktop-light.png" alt="Écran principal — Prêt — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/main-idle-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/main-idle-desktop-dark.png" alt="Écran principal — Prêt — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -210,8 +297,8 @@
                 <code class="t-caption text-secondary">recording-active.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="recording-active.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="recording-active.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="recording-active.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="recording-active.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -219,25 +306,25 @@
                 <a href="png/recording-active-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/recording-active-phone-light.png" alt="Enregistrement en cours — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/recording-active-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/recording-active-phone-dark.png" alt="Enregistrement en cours — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/recording-active-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/recording-active-desktop-light.png" alt="Enregistrement en cours — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/recording-active-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/recording-active-desktop-dark.png" alt="Enregistrement en cours — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -249,8 +336,8 @@
                 <code class="t-caption text-secondary">importing-progress.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="importing-progress.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="importing-progress.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="importing-progress.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="importing-progress.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -258,25 +345,25 @@
                 <a href="png/importing-progress-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/importing-progress-phone-light.png" alt="Importation d’un fichier audio — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/importing-progress-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/importing-progress-phone-dark.png" alt="Importation d’un fichier audio — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/importing-progress-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/importing-progress-desktop-light.png" alt="Importation d’un fichier audio — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/importing-progress-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/importing-progress-desktop-dark.png" alt="Importation d’un fichier audio — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -288,8 +375,8 @@
                 <code class="t-caption text-secondary">result.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="result.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="result.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="result.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="result.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -297,25 +384,25 @@
                 <a href="png/result-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/result-phone-light.png" alt="Résultat de transcription — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/result-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/result-phone-dark.png" alt="Résultat de transcription — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/result-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/result-desktop-light.png" alt="Résultat de transcription — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/result-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/result-desktop-dark.png" alt="Résultat de transcription — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -330,8 +417,8 @@
                 <code class="t-caption text-secondary">feedback-unchecked.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="feedback-unchecked.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="feedback-unchecked.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="feedback-unchecked.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="feedback-unchecked.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -339,25 +426,25 @@
                 <a href="png/feedback-unchecked-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/feedback-unchecked-phone-light.png" alt="Retour — Consentement non coché — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/feedback-unchecked-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/feedback-unchecked-phone-dark.png" alt="Retour — Consentement non coché — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/feedback-unchecked-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/feedback-unchecked-desktop-light.png" alt="Retour — Consentement non coché — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/feedback-unchecked-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/feedback-unchecked-desktop-dark.png" alt="Retour — Consentement non coché — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -369,8 +456,8 @@
                 <code class="t-caption text-secondary">feedback-checked.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="feedback-checked.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="feedback-checked.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="feedback-checked.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="feedback-checked.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -378,25 +465,25 @@
                 <a href="png/feedback-checked-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/feedback-checked-phone-light.png" alt="Retour — Consentement coché — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/feedback-checked-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/feedback-checked-phone-dark.png" alt="Retour — Consentement coché — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/feedback-checked-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/feedback-checked-desktop-light.png" alt="Retour — Consentement coché — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/feedback-checked-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/feedback-checked-desktop-dark.png" alt="Retour — Consentement coché — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -408,8 +495,8 @@
                 <code class="t-caption text-secondary">feedback-sending.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="feedback-sending.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="feedback-sending.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="feedback-sending.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="feedback-sending.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -417,25 +504,25 @@
                 <a href="png/feedback-sending-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/feedback-sending-phone-light.png" alt="Retour — Envoi en cours — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/feedback-sending-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/feedback-sending-phone-dark.png" alt="Retour — Envoi en cours — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/feedback-sending-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/feedback-sending-desktop-light.png" alt="Retour — Envoi en cours — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/feedback-sending-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/feedback-sending-desktop-dark.png" alt="Retour — Envoi en cours — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -447,8 +534,8 @@
                 <code class="t-caption text-secondary">feedback-queued-offline.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="feedback-queued-offline.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="feedback-queued-offline.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="feedback-queued-offline.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="feedback-queued-offline.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -456,25 +543,25 @@
                 <a href="png/feedback-queued-offline-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/feedback-queued-offline-phone-light.png" alt="Retour — En file hors ligne — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/feedback-queued-offline-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/feedback-queued-offline-phone-dark.png" alt="Retour — En file hors ligne — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/feedback-queued-offline-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/feedback-queued-offline-desktop-light.png" alt="Retour — En file hors ligne — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/feedback-queued-offline-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/feedback-queued-offline-desktop-dark.png" alt="Retour — En file hors ligne — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -486,8 +573,8 @@
                 <code class="t-caption text-secondary">feedback-sent.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="feedback-sent.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="feedback-sent.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="feedback-sent.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="feedback-sent.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -495,25 +582,25 @@
                 <a href="png/feedback-sent-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/feedback-sent-phone-light.png" alt="Retour — Envoyé — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/feedback-sent-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/feedback-sent-phone-dark.png" alt="Retour — Envoyé — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/feedback-sent-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/feedback-sent-desktop-light.png" alt="Retour — Envoyé — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/feedback-sent-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/feedback-sent-desktop-dark.png" alt="Retour — Envoyé — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -525,8 +612,8 @@
                 <code class="t-caption text-secondary">feedback-unconfigured.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="feedback-unconfigured.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="feedback-unconfigured.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="feedback-unconfigured.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="feedback-unconfigured.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -534,25 +621,25 @@
                 <a href="png/feedback-unconfigured-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/feedback-unconfigured-phone-light.png" alt="Retour — Serveur non configuré — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/feedback-unconfigured-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/feedback-unconfigured-phone-dark.png" alt="Retour — Serveur non configuré — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/feedback-unconfigured-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/feedback-unconfigured-desktop-light.png" alt="Retour — Serveur non configuré — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/feedback-unconfigured-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/feedback-unconfigured-desktop-dark.png" alt="Retour — Serveur non configuré — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -567,8 +654,8 @@
                 <code class="t-caption text-secondary">history-list.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="history-list.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="history-list.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="history-list.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="history-list.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -576,25 +663,25 @@
                 <a href="png/history-list-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/history-list-phone-light.png" alt="Historique — Liste — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/history-list-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/history-list-phone-dark.png" alt="Historique — Liste — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/history-list-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/history-list-desktop-light.png" alt="Historique — Liste — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/history-list-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/history-list-desktop-dark.png" alt="Historique — Liste — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -606,8 +693,8 @@
                 <code class="t-caption text-secondary">history-empty.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="history-empty.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="history-empty.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="history-empty.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="history-empty.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -615,25 +702,103 @@
                 <a href="png/history-empty-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/history-empty-phone-light.png" alt="Historique — Vide — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/history-empty-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/history-empty-phone-dark.png" alt="Historique — Vide — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/history-empty-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/history-empty-desktop-light.png" alt="Historique — Vide — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/history-empty-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/history-empty-desktop-dark.png" alt="Historique — Vide — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <article class="gallery-card" data-category="Historique">
+            <div class="gallery-card-head">
+              <div>
+                <h3 class="t-headline">Historique — Détail</h3>
+                <code class="t-caption text-secondary">history-detail.html</code>
+              </div>
+              <div class="gallery-links">
+                <a class="link-subtle t-caption" href="history-detail.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="history-detail.html?theme=dark" target="_blank">HTML sombre</a>
+              </div>
+            </div>
+            <div class="shot-grid">
+              <figure class="shot phone" data-vp="phone" data-th="light">
+                <a href="png/history-detail-phone-light.png" target="_blank">
+                  <img loading="lazy" src="png/history-detail-phone-light.png" alt="Historique — Détail — Phone light">
+                </a>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
+              </figure>
+              <figure class="shot phone" data-vp="phone" data-th="dark">
+                <a href="png/history-detail-phone-dark.png" target="_blank">
+                  <img loading="lazy" src="png/history-detail-phone-dark.png" alt="Historique — Détail — Phone dark">
+                </a>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
+              </figure>
+              <figure class="shot desktop" data-vp="desktop" data-th="light">
+                <a href="png/history-detail-desktop-light.png" target="_blank">
+                  <img loading="lazy" src="png/history-detail-desktop-light.png" alt="Historique — Détail — Desktop light">
+                </a>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
+              </figure>
+              <figure class="shot desktop" data-vp="desktop" data-th="dark">
+                <a href="png/history-detail-desktop-dark.png" target="_blank">
+                  <img loading="lazy" src="png/history-detail-desktop-dark.png" alt="Historique — Détail — Desktop dark">
+                </a>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <article class="gallery-card" data-category="Historique">
+            <div class="gallery-card-head">
+              <div>
+                <h3 class="t-headline">Historique — Confirmation de suppression</h3>
+                <code class="t-caption text-secondary">history-delete-confirm.html</code>
+              </div>
+              <div class="gallery-links">
+                <a class="link-subtle t-caption" href="history-delete-confirm.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="history-delete-confirm.html?theme=dark" target="_blank">HTML sombre</a>
+              </div>
+            </div>
+            <div class="shot-grid">
+              <figure class="shot phone" data-vp="phone" data-th="light">
+                <a href="png/history-delete-confirm-phone-light.png" target="_blank">
+                  <img loading="lazy" src="png/history-delete-confirm-phone-light.png" alt="Historique — Confirmation de suppression — Phone light">
+                </a>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
+              </figure>
+              <figure class="shot phone" data-vp="phone" data-th="dark">
+                <a href="png/history-delete-confirm-phone-dark.png" target="_blank">
+                  <img loading="lazy" src="png/history-delete-confirm-phone-dark.png" alt="Historique — Confirmation de suppression — Phone dark">
+                </a>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
+              </figure>
+              <figure class="shot desktop" data-vp="desktop" data-th="light">
+                <a href="png/history-delete-confirm-desktop-light.png" target="_blank">
+                  <img loading="lazy" src="png/history-delete-confirm-desktop-light.png" alt="Historique — Confirmation de suppression — Desktop light">
+                </a>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
+              </figure>
+              <figure class="shot desktop" data-vp="desktop" data-th="dark">
+                <a href="png/history-delete-confirm-desktop-dark.png" target="_blank">
+                  <img loading="lazy" src="png/history-delete-confirm-desktop-dark.png" alt="Historique — Confirmation de suppression — Desktop dark">
+                </a>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -644,38 +809,38 @@
           <article class="gallery-card" data-category="Réglages">
             <div class="gallery-card-head">
               <div>
-                <h3 class="t-headline">Réglages et gestionnaire de packs</h3>
+                <h3 class="t-headline">Réglages — Principal</h3>
                 <code class="t-caption text-secondary">settings-packs.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="settings-packs.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="settings-packs.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="settings-packs.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="settings-packs.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
               <figure class="shot phone" data-vp="phone" data-th="light">
                 <a href="png/settings-packs-phone-light.png" target="_blank">
-                  <img loading="lazy" src="png/settings-packs-phone-light.png" alt="Réglages et gestionnaire de packs — Phone light">
+                  <img loading="lazy" src="png/settings-packs-phone-light.png" alt="Réglages — Principal — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/settings-packs-phone-dark.png" target="_blank">
-                  <img loading="lazy" src="png/settings-packs-phone-dark.png" alt="Réglages et gestionnaire de packs — Phone dark">
+                  <img loading="lazy" src="png/settings-packs-phone-dark.png" alt="Réglages — Principal — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/settings-packs-desktop-light.png" target="_blank">
-                  <img loading="lazy" src="png/settings-packs-desktop-light.png" alt="Réglages et gestionnaire de packs — Desktop light">
+                  <img loading="lazy" src="png/settings-packs-desktop-light.png" alt="Réglages — Principal — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/settings-packs-desktop-dark.png" target="_blank">
-                  <img loading="lazy" src="png/settings-packs-desktop-dark.png" alt="Réglages et gestionnaire de packs — Desktop dark">
+                  <img loading="lazy" src="png/settings-packs-desktop-dark.png" alt="Réglages — Principal — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -683,38 +848,155 @@
           <article class="gallery-card" data-category="Réglages">
             <div class="gallery-card-head">
               <div>
-                <h3 class="t-headline">Gestionnaire de packs — Téléchargement</h3>
+                <h3 class="t-headline">Réglages — Modèles vocaux</h3>
+                <code class="t-caption text-secondary">settings-packs-manager.html</code>
+              </div>
+              <div class="gallery-links">
+                <a class="link-subtle t-caption" href="settings-packs-manager.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="settings-packs-manager.html?theme=dark" target="_blank">HTML sombre</a>
+              </div>
+            </div>
+            <div class="shot-grid">
+              <figure class="shot phone" data-vp="phone" data-th="light">
+                <a href="png/settings-packs-manager-phone-light.png" target="_blank">
+                  <img loading="lazy" src="png/settings-packs-manager-phone-light.png" alt="Réglages — Modèles vocaux — Phone light">
+                </a>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
+              </figure>
+              <figure class="shot phone" data-vp="phone" data-th="dark">
+                <a href="png/settings-packs-manager-phone-dark.png" target="_blank">
+                  <img loading="lazy" src="png/settings-packs-manager-phone-dark.png" alt="Réglages — Modèles vocaux — Phone dark">
+                </a>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
+              </figure>
+              <figure class="shot desktop" data-vp="desktop" data-th="light">
+                <a href="png/settings-packs-manager-desktop-light.png" target="_blank">
+                  <img loading="lazy" src="png/settings-packs-manager-desktop-light.png" alt="Réglages — Modèles vocaux — Desktop light">
+                </a>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
+              </figure>
+              <figure class="shot desktop" data-vp="desktop" data-th="dark">
+                <a href="png/settings-packs-manager-desktop-dark.png" target="_blank">
+                  <img loading="lazy" src="png/settings-packs-manager-desktop-dark.png" alt="Réglages — Modèles vocaux — Desktop dark">
+                </a>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <article class="gallery-card" data-category="Réglages">
+            <div class="gallery-card-head">
+              <div>
+                <h3 class="t-headline">Réglages — Modèles (téléchargement)</h3>
                 <code class="t-caption text-secondary">settings-packs-downloading.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="settings-packs-downloading.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="settings-packs-downloading.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="settings-packs-downloading.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="settings-packs-downloading.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
               <figure class="shot phone" data-vp="phone" data-th="light">
                 <a href="png/settings-packs-downloading-phone-light.png" target="_blank">
-                  <img loading="lazy" src="png/settings-packs-downloading-phone-light.png" alt="Gestionnaire de packs — Téléchargement — Phone light">
+                  <img loading="lazy" src="png/settings-packs-downloading-phone-light.png" alt="Réglages — Modèles (téléchargement) — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/settings-packs-downloading-phone-dark.png" target="_blank">
-                  <img loading="lazy" src="png/settings-packs-downloading-phone-dark.png" alt="Gestionnaire de packs — Téléchargement — Phone dark">
+                  <img loading="lazy" src="png/settings-packs-downloading-phone-dark.png" alt="Réglages — Modèles (téléchargement) — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/settings-packs-downloading-desktop-light.png" target="_blank">
-                  <img loading="lazy" src="png/settings-packs-downloading-desktop-light.png" alt="Gestionnaire de packs — Téléchargement — Desktop light">
+                  <img loading="lazy" src="png/settings-packs-downloading-desktop-light.png" alt="Réglages — Modèles (téléchargement) — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/settings-packs-downloading-desktop-dark.png" target="_blank">
-                  <img loading="lazy" src="png/settings-packs-downloading-desktop-dark.png" alt="Gestionnaire de packs — Téléchargement — Desktop dark">
+                  <img loading="lazy" src="png/settings-packs-downloading-desktop-dark.png" alt="Réglages — Modèles (téléchargement) — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <article class="gallery-card" data-category="Réglages">
+            <div class="gallery-card-head">
+              <div>
+                <h3 class="t-headline">Réglages — Confidentialité</h3>
+                <code class="t-caption text-secondary">settings-privacy.html</code>
+              </div>
+              <div class="gallery-links">
+                <a class="link-subtle t-caption" href="settings-privacy.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="settings-privacy.html?theme=dark" target="_blank">HTML sombre</a>
+              </div>
+            </div>
+            <div class="shot-grid">
+              <figure class="shot phone" data-vp="phone" data-th="light">
+                <a href="png/settings-privacy-phone-light.png" target="_blank">
+                  <img loading="lazy" src="png/settings-privacy-phone-light.png" alt="Réglages — Confidentialité — Phone light">
+                </a>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
+              </figure>
+              <figure class="shot phone" data-vp="phone" data-th="dark">
+                <a href="png/settings-privacy-phone-dark.png" target="_blank">
+                  <img loading="lazy" src="png/settings-privacy-phone-dark.png" alt="Réglages — Confidentialité — Phone dark">
+                </a>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
+              </figure>
+              <figure class="shot desktop" data-vp="desktop" data-th="light">
+                <a href="png/settings-privacy-desktop-light.png" target="_blank">
+                  <img loading="lazy" src="png/settings-privacy-desktop-light.png" alt="Réglages — Confidentialité — Desktop light">
+                </a>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
+              </figure>
+              <figure class="shot desktop" data-vp="desktop" data-th="dark">
+                <a href="png/settings-privacy-desktop-dark.png" target="_blank">
+                  <img loading="lazy" src="png/settings-privacy-desktop-dark.png" alt="Réglages — Confidentialité — Desktop dark">
+                </a>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <article class="gallery-card" data-category="Réglages">
+            <div class="gallery-card-head">
+              <div>
+                <h3 class="t-headline">Réglages — À propos &amp; licences</h3>
+                <code class="t-caption text-secondary">settings-about.html</code>
+              </div>
+              <div class="gallery-links">
+                <a class="link-subtle t-caption" href="settings-about.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="settings-about.html?theme=dark" target="_blank">HTML sombre</a>
+              </div>
+            </div>
+            <div class="shot-grid">
+              <figure class="shot phone" data-vp="phone" data-th="light">
+                <a href="png/settings-about-phone-light.png" target="_blank">
+                  <img loading="lazy" src="png/settings-about-phone-light.png" alt="Réglages — À propos &amp; licences — Phone light">
+                </a>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
+              </figure>
+              <figure class="shot phone" data-vp="phone" data-th="dark">
+                <a href="png/settings-about-phone-dark.png" target="_blank">
+                  <img loading="lazy" src="png/settings-about-phone-dark.png" alt="Réglages — À propos &amp; licences — Phone dark">
+                </a>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
+              </figure>
+              <figure class="shot desktop" data-vp="desktop" data-th="light">
+                <a href="png/settings-about-desktop-light.png" target="_blank">
+                  <img loading="lazy" src="png/settings-about-desktop-light.png" alt="Réglages — À propos &amp; licences — Desktop light">
+                </a>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
+              </figure>
+              <figure class="shot desktop" data-vp="desktop" data-th="dark">
+                <a href="png/settings-about-desktop-dark.png" target="_blank">
+                  <img loading="lazy" src="png/settings-about-desktop-dark.png" alt="Réglages — À propos &amp; licences — Desktop dark">
+                </a>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -729,8 +1011,8 @@
                 <code class="t-caption text-secondary">error-mic-denied.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="error-mic-denied.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="error-mic-denied.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="error-mic-denied.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="error-mic-denied.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -738,25 +1020,25 @@
                 <a href="png/error-mic-denied-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/error-mic-denied-phone-light.png" alt="Erreur — Accès micro refusé — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/error-mic-denied-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/error-mic-denied-phone-dark.png" alt="Erreur — Accès micro refusé — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/error-mic-denied-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/error-mic-denied-desktop-light.png" alt="Erreur — Accès micro refusé — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/error-mic-denied-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/error-mic-denied-desktop-dark.png" alt="Erreur — Accès micro refusé — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -768,8 +1050,8 @@
                 <code class="t-caption text-secondary">error-storage-full.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="error-storage-full.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="error-storage-full.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="error-storage-full.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="error-storage-full.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -777,25 +1059,25 @@
                 <a href="png/error-storage-full-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/error-storage-full-phone-light.png" alt="Erreur — Espace insuffisant — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/error-storage-full-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/error-storage-full-phone-dark.png" alt="Erreur — Espace insuffisant — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/error-storage-full-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/error-storage-full-desktop-light.png" alt="Erreur — Espace insuffisant — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/error-storage-full-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/error-storage-full-desktop-dark.png" alt="Erreur — Espace insuffisant — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -807,8 +1089,8 @@
                 <code class="t-caption text-secondary">error-download-failed.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="error-download-failed.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="error-download-failed.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="error-download-failed.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="error-download-failed.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -816,25 +1098,25 @@
                 <a href="png/error-download-failed-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/error-download-failed-phone-light.png" alt="Erreur — Téléchargement interrompu — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/error-download-failed-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/error-download-failed-phone-dark.png" alt="Erreur — Téléchargement interrompu — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/error-download-failed-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/error-download-failed-desktop-light.png" alt="Erreur — Téléchargement interrompu — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/error-download-failed-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/error-download-failed-desktop-dark.png" alt="Erreur — Téléchargement interrompu — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>
@@ -846,8 +1128,8 @@
                 <code class="t-caption text-secondary">error-unsupported-file.html</code>
               </div>
               <div class="gallery-links">
-                <a class="link-accent t-caption" href="error-unsupported-file.html?theme=light" target="_blank">HTML clair</a>
-                <a class="link-accent t-caption" href="error-unsupported-file.html?theme=dark" target="_blank">HTML sombre</a>
+                <a class="link-subtle t-caption" href="error-unsupported-file.html?theme=light" target="_blank">HTML clair</a>
+                <a class="link-subtle t-caption" href="error-unsupported-file.html?theme=dark" target="_blank">HTML sombre</a>
               </div>
             </div>
             <div class="shot-grid">
@@ -855,25 +1137,25 @@
                 <a href="png/error-unsupported-file-phone-light.png" target="_blank">
                   <img loading="lazy" src="png/error-unsupported-file-phone-light.png" alt="Erreur — Fichier non pris en charge — Phone light">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Clair</figcaption>
               </figure>
               <figure class="shot phone" data-vp="phone" data-th="dark">
                 <a href="png/error-unsupported-file-phone-dark.png" target="_blank">
                   <img loading="lazy" src="png/error-unsupported-file-phone-dark.png" alt="Erreur — Fichier non pris en charge — Phone dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Phone 390×844 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Phone 390px · Sombre</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="light">
                 <a href="png/error-unsupported-file-desktop-light.png" target="_blank">
                   <img loading="lazy" src="png/error-unsupported-file-desktop-light.png" alt="Erreur — Fichier non pris en charge — Desktop light">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Clair</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Clair</figcaption>
               </figure>
               <figure class="shot desktop" data-vp="desktop" data-th="dark">
                 <a href="png/error-unsupported-file-desktop-dark.png" target="_blank">
                   <img loading="lazy" src="png/error-unsupported-file-desktop-dark.png" alt="Erreur — Fichier non pris en charge — Desktop dark">
                 </a>
-                <figcaption class="t-caption text-secondary">Desktop 960×640 · Sombre</figcaption>
+                <figcaption class="t-caption text-secondary">Desktop 960px · Sombre</figcaption>
               </figure>
             </div>
           </article>

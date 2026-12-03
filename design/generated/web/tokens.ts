@@ -5,92 +5,106 @@
 export type KomzThemeMode = 'light' | 'dark';
 
 export const komzBrandColors = {
-  "50": "#EFF5FC",
-  "100": "#DDEAF8",
-  "200": "#BBD4F1",
-  "300": "#8CB6E8",
-  "400": "#5D96DC",
-  "500": "#3370BD",
-  "600": "#1E4E8C",
-  "700": "#173D70",
-  "800": "#123059",
-  "900": "#0D2240",
-  "950": "#071529"
+  "50": "#EFFAF7",
+  "100": "#D4F4EC",
+  "200": "#99E6D8",
+  "300": "#5EEAD4",
+  "400": "#2DD4BF",
+  "500": "#14B8A6",
+  "600": "#0F766E",
+  "700": "#0B5C56",
+  "800": "#0A4643",
+  "900": "#073131",
+  "950": "#052020"
 } as const;
 
 export const komzColors = {
   light: {
-  "accent": "#1E4E8C",
-  "accent-hover": "#173D70",
-  "accent-subtle": "#E6EFFA",
+  "accent": "#0A0A0B",
+  "accent-hover": "#262629",
+  "accent-subtle": "#F4F4F4",
   "text-on-accent": "#FFFFFF",
-  "text-on-accent-subtle": "#143561",
-  "background": "#F7F9FC",
-  "surface": "#FFFFFF",
-  "surface-variant": "#EAF0F6",
-  "border": "#D3DDE8",
-  "border-strong": "#6C819A",
-  "control-border": "#6C819A",
-  "text-primary": "#111B27",
-  "text-secondary": "#44556B",
-  "recording": "#C43425",
-  "recording-hover": "#A6281B",
-  "recording-subtle": "#FDECE9",
+  "text-on-accent-subtle": "#0A0A0B",
+  "background": "#FFFFFF",
+  "surface": "#FBFBFB",
+  "surface-variant": "#F4F4F4",
+  "surface-pressed": "#E7E7E7",
+  "border": "#ECECEE",
+  "border-strong": "#76767C",
+  "control-border": "#76767C",
+  "text-primary": "#0A0A0B",
+  "text-secondary": "#636369",
+  "signature": "#0F766E",
+  "signature-mid": "#14B8A6",
+  "signature-mist": "#99E6D8",
+  "signature-sand": "#F0D5B8",
+  "text-on-signature": "#FFFFFF",
+  "recording": "#0F766E",
+  "recording-hover": "#0B5C56",
+  "recording-subtle": "#E6F6F3",
   "text-on-recording": "#FFFFFF",
-  "text-on-recording-subtle": "#8F1F14",
-  "success": "#176B3E",
-  "success-subtle": "#E6F5EC",
+  "text-on-recording-subtle": "#0B534D",
+  "recording-dot": "#D9383E",
+  "success": "#16794B",
+  "success-subtle": "#E7F6EE",
   "text-on-success": "#FFFFFF",
-  "text-on-success-subtle": "#0E4D2B",
-  "warning": "#8A4F00",
-  "warning-subtle": "#FEF3DC",
+  "text-on-success-subtle": "#0E5434",
+  "warning": "#9A5800",
+  "warning-subtle": "#FEF4E0",
   "text-on-warning": "#FFFFFF",
-  "text-on-warning-subtle": "#6B3C00",
-  "danger": "#B52622",
-  "danger-subtle": "#FDEBEB",
+  "text-on-warning-subtle": "#6B3D00",
+  "danger": "#C92A2A",
+  "danger-subtle": "#FDECEC",
   "text-on-danger": "#FFFFFF",
-  "text-on-danger-subtle": "#8A1916",
-  "focus-ring": "#1E4E8C",
-  "meter-inactive": "#D3DDE8",
-  "meter-active": "#1E4E8C",
-  "meter-peak": "#C43425",
-  "scrim": "#111B276B"
+  "text-on-danger-subtle": "#8F1B1B",
+  "focus-ring": "#0A0A0B",
+  "meter-inactive": "#C7C7CC",
+  "meter-active": "#0F766E",
+  "meter-peak": "#0D8A7E",
+  "scrim": "#0A0A0B66"
 },
   dark: {
-  "accent": "#7BB3F5",
-  "accent-hover": "#9AC6F8",
-  "accent-subtle": "#1A3861",
-  "text-on-accent": "#071529",
-  "text-on-accent-subtle": "#DDEAF8",
-  "background": "#0E131A",
-  "surface": "#161E29",
-  "surface-variant": "#202B3A",
-  "border": "#324155",
-  "border-strong": "#6E85A3",
-  "control-border": "#6E85A3",
-  "text-primary": "#F1F5FA",
-  "text-secondary": "#A6B7CC",
-  "recording": "#F47A6B",
-  "recording-hover": "#F7968A",
-  "recording-subtle": "#441814",
-  "text-on-recording": "#1E0705",
-  "text-on-recording-subtle": "#FAD4CE",
-  "success": "#5ED492",
-  "success-subtle": "#113823",
-  "text-on-success": "#062414",
-  "text-on-success-subtle": "#CCF2DC",
-  "warning": "#F0B64D",
-  "warning-subtle": "#3E2A09",
-  "text-on-warning": "#241602",
-  "text-on-warning-subtle": "#FCE6BA",
-  "danger": "#F57B74",
-  "danger-subtle": "#471614",
+  "accent": "#FFFFFF",
+  "accent-hover": "#E5E5EA",
+  "accent-subtle": "#232326",
+  "text-on-accent": "#141416",
+  "text-on-accent-subtle": "#FFFFFF",
+  "background": "#141416",
+  "surface": "#1B1B1E",
+  "surface-variant": "#232326",
+  "surface-pressed": "#2C2C30",
+  "border": "#27272B",
+  "border-strong": "#7A7A82",
+  "control-border": "#7A7A82",
+  "text-primary": "#FFFFFF",
+  "text-secondary": "#A1A1A6",
+  "signature": "#2DD4BF",
+  "signature-mid": "#14B8A6",
+  "signature-mist": "#5EEAD4",
+  "signature-sand": "#E7CAA6",
+  "text-on-signature": "#06211E",
+  "recording": "#2DD4BF",
+  "recording-hover": "#5EEAD4",
+  "recording-subtle": "#0E3330",
+  "text-on-recording": "#06211E",
+  "text-on-recording-subtle": "#B5F5EB",
+  "recording-dot": "#FF6B6B",
+  "success": "#4CD495",
+  "success-subtle": "#113525",
+  "text-on-success": "#062114",
+  "text-on-success-subtle": "#C7F5DE",
+  "warning": "#F0B94D",
+  "warning-subtle": "#3A290B",
+  "text-on-warning": "#241702",
+  "text-on-warning-subtle": "#FDE8BC",
+  "danger": "#F57670",
+  "danger-subtle": "#421716",
   "text-on-danger": "#240605",
   "text-on-danger-subtle": "#FBD5D2",
-  "focus-ring": "#7BB3F5",
-  "meter-inactive": "#324155",
-  "meter-active": "#7BB3F5",
-  "meter-peak": "#F47A6B",
+  "focus-ring": "#FFFFFF",
+  "meter-inactive": "#46464C",
+  "meter-active": "#2DD4BF",
+  "meter-peak": "#5EEAD4",
   "scrim": "#000000A3"
 },
 } as const;
@@ -113,66 +127,74 @@ export const komzSpacing = {
 
 export const komzRadii = {
   "none": 0,
-  "sm": 8,
-  "md": 12,
-  "lg": 16,
-  "xl": 24,
+  "xs": 8,
+  "sm": 12,
+  "md": 18,
+  "lg": 28,
+  "xl": 35,
   "full": 9999
 } as const;
 
 export const komzSizes = {
   "record-button": 96,
-  "record-button-stop": 32,
-  "record-button-ring": 116,
+  "record-button-idle": 104,
+  "record-button-stop": 26,
+  "record-button-ring": 148,
   "min-touch-target": 48,
   "button-height": 52,
-  "level-meter-height": 48,
-  "level-meter-bar-width": 6,
-  "level-meter-bar-gap": 4,
+  "level-meter-height": 44,
+  "level-meter-bar-width": 5,
+  "level-meter-bar-gap": 5,
   "card-padding": 20,
-  "sheet-max-width": 520,
+  "sheet-max-width": 500,
   "sheet-handle-width": 36,
   "sheet-handle-height": 4,
-  "max-content-width-desktop": 720,
-  "progress-bar-height": 8,
-  "icon-sm": 18,
-  "icon-md": 24,
-  "icon-lg": 32
+  "max-content-width-desktop": 640,
+  "progress-bar-height": 6,
+  "icon-sm": 19,
+  "icon-md": 22,
+  "icon-lg": 34
 } as const;
 
 export const komzTypography = {
   fontFamily: {
-    sans: ["-apple-system","BlinkMacSystemFont","Segoe UI","Roboto","Helvetica Neue","Arial","sans-serif"],
-    mono: ["ui-monospace","SFMono-Regular","Menlo","Consolas","Liberation Mono","monospace"],
+    sans: ["Allo","-apple-system","BlinkMacSystemFont","Segoe UI","Roboto","Helvetica Neue","Arial","sans-serif"],
+    mono: ["Allo","ui-monospace","SFMono-Regular","Menlo","Consolas","monospace"],
   },
   scale: {
   "display": {
     "fontSizePx": 32,
-    "lineHeightPx": 40,
-    "fontWeight": 700,
-    "letterSpacingEm": -0.02
+    "lineHeightPx": 38,
+    "fontWeight": 640,
+    "letterSpacingEm": -0.035
   },
   "title": {
     "fontSizePx": 24,
-    "lineHeightPx": 32,
-    "fontWeight": 700,
-    "letterSpacingEm": -0.01
+    "lineHeightPx": 29,
+    "fontWeight": 640,
+    "letterSpacingEm": -0.028
   },
   "headline": {
     "fontSizePx": 18,
-    "lineHeightPx": 25,
+    "lineHeightPx": 24,
     "fontWeight": 600,
-    "letterSpacingEm": 0
+    "letterSpacingEm": -0.015
+  },
+  "transcript": {
+    "fontSizePx": 20,
+    "lineHeightPx": 32,
+    "fontWeight": 400,
+    "letterSpacingEm": -0.008
   },
   "body": {
     "fontSizePx": 17,
     "lineHeightPx": 26,
     "fontWeight": 400,
-    "letterSpacingEm": 0
+    "letterSpacingEm": -0.005
   },
   "callout": {
     "fontSizePx": 15,
-    "lineHeightPx": 22,
+    "lineHeightPx": 21,
     "fontWeight": 500,
     "letterSpacingEm": 0
   },
@@ -180,7 +202,7 @@ export const komzTypography = {
     "fontSizePx": 13,
     "lineHeightPx": 18,
     "fontWeight": 400,
-    "letterSpacingEm": 0.01
+    "letterSpacingEm": 0.005
   }
 },
 } as const;
@@ -193,34 +215,40 @@ export const komzElevation = {
   },
   "sm": {
     "dp": 1,
-    "light": "0px 1px 3px 0px rgba(17, 27, 39, 0.08)",
-    "dark": "0px 1px 3px 0px rgba(0, 0, 0, 0.3)"
+    "light": "0px 1px 3px 0px rgba(0, 0, 0, 0.06)",
+    "dark": "0px 1px 3px 0px rgba(0, 0, 0, 0.35)"
   },
   "md": {
-    "dp": 4,
-    "light": "0px 4px 12px 0px rgba(17, 27, 39, 0.12)",
-    "dark": "0px 4px 12px 0px rgba(0, 0, 0, 0.4)"
+    "dp": 6,
+    "light": "0px 12px 32px -8px rgba(0, 0, 0, 0.12)",
+    "dark": "0px 12px 32px -8px rgba(0, 0, 0, 0.5)"
   },
   "lg": {
-    "dp": 12,
-    "light": "0px 12px 32px 0px rgba(17, 27, 39, 0.18)",
-    "dark": "0px 12px 32px 0px rgba(0, 0, 0, 0.5)"
+    "dp": 14,
+    "light": "0px 24px 64px -16px rgba(0, 0, 0, 0.16)",
+    "dark": "0px 24px 64px -16px rgba(0, 0, 0, 0.65)"
   }
 } as const;
 
 export const komzMotion = {
   durationMs: {
   "instant": 0,
-  "fast": 150,
+  "fast": 200,
   "normal": 250,
-  "slow": 400,
+  "slow": 360,
   "pulse": 1400
 },
   easing: {
   "standard": [
-    0.2,
-    0,
-    0,
+    0.16,
+    1,
+    0.3,
+    1
+  ],
+  "large": [
+    0.22,
+    1,
+    0.36,
     1
   ],
   "decelerate": [
@@ -320,6 +348,8 @@ export type KomzStringKey =
   | "history.delete_all.confirm_body"
   | "history.delete_all.confirm_cta"
   | "history.delete_all.confirm_title"
+  | "history.delete_one.confirm_body"
+  | "history.delete_one.confirm_title"
   | "history.empty.body"
   | "history.empty.cta"
   | "history.empty.title"
@@ -345,6 +375,7 @@ export type KomzStringKey =
   | "main.offline_badge"
   | "main.record_button"
   | "onboarding.choose_pack.download_cta"
+  | "onboarding.choose_pack.other_model"
   | "onboarding.choose_pack.subtitle"
   | "onboarding.choose_pack.title"
   | "onboarding.choose_pack.wifi_hint"
@@ -352,6 +383,8 @@ export type KomzStringKey =
   | "onboarding.done.subtitle"
   | "onboarding.done.title"
   | "onboarding.downloading.cancel"
+  | "onboarding.downloading.pause"
+  | "onboarding.downloading.paused"
   | "onboarding.downloading.progress"
   | "onboarding.downloading.resume"
   | "onboarding.downloading.subtitle"
@@ -407,6 +440,7 @@ export type KomzStringKey =
   | "result.empty_speech"
   | "result.meta"
   | "result.new_recording"
+  | "result.new_short"
   | "result.share"
   | "result.title"
   | "settings.about.body"

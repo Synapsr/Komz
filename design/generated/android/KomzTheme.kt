@@ -48,177 +48,200 @@ data class KomzExtraColors(
     val borderStrong: Color,
     val controlBorder: Color,
     val accentHover: Color,
+    val surfacePressed: Color,
+    val signature: Color,
+    val signatureMid: Color,
+    val signatureMist: Color,
+    val signatureSand: Color,
+    val onSignature: Color,
+    val recordingDot: Color,
 )
 
 val KomzLightExtraColors = KomzExtraColors(
-    recording = Color(0xFFC43425),
-    recordingHover = Color(0xFFA6281B),
-    recordingSubtle = Color(0xFFFDECE9),
+    recording = Color(0xFF0F766E),
+    recordingHover = Color(0xFF0B5C56),
+    recordingSubtle = Color(0xFFE6F6F3),
     onRecording = Color(0xFFFFFFFF),
-    onRecordingSubtle = Color(0xFF8F1F14),
-    success = Color(0xFF176B3E),
-    successSubtle = Color(0xFFE6F5EC),
+    onRecordingSubtle = Color(0xFF0B534D),
+    success = Color(0xFF16794B),
+    successSubtle = Color(0xFFE7F6EE),
     onSuccess = Color(0xFFFFFFFF),
-    onSuccessSubtle = Color(0xFF0E4D2B),
-    warning = Color(0xFF8A4F00),
-    warningSubtle = Color(0xFFFEF3DC),
+    onSuccessSubtle = Color(0xFF0E5434),
+    warning = Color(0xFF9A5800),
+    warningSubtle = Color(0xFFFEF4E0),
     onWarning = Color(0xFFFFFFFF),
-    onWarningSubtle = Color(0xFF6B3C00),
-    focusRing = Color(0xFF1E4E8C),
-    meterInactive = Color(0xFFD3DDE8),
-    meterActive = Color(0xFF1E4E8C),
-    meterPeak = Color(0xFFC43425),
-    border = Color(0xFFD3DDE8),
-    borderStrong = Color(0xFF6C819A),
-    controlBorder = Color(0xFF6C819A),
-    accentHover = Color(0xFF173D70),
+    onWarningSubtle = Color(0xFF6B3D00),
+    focusRing = Color(0xFF0A0A0B),
+    meterInactive = Color(0xFFC7C7CC),
+    meterActive = Color(0xFF0F766E),
+    meterPeak = Color(0xFF0D8A7E),
+    border = Color(0xFFECECEE),
+    borderStrong = Color(0xFF76767C),
+    controlBorder = Color(0xFF76767C),
+    accentHover = Color(0xFF262629),
+    surfacePressed = Color(0xFFE7E7E7),
+    signature = Color(0xFF0F766E),
+    signatureMid = Color(0xFF14B8A6),
+    signatureMist = Color(0xFF99E6D8),
+    signatureSand = Color(0xFFF0D5B8),
+    onSignature = Color(0xFFFFFFFF),
+    recordingDot = Color(0xFFD9383E),
 )
 
 val KomzDarkExtraColors = KomzExtraColors(
-    recording = Color(0xFFF47A6B),
-    recordingHover = Color(0xFFF7968A),
-    recordingSubtle = Color(0xFF441814),
-    onRecording = Color(0xFF1E0705),
-    onRecordingSubtle = Color(0xFFFAD4CE),
-    success = Color(0xFF5ED492),
-    successSubtle = Color(0xFF113823),
-    onSuccess = Color(0xFF062414),
-    onSuccessSubtle = Color(0xFFCCF2DC),
-    warning = Color(0xFFF0B64D),
-    warningSubtle = Color(0xFF3E2A09),
-    onWarning = Color(0xFF241602),
-    onWarningSubtle = Color(0xFFFCE6BA),
-    focusRing = Color(0xFF7BB3F5),
-    meterInactive = Color(0xFF324155),
-    meterActive = Color(0xFF7BB3F5),
-    meterPeak = Color(0xFFF47A6B),
-    border = Color(0xFF324155),
-    borderStrong = Color(0xFF6E85A3),
-    controlBorder = Color(0xFF6E85A3),
-    accentHover = Color(0xFF9AC6F8),
+    recording = Color(0xFF2DD4BF),
+    recordingHover = Color(0xFF5EEAD4),
+    recordingSubtle = Color(0xFF0E3330),
+    onRecording = Color(0xFF06211E),
+    onRecordingSubtle = Color(0xFFB5F5EB),
+    success = Color(0xFF4CD495),
+    successSubtle = Color(0xFF113525),
+    onSuccess = Color(0xFF062114),
+    onSuccessSubtle = Color(0xFFC7F5DE),
+    warning = Color(0xFFF0B94D),
+    warningSubtle = Color(0xFF3A290B),
+    onWarning = Color(0xFF241702),
+    onWarningSubtle = Color(0xFFFDE8BC),
+    focusRing = Color(0xFFFFFFFF),
+    meterInactive = Color(0xFF46464C),
+    meterActive = Color(0xFF2DD4BF),
+    meterPeak = Color(0xFF5EEAD4),
+    border = Color(0xFF27272B),
+    borderStrong = Color(0xFF7A7A82),
+    controlBorder = Color(0xFF7A7A82),
+    accentHover = Color(0xFFE5E5EA),
+    surfacePressed = Color(0xFF2C2C30),
+    signature = Color(0xFF2DD4BF),
+    signatureMid = Color(0xFF14B8A6),
+    signatureMist = Color(0xFF5EEAD4),
+    signatureSand = Color(0xFFE7CAA6),
+    onSignature = Color(0xFF06211E),
+    recordingDot = Color(0xFFFF6B6B),
 )
 
 val LocalKomzColors = staticCompositionLocalOf { KomzLightExtraColors }
 
 val KomzLightColorScheme: ColorScheme = lightColorScheme(
-    primary = Color(0xFF1E4E8C),
+    primary = Color(0xFF0A0A0B),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFE6EFFA),
-    onPrimaryContainer = Color(0xFF143561),
-    secondary = Color(0xFF44556B),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFEAF0F6),
-    onSecondaryContainer = Color(0xFF111B27),
-    background = Color(0xFFF7F9FC),
-    onBackground = Color(0xFF111B27),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF111B27),
-    surfaceVariant = Color(0xFFEAF0F6),
-    onSurfaceVariant = Color(0xFF44556B),
-    outline = Color(0xFF6C819A),
-    outlineVariant = Color(0xFFD3DDE8),
-    error = Color(0xFFB52622),
+    primaryContainer = Color(0xFFF4F4F4),
+    onPrimaryContainer = Color(0xFF0A0A0B),
+    secondary = Color(0xFF636369),
+    onSecondary = Color(0xFFFBFBFB),
+    secondaryContainer = Color(0xFFF4F4F4),
+    onSecondaryContainer = Color(0xFF0A0A0B),
+    background = Color(0xFFFFFFFF),
+    onBackground = Color(0xFF0A0A0B),
+    surface = Color(0xFFFBFBFB),
+    onSurface = Color(0xFF0A0A0B),
+    surfaceVariant = Color(0xFFF4F4F4),
+    onSurfaceVariant = Color(0xFF636369),
+    outline = Color(0xFF76767C),
+    outlineVariant = Color(0xFFECECEE),
+    error = Color(0xFFC92A2A),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFDEBEB),
-    onErrorContainer = Color(0xFF8A1916),
-    scrim = Color(0x6B111B27),
+    errorContainer = Color(0xFFFDECEC),
+    onErrorContainer = Color(0xFF8F1B1B),
+    scrim = Color(0x660A0A0B),
 )
 
 val KomzDarkColorScheme: ColorScheme = darkColorScheme(
-    primary = Color(0xFF7BB3F5),
-    onPrimary = Color(0xFF071529),
-    primaryContainer = Color(0xFF1A3861),
-    onPrimaryContainer = Color(0xFFDDEAF8),
-    secondary = Color(0xFFA6B7CC),
-    onSecondary = Color(0xFF161E29),
-    secondaryContainer = Color(0xFF202B3A),
-    onSecondaryContainer = Color(0xFFF1F5FA),
-    background = Color(0xFF0E131A),
-    onBackground = Color(0xFFF1F5FA),
-    surface = Color(0xFF161E29),
-    onSurface = Color(0xFFF1F5FA),
-    surfaceVariant = Color(0xFF202B3A),
-    onSurfaceVariant = Color(0xFFA6B7CC),
-    outline = Color(0xFF6E85A3),
-    outlineVariant = Color(0xFF324155),
-    error = Color(0xFFF57B74),
+    primary = Color(0xFFFFFFFF),
+    onPrimary = Color(0xFF141416),
+    primaryContainer = Color(0xFF232326),
+    onPrimaryContainer = Color(0xFFFFFFFF),
+    secondary = Color(0xFFA1A1A6),
+    onSecondary = Color(0xFF1B1B1E),
+    secondaryContainer = Color(0xFF232326),
+    onSecondaryContainer = Color(0xFFFFFFFF),
+    background = Color(0xFF141416),
+    onBackground = Color(0xFFFFFFFF),
+    surface = Color(0xFF1B1B1E),
+    onSurface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFF232326),
+    onSurfaceVariant = Color(0xFFA1A1A6),
+    outline = Color(0xFF7A7A82),
+    outlineVariant = Color(0xFF27272B),
+    error = Color(0xFFF57670),
     onError = Color(0xFF240605),
-    errorContainer = Color(0xFF471614),
+    errorContainer = Color(0xFF421716),
     onErrorContainer = Color(0xFFFBD5D2),
     scrim = Color(0xA3000000),
 )
 
-val KomzTypography = Typography(
+fun komzTypography(fontFamily: FontFamily = FontFamily.Default): Typography = Typography(
     displaySmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Bold,
+        fontFamily = fontFamily,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 32.sp,
-        lineHeight = 40.sp,
-        letterSpacing = (-0.64).sp,
+        lineHeight = 38.sp,
+        letterSpacing = (-1.12).sp,
     ),
     headlineLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Bold,
+        fontFamily = fontFamily,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 32.sp,
-        lineHeight = 40.sp,
-        letterSpacing = (-0.64).sp,
+        lineHeight = 38.sp,
+        letterSpacing = (-1.12).sp,
     ),
     titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Bold,
+        fontFamily = fontFamily,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.24).sp,
+        lineHeight = 29.sp,
+        letterSpacing = (-0.67).sp,
     ),
     titleMedium = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 18.sp,
-        lineHeight = 25.sp,
-        letterSpacing = 0.00.sp,
+        lineHeight = 24.sp,
+        letterSpacing = (-0.27).sp,
     ),
     bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 17.sp,
         lineHeight = 26.sp,
-        letterSpacing = 0.00.sp,
+        letterSpacing = (-0.09).sp,
     ),
     bodyMedium = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 15.sp,
-        lineHeight = 22.sp,
+        lineHeight = 21.sp,
         letterSpacing = 0.00.sp,
     ),
     bodySmall = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
         lineHeight = 18.sp,
-        letterSpacing = 0.13.sp,
+        letterSpacing = 0.07.sp,
     ),
     labelLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 15.sp,
-        lineHeight = 22.sp,
+        lineHeight = 21.sp,
         letterSpacing = 0.00.sp,
     ),
     labelMedium = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
         lineHeight = 18.sp,
-        letterSpacing = 0.13.sp,
+        letterSpacing = 0.07.sp,
     ),
 )
 
+val KomzTypography: Typography = komzTypography()
+
 val KomzShapes = Shapes(
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(24.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(35.dp),
 )
 
 object Dimens {
@@ -237,36 +260,38 @@ object Dimens {
 
     // Corner radii
     val radiusNone: Dp = 0.dp
-    val radiusSm: Dp = 8.dp
-    val radiusMd: Dp = 12.dp
-    val radiusLg: Dp = 16.dp
-    val radiusXl: Dp = 24.dp
+    val radiusXs: Dp = 8.dp
+    val radiusSm: Dp = 12.dp
+    val radiusMd: Dp = 18.dp
+    val radiusLg: Dp = 28.dp
+    val radiusXl: Dp = 35.dp
     val radiusFull: Dp = 9999.dp
 
     // Component sizes
     val recordButton: Dp = 96.dp
-    val recordButtonStop: Dp = 32.dp
-    val recordButtonRing: Dp = 116.dp
+    val recordButtonIdle: Dp = 104.dp
+    val recordButtonStop: Dp = 26.dp
+    val recordButtonRing: Dp = 148.dp
     val minTouchTarget: Dp = 48.dp
     val buttonHeight: Dp = 52.dp
-    val levelMeterHeight: Dp = 48.dp
-    val levelMeterBarWidth: Dp = 6.dp
-    val levelMeterBarGap: Dp = 4.dp
+    val levelMeterHeight: Dp = 44.dp
+    val levelMeterBarWidth: Dp = 5.dp
+    val levelMeterBarGap: Dp = 5.dp
     val cardPadding: Dp = 20.dp
-    val sheetMaxWidth: Dp = 520.dp
+    val sheetMaxWidth: Dp = 500.dp
     val sheetHandleWidth: Dp = 36.dp
     val sheetHandleHeight: Dp = 4.dp
-    val maxContentWidthDesktop: Dp = 720.dp
-    val progressBarHeight: Dp = 8.dp
-    val iconSm: Dp = 18.dp
-    val iconMd: Dp = 24.dp
-    val iconLg: Dp = 32.dp
+    val maxContentWidthDesktop: Dp = 640.dp
+    val progressBarHeight: Dp = 6.dp
+    val iconSm: Dp = 19.dp
+    val iconMd: Dp = 22.dp
+    val iconLg: Dp = 34.dp
 
     // Motion durations
     const val durationInstantMs: Int = 0
-    const val durationFastMs: Int = 150
+    const val durationFastMs: Int = 200
     const val durationNormalMs: Int = 250
-    const val durationSlowMs: Int = 400
+    const val durationSlowMs: Int = 360
     const val durationPulseMs: Int = 1400
 }
 
@@ -278,22 +303,25 @@ object KomzThemeTokens {
 }
 
 /**
- * Komz Material 3 theme.
+ * Komz Material 3 theme (v2 monochrome + Breton sea-glass signature).
  * Dynamic color (Material You) is intentionally OFF so Komz preserves its
- * consistent deep blue (#1E4E8C) brand identity and verified WCAG AA contrast.
+ * monochrome clarity and verified WCAG AA contrast.
+ * Pass a FontFamily loaded from design/fonts/allo_round0.ttf when bundled.
  */
 @Composable
 fun KomzTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    fontFamily: FontFamily = FontFamily.Default,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) KomzDarkColorScheme else KomzLightColorScheme
     val extraColors = if (darkTheme) KomzDarkExtraColors else KomzLightExtraColors
+    val typography = if (fontFamily === FontFamily.Default) KomzTypography else komzTypography(fontFamily)
 
     CompositionLocalProvider(LocalKomzColors provides extraColors) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = KomzTypography,
+            typography = typography,
             shapes = KomzShapes,
             content = content,
         )

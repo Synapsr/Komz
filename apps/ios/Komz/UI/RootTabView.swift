@@ -12,42 +12,66 @@ struct RootTabView: View {
         case settings
     }
 
+    private var tabItems: [KomzBottomTabBar<Tab>.Item] {
+        [
+            .init(
+                id: .transcribe,
+                title: KomzStrings.text("main.nav.record"),
+                icon: .microphone,
+                activeIcon: .microphoneFill,
+                accessibilityIdentifier: "tab_record"
+            ),
+            .init(
+                id: .history,
+                title: KomzStrings.text("main.nav.history"),
+                icon: .clockCounterClockwise,
+                activeIcon: .clockCounterClockwiseFill,
+                accessibilityIdentifier: "tab_history"
+            ),
+            .init(
+                id: .settings,
+                title: KomzStrings.text("main.nav.settings"),
+                icon: .gearSix,
+                activeIcon: .gearSixFill,
+                accessibilityIdentifier: "tab_settings"
+            )
+        ]
+    }
+
     var body: some View {
         ZStack(alignment: .bottom) {
-            TabView(selection: $selectedTab) {
-                TranscribeView()
-                    .tabItem {
-                        Label(KomzStrings.text("main.nav.record"), systemImage: "mic.fill")
+            VStack(spacing: KomzTheme.Spacing.space0) {
+                Group {
+                    switch selectedTab {
+                    case .transcribe:
+                        TranscribeView()
+                    case .history:
+                        HistoryView(onStartFirstRecording: {
+                            selectedTab = .transcribe
+                        })
+                    case .settings:
+                        SettingsView()
                     }
-                    .tag(Tab.transcribe)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                HistoryView(onStartFirstRecording: {
-                    selectedTab = .transcribe
-                })
-                    .tabItem {
-                        Label(KomzStrings.text("main.nav.history"), systemImage: "clock.arrow.circlepath")
-                    }
-                    .tag(Tab.history)
-
-                SettingsView()
-                    .tabItem {
-                        Label(KomzStrings.text("main.nav.settings"), systemImage: "gearshape")
-                    }
-                    .tag(Tab.settings)
+                KomzBottomTabBar(items: tabItems, selection: $selectedTab)
             }
+            .background(KomzTheme.Colors.background.ignoresSafeArea())
 
             if let toast = appState.toastMessage {
                 HStack(spacing: KomzTheme.Spacing.space2) {
-                    Image(systemName: "checkmark")
-                        .font(KomzTheme.Typography.callout)
+                    KomzIcon(.check, size: 16)
                     Text(toast)
                         .font(KomzTheme.Typography.callout)
+                        .fontWeight(.semibold)
                 }
-                .foregroundStyle(KomzTheme.Colors.background)
+                .foregroundStyle(KomzTheme.Colors.textOnAccent)
                 .padding(.horizontal, KomzTheme.Spacing.space5)
                 .padding(.vertical, KomzTheme.Spacing.space3)
-                .background(KomzTheme.Colors.textPrimary, in: Capsule())
-                .padding(.bottom, KomzTheme.Spacing.space16)
+                .background(KomzTheme.Colors.accent, in: Capsule())
+                .shadow(color: Color.black.opacity(0.16), radius: 12, x: 0, y: 6)
+                .padding(.bottom, KomzTheme.Spacing.space16 + KomzTheme.Spacing.space4)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .accessibilityAddTraits(.isStaticText)
                 .onAppear {
@@ -56,7 +80,7 @@ struct RootTabView: View {
             }
         }
         .animation(
-            reduceMotion ? .linear(duration: KomzTheme.Motion.instant) : .easeInOut(duration: KomzTheme.Motion.normal),
+            reduceMotion ? .linear(duration: KomzTheme.Motion.instant) : .timingCurve(0.16, 1, 0.3, 1, duration: KomzTheme.Motion.normal),
             value: appState.toastMessage
         )
     }

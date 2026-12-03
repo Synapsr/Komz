@@ -42,6 +42,25 @@ final class KomzAppUnitTests: XCTestCase {
         }
     }
 
+    func testAlloFontAndLicensesAreBundled() {
+        XCTAssertNotNil(
+            Bundle.main.url(forResource: "AlloRound0", withExtension: "woff2"),
+            "AlloRound0.woff2 must be bundled in Komz.app"
+        )
+        XCTAssertTrue(
+            KomzTheme.Typography.registerFonts(),
+            "KomzTheme.Typography.registerFonts() must register AlloRound0.woff2"
+        )
+        XCTAssertNotNil(
+            Bundle.main.url(forResource: "OFL", withExtension: "txt"),
+            "Allo OFL.txt license must be bundled in Komz.app"
+        )
+        XCTAssertNotNil(
+            Bundle.main.url(forResource: "LICENSE", withExtension: nil),
+            "Phosphor MIT LICENSE must be bundled in Komz.app"
+        )
+    }
+
     @MainActor
     func testFeedbackServiceWithoutConsentNeverSendsNetworkRequest() async throws {
         let history = try TranscriptionHistoryStore(baseDirectory: tempRoot)

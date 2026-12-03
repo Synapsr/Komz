@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RecordButtonView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     let isRecording: Bool
     let isProcessing: Bool
@@ -13,30 +14,34 @@ struct RecordButtonView: View {
         Button(action: action) {
             ZStack {
                 if isRecording {
+                    KomzSkyAtmosphereView(
+                        intensity: Double(audioLevel),
+                        grain: 0.052,
+                        vignette: 1.0,
+                        fallbackLightAsset: "komz-sky-halo-light",
+                        fallbackDarkAsset: "komz-sky-halo-dark"
+                    )
+                    .frame(
+                        width: KomzTheme.Sizes.recordButtonRing,
+                        height: KomzTheme.Sizes.recordButtonRing
+                    )
+                    .clipShape(Circle())
+                    .scaleEffect(!reduceMotion ? (1.0 + CGFloat(audioLevel) * 0.06) : 1.0)
+                    .animation(
+                        reduceMotion ? nil : .timingCurve(0.16, 1, 0.3, 1, duration: KomzTheme.Motion.fast),
+                        value: audioLevel
+                    )
+                    .accessibilityHidden(true)
+                } else if !isProcessing {
                     Circle()
-                        .fill(KomzTheme.Colors.recordingSubtle)
-                        .overlay(
-                            Circle()
-                                .stroke(KomzTheme.Colors.recording, lineWidth: 2)
-                        )
-                        .frame(
-                            width: KomzTheme.Sizes.recordButtonRing,
-                            height: KomzTheme.Sizes.recordButtonRing
-                        )
-                        .scaleEffect(!reduceMotion ? (1.0 + CGFloat(audioLevel) * 0.12) : 1.0)
-                        .animation(
-                            reduceMotion ? nil : .easeOut(duration: KomzTheme.Motion.fast),
-                            value: audioLevel
-                        )
+                        .stroke(KomzTheme.Colors.border, lineWidth: 1)
+                        .frame(width: 144, height: 144)
+                        .accessibilityHidden(true)
                 }
 
                 if isProcessing {
                     Circle()
                         .fill(KomzTheme.Colors.surfaceVariant)
-                        .overlay(
-                            Circle()
-                                .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1.5)
-                        )
                         .frame(
                             width: KomzTheme.Sizes.recordButton,
                             height: KomzTheme.Sizes.recordButton
@@ -44,28 +49,42 @@ struct RecordButtonView: View {
                     ProgressView()
                         .tint(KomzTheme.Colors.accent)
                         .controlSize(.large)
-                } else {
+                } else if isRecording {
                     Circle()
-                        .fill(isRecording ? KomzTheme.Colors.recording : KomzTheme.Colors.accent)
+                        .fill(KomzTheme.Colors.signature)
                         .frame(
                             width: KomzTheme.Sizes.recordButton,
                             height: KomzTheme.Sizes.recordButton
                         )
+                        .shadow(
+                            color: KomzTheme.Colors.signature.opacity(colorScheme == .dark ? 0.32 : 0.24),
+                            radius: 16,
+                            x: 0,
+                            y: 6
+                        )
 
-                    if isRecording {
-                        RoundedRectangle(cornerRadius: KomzTheme.Radius.sm)
-                            .fill(KomzTheme.Colors.textOnRecording)
-                            .frame(
-                                width: KomzTheme.Sizes.recordButtonStop,
-                                height: KomzTheme.Sizes.recordButtonStop
-                            )
-                    } else {
-                        Image(systemName: "mic.fill")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: KomzTheme.Sizes.iconLg, height: KomzTheme.Sizes.iconLg)
-                            .foregroundStyle(KomzTheme.Colors.textOnAccent)
-                    }
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(KomzTheme.Colors.textOnSignature)
+                        .frame(
+                            width: KomzTheme.Sizes.recordButtonStop,
+                            height: KomzTheme.Sizes.recordButtonStop
+                        )
+                } else {
+                    Circle()
+                        .fill(KomzTheme.Colors.accent)
+                        .frame(
+                            width: KomzTheme.Sizes.recordButtonIdle,
+                            height: KomzTheme.Sizes.recordButtonIdle
+                        )
+                        .shadow(
+                            color: Color.black.opacity(colorScheme == .dark ? 0.25 : 0.14),
+                            radius: 18,
+                            x: 0,
+                            y: 8
+                        )
+
+                    KomzIcon(.microphoneFill, size: KomzTheme.Sizes.iconLg)
+                        .foregroundStyle(KomzTheme.Colors.textOnAccent)
                 }
             }
             .frame(
@@ -74,7 +93,7 @@ struct RecordButtonView: View {
             )
             .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KomzPressButtonStyle())
         .disabled(isDisabled)
         .opacity(isDisabled ? 0.5 : 1.0)
         .accessibilityLabel(accessibilityLabelText)

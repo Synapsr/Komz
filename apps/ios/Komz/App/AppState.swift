@@ -27,6 +27,7 @@ public enum TranscriptionPhase: Equatable, Sendable {
 public final class AppState {
     private static let onboardingCompletedKey = "komz.onboardingCompleted"
     private static let appearanceKey = "komz.appAppearance"
+    private static let languageKey = "komz.appLanguage"
 
     public let configuration: AppConfiguration
     public let modelManager: ModelDownloadManager
@@ -45,6 +46,12 @@ public final class AppState {
     public var appearance: AppAppearance {
         didSet {
             UserDefaults.standard.set(appearance.rawValue, forKey: Self.appearanceKey)
+        }
+    }
+
+    public var language: AppLanguage {
+        didSet {
+            UserDefaults.standard.set(language.rawValue, forKey: Self.languageKey)
         }
     }
 
@@ -89,20 +96,41 @@ public final class AppState {
         self.asrEngine = SherpaOnnxASREngine()
         self.micService = MicrophoneCaptureService()
         self.fileImporter = AudioFileImporter()
-        self.appearance = AppAppearance(rawValue: UserDefaults.standard.string(forKey: Self.appearanceKey) ?? "") ?? .system
 
         let args = ProcessInfo.processInfo.arguments
+        if args.contains("-UITestDark") {
+            self.appearance = .dark
+        } else if args.contains("-UITestLight") {
+            self.appearance = .light
+        } else {
+            self.appearance = AppAppearance(rawValue: UserDefaults.standard.string(forKey: Self.appearanceKey) ?? "") ?? .system
+        }
+
+        if args.contains("-UITestFR") {
+            self.language = .fr
+            UserDefaults.standard.set(AppLanguage.fr.rawValue, forKey: Self.languageKey)
+        } else {
+            self.language = AppLanguage(rawValue: UserDefaults.standard.string(forKey: Self.languageKey) ?? "") ?? AppLanguage.systemDefault
+        }
+
         if args.contains("-UITestOnboarding") {
             self.hasCompletedOnboarding = false
-        } else if args.contains("-UITestSeedDemo") {
+            try? FileManager.default.removeItem(at: self.modelManager.modelsRoot)
+            try? FileManager.default.createDirectory(at: self.modelManager.modelsRoot, withIntermediateDirectories: true)
+            self.modelManager.reloadInstalledPacks()
+        } else if args.contains("-UITestMainIdle") || args.contains("-UITestRecording") || args.contains("-UITestSeedDemo") {
             self.hasCompletedOnboarding = true
         } else {
             let stored = UserDefaults.standard.bool(forKey: Self.onboardingCompletedKey)
             self.hasCompletedOnboarding = stored || !self.modelManager.installedPacks.isEmpty
         }
 
-        if args.contains("-UITestSeedDemo") {
-            seedDemoStateForUITests()
+        if args.contains("-UITestMainIdle") {
+            seedDemoEnvironment(mode: .idle)
+        } else if args.contains("-UITestRecording") {
+            seedDemoEnvironment(mode: .recording)
+        } else if args.contains("-UITestSeedDemo") {
+            seedDemoEnvironment(mode: .result)
         } else {
             Task {
                 await reloadHistory()
@@ -122,7 +150,7 @@ public final class AppState {
     public func showToast(_ message: String) {
         toastMessage = message
         Task {
-            try? await Task.sleep(for: .seconds(2.2))
+            try? await Task.sleep(for: .seconds(2.5))
             if toastMessage == message {
                 toastMessage = nil
             }
@@ -136,6 +164,7 @@ public final class AppState {
         elapsedSeconds = 0
         lastCompletedRecord = nil
         lastSessionAudioSamples = nil
+        importedFileName = nil
         recordedSamples.removeAll()
         phase = .idle
     }
@@ -398,8 +427,13 @@ public final class AppState {
         timerTask = nil
     }
 
-    private func seedDemoStateForUITests() {
-        // Seed a consistent active Light pack so result & model manager screenshots reflect real state
+    private enum DemoSeedMode {
+        case idle
+        case recording
+        case result
+    }
+
+    private func seedDemoEnvironment(mode: DemoSeedMode) {
         let demoPackDir = modelManager.modelsRoot.appendingPathComponent(PackDisplayHelper.lightPackID, isDirectory: true)
         let fm = FileManager.default
         try? fm.createDirectory(at: demoPackDir, withIntermediateDirectories: true)
@@ -415,35 +449,59 @@ public final class AppState {
         modelManager.reloadInstalledPacks()
         modelManager.setActivePack(id: PackDisplayHelper.lightPackID)
 
-        let demoTranscript = "Demat ! Ceci est une démonstration de Komz, la dictée vocale hors-ligne conçue à Brest."
-        let demoRecord = TranscriptionRecord(
-            transcript: demoTranscript,
+        let record1 = TranscriptionRecord(
+            createdAt: Date(),
+            transcript: "Bonjour, je viens d’arriver au port de Brest. Le temps est calme ce matin, et l’enregistrement fonctionne très bien sans connexion Internet.",
             source: .mic,
-            durationMs: 4200,
+            durationMs: 18_000,
+            modelId: PackDisplayHelper.lightPackID,
+            modelVersion: "demo",
+            feedbackState: .queued
+        )
+        let record2 = TranscriptionRecord(
+            createdAt: Date().addingTimeInterval(-86_400),
+            transcript: "Réunion de l’association culturelle : penser à confirmer la salle pour jeudi soir.",
+            source: .import,
+            durationMs: 154_000,
             modelId: PackDisplayHelper.lightPackID,
             modelVersion: "demo"
         )
-        let olderRecord = TranscriptionRecord(
-            createdAt: Date().addingTimeInterval(-3600),
-            transcript: "Kenavo ar wech all — test d'import audio hors-ligne.",
-            source: .import,
-            durationMs: 6800,
+        let record3 = TranscriptionRecord(
+            createdAt: Date().addingTimeInterval(-86_400 * 5),
+            transcript: "Liste pour le marché de samedi : pain au sarrasin, cidre doux et fraises de Plougastel.",
+            source: .mic,
+            durationMs: 41_000,
             modelId: PackDisplayHelper.lightPackID,
-            modelVersion: "demo",
-            localRating: .good,
-            feedbackState: .localOnly
+            modelVersion: "demo"
         )
-        currentTranscript = demoTranscript
-        lastCompletedRecord = demoRecord
-        lastSessionAudioSamples = [Float](repeating: 0.05, count: 16_000)
-        historyRecords = [demoRecord, olderRecord]
-        phase = .result
+        historyRecords = [record1, record2, record3]
 
         Task {
             try? await historyStore.deleteAll()
-            try? await historyStore.add(olderRecord)
-            try? await historyStore.add(demoRecord)
+            try? await historyStore.add(record3)
+            try? await historyStore.add(record2)
+            try? await historyStore.add(record1)
             await reloadHistory()
+        }
+
+        switch mode {
+        case .idle:
+            phase = .idle
+            currentTranscript = ""
+            liveAudioLevel = 0
+            elapsedSeconds = 0
+
+        case .recording:
+            phase = .recording
+            currentTranscript = "Bonjour, je viens d’arriver au port de Brest. Le temps est calme ce matin"
+            liveAudioLevel = 0.65
+            elapsedSeconds = 24
+
+        case .result:
+            phase = .result
+            currentTranscript = record1.transcript
+            lastCompletedRecord = record1
+            lastSessionAudioSamples = [Float](repeating: 0.05, count: 16_000)
         }
     }
 }

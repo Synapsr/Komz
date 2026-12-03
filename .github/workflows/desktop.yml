@@ -8,11 +8,19 @@ on:
     paths:
       - "apps/desktop/**"
       - "design/generated/web/**"
+      - "design/fonts/**"
+      - "design/icons/phosphor/**"
+      - "design/sky/**"
+      - "design/icon/**"
       - ".github/workflows/desktop.yml"
   pull_request:
     paths:
       - "apps/desktop/**"
       - "design/generated/web/**"
+      - "design/fonts/**"
+      - "design/icons/phosphor/**"
+      - "design/sky/**"
+      - "design/icon/**"
       - ".github/workflows/desktop.yml"
   workflow_dispatch:
 

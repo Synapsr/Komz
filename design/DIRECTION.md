@@ -2,152 +2,127 @@
 
 Komz v2 is a full visual and UX refresh designed as a studio sibling to Synapsr’s **Sondine** (`github.com/Synapsr/sondine`): monochrome clarity, tactile neutrality, tight modern typography, radical Granola-like simplicity, and one calm Breton coastal signature accent used with restraint.
 
+This document is the implementation blueprint for the three app threads (`apps/ios/`, `apps/android/`, `apps/desktop/`). Every screen listed below has a matching reference PNG (Phone 390px & Desktop 960px, Light & Dark) in [`design/mockups/png/`](mockups/index.html).
+
 ---
 
 ## 1. Core Principles
 
-1. **Monochrome first, color as atmosphere.** Retire `#1E4E8C` as the UI accent. Everyday chrome uses pure neutral surfaces and ink (`#0A0A0B` on white, `#FFFFFF` on charcoal `#141416`). Color appears only where voice comes alive or for clear semantic states.
-2. **Surface separation without borders.** Replace heavy bordered cards and boxy chips with tonal shifts (`#FFFFFF` / `#FBFBFB` / `#F4F4F4` in light; `#141416` / `#1B1B1E` / `#232326` in dark) and soft, large diffused shadows on floating elements. Keep WCAG 1.4.11 `control-border` (≥ 3:1) strictly for checkboxes, focused fields, and high-contrast outlines.
-3. **One dominant action per screen.** Primary CTAs are bold monochrome **pills** (`radius: 9999px`): black in light mode, white in dark mode. Secondary actions stay quiet (soft neutral fill or plain icon+label).
-4. **Radical text minimalism (Granola-like).** Keep every resting screen under ~25–30 words of UI copy. Move pack details, offline badges, and long explanations out of the primary recording flow into Settings or contextual sheets.
-5. **Accessible to everyone.** Designed for older Breton speakers as much as power users: large readable type (`17–20px` transcript text), ≥ 48dp / 44pt touch targets, WCAG 2.1 AA contrast (≥ 4.5:1 text, ≥ 3:1 controls), Dynamic Type / `sp` / `rem` scaling, plain warm French & English, and first-class dark mode.
+1. **Monochrome first, color as atmosphere.** `#1E4E8C` is retired. Everyday chrome uses pure neutral surfaces and ink (`#0A0A0B` on `#FFFFFF`; `#FFFFFF` on `#141416`). Color appears only where voice comes alive or for clear semantic states.
+2. **Surface separation without borders.** Replace heavy bordered cards and boxy chips with tonal shifts (`#FFFFFF` / `#FBFBFB` / `#F4F4F4` light; `#141416` / `#1B1B1E` / `#232326` dark) and soft diffused shadows on floating elements. Keep WCAG 1.4.11 `control-border` (≥ 3:1) strictly for checkboxes and text inputs.
+3. **One dominant action per screen.** Primary CTAs are monochrome **pills** (`radius: 9999px`): black in light mode, white in dark mode. Secondary actions stay quiet (`surface-variant` pill or circular icon button).
+4. **Radical text minimalism (Granola-like).** Keep every resting screen under ~25–30 words of UI copy. Move active pack info, offline reassurance, and settings details out of the primary recording screen.
+5. **Accessible to everyone.** Built for older Breton speakers as much as power users: large readable type (`17px` body, `20–22px` editorial transcript), ≥ 48dp / 44pt touch targets, WCAG 2.1 AA contrast (≥ 4.5:1 text, ≥ 3:1 controls), Dynamic Type / `sp` / `rem` scaling, plain warm copy, zero colour-only wording, and first-class dark mode.
 
 ---
 
-## 2. Color System
+## 2. Palette & Atmosphere
 
-### Neutral Surfaces & Ink (Monochrome Base)
+### Monochrome Neutrals
 
-| Role | Light | Dark | Usage |
+| Token | Light | Dark | Role |
 | --- | --- | --- | --- |
-| `background` (canvas) | `#FFFFFF` | `#141416` | Main app canvas, editorial transcript background |
-| `surface` (raised) | `#FBFBFB` | `#1B1B1E` | Desktop sidebar, bottom sheet, floating cards |
-| `surface-variant` (recessed) | `#F4F4F4` | `#232326` | Grouped list blocks, secondary pills, inputs, inline feedback strip |
-| `surface-pressed` | `#E7E7E7` | `#2C2C30` | Pressed/hover row or pill fill |
-| `accent` (primary action) | `#0A0A0B` | `#FFFFFF` | Primary pill CTA, idle record button, active icons |
-| `text-on-accent` | `#FFFFFF` | `#141416` | Foreground on primary ink fills |
-| `text-primary` | `#0A0A0B` | `#FFFFFF` | Headings, transcript copy, active labels |
-| `text-secondary` | `#636369` | `#A1A1A6` | Subtitles, metadata, quiet hints (≥ 5.4:1 on all surfaces) |
-| `border` (hairline) | `#E7E7E7` | `#2B2B2F` | Optional whisper hairlines (sticky bars, dividers) |
-| `control-border` | `#76767C` | `#7A7A82` | Interactive checkboxes & focused inputs (WCAG 1.4.11 ≥ 3:1) |
+| `background` | `#FFFFFF` | `#141416` | Pure app canvas & editorial transcript surface |
+| `surface` | `#FBFBFB` | `#1B1B1E` | Desktop sidebar, modal sheets, raised panels |
+| `surface-variant` | `#F4F4F4` | `#232326` | Grouped list blocks, secondary pills, inputs, inline feedback strip |
+| `surface-pressed` | `#E7E7E7` | `#2C2C30` | Pressed/hovered row or segmented track |
+| `accent` (primary CTA) | `#0A0A0B` | `#FFFFFF` | Primary monochrome pill CTA & idle record button |
+| `text-on-accent` | `#FFFFFF` | `#141416` | Label/icon on primary monochrome pill |
+| `text-primary` | `#0A0A0B` | `#FFFFFF` | Headings, transcript text, active nav items |
+| `text-secondary` | `#636369` | `#A1A1A6` | Subtitles, timestamps, quiet hints (≥ 5.4:1 on all surfaces) |
+| `border` | `#ECECEE` | `#27272B` | Whisper hairline (tab bar top edge, settings row dividers) |
+| `control-border` | `#76767C` | `#7A7A82` | Checkboxes & text inputs (WCAG 1.4.11 ≥ 3:1) |
 
-### Komz Signature Accent — Breton Sea-Glass & Coastal Light
+### Signature Accent — Breton Sea-Glass & Coastal Light
 
-Distinct from Sondine’s sunset orange-to-sky gradient, Komz’s signature atmosphere evokes the Iroise sea and coastal light of Finistère:
+Distinct from Sondine’s orange-to-sky gradient, Komz evokes Finistère’s Iroise sea and coastal sunlight:
 
-| Token | Value | Role |
-| --- | --- | --- |
-| `signature-deep` | `#0F766E` (light) / `#2DD4BF` (dark) | Active recording control, live waveform core, AA-safe accent text (5.4:1 on `#FFFFFF`; 10.7:1 on `#141416`) |
-| `signature-mid` | `#14B8A6` | Mid-tone sea-glass teal for atmospheric gradient & waveform bars |
-| `signature-mist` | `#99E6D8` | Luminous sea-foam horizon highlight |
-| `signature-sand` | `#F0D5B8` | Subtle warm Breton sand/granite highlight that warms the gradient |
-| `recording-dot` | `#E5484D` (light) / `#FF6B6B` (dark) | Minimal live-mic indicator dot beside the timer (universal hardware cue) |
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `signature` / `recording` | `#0F766E` | `#2DD4BF` | Active recording stop orb, live waveform core, progress bars (≥ 4.9:1 on light surfaces, ≥ 9.5:1 on dark) |
+| `signature-mid` | `#14B8A6` | `#14B8A6` | Mid-tone sea-glass gradient stop |
+| `signature-mist` | `#99E6D8` | `#5EEAD4` | Luminous sea-foam horizon highlight |
+| `signature-sand` | `#F0D5B8` | `#E7CAA6` | Warm Breton coastal sand sunlight bloom |
+| `text-on-signature` | `#FFFFFF` | `#06211E` | Stop square / foreground on signature fill |
+| `recording-dot` | `#D9383E` | `#FF6B6B` | Minimal `9px` live-mic dot beside timer |
 
-**Where the signature gradient is allowed (strictly limited to 4 places):**
-1. Onboarding hero artwork (grainy atmospheric sea-glass → aqua → warm sand field + Komz waveform mark)
-2. Active recording state (the morphed record button + gentle breathing halo)
-3. Live audio level / waveform bars while speech is captured
-4. The Komz app icon
+**Allowed uses of the signature gradient (4 places only):**
+1. Onboarding hero artwork (grainy atmospheric sea-glass → aqua → warm sand field + 5-bar waveform mark)
+2. Active recording control + soft breathing halo (`148px` radial glow around `96px` Stop button)
+3. Live audio waveform bars while speech is captured (plus download/import progress fills)
+4. The Komz app icon (`design/icon/`)
 
 ### Semantic States
-- `success`: `#16794B` (light) / `#4CD495` (dark)
-- `warning`: `#9A5800` (light) / `#F0B94D` (dark)
-- `danger`: `#C92A2A` (light) / `#F57670` (dark)
+- `success`: `#16794B` (light) / `#4CD495` (dark) · subtle `#E7F6EE` / `#113525`
+- `warning`: `#9A5800` (light) / `#F0B94D` (dark) · subtle `#FEF4E0` / `#3A290B`
+- `danger`: `#C92A2A` (light) / `#F57670` (dark) · subtle `#FDECEC` / `#421716`
 
 ---
 
 ## 3. Typography — Allo (Round 0, SIL OFL-1.1)
 
-**Decision:** Adopt **Allo** (`AlloRound0.woff2`, by Josh Puckett, redrawn from Inter 4.1, roundness axis fixed at `ROND=0`), bundled with `design/fonts/OFL.txt`.
+Bundled in [`design/fonts/`](fonts/README.md): `AlloRound0.woff2` (Web & iOS CoreText), `allo_round0.ttf` (Android `res/font/`), and `OFL.txt`. Verified 716 codepoints with **0 missing glyphs** across French & Breton (`é è ê ë à â ä ù û ü î ï ô ö ç œ æ ñ`, straight `'` and curly `’` for `c'h`, `« »`, `— – … ·`, `U+202F`).
 
-**Evaluation summary:**
-- **French & Breton coverage:** Verified against the font binary’s 716-codepoint `cmap` table — **0 missing glyphs** across all French & Breton characters (`é è ê ë à â ä ù û ü î ï ô ö ç œ æ ñ` upper & lower, straight `'` and curly `’` apostrophes for `c'h` / `c’h`, guillemets `« »`, em/en dashes `— –`, ellipsis `…`, and French narrow no-break space `U+202F`).
-- **Optical sizing & weights:** Native variable `opsz` (`9–32`, with dedicated Display cuts at `opsz=32`) and `wght` (`100–900`).
-- **Dynamic Type & scaling:**
-  - **iOS:** CoreText loads `AlloRound0.woff2` natively (`Font.custom("AlloVariable-...", size: ..., relativeTo: style)` — identical to Sondine’s `theme.swift`), scaling seamlessly with Dynamic Type.
-  - **Android:** Decompress `AlloRound0.woff2` → `AlloRound0.ttf` (via `fontTools`) for `res/font/allo_round0.ttf` (variable TTF supported on API 26+), scaled with Compose `sp`.
-  - **Desktop / Web:** `@font-face` on `AlloRound0.woff2` with `font-optical-sizing: auto` and `rem` sizing.
-- **License:** SIL Open Font License 1.1 (`design/fonts/OFL.txt`), compatible with Apache-2.0 app distribution when `OFL.txt` is kept alongside the font file. No Reserved Font Name.
-
-### Type Scale
-
-| Role | Size / Line | Weight | Tracking | Notes |
+| Role | Size / Line | Weight | Tracking | Usage |
 | --- | --- | --- | --- | --- |
-| `display` | `32px / 38px` | `640` | `-0.035em` | Onboarding title, hero headings (`opsz=32`) |
-| `title` | `24px / 29px` | `640` | `-0.025em` | Screen titles, wordmark (`opsz=32`) |
-| `headline` | `18px / 24px` | `600` | `-0.015em` | Section titles, sheet headings |
-| `transcript` | `20px / 32px` | `400` | `-0.008em` | Live recording & result transcript (editorial hero text) |
-| `body` | `17px / 26px` | `400` | `-0.005em` | Default readable copy, form inputs |
-| `callout` | `15px / 21px` | `500` | `0em` | Buttons, row titles, secondary labels |
-| `caption` | `13px / 18px` | `400` | `0.005em` | Timestamps, sizes, quiet footnotes |
-| `timer` | `44px / 48px` | `500` | `-0.035em` | Tabular numerals (`tnum` / `monospacedDigit()`), never jitters |
+| `display` | `32px / 38px` (`36px` desktop) | `640` | `-0.035em` | Onboarding headline (`Parlez, c’est écrit.`), completion hero |
+| `title` | `24px / 29px` | `640` | `-0.028em` | Screen titles, sheet headers, wordmark (`22px`) |
+| `headline` | `18px / 24px` | `600` | `-0.015em` | Pack titles, privacy section headings |
+| `transcript` | `20px / 32px` (`22px / 36px` desktop) | `400` | `-0.008em` | Live recording & result editorial transcript |
+| `body` | `17px / 26px` | `400` | `-0.005em` | Explanations, inputs, history excerpts |
+| `callout` | `15px / 21px` | `500–600` | `-0.01em` | Pill CTA labels, sidebar items, feedback prompt |
+| `caption` | `13px / 18px` | `400` | `0.005em` | Timestamps, sizes, helper captions |
+| `timer` | `28px / 32px` | `560` | `-0.03em` | Tabular numerals (`monospacedDigit()` / `tnum`) |
 
 ---
 
-## 4. Spacing, Radii, Shadows & Motion
+## 4. Spacing, Sizes, Radii, Shadows & Motion
 
-- **Spacing (4pt grid):** `4, 8, 12, 16, 20, 24, 32, 40, 48, 64`. Generous breathing room on idle and result canvases (`24px` phone margins, `40px` desktop padding).
-- **Corner radii:** `xs: 8px`, `sm: 12px` (small controls/sidebar items), `md: 18px` (grouped containers, feedback strip, inputs), `lg: 28px` (hero art, sheets, modal dialogs), `full: 9999px` (all primary/secondary pills, record button, icon circles).
-- **Shadows (no borders on floating elements):**
-  - `shadow-sm`: `0 1px 3px 0 rgba(0, 0, 0, 0.06)`
-  - `shadow-md`: `0 12px 32px -8px rgba(0, 0, 0, 0.12)` (record button, floating controls)
-  - `shadow-lg`: `0 24px 64px -16px rgba(0, 0, 0, 0.16)` (modals, sheets)
-- **Motion (matching Sondine’s curves):**
-  - Small controls (`fast`): `200ms`, `cubic-bezier(0.16, 1, 0.3, 1)` (`scale(0.97)` on press).
-  - Screens & sheets (`large`): `360ms`, `cubic-bezier(0.22, 1, 0.36, 1)`.
-  - Live voice: waveform bars and atmospheric halo respond directly to mic RMS (no gratuitous idle animation).
-  - Reduced motion: all transitions collapse to instant or `<= 100ms` opacity fade; halo becomes static.
+- **Spacing (4pt grid):** `4, 8, 12, 16, 20, 24, 32, 40, 48, 64`. Phone horizontal inset `24px`; desktop main padding `36px 48px`; desktop sidebar `212px`; desktop content max width `640px` (`sheet-max-width: 500px`).
+- **Key component sizes:** idle record button `104px` (inside subtle `144px` neutral ring); active stop button `96px` (with `26px` rounded stop square inside `148px` sea-glass halo); pill button height `52px`; min touch target `48px`; icon circle buttons `52px` (actions) / `48px` (feedback thumbs & sheet close); waveform height `44px` (`5px` wide bars, `5px` gap); progress bar height `6px`.
+- **Radii:** `xs: 8px`, `sm: 12px` (sidebar items), `md: 18px` (grouped blocks, inputs, feedback strip), `lg: 28px` (hero card, sheets, modals), `xl: 35px`, `full: 9999px` (all pills & circular controls).
+- **Shadows:** `sm` (`0 1px 3px rgba(0,0,0,0.06)`), `md` (`0 12px 32px -8px rgba(0,0,0,0.12)`), `lg` (`0 24px 64px -16px rgba(0,0,0,0.16)`).
+- **Motion:**
+  - Controls & press (`fast`): `200ms`, `cubic-bezier(0.16, 1, 0.3, 1)`, subtle `scale(0.97)` on press.
+  - Sheets & screens (`slow`): `360ms`, `cubic-bezier(0.22, 1, 0.36, 1)`.
+  - Live voice: waveform bars & sea-glass halo scale directly with microphone RMS (zero decorative idle loop).
+  - Reduced motion: collapse transitions to `0ms` (or `<= 100ms` opacity fade) and keep halo static.
 
 ---
 
 ## 5. Icon Set — Phosphor Icons (MIT)
 
-**Decision:** Standardize on **Phosphor Icons** (MIT license — 100% open-source, no paid key required for contributors) using **Regular** (1.75px clean geometric stroke) for resting controls and **Fill** for active navigation tabs and selected states.
-
-- **Desktop / Web:** Inline SVG subset (or `@phosphor-icons/core`) committed cleanly under `design/`.
-- **iOS & Android:** Apps may either bundle the small Phosphor SVG/vector subset (~20 glyphs) for pixel-identical parity with Desktop, or map 1-to-1 to **SF Symbols** (regular/fill) and **Material Symbols Rounded** (outlined/filled) via the platform table in `design/README.md`.
+Official SVG subset (29 glyphs + MIT `LICENSE` + `manifest.json`) lives in [`design/icons/phosphor/`](icons/phosphor/manifest.json). Use **Regular** for resting controls and **Fill** for active navigation tabs and hero microphone. Native iOS/Android apps can use the exact 1-to-1 SF Symbols / Material Symbols Rounded table in [`design/README.md`](README.md).
 
 ---
 
-## 6. Per-Screen Layout Rules (What Stays & What Was Removed)
+## 6. Per-Screen Specification (What Stays & What Was Removed)
 
-### Onboarding (`onboarding`)
-- **Kept:** Komz atmospheric sea-glass hero art + waveform mark, one-line value proposition, compact temporary-French-model note, sticky bottom primary pill CTA preselecting the platform’s recommended pack (**Léger · 107 Mo** on phone, **Pro · 670 Mo** on desktop), quiet Wi-Fi line, and one subtle `Choisir un autre modèle` link.
-- **Removed:** Dual competing radio cards on the first screen, loud blue info box, 3-step progress dots, secondary subheadings.
+> **File size formatting rule (all platforms):** Decimal SI from catalog byte counts, no decimal at `>= 100 MB`, 1 decimal with locale separator below `100 MB`: Light (`106,902,947` B) = **`107 Mo`** / `107 MB`; Pro (`670,576,784` B) = **`671 Mo`** / `671 MB`.
 
-### Main Idle (`main-idle`)
-- **Kept:** Minimal navigation (frameless desktop sidebar / quiet 3-icon phone tab bar), centered `104px` monochrome circular Record button with soft shadow, one short prompt (`Appuyez pour parler` + quiet `Espace` hint on desktop), and one quiet `Importer un fichier` secondary pill.
-- **Removed:** Green `Hors ligne` pill badge, `Pack actif : Léger` chip, redundant `Enregistrer` heading, heavy bordered button, dashed drag-and-drop frame (drop still works anywhere on the desktop window, revealing an atmospheric overlay only while dragging!).
-
-### Recording (`recording`)
-- **Kept:** Quiet top bar with live mic dot (`●`) + large tabular timer (`00:24`), borderless open editorial transcript area with large progressive text (`20px`) and sea-glass live cursor, live sea-glass waveform meter, and the morphed atmospheric sea-glass Stop button.
-- **Removed:** Red `Enregistrement en cours` pill badge, boxed transcript card, `Les silences sont ignorés automatiquement` line, `Arrêter` text caption under the stop button.
-
-### Result (`result`)
-- **Kept:** Quiet top metadata (`00:18 · Aujourd’hui`), borderless full-page selectable transcript (`20px / 32px` — **the text IS the page**), one dominant monochrome **`Copier`** pill + quiet circular/pill `Partager` and `Nouveau` actions (≥ 48px targets), and a single light borderless inline feedback bar (`Bonne transcription ?` + two 48×48px thumb icon buttons).
-- **Removed:** Bordered transcript card, header toast collision (toast floats gently at bottom when tapped), stacked 3-button wall, heavy divider and giant 2-button feedback section.
-
-### Feedback Sheet, History & Settings (Phase 2)
-- **Feedback sheet:** Borderless `surface` sheet (`radius-lg: 28px`), recessed `surface-variant` text field, lighter consent card with WCAG 1.4.11 `control-border` checkbox (unchecked by default, verbatim spec text + privacy link), single monochrome pill CTA.
-- **History:** Plain chronological list on clean canvas, separated only by subtle spacing or whisper hairlines — no card borders, no repeated 3-button toolbars on every row (tap to open, single quiet Copy icon).
-- **Settings:** Clean grouped sections on `surface-variant` (`radius-md: 18px`) with zero borders; active pack, offline reassurance, model manager, and advanced feedback URL live quietly here.
+| Screen | Reference Mockup | Elements Kept | Removed from v1 |
+| --- | --- | --- | --- |
+| **Onboarding (default)** | `onboarding-choose-pack` | Grainy Breton sea-glass hero (`256px` phone / `440px` split desktop), `Parlez, c’est écrit.`, 1-line subtitle, compact temp-model pill, ONE primary pill preselecting platform pack (**Léger · 107 Mo** on phone, **Pro · 671 Mo** on desktop), `Choisir un autre modèle` link. Sticky bottom bar on phone; **Wi-Fi hint on phone ONLY (never desktop)**. | Dual competing radio cards on initial screen, blue alert banner, 3-dot stepper, Wi-Fi note on desktop. |
+| **Onboarding (other model)** | `onboarding-other-model` | Sheet listing Léger (`107 Mo`, recommended on phone) and Pro (`671 Mo`, recommended on desktop) as borderless tonal blocks + single install pill. | Heavy card borders & verbose descriptions. |
+| **Onboarding (downloading / paused / done)** | `onboarding-downloading`, `onboarding-paused`, `onboarding-done` | Centered calm icon circle (`60px`), title, thin `6px` sea-glass progress bar, byte/percent line, Pause/Resume + Cancel pills; Done shows `Tout est prêt` + `Commencer`. | Outer boxed card & step dots. |
+| **Main Idle** | `main-idle` | Minimal nav (frameless sidebar desktop / 3-tab phone bar), centered `104px` monochrome Record button in subtle `144px` ring, `Appuyez pour parler` (desktop adds `Espace` keycap + drop hint), quiet `Importer un fichier` secondary pill. | `Hors ligne` green badge, `Pack actif : Léger` chip, redundant `Enregistrer` heading, dashed drop-zone frame. |
+| **Recording** | `recording-active` | Top live coral dot (`9px`) + tabular timer (`00:24`), borderless `20–22px` progressive transcript + sea-glass cursor, 19-bar sea-glass waveform, `96px` atmospheric sea-glass Stop orb in `148px` halo. | Red status pill, boxed transcript card, silence-skip helper line, `Arrêter` caption. |
+| **Import in progress** | `importing-progress` | Filename caption, `Transcription… 68 %`, thin `6px` sea-glass progress bar, live preview excerpt, `Annuler` secondary pill. | Outer card box & format list clutter. |
+| **Result** | `result` | Quiet top bar (`Aujourd’hui · 00:18` + `+ Nouveau`), **borderless full-page editorial text (`20–22px`)**, ONE dominant monochrome `Copier` pill + `52px` circular Share icon, light borderless inline feedback strip (`Bonne transcription ?` + two `48px` circular 👍/👎 buttons). | Boxed card around text, header toast collision, 3-button stacked wall, heavy divider + giant 2-button feedback block. |
+| **Feedback Sheet** | `feedback-{unchecked,checked,sending,queued-offline,sent,unconfigured}` | Borderless `surface` sheet (`radius: 28px`), recessed `surface-variant` textarea (`control-border`), lighter consent container with `control-border` checkbox (unchecked by default, **verbatim spec consent sentence** + `Confidentialité` link), short local-only line, monochrome pill CTA (`Enregistrer en local` → `Envoyer`). Stacked full-width buttons on phone (`< 720px`). | Heavy outlined sheet chrome & verbose subtitles. |
+| **History** | `history-{list,empty,detail,delete-confirm}` | Plain list of borderless `surface-variant` rows (timestamp/duration/source + optional pending badge + 2-line excerpt + quiet `48px` Copy icon); detail view matches Result layout + Delete icon; delete confirmation sheet uses danger pill. | Bordered cards with 3-button toolbars on every row. |
+| **Settings & Packs** | `settings-{packs,packs-manager,packs-downloading,privacy,about}` | Plain grouped `surface-variant` blocks (`radius: 18px`), zero borders: active pack summary row → dedicated Packs Manager (active, available `671 Mo`, installed custom, downloading with `6px` progress bar, import folder), Appearance/Language pill segmented controls, Feedback server URL, Privacy & About/Licenses screens. | Bordered cards & inline blue alert banner. |
+| **Errors** | `error-{mic-denied,storage-full,download-failed,unsupported-file}` | Centered calm layout: `60px` danger-subtle icon circle, short plain title + 1-sentence guidance, 1 primary pill + 1 secondary pill (stacked on phone). | Heavy error card boxes. |
 
 ---
 
-## 7. Before → After Summary (v1 → v2)
+## 7. Before → After Summary
 
-| Dimension | v1 (Corporate Blue) | v2 (Sondine-Sibling Monochrome + Breton Sea-Glass) |
+| Area | v1 | v2 |
 | --- | --- | --- |
-| Primary CTA & chrome | `#1E4E8C` blue rectangles (`radius 12px`) | Monochrome black/white **pills** (`#0A0A0B` / `#FFFFFF`, `radius 9999px`) |
-| Surface hierarchy | White cards with `#D3DDE8` borders on `#F7F9FC` | Borderless tonal neutrals (`#FFFFFF` / `#FBFBFB` / `#F4F4F4`; dark `#141416` / `#1B1B1E` / `#232326`) + soft large shadows |
-| Brand color usage | Everywhere (buttons, links, borders, pills, tabs) | Atmospheric **Breton sea-glass → aqua → warm sand** grainy gradient used strictly on onboarding hero, live recording, waveform, and app icon |
-| Typography | System fonts, standard tracking | **Allo (Round 0, OFL-1.1)** variable font with optical sizing (`opsz`), tight `-0.035em` display tracking, editorial `20px` transcripts |
-| Onboarding copy & layout | ~95 words, 2 full pack cards + blue alert box | ~26 words, atmospheric hero + preselected platform pack CTA + `Choisir un autre modèle` link |
-| Main idle chrome | `Hors ligne` badge + `Pack actif` chip + drop box | Pure canvas, one `104px` monochrome record button, one quiet `Importer un fichier` pill |
-| Result screen | Boxed card + 3 stacked buttons + 2 giant feedback buttons | Borderless full-page text, one `Copier` pill + quiet icon actions, single inline `Bonne transcription ?` strip |
-
----
-
-## 8. Backward Compatibility Contract (Phase 2)
-
-When `design/tokens.json` and `design/generated/*` are updated in Phase 2, **all existing symbol names** (`KomzTheme.Colors.*`, `KomzLightColorScheme`, `KomzDarkColorScheme`, `KomzThemeTokens.colors.*`, `Dimens.*`, `--komz-*`, `komzTokens.*`) will remain intact so `apps/ios/`, `apps/android/`, and `apps/desktop/` continue compiling without breaking. New v2 tokens (e.g. `signature-deep`, `signature-mid`, `signature-mist`, `signature-sand`, `surface-pressed`, `recording-dot`) will be **added** alongside updated values.
+| Primary CTA | `#1E4E8C` blue rounded rectangle (`12px`) | Monochrome black/white **pill** (`#0A0A0B` / `#FFFFFF`, `9999px`) |
+| Containers | White cards with `#D3DDE8` borders | Borderless tonal fills (`#FFFFFF` / `#FBFBFB` / `#F4F4F4`; dark `#141416` / `#1B1B1E` / `#232326`) + soft shadows |
+| Brand color | Applied across buttons, borders, pills, tabs | Breton sea-glass → aqua → warm sand grainy atmosphere used strictly for onboarding hero, live voice, waveform, and app icon |
+| Typeface | System fonts | **Allo (Round 0, OFL-1.1)** with optical sizing (`opsz`), tight `-0.035em` titles, `20–22px` editorial transcripts |
+| Icons | Custom inline SVGs | Official **Phosphor Icons (MIT)** subset (`design/icons/phosphor/`) + native SF/Material mapping |
+| Copy density | ~95 words on onboarding, badges on main screen | ~26 words on onboarding, pure canvas on main/recording/result |

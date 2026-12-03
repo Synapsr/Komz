@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Komz — À propos</title>
+  <link rel="stylesheet" href="../generated/web/tokens.css">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      const p = new URLSearchParams(window.location.search).get('theme');
+      if (p === 'light' || p === 'dark') document.documentElement.dataset.theme = p;
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell with-nav">
+    <aside class="desktop-sidebar" aria-label="Navigation principale">
+        <div class="brand-lockup">
+    <img class="brand-icon" src="../icon/komz-icon.svg" alt="" width="26" height="26">
+    <span class="brand-name">Komz</span>
+  </div>
+        <nav class="sidebar-nav">
+          <a class="sidebar-item" href="main-idle.html"><svg class="svg-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V240a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z"/></svg><span>Enregistrer</span></a>
+          <a class="sidebar-item" href="history-list.html"><svg class="svg-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z"/></svg><span>Historique</span></a>
+          <a class="sidebar-item active" href="settings-packs.html"><svg class="svg-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></svg><span>Réglages</span></a>
+        </nav>
+      </aside>
+    <div class="shell-body">
+      <header class="mobile-topbar"><div class="brand-lockup">
+    <img class="brand-icon" src="../icon/komz-icon.svg" alt="" width="26" height="26">
+    <span class="brand-name">Komz</span>
+  </div></header>
+      <main class="main-area">
+        <div class="content-column">
+          <div style="display:flex;align-items:center;gap:16px;">
+            <img src="../icon/komz-icon.svg" alt="Komz" style="width:56px;height:56px;border-radius:14px;">
+            <div class="stack-xs" style="gap:2px;">
+              <h1 class="t-title">Komz</h1>
+              <p class="t-caption text-secondary">Version 0.1.0 · Apache-2.0</p>
+            </div>
+          </div>
+          <p class="t-body text-secondary">Komz est un logiciel libre (Apache-2.0) créé par Synapsr à Brest pour rendre la transcription vocale en breton accessible à toutes et tous, hors ligne.</p>
+          <section class="stack-xs">
+            <span class="t-caption text-secondary" style="padding-left:4px;">Licences open source</span>
+            <div class="settings-group">
+              <div class="settings-row">
+                <span class="t-callout">sherpa-onnx &amp; Silero VAD</span>
+                <span class="t-caption text-secondary">Apache-2.0 / MIT</span>
+              </div>
+              <div class="settings-row">
+                <span class="t-callout">Allo (Josh Puckett / Inter)</span>
+                <span class="t-caption text-secondary">SIL OFL-1.1</span>
+              </div>
+              <div class="settings-row">
+                <span class="t-callout">Phosphor Icons</span>
+                <span class="t-caption text-secondary">MIT</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+      
+      <nav class="mobile-tabbar" aria-label="Navigation principale">
+        <a class="tab-item" href="main-idle.html"><svg class="svg-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V240a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z"/></svg><span>Enregistrer</span></a>
+        <a class="tab-item" href="history-list.html"><svg class="svg-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z"/></svg><span>Historique</span></a>
+        <a class="tab-item active" href="settings-packs.html"><svg class="svg-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></svg><span>Réglages</span></a>
+      </nav>
+    </div>
+    
+  </div>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Komz — Packs de modèles</title>
+  <title>Komz — Modèles vocaux</title>
   <link rel="stylesheet" href="../generated/web/tokens.css">
   <link rel="stylesheet" href="styles.css">
   <script>
@@ -17,81 +17,67 @@
   <div class="app-shell with-nav">
     <aside class="desktop-sidebar" aria-label="Navigation principale">
         <div class="brand-lockup">
-    <img class="brand-icon" src="../icon/komz-icon.svg" alt="" width="32" height="32">
+    <img class="brand-icon" src="../icon/komz-icon.svg" alt="" width="26" height="26">
     <span class="brand-name">Komz</span>
   </div>
         <nav class="sidebar-nav">
-          <a class="sidebar-item" href="main-idle.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg><span>Enregistrer</span></a>
-          <a class="sidebar-item" href="history-list.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg><span>Historique</span></a>
-          <a class="sidebar-item active" href="settings-packs.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Réglages</span></a>
+          <a class="sidebar-item" href="main-idle.html"><svg class="svg-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V240a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z"/></svg><span>Enregistrer</span></a>
+          <a class="sidebar-item" href="history-list.html"><svg class="svg-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z"/></svg><span>Historique</span></a>
+          <a class="sidebar-item active" href="settings-packs.html"><svg class="svg-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></svg><span>Réglages</span></a>
         </nav>
-        <div class="sidebar-footer">
-          <span class="pill pill-success"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Hors ligne</span>
-          <span class="t-caption text-secondary">Pack actif : Léger</span>
-        </div>
       </aside>
-    <div style="flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;">
-      <header class="mobile-topbar">
-        <div class="brand-lockup">
-    <img class="brand-icon" src="../icon/komz-icon.svg" alt="" width="32" height="32">
+    <div class="shell-body">
+      <header class="mobile-topbar"><div class="brand-lockup">
+    <img class="brand-icon" src="../icon/komz-icon.svg" alt="" width="26" height="26">
     <span class="brand-name">Komz</span>
-  </div>
-        <span class="pill pill-success"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Hors ligne</span>
-      </header>
+  </div></header>
       <main class="main-area">
         <div class="content-column">
-          
-          <h1 class="t-title">Packs de modèles</h1>
-          <div class="banner banner-accent">
-            <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-            <span>Modèles français temporaires : le modèle breton sera proposé ici en téléchargement dès qu’il sera prêt.</span>
+          <div class="stack-xs">
+            <h1 class="t-title">Modèles vocaux</h1>
+            <p class="t-caption text-secondary">Modèles français temporaires · le modèle breton apparaîtra ici dès sa sortie.</p>
           </div>
 
-          <div class="card card-selected pack-card">
-            <div class="pack-header">
-              <div class="stack-sm">
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span class="t-headline">Léger — modèle français temporaire</span>
-                  <span class="pill pill-success"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> Actif</span>
-                </div>
-                <p class="t-callout text-secondary">Rapide et léger (~107 Mo). Idéal pour un usage quotidien sur téléphone.</p>
+          <div class="stack-sm">
+            <div class="surface-block surface-selected stack-xs">
+              <div class="flex-between">
+                <span class="t-headline">Léger · 107 Mo</span>
+                <span class="pill pill-success"><svg class="svg-ico-sm" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></svg> Actif</span>
+              </div>
+              <p class="t-callout text-secondary">Rapide et compact (107 Mo). Idéal sur téléphone.</p>
+            </div>
+
+            <div class="surface-block stack-sm">
+              <div class="flex-between">
+                <span class="t-headline">Pro · 671 Mo</span>
+                <span class="pill pill-sea">Téléchargement… 42 %</span>
+              </div>
+              <p class="t-caption text-secondary">282 Mo sur 671 Mo (42 %)</p>
+              <div class="progress-track" role="progressbar" aria-valuenow="42" aria-valuemin="0" aria-valuemax="100" style="background:var(--komz-color-background);">
+                <div class="progress-fill" style="width:42%;"></div>
+              </div>
+              <div>
+                <button class="btn btn-secondary btn-sm" style="background:var(--komz-color-background);" type="button">Annuler</button>
+              </div>
+            </div>
+
+            <div class="surface-block stack-sm">
+              <div class="stack-xs">
+                <span class="t-headline">Importer un dossier de modèle</span>
+                <p class="t-callout text-secondary">Installer un modèle personnalisé depuis un dossier local.</p>
+              </div>
+              <div>
+                <button class="btn btn-secondary btn-sm" style="background:var(--komz-color-background);" type="button"><svg class="svg-ico-sm" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M245,110.64A16,16,0,0,0,232,104H216V88a16,16,0,0,0-16-16H130.67L102.94,51.2a16.14,16.14,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V208h0a8,8,0,0,0,8,8H211.1a8,8,0,0,0,7.59-5.47l28.49-85.47A16.05,16.05,0,0,0,245,110.64ZM93.34,64,123.2,86.4A8,8,0,0,0,128,88h72v16H69.77a16,16,0,0,0-15.18,10.94L40,158.7V64Zm112,136H43.1l26.67-80H232Z"/></svg> Choisir un dossier</button>
               </div>
             </div>
           </div>
-
-          <div class="card pack-card" style="border-color:var(--komz-color-accent);">
-            <div class="pack-header">
-              <div class="stack-sm">
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span class="t-headline">Pro — modèle français temporaire</span>
-                  <span class="pill pill-accent">Téléchargement… 42 %</span>
-                </div>
-                <p class="t-callout text-secondary">281 Mo sur 670 Mo (42 %)</p>
-              </div>
-            </div>
-            <div class="progress-track" role="progressbar" aria-valuenow="42" aria-valuemin="0" aria-valuemax="100">
-              <div class="progress-fill" style="width:42%;"></div>
-            </div>
-            <div class="row-actions">
-              <button class="btn btn-secondary btn-sm" type="button">Annuler</button>
-            </div>
-          </div>
-
-          <div class="card pack-card">
-            <div class="stack-sm">
-              <span class="t-headline">Importer un dossier de modèle</span>
-              <p class="t-callout text-secondary">Pour installer un modèle personnalisé ou en cours de développement depuis un dossier local.</p>
-            </div>
-            <button class="btn btn-secondary btn-sm" style="align-self:flex-start;" type="button"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Choisir un dossier</button>
-          </div>
-        
         </div>
       </main>
       
       <nav class="mobile-tabbar" aria-label="Navigation principale">
-        <a class="tab-item" href="main-idle.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg><span>Enregistrer</span></a>
-        <a class="tab-item" href="history-list.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg><span>Historique</span></a>
-        <a class="tab-item active" href="settings-packs.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Réglages</span></a>
+        <a class="tab-item" href="main-idle.html"><svg class="svg-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V240a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z"/></svg><span>Enregistrer</span></a>
+        <a class="tab-item" href="history-list.html"><svg class="svg-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z"/></svg><span>Historique</span></a>
+        <a class="tab-item active" href="settings-packs.html"><svg class="svg-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></svg><span>Réglages</span></a>
       </nav>
     </div>
     

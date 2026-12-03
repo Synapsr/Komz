@@ -50,8 +50,8 @@ public enum KomzFormatters {
         return String(format: "%02d:%02d", minutes, secs)
     }
 
-    public static func byteCount(_ bytes: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    public static func byteCount(_ bytes: Int64, locale: Locale = .current) -> String {
+        ByteSizeFormatter.format(bytes, locale: locale)
     }
 }
 

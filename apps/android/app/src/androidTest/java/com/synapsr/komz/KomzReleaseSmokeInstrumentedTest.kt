@@ -109,6 +109,7 @@ class KomzReleaseSmokeInstrumentedTest {
         }
 
         val resolvedModelDir = modelDir!!
+        Log.i(TAG, "Model pack found at ${resolvedModelDir.absolutePath}")
         val configFile = File(resolvedModelDir, "config.json")
         val configJson = if (configFile.isFile) JSONObject(configFile.readText(Charsets.UTF_8)) else JSONObject()
         val featureDim = configJson.optInt("featureDim", 80).takeIf { it > 0 } ?: 80
@@ -119,7 +120,7 @@ class KomzReleaseSmokeInstrumentedTest {
         assertTrue("Test WAV must contain audio samples", samples.isNotEmpty())
         Log.i(
             TAG,
-            "Loaded ${samples.size} samples from fr-french.wav; initializing sherpa-onnx " +
+            "Loaded ${samples.size} samples from fr-french.wav; starting Silero VAD + sherpa-onnx " +
                 "(modelType=$modelType, featureDim=$featureDim, sampleRate=$sampleRate)"
         )
 
@@ -140,6 +141,7 @@ class KomzReleaseSmokeInstrumentedTest {
                 debug = false
             )
         )
+        Log.i(TAG, "Silero VAD started; loading OfflineRecognizer")
         val recognizer = OfflineRecognizer(
             assetManager = null,
             config = OfflineRecognizerConfig(
@@ -162,6 +164,7 @@ class KomzReleaseSmokeInstrumentedTest {
                 decodingMethod = "greedy_search"
             )
         )
+        Log.i(TAG, "OfflineRecognizer loaded; feeding audio to VAD")
 
         try {
             val segments = mutableListOf<String>()
@@ -182,7 +185,8 @@ class KomzReleaseSmokeInstrumentedTest {
             val finalTranscript = segments.joinToString(" ").trim()
             Log.i(
                 TAG,
-                "Transcribed fr-french.wav in release=${!BuildConfig.DEBUG}: '$finalTranscript'"
+                "Decoded ${segments.size} segment(s) in release=${!BuildConfig.DEBUG}; " +
+                    "recognizer result: '$finalTranscript'"
             )
             assertTrue(
                 "Expected non-empty French transcript from release build, got: '$finalTranscript'",

@@ -92,10 +92,17 @@ run_instrument_with_timeout() {
   local log_file
   log_file="$(mktemp)"
   local rc=0
+  local logcat_pid=""
+  adb logcat -v threadtime AndroidRuntime:E TestRunner:V KomzE2E:V KomzReleaseSmoke:V System.err:W '*:S' &
+  logcat_pid=$!
   set +e
-  timeout --kill-after=30 "$timeout_secs" adb shell am instrument -w "$@" 2>&1 | tee "$log_file"
+  timeout --kill-after=30 "$timeout_secs" adb shell am instrument -r -w "$@" 2>&1 | tee "$log_file"
   rc="${PIPESTATUS[0]}"
   set -e
+  if [[ -n "$logcat_pid" ]]; then
+    kill "$logcat_pid" 2>/dev/null || true
+    wait "$logcat_pid" 2>/dev/null || true
+  fi
   if [[ "$rc" -eq 124 || "$rc" -eq 137 ]]; then
     echo "${label} TIMED OUT after ${timeout_secs}s!" >&2
     dump_failure_logcat "$label"
@@ -108,7 +115,10 @@ run_instrument_with_timeout() {
     rm -f "$log_file"
     exit 1
   fi
-  if grep -q "FAILURES!!!" "$log_file" || grep -q "INSTRUMENTATION_FAILED" "$log_file" || grep -q "Process crashed" "$log_file"; then
+  if grep -q "FAILURES!!!" "$log_file" \
+    || grep -q "INSTRUMENTATION_STATUS_CODE: -2" "$log_file" \
+    || grep -q "INSTRUMENTATION_FAILED" "$log_file" \
+    || grep -q "Process crashed" "$log_file"; then
     echo "${label} reported FAILURES!" >&2
     dump_failure_logcat "$label"
     rm -f "$log_file"

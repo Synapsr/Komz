@@ -160,6 +160,7 @@ fun KomzActionDialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        KomzDialogSystemBars()
         Surface(
             shape = RoundedCornerShape(Dimens.radiusLg),
             color = MaterialTheme.colorScheme.surface,
@@ -263,6 +264,7 @@ fun FeedbackSheet(
             )
         }
     ) {
+        KomzDialogSystemBars()
         FeedbackSheetBody(
             initialRating = initialRating,
             originalTranscript = originalTranscript,

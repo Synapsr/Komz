@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.provider.Settings
+import android.view.Window
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.annotation.DrawableRes
@@ -37,6 +38,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -46,8 +48,10 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -64,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogWindowProvider
 import com.synapsr.komz.R
 import io.synapsr.komz.design.Dimens
 import io.synapsr.komz.design.KomzThemeTokens
@@ -153,19 +158,48 @@ fun komzTitleStyle(): TextStyle = MaterialTheme.typography.titleLarge.copy(
 )
 
 /** Applies true edge-to-edge transparent system bars with contrast-matched light/dark icons. */
-fun Activity.applyKomzEdgeToEdge(darkTheme: Boolean) {
-    WindowCompat.setDecorFitsSystemWindows(window, false)
+fun Window.applyKomzEdgeToEdge(darkTheme: Boolean) {
+    WindowCompat.setDecorFitsSystemWindows(this, false)
     @Suppress("DEPRECATION")
-    window.statusBarColor = AndroidColor.TRANSPARENT
+    statusBarColor = AndroidColor.TRANSPARENT
     @Suppress("DEPRECATION")
-    window.navigationBarColor = AndroidColor.TRANSPARENT
+    navigationBarColor = AndroidColor.TRANSPARENT
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        window.isStatusBarContrastEnforced = false
-        window.isNavigationBarContrastEnforced = false
+        isStatusBarContrastEnforced = false
+        isNavigationBarContrastEnforced = false
     }
-    WindowInsetsControllerCompat(window, window.decorView).apply {
+    WindowInsetsControllerCompat(this, decorView).apply {
         isAppearanceLightStatusBars = !darkTheme
         isAppearanceLightNavigationBars = !darkTheme
+    }
+}
+
+/** Applies true edge-to-edge transparent system bars with contrast-matched light/dark icons. */
+fun Activity.applyKomzEdgeToEdge(darkTheme: Boolean) {
+    window.applyKomzEdgeToEdge(darkTheme)
+}
+
+/**
+ * Synchronizes a modal dialog or ModalBottomSheet window's system bar icon contrast with Komz's
+ * active theme so dark-mode sheets always render light status/navigation bar icons over the scrim.
+ */
+@Composable
+fun KomzDialogSystemBars() {
+    val view = LocalView.current
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    SideEffect {
+        var parent = view.parent
+        var dialogWindow: Window? = null
+        while (parent != null && dialogWindow == null) {
+            if (parent is DialogWindowProvider) {
+                dialogWindow = parent.window
+            }
+            parent = parent.parent
+        }
+        dialogWindow?.let { win ->
+            win.applyKomzEdgeToEdge(darkTheme)
+            view.post { win.applyKomzEdgeToEdge(darkTheme) }
+        }
     }
 }
 

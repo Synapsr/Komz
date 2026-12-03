@@ -284,6 +284,7 @@ fun OnboardingScreen(
                 )
             }
         ) {
+            KomzDialogSystemBars()
             OnboardingOtherModelSheetContent(
                 packs = packs,
                 selectedPackId = selectedPack?.id.orEmpty(),

@@ -6,11 +6,16 @@ import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -186,6 +191,11 @@ class KomzDesignV2ScreenshotTest {
 
         composeRule.setContent {
             KomzTheme(darkTheme = isDark, fontFamily = KomzAlloFontFamily) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("v2_case_${activeCase.slug}_${if (isDark) "dark" else "light"}")
+                ) {
                 when (activeCase) {
                     ScreenCase.ONBOARDING -> OnboardingScreen(
                         modelsState = modelsOnboarding,
@@ -343,6 +353,7 @@ class KomzDesignV2ScreenshotTest {
                         initialShowPacksManager = true
                     )
                 }
+                }
             }
         }
 
@@ -372,13 +383,22 @@ class KomzDesignV2ScreenshotTest {
                 composeRule.activity.applyKomzEdgeToEdge(dark)
             }
             for (screen in cases) {
-                composeRule.runOnUiThread {
+                val expectedTag = "v2_case_${screen.slug}_$themeName"
+                composeRule.runOnIdle {
                     isDark = dark
                     activeCase = screen
                 }
+                composeRule.waitUntil(timeoutMillis = 5_000L) {
+                    composeRule.onAllNodesWithTag(expectedTag).fetchSemanticsNodes().isNotEmpty()
+                }
+                if (screen == ScreenCase.MAIN_IDLE) {
+                    composeRule.waitUntil(timeoutMillis = 5_000L) {
+                        composeRule.onAllNodesWithTag("record_toggle_button").fetchSemanticsNodes().isNotEmpty()
+                    }
+                }
                 composeRule.waitForIdle()
-                // Let ModalBottomSheet / AGSL shader draw cleanly
-                SystemClock.sleep(450)
+                // Let ModalBottomSheet / AGSL shader / system bar appearance draw cleanly
+                SystemClock.sleep(600)
                 composeRule.waitForIdle()
 
                 val bitmap = uiAutomation.takeScreenshot()

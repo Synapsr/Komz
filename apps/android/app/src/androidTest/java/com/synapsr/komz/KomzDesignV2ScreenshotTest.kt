@@ -29,6 +29,7 @@ import com.synapsr.komz.ui.screens.KomzAlloFontFamily
 import com.synapsr.komz.ui.screens.MainScreen
 import com.synapsr.komz.ui.screens.OnboardingScreen
 import com.synapsr.komz.ui.screens.SettingsScreen
+import com.synapsr.komz.ui.screens.applyKomzEdgeToEdge
 import io.synapsr.komz.design.KomzTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -368,6 +369,7 @@ class KomzDesignV2ScreenshotTest {
                         SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                     }
                 )
+                composeRule.activity.applyKomzEdgeToEdge(dark)
             }
             for (screen in cases) {
                 composeRule.runOnUiThread {

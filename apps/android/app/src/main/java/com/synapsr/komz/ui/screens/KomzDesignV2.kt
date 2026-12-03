@@ -1,6 +1,11 @@
 package com.synapsr.komz.ui.screens
 
+import android.app.Activity
+import android.graphics.Color as AndroidColor
+import android.os.Build
 import android.provider.Settings
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -64,7 +69,7 @@ import io.synapsr.komz.design.Dimens
 import io.synapsr.komz.design.KomzThemeTokens
 
 /**
- * Variable Allo (Round 0, SIL OFL-1.1) font family bundled from `design/fonts/allo_round0.ttf`.
+ * Variable Allo (Round 0, SIL OFL-1.1) body/UI font family bundled from `design/fonts/allo_round0.ttf`.
  * Supports full French & Breton glyph sets (716 codepoints) with variable weight axes on API 26+.
  */
 @OptIn(ExperimentalTextApi::class)
@@ -72,24 +77,97 @@ val KomzAlloFontFamily: FontFamily = FontFamily(
     Font(
         resId = R.font.allo_round0,
         weight = FontWeight.Normal,
-        variationSettings = FontVariation.Settings(FontVariation.weight(400))
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(400),
+            FontVariation.opticalSizing(16.sp)
+        )
     ),
     Font(
         resId = R.font.allo_round0,
         weight = FontWeight.Medium,
-        variationSettings = FontVariation.Settings(FontVariation.weight(500))
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(500),
+            FontVariation.opticalSizing(16.sp)
+        )
     ),
     Font(
         resId = R.font.allo_round0,
         weight = FontWeight.SemiBold,
-        variationSettings = FontVariation.Settings(FontVariation.weight(600))
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(600),
+            FontVariation.opticalSizing(18.sp)
+        )
     ),
     Font(
         resId = R.font.allo_round0,
         weight = FontWeight.Bold,
-        variationSettings = FontVariation.Settings(FontVariation.weight(680))
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(660),
+            FontVariation.opticalSizing(24.sp)
+        )
     )
 )
+
+/**
+ * Variable Allo Display font family with `opsz = 32` (Allo Display optical size axis) and
+ * display weights (`640` / `680`), matching `design/tokens.json` and `design/mockups/png/`.
+ */
+@OptIn(ExperimentalTextApi::class)
+val KomzAlloDisplayFontFamily: FontFamily = FontFamily(
+    Font(
+        resId = R.font.allo_round0,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(650),
+            FontVariation.opticalSizing(32.sp)
+        )
+    ),
+    Font(
+        resId = R.font.allo_round0,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(700),
+            FontVariation.opticalSizing(32.sp)
+        )
+    )
+)
+
+/** v2 Display headline (`34sp / 40sp`, Allo Display `opsz=32`, `-0.035em` tracking). */
+@Composable
+fun komzDisplayStyle(): TextStyle = MaterialTheme.typography.displaySmall.copy(
+    fontFamily = KomzAlloDisplayFontFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 34.sp,
+    lineHeight = 40.sp,
+    letterSpacing = (-1.19).sp
+)
+
+/** v2 Screen & sheet title (`26sp / 31sp`, Allo Display `opsz=32`, `-0.028em` tracking). */
+@Composable
+fun komzTitleStyle(): TextStyle = MaterialTheme.typography.titleLarge.copy(
+    fontFamily = KomzAlloDisplayFontFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 26.sp,
+    lineHeight = 31.sp,
+    letterSpacing = (-0.73).sp
+)
+
+/** Applies true edge-to-edge transparent system bars with contrast-matched light/dark icons. */
+fun Activity.applyKomzEdgeToEdge(darkTheme: Boolean) {
+    WindowCompat.setDecorFitsSystemWindows(window, false)
+    @Suppress("DEPRECATION")
+    window.statusBarColor = AndroidColor.TRANSPARENT
+    @Suppress("DEPRECATION")
+    window.navigationBarColor = AndroidColor.TRANSPARENT
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        window.isStatusBarContrastEnforced = false
+        window.isNavigationBarContrastEnforced = false
+    }
+    WindowInsetsControllerCompat(window, window.decorView).apply {
+        isAppearanceLightStatusBars = !darkTheme
+        isAppearanceLightNavigationBars = !darkTheme
+    }
+}
 
 /** Editorial transcript style (`20sp / 32sp`, Allo Regular) for live recording and Result screens. */
 val KomzTranscriptTextStyle: TextStyle = TextStyle(
@@ -156,9 +234,11 @@ fun KomzBrandTopBar(
             Text(
                 text = stringResource(R.string.main_app_name),
                 style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = KomzAlloDisplayFontFamily,
                     fontSize = 22.sp,
                     lineHeight = 26.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.62).sp
                 ),
                 color = MaterialTheme.colorScheme.onBackground
             )

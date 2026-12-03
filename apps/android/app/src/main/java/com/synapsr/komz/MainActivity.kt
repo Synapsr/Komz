@@ -51,6 +51,7 @@ import com.synapsr.komz.ui.screens.KomzAlloFontFamily
 import com.synapsr.komz.ui.screens.MainScreen
 import com.synapsr.komz.ui.screens.OnboardingScreen
 import com.synapsr.komz.ui.screens.SettingsScreen
+import com.synapsr.komz.ui.screens.applyKomzEdgeToEdge
 import io.synapsr.komz.design.Dimens
 import io.synapsr.komz.design.KomzTheme
 import io.synapsr.komz.design.KomzThemeTokens
@@ -83,6 +84,7 @@ class MainActivity : AppCompatActivity() {
                         SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                     }
                 )
+                applyKomzEdgeToEdge(darkTheme)
                 onDispose {}
             }
 

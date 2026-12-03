@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -104,6 +105,7 @@ fun SettingsScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = bottomBar,
         snackbarHost = { KomzPillSnackbarHost(snackbarHostState) }
     ) { innerPadding ->
@@ -145,11 +147,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.settings_title),
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontSize = 28.sp,
-                            lineHeight = 34.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
+                        style = komzTitleStyle(),
                         color = MaterialTheme.colorScheme.onBackground
                     )
 
@@ -445,11 +443,7 @@ private fun PacksManagerContent(
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
                 Text(
                     text = stringResource(R.string.packs_title),
-                    style = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = 28.sp,
-                        lineHeight = 34.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
+                    style = komzTitleStyle(),
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(

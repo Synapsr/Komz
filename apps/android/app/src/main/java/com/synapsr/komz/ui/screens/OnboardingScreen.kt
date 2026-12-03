@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -160,6 +161,7 @@ fun OnboardingScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { KomzPillSnackbarHost(snackbarHostState) },
         bottomBar = {
             Column(
@@ -244,7 +246,7 @@ fun OnboardingScreen(
             ) {
                 Text(
                     text = stringResource(R.string.onboarding_welcome_title),
-                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                    style = komzDisplayStyle(),
                     color = MaterialTheme.colorScheme.onBackground
                 )
 
@@ -355,7 +357,7 @@ internal fun OnboardingOtherModelSheetContent(
         ) {
             Text(
                 text = stringResource(R.string.onboarding_choose_pack_title),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                style = komzTitleStyle(),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
@@ -564,7 +566,7 @@ private fun OnboardingDownloadingView(
                 paused -> stringResource(R.string.onboarding_downloading_paused)
                 else -> stringResource(R.string.onboarding_downloading_title)
             },
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            style = komzTitleStyle(),
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
@@ -661,7 +663,7 @@ private fun OnboardingDoneView(
 
         Text(
             text = stringResource(R.string.onboarding_done_title),
-            style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+            style = komzDisplayStyle(),
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -88,30 +89,9 @@ fun HistoryScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = bottomBar,
-        snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState) { data ->
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = Dimens.space4)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(Dimens.radiusFull),
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        shadowElevation = 6.dp
-                    ) {
-                        Text(
-                            text = data.visuals.message,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                            modifier = Modifier.padding(horizontal = Dimens.space5, vertical = Dimens.space2)
-                        )
-                    }
-                }
-            }
-        }
+        snackbarHost = { KomzPillSnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         if (selectedItem != null) {
             HistoryDetailView(
@@ -148,7 +128,7 @@ fun HistoryScreen(
                     Spacer(modifier = Modifier.height(Dimens.space4))
                     Text(
                         text = stringResource(R.string.history_empty_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        style = komzTitleStyle(),
                         color = MaterialTheme.colorScheme.onBackground,
                         textAlign = TextAlign.Center
                     )
@@ -196,11 +176,7 @@ fun HistoryScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
                                     text = stringResource(R.string.history_title),
-                                    style = MaterialTheme.typography.displaySmall.copy(
-                                        fontSize = 28.sp,
-                                        lineHeight = 34.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
+                                    style = komzTitleStyle(),
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
                                 Text(

@@ -202,7 +202,7 @@ fun KomzActionDialog(
                 }
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    style = komzTitleStyle(),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = if (iconRes != null) TextAlign.Center else TextAlign.Start
                 )
@@ -314,7 +314,7 @@ internal fun FeedbackSheetBody(
                 } else {
                     stringResource(R.string.feedback_sheet_title_bad)
                 },
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                style = komzTitleStyle(),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
@@ -485,7 +485,7 @@ fun PrivacyDialog(onDismiss: () -> Unit) {
             ) {
                 Text(
                     text = stringResource(R.string.privacy_title),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    style = komzTitleStyle(),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 KomzCircleIconButton(
@@ -576,7 +576,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
             ) {
                 Text(
                     text = stringResource(R.string.settings_about_title),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    style = komzTitleStyle(),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 KomzCircleIconButton(

@@ -739,7 +739,15 @@ body {
 
 @media (min-width: 720px) {
   .main-area.compact-desktop {
-    padding: var(--komz-space-3) var(--komz-space-8);
+    padding: var(--komz-space-2) var(--komz-space-8);
+  }
+
+  .onboarding-compact .banner {
+    padding: var(--komz-space-3) var(--komz-space-4);
+  }
+
+  .onboarding-compact .card {
+    padding: var(--komz-space-4);
   }
 }
 
@@ -756,7 +764,15 @@ body {
 
 @media (min-width: 720px) {
   .main-area.compact-desktop {
-    padding: var(--komz-space-3) var(--komz-space-8);
+    padding: var(--komz-space-2) var(--komz-space-8);
+  }
+
+  .onboarding-compact .banner {
+    padding: var(--komz-space-3) var(--komz-space-4);
+  }
+
+  .onboarding-compact .card {
+    padding: var(--komz-space-4);
   }
 }
 

@@ -7,6 +7,7 @@
   import PrivacyModal from "./components/PrivacyModal.svelte";
   import SettingsView from "./components/SettingsView.svelte";
   import TranscribeView from "./components/TranscribeView.svelte";
+  import { formatNumber } from "./lib/format";
   import {
     cancelDownload,
     checkDiskSpace,
@@ -688,7 +689,7 @@
             <span>{i18n.t("main.nav.history")}</span>
           </span>
           {#if history.length > 0}
-            <span class="count-pill">{history.length}</span>
+            <span class="count-pill">{formatNumber(history.length, i18n.lang)}</span>
           {/if}
         </button>
         <button

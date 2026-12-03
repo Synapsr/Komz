@@ -27,8 +27,11 @@ describe("shared design i18n integration", () => {
 
     expect(en.tp("history.count", 1)).toBe("1 transcript");
     expect(en.tp("history.count", 3)).toBe("3 transcripts");
+    expect(en.tp("history.count", 1200)).toBe("1,200 transcripts");
     expect(fr.tp("history.count", 1)).toBe("1 transcription");
     expect(fr.tp("history.count", 2)).toBe("2 transcriptions");
+    expect(fr.t("packs.status.downloading", { percent: 42.5 })).toBe("Téléchargement… 42,5 %");
+    expect(en.t("packs.status.downloading", { percent: 42.5 })).toBe("Downloading… 42.5%");
 
     expect(getLocaleCode("fr")).toBe("fr-FR");
     expect(getLocaleCode("en")).toBe("en-US");

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatBytes } from "../lib/format";
+  import { formatBytes, formatPercent } from "../lib/format";
   import { localizedPackName, type Translator } from "../lib/i18n";
   import type { Catalog, DownloadProgress, InstalledPack, ModelPack } from "../lib/types";
 
@@ -223,7 +223,7 @@
             {/if}
 
             {#if isDownloading && downloadProgress && downloadProgress.packId === pack.id}
-              {@const pct = Math.round(downloadProgress.percent)}
+              {@const pct = formatPercent(downloadProgress.percent, i18n.lang)}
               <div
                 class="progress-wrap"
                 aria-live="polite"

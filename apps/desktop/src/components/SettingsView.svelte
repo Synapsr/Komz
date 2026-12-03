@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatBytes } from "../lib/format";
+  import { formatBytes, formatPercent } from "../lib/format";
   import { localizedPackName, type Translator } from "../lib/i18n";
   import type {
     AppSettings,
@@ -159,7 +159,7 @@
           <p class="pack-desc">{packDescription(pack)}</p>
 
           {#if isDownloading && downloadProgress && downloadProgress.packId === pack.id}
-            {@const pct = Math.round(downloadProgress.percent)}
+            {@const pct = formatPercent(downloadProgress.percent, i18n.lang)}
             <div class="progress-wrap">
               <div class="progress-meta">
                 <span>{downloadProgress.currentFile}</span>

@@ -116,7 +116,7 @@
             ? i18n.t("history.source.mic")
             : (selectedItem.sourceFilename ?? i18n.t("history.source.import"))}
         </span>
-        <span class="badge">{formatDuration(selectedItem.durationMs)}</span>
+        <span class="badge">{formatDuration(selectedItem.durationMs, i18n.lang)}</span>
         <span class="badge">{selectedItem.modelId}</span>
         {#if selectedItem.rating}
           <span class="badge">{selectedItem.rating === "good" ? "👍" : "👎"}</span>
@@ -183,7 +183,7 @@
                   ? i18n.t("history.source.mic")
                   : (item.sourceFilename ?? i18n.t("history.source.import"))}
               </span>
-              <span class="badge">{formatDuration(item.durationMs)}</span>
+              <span class="badge">{formatDuration(item.durationMs, i18n.lang)}</span>
               {#if item.rating}
                 <span class="badge">{item.rating === "good" ? "👍" : "👎"}</span>
               {/if}

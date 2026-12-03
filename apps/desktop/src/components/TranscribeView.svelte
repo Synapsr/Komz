@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatDuration } from "../lib/format";
+  import { formatDuration, formatPercent } from "../lib/format";
   import { localizedPackName, type Translator } from "../lib/i18n";
   import type {
     FeedbackRating,
@@ -115,7 +115,7 @@
           <h1>{i18n.t("result.title")}</h1>
           <p class="result-meta">
             {i18n.t("result.meta", {
-              duration: formatDuration(currentResult.durationMs),
+              duration: formatDuration(currentResult.durationMs, i18n.lang),
               packName: localizedPackName(activePack, i18n.lang),
             })}
           </p>
@@ -275,9 +275,11 @@
           </span>
           <div
             class="timer"
-            aria-label={i18n.t("a11y.recording_timer", { duration: formatDuration(elapsedMs) })}
+            aria-label={i18n.t("a11y.recording_timer", {
+              duration: formatDuration(elapsedMs, i18n.lang),
+            })}
           >
-            {formatDuration(elapsedMs)}
+            {formatDuration(elapsedMs, i18n.lang)}
           </div>
         </div>
 
@@ -345,7 +347,9 @@
           {i18n.t("import.file_label", { fileName: importFilename })}
         </p>
         <p class="hint-sub">
-          {i18n.t("import.progress", { percent: Math.round(importProgress * 100) })}
+          {i18n.t("import.progress", {
+            percent: formatPercent(importProgress * 100, i18n.lang),
+          })}
         </p>
         <div class="progress-track">
           <div

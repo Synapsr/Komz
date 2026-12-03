@@ -22,11 +22,14 @@ const catalogs: Record<UiLanguage, Record<string, EntryValue>> = {
   en: { ...(enDesign as Record<string, EntryValue>), ...desktopOverrides.en },
 };
 
-function interpolate(template: string, params?: FormatParams): string {
+function interpolate(template: string, lang: UiLanguage, params?: FormatParams): string {
   if (!params) return template;
-  return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name: string) =>
-    Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : match,
-  );
+  const numberFmt = new Intl.NumberFormat(getLocaleCode(lang));
+  return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name: string) => {
+    if (!Object.prototype.hasOwnProperty.call(params, name)) return match;
+    const raw = params[name];
+    return typeof raw === "number" ? numberFmt.format(raw) : String(raw);
+  });
 }
 
 export interface Translator {
@@ -42,13 +45,13 @@ export function createTranslator(lang: UiLanguage): Translator {
     t(key: StringKey, params?: FormatParams): string {
       const value = table[key];
       if (typeof value !== "string") return key;
-      return interpolate(value, params);
+      return interpolate(value, lang, params);
     },
     tp(key: DesignPluralKey, count: number, params?: FormatParams): string {
       const value = table[key];
       if (!value || typeof value === "string") return key;
       const template = count === 1 ? value.one : value.other;
-      return interpolate(template, { count, ...params });
+      return interpolate(template, lang, { count, ...params });
     },
   };
 }

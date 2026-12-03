@@ -27,6 +27,15 @@ design/
 │   └── README.md                     # Provenance & glyph coverage verification
 ├── icons/
 │   └── phosphor/                     # 29 official MIT Phosphor SVGs + LICENSE + manifest.json
+├── sky/                              # Komz Sky: grainy animated atmospheric shader (Apache-2.0)
+│   ├── README.md                     # Parameters, palette stops, platform ports & previews
+│   ├── komz-sky.vert.glsl            # Canonical GLSL ES 3.00 vertex shader
+│   ├── komz-sky.frag.glsl            # Canonical GLSL ES 3.00 fragment shader (domain warp + TPDF grain)
+│   ├── komz-sky.ts                   # Zero-dep WebGL2 component (half-res, 30 fps, visibility/reduced-motion)
+│   ├── ios/                          # SwiftUI Metal shader (KomzSky.metal + KomzSkyView.swift)
+│   ├── android/                      # Jetpack Compose AGSL RuntimeShader (KomzSkyShader.kt)
+│   ├── frames/                       # Pre-rendered static PNGs (OG 1200×630, 1600×900, 1080×1080, README, UI)
+│   └── preview/                      # 6s seamless loop (.webm, .mp4, .gif) + 400% grain crop PNG
 ├── icon/
 │   ├── komz-icon.svg                 # Master 1024×1024 Breton sea-glass waveform SVG
 │   ├── komz-icon-monochrome.svg      # Monochrome SVG waveform
@@ -58,9 +67,11 @@ design/
 │   └── png/*.png                     # 112 high-DPI Chromium renders (390px & 960px, light & dark)
 ├── scripts/
 │   ├── generate.mjs                  # Regenerates all 9 files in design/generated/
+│   ├── render-sky.mjs                # Renders Komz Sky static frames, 400% grain crop & 6s loop videos
 │   ├── build-mockups.mjs             # Builds the 28 HTML mockups + gallery from strings/fr.json
 │   ├── render-mockups.mjs            # Renders & verifies all 112 PNGs (0 clipping/edge defects)
-│   └── render-icons.mjs              # Renders iOS, Android & Tauri icon PNGs from SVG
+│   ├── render-before-after.mjs       # Generates the v1 → v2 phone comparison board
+│   └── render-icons.mjs              # Renders iOS, Android & Tauri icon PNGs from Komz Sky frame + waveform
 └── tests/
     ├── contrast.test.mjs             # WCAG 2.1 AA text (>=4.5:1) & UI control (>=3:1) contrast tests
     ├── strings.test.mjs              # Key, placeholder, plural, verbatim consent & no-colour-only checks
@@ -79,6 +90,9 @@ pnpm --dir design check:generated
 
 # Run WCAG AA contrast, string parity, and generated schema tests
 pnpm --dir design test
+
+# Re-render Komz Sky static frames, 400% grain crop, and 6s preview videos
+pnpm --dir design render:sky
 
 # Rebuild all 28 HTML mockups and render + verify all 112 PNGs
 pnpm --dir design render:mockups
@@ -179,6 +193,7 @@ targets:
 ```
 
 - `KomzTheme.Typography.*` automatically registers `AlloRound0.woff2` via CoreText (and falls back gracefully to system fonts if the font resource has not been wired yet), scaling cleanly with Dynamic Type.
+- **Komz Sky (animated grainy atmosphere):** include `design/sky/ios/KomzSky.metal` + `design/sky/ios/KomzSkyView.swift` (iOS 17+ `.colorEffect(ShaderLibrary.komzSky(...))`, with bundled static PNG fallback from `design/sky/frames/` below iOS 17).
 - App icon set ready at `design/icon/ios/AppIcon.appiconset/` (plus `design/icon/ios/AppIcon-1024.png`).
 
 ### Android (`apps/android/` — Gradle Kotlin DSL)
@@ -195,6 +210,7 @@ android {
 ```
 
 - Copy or symlink `design/fonts/allo_round0.ttf` into `res/font/allo_round0.ttf` (with `OFL.txt` in assets/licenses) and construct a variable `FontFamily` passed to `KomzTheme(fontFamily = KomzAlloFontFamily)` (defaulting cleanly to `FontFamily.Default` until wired).
+- **Komz Sky (animated grainy atmosphere):** reference `design/sky/android/KomzSkyShader.kt` (`RuntimeShader` AGSL on API 33+, bundled static PNG fallback from `design/sky/frames/` below API 33).
 - Adaptive icon drawables (`ic_launcher.xml`, `ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`) live in `design/icon/android/`.
 - Dynamic color (Material You) stays **OFF** inside `KomzTheme`.
 
@@ -216,6 +232,7 @@ export default defineConfig({
 ```
 
 - Importing `@komz/design/tokens.css` automatically loads `../../fonts/AlloRound0.woff2` via `@font-face` and exposes `--komz-gradient-signature`, light/dark tokens, and `prefers-reduced-motion`.
+- **Komz Sky (animated grainy atmosphere):** mount `design/sky/komz-sky.ts` (`mountKomzSky(canvas, { dark, intensity, fallbackImageUrl })`) in the onboarding hero and live recording halo; pass static frames from `design/sky/frames/` as `fallbackImageUrl`.
 - Desktop icons are pre-exported in `design/icon/tauri/` (or regenerate `.icns`/`.ico` with `pnpm --dir apps/desktop tauri icon ../../design/icon/tauri/icon-1024.png`).
 
 ---

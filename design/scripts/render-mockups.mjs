@@ -122,7 +122,11 @@ async function main() {
     let count = 0;
     const allErrors = [];
 
-    for (const screen of SCREENS) {
+    const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+    const filterSet = onlyArg ? new Set(onlyArg.slice('--only='.length).split(',').filter(Boolean)) : null;
+    const screensToRender = filterSet ? SCREENS.filter((s) => filterSet.has(s.id)) : SCREENS;
+
+    for (const screen of screensToRender) {
       const htmlPath = path.join(MOCKUPS_DIR, `${screen.id}.html`);
       const baseUrl = pathToFileURL(htmlPath).href;
 

@@ -10,7 +10,8 @@
     "test": "node --test tests/*.test.mjs",
     "check:generated": "node scripts/generate.mjs --check",
     "render:mockups": "node scripts/build-mockups.mjs && node scripts/render-mockups.mjs",
-    "render:icons": "node scripts/render-icons.mjs"
+    "render:icons": "node scripts/render-icons.mjs",
+    "render:sky": "node scripts/render-sky.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.52.0"

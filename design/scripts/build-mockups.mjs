@@ -87,38 +87,13 @@ const ICONS = {
   play: loadIcon('play', 'svg-ico-sm'),
 };
 
-const HERO_SVG = `<svg class="hero-bg" viewBox="0 0 600 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <defs>
-    <linearGradient id="h-sea" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0B4F4C"/>
-      <stop offset="50%" stop-color="#138E83"/>
-      <stop offset="100%" stop-color="#6DD9CA"/>
-    </linearGradient>
-    <radialGradient id="h-sun" cx="84%" cy="16%" r="68%">
-      <stop offset="0%" stop-color="#F7DFC2" stop-opacity="0.95"/>
-      <stop offset="46%" stop-color="#9BE7DA" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="#138E83" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="h-deep" cx="14%" cy="88%" r="68%">
-      <stop offset="0%" stop-color="#063133" stop-opacity="0.88"/>
-      <stop offset="58%" stop-color="#0B5350" stop-opacity="0.3"/>
-      <stop offset="100%" stop-color="#0B5350" stop-opacity="0"/>
-    </radialGradient>
-    <filter id="h-grain" x="0%" y="0%" width="100%" height="100%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" seed="11" stitchTiles="stitch" result="noise"/>
-      <feColorMatrix type="saturate" values="0" in="noise" result="mono"/>
-      <feComponentTransfer in="mono" result="soft">
-        <feFuncA type="linear" slope="0.095"/>
-      </feComponentTransfer>
-      <feBlend in="SourceGraphic" in2="soft" mode="overlay"/>
-    </filter>
-  </defs>
-  <g filter="url(#h-grain)">
-    <rect width="600" height="440" fill="url(#h-sea)"/>
-    <rect width="600" height="440" fill="url(#h-sun)"/>
-    <rect width="600" height="440" fill="url(#h-deep)"/>
-  </g>
-</svg>`;
+// Real pre-rendered frames from the Komz Sky WebGL2 shader (zero flat CSS/SVG gradients)
+const HERO_SHADER_IMG = `
+  <img class="hero-bg hero-bg-phone hero-bg-light" src="../sky/frames/komz-sky-hero-phone-light.png" alt="" aria-hidden="true">
+  <img class="hero-bg hero-bg-phone hero-bg-dark" src="../sky/frames/komz-sky-hero-phone-dark.png" alt="" aria-hidden="true">
+  <img class="hero-bg hero-bg-desktop hero-bg-light" src="../sky/frames/komz-sky-hero-desktop-light.png" alt="" aria-hidden="true">
+  <img class="hero-bg hero-bg-desktop hero-bg-dark" src="../sky/frames/komz-sky-hero-desktop-dark.png" alt="" aria-hidden="true">
+`;
 
 const SAMPLE_TRANSCRIPT =
   'Bonjour, je viens d’arriver au port de Brest. Le temps est calme ce matin, et l’enregistrement fonctionne très bien sans connexion Internet.';
@@ -135,7 +110,7 @@ function renderPage({
   overlay = '',
 }) {
   const brandHtml = `<div class="brand-lockup">
-    <img class="brand-icon" src="../icon/komz-icon.svg" alt="" width="26" height="26">
+    <img class="brand-icon" src="../icon/ios/AppIcon-1024.png" alt="" width="26" height="26">
     <span class="brand-name">${esc(t('main.app_name'))}</span>
   </div>`;
 
@@ -221,7 +196,7 @@ function buildWaveform() {
 const ONBOARDING_DEFAULT_BODY = `
   <div class="onboarding-layout">
     <div class="hero-card">
-      ${HERO_SVG}
+      ${HERO_SHADER_IMG}
       <div class="hero-mark" aria-hidden="true">
         <span class="hero-bar" style="height:28px;"></span>
         <span class="hero-bar" style="height:58px;"></span>
@@ -542,6 +517,8 @@ export const SCREENS = [
               ${buildWaveform()}
             </div>
             <div class="sea-halo">
+              <img class="sea-halo-img sea-halo-light" src="../sky/frames/komz-sky-halo-light.png" alt="" aria-hidden="true">
+              <img class="sea-halo-img sea-halo-dark" src="../sky/frames/komz-sky-halo-dark.png" alt="" aria-hidden="true">
               <button class="stop-btn" type="button" aria-label="${esc(t('a11y.record_button_stop'))}">
                 <span class="stop-square" aria-hidden="true"></span>
               </button>
@@ -1071,7 +1048,7 @@ export const SCREENS = [
         activeTab: 'settings',
         body: `
           <div style="display:flex;align-items:center;gap:16px;">
-            <img src="../icon/komz-icon.svg" alt="Komz" style="width:56px;height:56px;border-radius:14px;">
+            <img src="../icon/ios/AppIcon-1024.png" alt="Komz" style="width:56px;height:56px;border-radius:14px;">
             <div class="stack-xs" style="gap:2px;">
               <h1 class="t-title">${esc(t('main.app_name'))}</h1>
               <p class="t-caption text-secondary">${esc(t('settings.about.version', { version: '0.1.0' }))} · Apache-2.0</p>
@@ -1290,7 +1267,7 @@ function buildGalleryHtml() {
   <div class="gallery-wrap">
     <header class="gallery-header">
       <div class="brand-lockup">
-        <img class="brand-icon" src="../icon/komz-icon.svg" alt="Komz" style="width:44px;height:44px;border-radius:11px;">
+        <img class="brand-icon" src="../icon/ios/AppIcon-1024.png" alt="Komz" style="width:44px;height:44px;border-radius:11px;">
         <div>
           <h1 class="t-display">Komz v2 — Maquettes de référence</h1>
           <p class="t-callout text-secondary">${SCREENS.length} écrans &amp; états · Phone 390px &amp; Desktop 960px · Clair &amp; Sombre · Allo + Phosphor</p>

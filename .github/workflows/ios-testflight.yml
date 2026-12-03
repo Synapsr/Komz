@@ -1,0 +1,299 @@
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/ios/**'
+      - 'design/**'
+      - '.github/workflows/ios-testflight.yml'
+  pull_request:
+    paths:
+      - 'apps/ios/**'
+      - 'design/**'
+      - '.github/workflows/ios-testflight.yml'
+
+concurrency:
+  group: ios-testflight-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  XCODEGEN_VERSION: "2.49.0"
+  XCODEGEN_SHA256: "06e03a845e559e433f7f74e44c95f40e098ce0a0b9eb55a46fccabd83ed0db18"
+
+jobs:
+  validate-release-archive:
+    name: Validate Release Archive (Unsigned)
+    if: github.event_name == 'pull_request'
+    runs-on: macos-15
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          xcode-select -p
+          xcodebuild -version
+
+      - name: Cache XcodeGen
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/xcodegen/${{ env.XCODEGEN_VERSION }}
+          key: ios-xcodegen-${{ runner.os }}-${{ env.XCODEGEN_VERSION }}-${{ env.XCODEGEN_SHA256 }}
+
+      - name: Install XcodeGen
+        run: |
+          set -euo pipefail
+          CACHE_DIR="${HOME}/.cache/xcodegen/${XCODEGEN_VERSION}"
+          BIN_DIR="${CACHE_DIR}/xcodegen.artifactbundle/xcodegen-${XCODEGEN_VERSION}-macosx/bin"
+          URL="https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.artifactbundle.zip"
+
+          if [[ ! -x "${BIN_DIR}/xcodegen" ]]; then
+            mkdir -p "${CACHE_DIR}"
+            TMP_ZIP="$(mktemp -t xcodegen.XXXXXX.zip)"
+            trap 'rm -f "${TMP_ZIP}"' EXIT
+
+            if curl -fL --retry 3 --retry-delay 2 -o "${TMP_ZIP}" "${URL}"; then
+              ACTUAL_SHA="$(shasum -a 256 "${TMP_ZIP}" | awk '{print $1}')"
+              if [[ "${ACTUAL_SHA}" != "${XCODEGEN_SHA256}" ]]; then
+                echo "XcodeGen SHA-256 mismatch: expected ${XCODEGEN_SHA256}, got ${ACTUAL_SHA}" >&2
+                exit 1
+              fi
+              rm -rf "${CACHE_DIR}/xcodegen.artifactbundle"
+              unzip -q "${TMP_ZIP}" -d "${CACHE_DIR}"
+              chmod +x "${BIN_DIR}/xcodegen"
+            else
+              echo "Direct XcodeGen download failed; falling back to Homebrew" >&2
+              brew install xcodegen
+            fi
+          fi
+
+          if [[ -x "${BIN_DIR}/xcodegen" ]]; then
+            echo "${BIN_DIR}" >> "${GITHUB_PATH}"
+            export PATH="${BIN_DIR}:${PATH}"
+          fi
+          which xcodegen
+          xcodegen --version
+
+      - name: Cache sherpa-onnx XCFrameworks and Silero VAD
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/ios/Frameworks
+            apps/ios/Komz/Resources/Models
+            apps/ios/.cache
+          key: ios-sherpa-onnx-v2.0.3-${{ hashFiles('apps/ios/scripts/build-sherpa-onnx.sh') }}
+
+      - name: Fetch sherpa-onnx v2.0.3 XCFrameworks & Silero VAD
+        run: ./apps/ios/scripts/build-sherpa-onnx.sh
+
+      - name: Generate Xcode project with XcodeGen
+        working-directory: apps/ios
+        run: xcodegen generate
+
+      - name: Archive Release build (unsigned)
+        working-directory: apps/ios
+        run: |
+          set -euo pipefail
+          xcodebuild archive \
+            -project Komz.xcodeproj \
+            -scheme Komz \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "${RUNNER_TEMP}/Komz.xcarchive" \
+            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Verify archived app bundle metadata & privacy manifest
+        run: |
+          set -euo pipefail
+          APP_PATH="${RUNNER_TEMP}/Komz.xcarchive/Products/Applications/Komz.app"
+          test -d "${APP_PATH}"
+          plutil -lint "${APP_PATH}/Info.plist"
+          test -f "${APP_PATH}/PrivacyInfo.xcprivacy"
+          plutil -lint "${APP_PATH}/PrivacyInfo.xcprivacy"
+          test -f "${APP_PATH}/Assets.car"
+          test -f "${APP_PATH}/silero_vad.onnx"
+          test -f "${APP_PATH}/AlloRound0.woff2"
+          test -f "${APP_PATH}/default.metallib"
+
+          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "${APP_PATH}/Info.plist")"
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${APP_PATH}/Info.plist")"
+          BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "${APP_PATH}/Info.plist")"
+          ENCRYPTION="$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "${APP_PATH}/Info.plist")"
+          MIC_DESC="$(/usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "${APP_PATH}/Info.plist")"
+          ICON_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "${APP_PATH}/Info.plist")"
+
+          echo "Bundle ID: ${BUNDLE_ID}"
+          echo "Version: ${VERSION} (${BUILD})"
+          echo "ITSAppUsesNonExemptEncryption: ${ENCRYPTION}"
+          echo "Primary App Icon: ${ICON_NAME}"
+          lipo -info "${APP_PATH}/Komz"
+
+          [[ "${BUNDLE_ID}" == "io.synapsr.komz" ]]
+          [[ "${VERSION}" == "0.1.0" ]]
+          [[ "${BUILD}" == "${GITHUB_RUN_NUMBER}" ]]
+          [[ "${ENCRYPTION}" == "false" ]]
+          [[ -n "${MIC_DESC}" ]]
+          [[ "${ICON_NAME}" == "AppIcon" ]]
+          lipo -info "${APP_PATH}/Komz" | grep -q "arm64"
+
+  upload-testflight:
+    name: Archive & Upload to TestFlight
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    environment: testflight
+    runs-on: macos-15
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          xcode-select -p
+          xcodebuild -version
+
+      - name: Cache XcodeGen
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/xcodegen/${{ env.XCODEGEN_VERSION }}
+          key: ios-xcodegen-${{ runner.os }}-${{ env.XCODEGEN_VERSION }}-${{ env.XCODEGEN_SHA256 }}
+
+      - name: Install XcodeGen
+        run: |
+          set -euo pipefail
+          CACHE_DIR="${HOME}/.cache/xcodegen/${XCODEGEN_VERSION}"
+          BIN_DIR="${CACHE_DIR}/xcodegen.artifactbundle/xcodegen-${XCODEGEN_VERSION}-macosx/bin"
+          URL="https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.artifactbundle.zip"
+
+          if [[ ! -x "${BIN_DIR}/xcodegen" ]]; then
+            mkdir -p "${CACHE_DIR}"
+            TMP_ZIP="$(mktemp -t xcodegen.XXXXXX.zip)"
+            trap 'rm -f "${TMP_ZIP}"' EXIT
+
+            if curl -fL --retry 3 --retry-delay 2 -o "${TMP_ZIP}" "${URL}"; then
+              ACTUAL_SHA="$(shasum -a 256 "${TMP_ZIP}" | awk '{print $1}')"
+              if [[ "${ACTUAL_SHA}" != "${XCODEGEN_SHA256}" ]]; then
+                echo "XcodeGen SHA-256 mismatch: expected ${XCODEGEN_SHA256}, got ${ACTUAL_SHA}" >&2
+                exit 1
+              fi
+              rm -rf "${CACHE_DIR}/xcodegen.artifactbundle"
+              unzip -q "${TMP_ZIP}" -d "${CACHE_DIR}"
+              chmod +x "${BIN_DIR}/xcodegen"
+            else
+              echo "Direct XcodeGen download failed; falling back to Homebrew" >&2
+              brew install xcodegen
+            fi
+          fi
+
+          if [[ -x "${BIN_DIR}/xcodegen" ]]; then
+            echo "${BIN_DIR}" >> "${GITHUB_PATH}"
+            export PATH="${BIN_DIR}:${PATH}"
+          fi
+          which xcodegen
+          xcodegen --version
+
+      - name: Cache sherpa-onnx XCFrameworks and Silero VAD
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/ios/Frameworks
+            apps/ios/Komz/Resources/Models
+            apps/ios/.cache
+          key: ios-sherpa-onnx-v2.0.3-${{ hashFiles('apps/ios/scripts/build-sherpa-onnx.sh') }}
+
+      - name: Fetch sherpa-onnx v2.0.3 XCFrameworks & Silero VAD
+        run: ./apps/ios/scripts/build-sherpa-onnx.sh
+
+      - name: Generate Xcode project with XcodeGen
+        working-directory: apps/ios
+        run: xcodegen generate
+
+      - name: Write App Store Connect API key
+        env:
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          if [[ -z "${APP_STORE_CONNECT_PRIVATE_KEY}" ]]; then
+            echo "APP_STORE_CONNECT_PRIVATE_KEY is empty" >&2
+            exit 1
+          fi
+          printf '%s\n' "${APP_STORE_CONNECT_PRIVATE_KEY}" | tr -d '\r' > "${RUNNER_TEMP}/AuthKey.p8"
+          chmod 600 "${RUNNER_TEMP}/AuthKey.p8"
+
+      - name: Archive Release build (cloud signing)
+        working-directory: apps/ios
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+        run: |
+          set +x
+          set -euo pipefail
+          xcodebuild archive \
+            -project Komz.xcodeproj \
+            -scheme Komz \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "${RUNNER_TEMP}/Komz.xcarchive" \
+            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+            DEVELOPMENT_TEAM="${APPLE_TEAM_ID}" \
+            PRODUCT_BUNDLE_IDENTIFIER="${IOS_BUNDLE_ID}" \
+            CODE_SIGN_STYLE=Automatic \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "${RUNNER_TEMP}/AuthKey.p8" \
+            -authenticationKeyID "${APP_STORE_CONNECT_KEY_ID}" \
+            -authenticationKeyIssuerID "${APP_STORE_CONNECT_ISSUER_ID}"
+
+      - name: Export and upload to App Store Connect / TestFlight
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          set +x
+          set -euo pipefail
+          cat > "${RUNNER_TEMP}/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>upload</string>
+            <key>teamID</key>
+            <string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>uploadSymbols</key>
+            <true/>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+          </dict>
+          </plist>
+          EOF
+
+          xcodebuild -exportArchive \
+            -archivePath "${RUNNER_TEMP}/Komz.xcarchive" \
+            -exportOptionsPlist "${RUNNER_TEMP}/ExportOptions.plist" \
+            -exportPath "${RUNNER_TEMP}/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "${RUNNER_TEMP}/AuthKey.p8" \
+            -authenticationKeyID "${APP_STORE_CONNECT_KEY_ID}" \
+            -authenticationKeyIssuerID "${APP_STORE_CONNECT_ISSUER_ID}"
+
+      - name: Remove temporary App Store Connect key
+        if: always()
+        run: |
+          rm -f "${RUNNER_TEMP}/AuthKey.p8" "${RUNNER_TEMP}/ExportOptions.plist"

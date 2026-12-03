@@ -35,7 +35,7 @@ public final class FeedbackService {
     private let uploader: FeedbackUploader
     private let historyStore: TranscriptionHistoryStore
     private let pathMonitor = NWPathMonitor()
-    private let monitorQueue = DispatchQueue(label: "org.synapsr.komz.feedbacknetwork")
+    private let monitorQueue = DispatchQueue(label: "io.synapsr.komz.feedbacknetwork")
 
     public init(
         queueStore: FeedbackQueueStore,

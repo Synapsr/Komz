@@ -61,6 +61,32 @@ final class KomzAppUnitTests: XCTestCase {
         )
     }
 
+    func testAppStoreMetadataAndPrivacyManifestArePresent() throws {
+        XCTAssertEqual(Bundle.main.bundleIdentifier, "io.synapsr.komz")
+        XCTAssertEqual(
+            Bundle.main.object(forInfoDictionaryKey: "ITSAppUsesNonExemptEncryption") as? Bool,
+            false,
+            "ITSAppUsesNonExemptEncryption must be NO in Info.plist"
+        )
+        let micUsage = Bundle.main.object(forInfoDictionaryKey: "NSMicrophoneUsageDescription") as? String
+        XCTAssertFalse((micUsage ?? "").isEmpty, "NSMicrophoneUsageDescription must be non-empty")
+
+        let privacyURL = try XCTUnwrap(
+            Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"),
+            "PrivacyInfo.xcprivacy must be bundled in Komz.app"
+        )
+        let data = try Data(contentsOf: privacyURL)
+        let plist = try XCTUnwrap(
+            try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        )
+        XCTAssertEqual(plist["NSPrivacyTracking"] as? Bool, false)
+        let apiTypes = try XCTUnwrap(plist["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
+        let categories = Set(apiTypes.compactMap { $0["NSPrivacyAccessedAPIType"] as? String })
+        XCTAssertTrue(categories.contains("NSPrivacyAccessedAPICategoryUserDefaults"))
+        XCTAssertTrue(categories.contains("NSPrivacyAccessedAPICategoryFileTimestamp"))
+        XCTAssertTrue(categories.contains("NSPrivacyAccessedAPICategoryDiskSpace"))
+    }
+
     @MainActor
     func testFeedbackServiceWithoutConsentNeverSendsNetworkRequest() async throws {
         let history = try TranscriptionHistoryStore(baseDirectory: tempRoot)

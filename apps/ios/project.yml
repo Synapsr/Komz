@@ -1,6 +1,6 @@
 name: Komz
 options:
-  bundleIdPrefix: org.synapsr
+  bundleIdPrefix: io.synapsr
   deploymentTarget:
     iOS: "17.0"
   developmentLanguage: fr
@@ -55,7 +55,7 @@ targets:
       - sdk: libc++.tbd
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.synapsr.komz
+        PRODUCT_BUNDLE_IDENTIFIER: io.synapsr.komz
         PRODUCT_NAME: Komz
         INFOPLIST_FILE: Komz/Resources/Info.plist
         SWIFT_OBJC_BRIDGING_HEADER: Komz/ASR/SherpaOnnx-Bridging-Header.h
@@ -67,6 +67,10 @@ targets:
         OTHER_LDFLAGS:
           - "$(inherited)"
           - "-lc++"
+      configs:
+        Release:
+          DEVELOPMENT_TEAM: 3RZSUHDN87
+          DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
 
   KomzTests:
     type: bundle.unit-test
@@ -78,9 +82,12 @@ targets:
       - package: KomzCore
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.synapsr.komz.tests
+        PRODUCT_BUNDLE_IDENTIFIER: io.synapsr.komz.tests
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: ""
+      configs:
+        Release:
+          DEVELOPMENT_TEAM: 3RZSUHDN87
 
   KomzUITests:
     type: bundle.ui-testing
@@ -91,10 +98,13 @@ targets:
       - target: Komz
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.synapsr.komz.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: io.synapsr.komz.uitests
         TEST_TARGET_NAME: Komz
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: ""
+      configs:
+        Release:
+          DEVELOPMENT_TEAM: 3RZSUHDN87
 
 schemes:
   Komz:
@@ -110,3 +120,5 @@ schemes:
       targets:
         - name: KomzTests
         - name: KomzUITests
+    archive:
+      config: Release

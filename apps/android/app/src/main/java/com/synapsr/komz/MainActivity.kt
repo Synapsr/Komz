@@ -6,11 +6,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.SnackbarHostState
@@ -20,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -34,6 +38,7 @@ import com.synapsr.komz.ui.screens.MainScreen
 import com.synapsr.komz.ui.screens.OnboardingScreen
 import com.synapsr.komz.ui.screens.SettingsScreen
 import io.synapsr.komz.design.KomzTheme
+import io.synapsr.komz.design.KomzThemeTokens
 
 class MainActivity : AppCompatActivity() {
 
@@ -87,25 +92,31 @@ private fun KomzBottomBar(
         }
     }
 
-    NavigationBar {
-        NavigationBarItem(
-            selected = currentRoute == KomzRoutes.MAIN,
-            onClick = { navigateTab(KomzRoutes.MAIN) },
-            icon = { Icon(Icons.Default.Mic, contentDescription = null) },
-            label = { Text(stringResource(R.string.main_nav_record)) }
-        )
-        NavigationBarItem(
-            selected = currentRoute == KomzRoutes.HISTORY,
-            onClick = { navigateTab(KomzRoutes.HISTORY) },
-            icon = { Icon(Icons.Default.History, contentDescription = null) },
-            label = { Text(stringResource(R.string.main_nav_history)) }
-        )
-        NavigationBarItem(
-            selected = currentRoute == KomzRoutes.SETTINGS,
-            onClick = { navigateTab(KomzRoutes.SETTINGS) },
-            icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-            label = { Text(stringResource(R.string.main_nav_settings)) }
-        )
+    Column {
+        HorizontalDivider(color = KomzThemeTokens.colors.border)
+        NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp
+        ) {
+            NavigationBarItem(
+                selected = currentRoute == KomzRoutes.MAIN,
+                onClick = { navigateTab(KomzRoutes.MAIN) },
+                icon = { Icon(Icons.Default.Mic, contentDescription = null) },
+                label = { Text(stringResource(R.string.main_nav_record)) }
+            )
+            NavigationBarItem(
+                selected = currentRoute == KomzRoutes.HISTORY,
+                onClick = { navigateTab(KomzRoutes.HISTORY) },
+                icon = { Icon(Icons.Default.History, contentDescription = null) },
+                label = { Text(stringResource(R.string.main_nav_history)) }
+            )
+            NavigationBarItem(
+                selected = currentRoute == KomzRoutes.SETTINGS,
+                onClick = { navigateTab(KomzRoutes.SETTINGS) },
+                icon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                label = { Text(stringResource(R.string.main_nav_settings)) }
+            )
+        }
     }
 }
 

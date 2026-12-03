@@ -22,6 +22,7 @@ import com.synapsr.komz.asr.TranscriptionPipeline
 import com.synapsr.komz.audio.AudioResampler
 import com.synapsr.komz.audio.WavReader
 import com.synapsr.komz.data.feedback.FeedbackMetadata
+import com.synapsr.komz.data.feedback.FeedbackRepository
 import com.synapsr.komz.data.history.TranscriptionEntity
 import com.synapsr.komz.data.model.InstalledModelPack
 import com.synapsr.komz.data.model.ModelCatalogRepository
@@ -43,6 +44,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.net.InetAddress
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class KomzEndToEndInstrumentedTest {
@@ -144,6 +146,16 @@ class KomzEndToEndInstrumentedTest {
             container.preferences.feedbackServerUrlOverride = baseUrl
             container.database.feedbackQueueDao().deleteAll()
 
+            // Pass context = null so FeedbackUploadWorker does not race with processQueueOnce().
+            val feedbackRepository = FeedbackRepository(
+                context = null,
+                feedbackQueueDao = container.database.feedbackQueueDao(),
+                historyRepository = container.historyRepository,
+                preferences = container.preferences,
+                apiClient = container.feedbackApiClient,
+                feedbackAudioDir = File(app.cacheDir, "test_feedback_audio")
+            )
+
             val wavFile = File(app.cacheDir, "ui_test_sample.wav")
             AudioResampler.writeWav16kMono(FloatArray(8_000) { 0.1f }, wavFile)
 
@@ -197,7 +209,7 @@ class KomzEndToEndInstrumentedTest {
                             submittedCorrection = corrected
                             submittedConsent = consent
                             runBlocking {
-                                container.feedbackRepository.submitFeedback(
+                                feedbackRepository.submitFeedback(
                                     transcriptionId = item.id,
                                     rating = rating,
                                     transcript = item.text,
@@ -249,11 +261,16 @@ class KomzEndToEndInstrumentedTest {
 
             // 4. Verify queued feedback uploads to MockWebServer per the API contract
             mockServer.enqueue(MockResponse().setResponseCode(201).setBody("""{"id":"fb-e2e-1"}"""))
-            val stillNeedsRetry = container.feedbackRepository.processQueueOnce()
-            assertFalse(stillNeedsRetry)
+            val stillNeedsRetry = feedbackRepository.processQueueOnce()
+            val pendingAfter = container.database.feedbackQueueDao().getPending()
+            assertFalse(
+                "Expected feedback queue to drain cleanly, remaining=${pendingAfter.map { "${it.status}:${it.lastError}" }}",
+                stillNeedsRetry
+            )
 
-            val recordedRequest = mockServer.takeRequest()
-            assertEquals("/v1/feedback", recordedRequest.path)
+            val recordedRequest = mockServer.takeRequest(5, TimeUnit.SECONDS)
+            assertNotNull("Expected POST /v1/feedback request on MockWebServer", recordedRequest)
+            assertEquals("/v1/feedback", recordedRequest!!.path)
             assertNotNull(recordedRequest.getHeader("Idempotency-Key"))
             val multipartText = recordedRequest.body.readUtf8()
             assertTrue(multipartText.contains("\"rating\":\"bad\""))

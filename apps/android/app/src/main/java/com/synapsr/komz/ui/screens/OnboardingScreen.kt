@@ -155,9 +155,10 @@ fun OnboardingScreen(
                                     )
                                 }
                             }
-                            isDownloadingSelected && selectedPack != null -> {
+                            isDownloadingSelected -> {
+                                val downloadingPack = selectedPack!!
                                 OutlinedButton(
-                                    onClick = { onCancelDownload(selectedPack.id) },
+                                    onClick = { onCancelDownload(downloadingPack.id) },
                                     border = BorderStroke(1.5.dp, extraColors.controlBorder),
                                     modifier = Modifier
                                         .fillMaxWidth()

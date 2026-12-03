@@ -53,7 +53,7 @@ jobs:
         run: ./scripts/fetch-sherpa-onnx.sh
 
       - name: Run lint, unit tests, and assembleDebug
-        run: ./gradlew lint test assembleDebug assembleDebugAndroidTest --no-daemon
+        run: ./gradlew lint test assembleDebug assembleDebugAndroidTest --no-daemon --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

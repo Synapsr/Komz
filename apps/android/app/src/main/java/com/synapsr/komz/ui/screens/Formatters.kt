@@ -11,6 +11,12 @@ import com.synapsr.komz.R
 import java.util.Locale
 
 object UiFormatters {
+    fun currentLanguage(context: Context): String {
+        val locales = context.resources.configuration.locales
+        val activeLocale = if (!locales.isEmpty) locales[0] else Locale.getDefault()
+        return activeLocale?.language?.ifBlank { Locale.getDefault().language } ?: "fr"
+    }
+
     fun formatBytes(context: Context, bytes: Long): String =
         Formatter.formatShortFileSize(context, bytes.coerceAtLeast(0L))
 

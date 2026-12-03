@@ -178,7 +178,13 @@ fun SettingsScreen(
                     onCancelDownload = { onCancelDownload(pack.id) },
                     onSetActive = { onSetActivePack(pack.id) },
                     onDelete = installed?.let {
-                        { packPendingDelete = Triple(pack.id, pack.localizedName(), it.diskSizeBytes) }
+                        {
+                            packPendingDelete = Triple(
+                                pack.id,
+                                pack.localizedName(UiFormatters.currentLanguage(context)),
+                                it.diskSizeBytes
+                            )
+                        }
                     }
                 )
             }
@@ -192,7 +198,11 @@ fun SettingsScreen(
                     isActive = modelsState.activePack?.id == custom.id,
                     onSetActive = { onSetActivePack(custom.id) },
                     onDelete = {
-                        packPendingDelete = Triple(custom.id, custom.config.localizedName(), custom.diskSizeBytes)
+                        packPendingDelete = Triple(
+                            custom.id,
+                            custom.config.localizedName(UiFormatters.currentLanguage(context)),
+                            custom.diskSizeBytes
+                        )
                     }
                 )
             }
@@ -415,7 +425,7 @@ private fun CustomInstalledPackCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = pack.config.localizedName(),
+                        text = pack.config.localizedName(UiFormatters.currentLanguage(context)),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )

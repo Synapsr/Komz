@@ -69,27 +69,34 @@ install_with_retry() {
 install_with_retry "$APP_APK"
 install_with_retry "$TEST_APK"
 
-echo "Capturing onboarding screenshot (sticky bottom CTA)..."
 mkdir -p "$SCREENSHOT_DIR"
-dismiss_system_dialogs
-adb shell am start -W -n com.synapsr.komz/.MainActivity || true
-sleep 4
-dismiss_system_dialogs
-adb exec-out screencap -p > "$SCREENSHOT_DIR/onboarding.png" || true
+
+capture_screen() {
+  local locale="$1"
+  local filename="$2"
+  echo "Capturing $filename (locale: $locale)..."
+  adb shell am force-stop com.synapsr.komz || true
+  adb shell cmd locale set-app-locales com.synapsr.komz --locales "$locale"
+  dismiss_system_dialogs
+  adb shell am start -W -n com.synapsr.komz/.MainActivity || true
+  sleep 4
+  dismiss_system_dialogs
+  adb exec-out screencap -p > "$SCREENSHOT_DIR/$filename" || true
+}
+
+capture_screen "fr-FR" "onboarding-fr.png"
+capture_screen "en-US" "onboarding.png"
 
 echo "Installing Light model pack directly into app internal filesDir via run-as..."
 adb shell am force-stop com.synapsr.komz || true
 tar -cf - -C "$MODEL_SRC" . | adb shell "run-as com.synapsr.komz sh -c 'mkdir -p files/models/fr-fastconformer-115m-int8 && tar -xf - -C files/models/fr-fastconformer-115m-int8'"
 
-echo "Capturing main screen screenshot (with Light pack active)..."
-dismiss_system_dialogs
-adb shell am start -W -n com.synapsr.komz/.MainActivity || true
-sleep 4
-dismiss_system_dialogs
-adb exec-out screencap -p > "$SCREENSHOT_DIR/main-idle.png" || true
+capture_screen "fr-FR" "main-idle-fr.png"
+capture_screen "en-US" "main-idle.png"
 
 echo "Running KomzEndToEndInstrumentedTest (real sherpa-onnx French WAV ASR + Copy + Feedback)..."
 adb shell am force-stop com.synapsr.komz || true
+adb shell cmd locale set-app-locales com.synapsr.komz --locales "" || true
 dismiss_system_dialogs
 adb logcat -c || true
 OUTPUT="$(adb shell am instrument -w -e komz_require_asr_test true -e class com.synapsr.komz.KomzEndToEndInstrumentedTest com.synapsr.komz.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"

@@ -76,6 +76,7 @@ fun OnboardingScreen(
     onFinishOnboarding: () -> Unit
 ) {
     val context = LocalContext.current
+    val uiLanguage = UiFormatters.currentLanguage(context)
     val extraColors = KomzThemeTokens.colors
     val packs = modelsState.catalog.packs
     val defaultPackId = packs.firstOrNull { it.isRecommendedForMobile }?.id
@@ -93,7 +94,7 @@ fun OnboardingScreen(
     val shortPackName = when (selectedPack?.id) {
         ModelCatalogRepository.LIGHT_PACK_ID -> stringResource(R.string.packs_light_name)
         ModelCatalogRepository.PRO_PACK_ID -> stringResource(R.string.packs_pro_name)
-        else -> selectedPack?.localizedName().orEmpty()
+        else -> selectedPack?.localizedName(uiLanguage).orEmpty()
     }
 
     Scaffold(
@@ -335,6 +336,7 @@ private fun OnboardingPackOptionCard(
     onSelect: () -> Unit
 ) {
     val context = LocalContext.current
+    val uiLanguage = UiFormatters.currentLanguage(context)
     val extraColors = KomzThemeTokens.colors
     val isDownloading = downloadProgress?.phase == DownloadPhase.DOWNLOADING ||
         downloadProgress?.phase == DownloadPhase.EXTRACTING
@@ -349,11 +351,7 @@ private fun OnboardingPackOptionCard(
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = if (selected) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-            } else {
-                MaterialTheme.colorScheme.surface
-            }
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(
             width = if (selected) 2.dp else 1.5.dp,
@@ -376,24 +374,22 @@ private fun OnboardingPackOptionCard(
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.space1)
+                    verticalArrangement = Arrangement.spacedBy(Dimens.space2)
                 ) {
                     Text(
-                        text = pack.localizedName(),
+                        text = pack.localizedName(uiLanguage),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     if (pack.isRecommendedForMobile) {
-                        Text(
+                        PackRecommendationPill(
                             text = stringResource(R.string.packs_light_badge),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
+                            accented = true
                         )
                     } else if (pack.recommendedFor.any { it.equals("desktop", ignoreCase = true) }) {
-                        Text(
+                        PackRecommendationPill(
                             text = stringResource(R.string.packs_pro_badge),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            accented = false
                         )
                     }
                     Text(

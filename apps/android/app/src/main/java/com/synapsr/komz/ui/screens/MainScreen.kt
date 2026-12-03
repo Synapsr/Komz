@@ -81,11 +81,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.synapsr.komz.R
 import com.synapsr.komz.data.feedback.FeedbackMetadata
 import com.synapsr.komz.data.history.TranscriptionEntity
+import com.synapsr.komz.data.model.ModelCatalogRepository
 import com.synapsr.komz.ui.CapturePhase
 import com.synapsr.komz.ui.CaptureUiState
 import com.synapsr.komz.ui.ModelsUiState
@@ -211,15 +213,22 @@ fun MainScreen(
             // Active model indicator or missing-model banner
             val activePack = modelsState.activePack
             if (activePack != null) {
+                val uiLanguage = UiFormatters.currentLanguage(context)
+                val activePackLabel = when (activePack.id) {
+                    ModelCatalogRepository.LIGHT_PACK_ID -> stringResource(R.string.packs_light_name)
+                    ModelCatalogRepository.PRO_PACK_ID -> stringResource(R.string.packs_pro_name)
+                    else -> activePack.config.localizedName(uiLanguage)
+                }
                 AssistChip(
                     onClick = onOpenSettings,
                     label = {
                         Text(
                             text = stringResource(
                                 R.string.main_active_pack,
-                                activePack.config.localizedName()
+                                activePackLabel
                             ),
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 )

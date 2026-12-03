@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -499,6 +500,44 @@ fun FeedbackSheet(
     }
 }
 
+/**
+ * Rounded pill badge matching `design/mockups/styles.css` (`.pill-accent` / `.pill-neutral`):
+ * tinted accent container + accent text for the recommended pack, neutral surface-variant chip
+ * for the secondary pack.
+ */
+@Composable
+fun PackRecommendationPill(
+    text: String,
+    accented: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(Dimens.radiusFull),
+        color = if (accented) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        },
+        modifier = modifier
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = if (accented) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 1,
+            modifier = Modifier.padding(
+                horizontal = Dimens.space3,
+                vertical = Dimens.space1
+            )
+        )
+    }
+}
+
 @Composable
 fun ModelPackCard(
     pack: ModelPack,
@@ -517,7 +556,8 @@ fun ModelPackCard(
     val isFailedOrCancelled = downloadProgress?.phase == DownloadPhase.FAILED ||
         downloadProgress?.phase == DownloadPhase.CANCELLED
 
-    val displayName = pack.localizedName()
+    val uiLanguage = UiFormatters.currentLanguage(context)
+    val displayName = pack.localizedName(uiLanguage)
     val description = when (pack.id) {
         ModelCatalogRepository.LIGHT_PACK_ID -> stringResource(R.string.packs_light_description)
         ModelCatalogRepository.PRO_PACK_ID -> stringResource(R.string.packs_pro_description)
@@ -581,16 +621,14 @@ fun ModelPackCard(
             }
 
             if (pack.isRecommendedForMobile) {
-                Text(
+                PackRecommendationPill(
                     text = stringResource(R.string.packs_light_badge),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
+                    accented = true
                 )
             } else if (pack.recommendedFor.any { it.equals("desktop", ignoreCase = true) }) {
-                Text(
+                PackRecommendationPill(
                     text = stringResource(R.string.packs_pro_badge),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    accented = false
                 )
             }
 

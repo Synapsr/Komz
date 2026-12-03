@@ -115,6 +115,9 @@ public final class AppState {
 
         if args.contains("-UITestOnboarding") {
             self.hasCompletedOnboarding = false
+            try? FileManager.default.removeItem(at: self.modelManager.modelsRoot)
+            try? FileManager.default.createDirectory(at: self.modelManager.modelsRoot, withIntermediateDirectories: true)
+            self.modelManager.reloadInstalledPacks()
         } else if args.contains("-UITestMainIdle") || args.contains("-UITestRecording") || args.contains("-UITestSeedDemo") {
             self.hasCompletedOnboarding = true
         } else {

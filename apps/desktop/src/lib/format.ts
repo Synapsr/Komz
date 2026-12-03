@@ -5,11 +5,11 @@ export function formatBytes(bytes: number, lang: UiLanguage = "en"): string {
     return lang === "fr" ? "0 o" : "0 B";
   }
   const units =
-    lang === "fr" ? ["o", "Ko", "Mo", "Go", "To"] : ["B", "KB", "MB", "GB", "TB"];
+    lang === "fr" ? ["o", "ko", "Mo", "Go", "To"] : ["B", "KB", "MB", "GB", "TB"];
   let value = bytes;
   let idx = 0;
-  while (value >= 1024 && idx < units.length - 1) {
-    value /= 1024;
+  while (value >= 1000 && idx < units.length - 1) {
+    value /= 1000;
     idx += 1;
   }
   const digits = idx >= 2 ? (value >= 100 ? 0 : 1) : 0;

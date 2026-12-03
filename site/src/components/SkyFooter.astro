@@ -1,6 +1,7 @@
 ---
 import type { SiteCopy } from '../i18n/content';
 import { LINKS } from '../i18n/content';
+import { withBase } from '../utils/url';
 import Icons from './Icons.astro';
 import KomzSkyCanvas from './KomzSkyCanvas.astro';
 
@@ -10,7 +11,10 @@ interface Props {
 }
 
 const { copy, altLocaleHref } = Astro.props;
-const homeHref = copy.locale === 'fr' ? '/' : '/en/';
+const homeHref = withBase(copy.locale === 'fr' ? '/' : '/en/');
+const privacyHref = withBase(copy.footer.privacyHref);
+const altHref = withBase(altLocaleHref);
+const iconUrl = withBase('/images/komz-icon.svg');
 ---
 
 <footer class="footer-shell">
@@ -22,7 +26,7 @@ const homeHref = copy.locale === 'fr' ? '/' : '/en/';
         <div class="footer-sky__brand-block">
           <a href={homeHref} class="footer-sky__brand" aria-label={copy.nav.homeAria}>
             <img
-              src="/images/komz-icon.svg"
+              src={iconUrl}
               alt=""
               width="30"
               height="30"
@@ -48,7 +52,7 @@ const homeHref = copy.locale === 'fr' ? '/' : '/en/';
 
       <div class="footer-sky__bottom">
         <div class="footer-sky__links">
-          <a href={copy.footer.privacyHref}>{copy.footer.privacyLabel}</a>
+          <a href={privacyHref}>{copy.footer.privacyLabel}</a>
           <a href={LINKS.license} target="_blank" rel="noopener noreferrer">
             {copy.footer.licenseLabel}
           </a>
@@ -59,7 +63,7 @@ const homeHref = copy.locale === 'fr' ? '/' : '/en/';
 
         <div class="footer-sky__controls">
           <a
-            href={altLocaleHref}
+            href={altHref}
             class="footer-sky__pill"
             aria-label={copy.otherLocaleAria}
             hreflang={copy.otherLocale}

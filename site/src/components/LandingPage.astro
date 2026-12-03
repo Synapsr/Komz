@@ -1,6 +1,7 @@
 ---
 import type { Locale } from '../i18n/content';
 import { COPY, LINKS } from '../i18n/content';
+import { withBase } from '../utils/url';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icons from './Icons.astro';
 import KomzSkyCanvas from './KomzSkyCanvas.astro';
@@ -15,6 +16,7 @@ const { locale } = Astro.props;
 const copy = COPY[locale];
 const canonicalPath = locale === 'fr' ? '/' : '/en/';
 const altPath = locale === 'fr' ? '/en/' : '/';
+const iconUrl = withBase('/images/komz-icon.svg');
 
 const pillarIcon = {
   simple: 'microphone',
@@ -44,9 +46,9 @@ const platformIcon = {
 
         <div class="hero-sky__content">
           <header class="hero-header">
-            <a href={canonicalPath} class="brand-link" aria-label={copy.nav.homeAria}>
+            <a href={withBase(canonicalPath)} class="brand-link" aria-label={copy.nav.homeAria}>
               <img
-                src="/images/komz-icon.svg"
+                src={iconUrl}
                 alt=""
                 width="30"
                 height="30"
@@ -69,7 +71,7 @@ const platformIcon = {
               </a>
 
               <a
-                href={altPath}
+                href={withBase(altPath)}
                 class="nav-glass nav-glass--compact"
                 aria-label={copy.otherLocaleAria}
                 hreflang={copy.otherLocale}

@@ -2,6 +2,7 @@
 import '../styles/tokens.css';
 import type { Locale } from '../i18n/content';
 import { COPY } from '../i18n/content';
+import { withBase } from '../utils/url';
 
 interface Props {
   locale: Locale;
@@ -14,10 +15,29 @@ interface Props {
 const { locale, title, description, canonicalPath, altPath } = Astro.props;
 const copy = COPY[locale];
 const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? 'https://komz.synapsr.bzh';
-const canonicalUrl = `${siteUrl}${canonicalPath}`;
-const frPath = locale === 'fr' ? canonicalPath : altPath;
-const enPath = locale === 'en' ? canonicalPath : altPath;
-const ogImage = `${siteUrl}/images/og-komz.webp`;
+const canonicalUrl = `${siteUrl}${withBase(canonicalPath)}`;
+const frPath = withBase(locale === 'fr' ? canonicalPath : altPath);
+const enPath = withBase(locale === 'en' ? canonicalPath : altPath);
+const ogImage = `${siteUrl}${withBase('/images/og-komz.webp')}`;
+const fontUrl = withBase('/fonts/AlloRound0.woff2');
+const faviconUrl = withBase('/favicon.svg');
+const skyLightUrl = withBase('/images/komz-sky-light.webp');
+const skyDarkUrl = withBase('/images/komz-sky-dark.webp');
+
+const baseAssetCss = `
+@font-face {
+  font-family: "Allo";
+  src: url("${fontUrl}") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+:root { --komz-sky-fallback: url("${skyLightUrl}"); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --komz-sky-fallback: url("${skyDarkUrl}"); }
+}
+[data-theme="dark"] { --komz-sky-fallback: url("${skyDarkUrl}"); }
+`;
 ---
 
 <!doctype html>
@@ -29,18 +49,19 @@ const ogImage = `${siteUrl}/images/og-komz.webp`;
     <meta name="description" content={description} />
     <meta name="theme-color" content="#0B5855" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={faviconUrl} />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="alternate" hreflang="fr" href={`${siteUrl}${frPath}`} />
     <link rel="alternate" hreflang="en" href={`${siteUrl}${enPath}`} />
     <link rel="alternate" hreflang="x-default" href={`${siteUrl}${frPath}`} />
     <link
       rel="preload"
-      href="/fonts/AlloRound0.woff2"
+      href={fontUrl}
       as="font"
       type="font/woff2"
       crossorigin
     />
+    <style set:html={baseAssetCss} />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Komz" />

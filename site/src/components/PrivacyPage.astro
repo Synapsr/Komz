@@ -1,6 +1,7 @@
 ---
 import type { Locale } from '../i18n/content';
 import { COPY } from '../i18n/content';
+import { withBase } from '../utils/url';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icons from './Icons.astro';
 import SkyFooter from './SkyFooter.astro';
@@ -13,7 +14,8 @@ const { locale } = Astro.props;
 const copy = COPY[locale];
 const canonicalPath = locale === 'fr' ? '/privacy/' : '/en/privacy/';
 const altPath = locale === 'fr' ? '/en/privacy/' : '/privacy/';
-const homePath = locale === 'fr' ? '/' : '/en/';
+const homePath = withBase(locale === 'fr' ? '/' : '/en/');
+const iconUrl = withBase('/images/komz-icon.svg');
 ---
 
 <BaseLayout
@@ -27,7 +29,7 @@ const homePath = locale === 'fr' ? '/' : '/en/';
     <div class="privacy-header__inner">
       <a href={homePath} class="privacy-brand" aria-label={copy.nav.homeAria}>
         <img
-          src="/images/komz-icon.svg"
+          src={iconUrl}
           alt=""
           width="28"
           height="28"
@@ -40,7 +42,7 @@ const homePath = locale === 'fr' ? '/' : '/en/';
 
       <div class="privacy-header__actions">
         <a
-          href={altPath}
+          href={withBase(altPath)}
           class="privacy-pill"
           aria-label={copy.otherLocaleAria}
           hreflang={copy.otherLocale}
@@ -63,7 +65,7 @@ const homePath = locale === 'fr' ? '/' : '/en/';
   </header>
 
   <main id="main-content" class="privacy-main">
-    <a href={copy.privacy.backHref} class="privacy-back">
+    <a href={withBase(copy.privacy.backHref)} class="privacy-back">
       <Icons name="arrow-left" size={16} />
       <span>{copy.privacy.backLabel}</span>
     </a>

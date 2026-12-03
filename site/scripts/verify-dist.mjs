@@ -8,6 +8,10 @@ const SITE_DIR = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(SITE_DIR, 'dist');
 const MAX_DIST_BYTES = 2 * 1024 * 1024; // 2 MiB budget
 
+const rawBase = process.env.SITE_BASE || '/';
+const normalizedBase =
+  rawBase === '/' ? '' : `/${rawBase.replace(/^\/+|\/+$/g, '')}`;
+
 const REQUIRED_PAGES = [
   { rel: 'index.html', lang: 'fr', mustContain: ['Parlez. Le texte apparaît.', 'id="download"'] },
   { rel: 'en/index.html', lang: 'en', mustContain: ['Speak. The words appear.', 'id="download"'] },
@@ -48,9 +52,20 @@ function resolveInternalPath(urlPath, fromHtmlRel) {
   const clean = urlPath.split('#')[0].split('?')[0];
   if (!clean) return path.join(DIST_DIR, fromHtmlRel);
 
-  const target = clean.startsWith('/')
-    ? path.join(DIST_DIR, clean.slice(1))
-    : path.resolve(path.dirname(path.join(DIST_DIR, fromHtmlRel)), clean);
+  let target;
+  if (clean.startsWith('/')) {
+    if (normalizedBase) {
+      if (clean !== normalizedBase && !clean.startsWith(`${normalizedBase}/`)) {
+        return null;
+      }
+      const stripped = clean.slice(normalizedBase.length) || '/';
+      target = path.join(DIST_DIR, stripped.replace(/^\/+/, ''));
+    } else {
+      target = path.join(DIST_DIR, clean.slice(1));
+    }
+  } else {
+    target = path.resolve(path.dirname(path.join(DIST_DIR, fromHtmlRel)), clean);
+  }
 
   if (fs.existsSync(target) && fs.statSync(target).isFile()) return target;
   const asIndex = path.join(target, 'index.html');
@@ -71,7 +86,7 @@ for (const asset of REQUIRED_ASSETS) {
   }
 }
 
-// 2. Check required HTML pages, structure, internal links, and zero external CDNs
+// 2. Check required HTML pages, structure, internal links, CSS urls, and zero external CDNs
 let combinedHtml = '';
 for (const page of REQUIRED_PAGES) {
   const full = path.join(DIST_DIR, page.rel);
@@ -107,12 +122,22 @@ for (const page of REQUIRED_PAGES) {
   for (const match of html.matchAll(externalResourceRe)) {
     const tag = match[0];
     const url = match[1];
-    // Allow canonical/alternate/og links, reject external runtime assets
     if (/<link[^>]+rel="(?:canonical|alternate)"/i.test(tag)) continue;
     errors.push(`${page.rel}: external runtime resource disallowed (zero CDN policy): ${url}`);
   }
 
-  // Verify all internal href/src targets exist in dist
+  // Verify canonical/alternate/og:image include normalizedBase when configured
+  if (normalizedBase) {
+    const metaUrlRe = /<(?:link[^>]+rel="(?:canonical|alternate)"[^>]+href|meta[^>]+property="og:(?:url|image)"[^>]+content)="(https?:\/\/[^"]+)"/gi;
+    for (const match of html.matchAll(metaUrlRe)) {
+      const parsed = new URL(match[1]);
+      if (parsed.pathname !== normalizedBase && !parsed.pathname.startsWith(`${normalizedBase}/`)) {
+        errors.push(`${page.rel}: metadata URL missing SITE_BASE (${normalizedBase}): ${match[1]}`);
+      }
+    }
+  }
+
+  // Verify all internal href/src targets exist in dist (and honor SITE_BASE)
   const attrRe = /\b(?:href|src)="([^"]+)"/gi;
   for (const match of html.matchAll(attrRe)) {
     const ref = match[1];
@@ -133,7 +158,21 @@ for (const page of REQUIRED_PAGES) {
     }
     const resolved = resolveInternalPath(ref, page.rel);
     if (!resolved) {
-      errors.push(`${page.rel}: broken internal link or asset "${ref}"`);
+      errors.push(
+        `${page.rel}: broken internal link or asset "${ref}" (expected under base "${normalizedBase || '/'}")`
+      );
+    }
+  }
+
+  // Verify inline CSS url("...") references resolve under SITE_BASE
+  const cssUrlRe = /url\(["']?(\/[^"')]+)["']?\)/gi;
+  for (const match of html.matchAll(cssUrlRe)) {
+    const ref = match[1];
+    const resolved = resolveInternalPath(ref, page.rel);
+    if (!resolved) {
+      errors.push(
+        `${page.rel}: broken CSS url("${ref}") (expected under base "${normalizedBase || '/'}")`
+      );
     }
   }
 }
@@ -164,5 +203,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `Site verification passed: ${REQUIRED_PAGES.length} pages, ${allFiles.length} files, ${totalKb} KiB total (< 2048 KiB).`
+  `Site verification passed (base="${normalizedBase || '/'}"): ${REQUIRED_PAGES.length} pages, ${allFiles.length} files, ${totalKb} KiB total (< 2048 KiB).`
 );

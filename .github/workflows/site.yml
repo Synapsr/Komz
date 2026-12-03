@@ -35,8 +35,15 @@ jobs:
       - name: Run Astro & TypeScript checks
         run: pnpm --dir site check
 
-      - name: Build static site
+      - name: Build static site (root base)
         run: pnpm --dir site build
 
-      - name: Verify HTML, internal links, zero CDN & size budget
+      - name: Verify HTML, internal links, zero CDN & size budget (root base)
         run: pnpm --dir site verify
+
+      - name: Verify subpath deployment build (GitHub Pages SITE_BASE=/Komz/)
+        env:
+          SITE_BASE: /Komz/
+        run: |
+          pnpm --dir site build
+          pnpm --dir site verify

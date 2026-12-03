@@ -2,6 +2,7 @@ name: Design System
 
 on:
   push:
+    branches: [main]
     paths:
       - 'design/**'
       - '.github/workflows/design.yml'
@@ -9,6 +10,10 @@ on:
     paths:
       - 'design/**'
       - '.github/workflows/design.yml'
+
+concurrency:
+  group: design-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate:

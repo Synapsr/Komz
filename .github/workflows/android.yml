@@ -19,6 +19,7 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: apps/android
@@ -57,6 +58,26 @@ jobs:
       - name: Run lint, unit tests, and assembleDebug
         run: ./gradlew lint test assembleDebug assembleDebugAndroidTest --no-daemon --stacktrace
 
+      - name: Build R8-minified release and releaseAndroidTest APKs (ephemeral CI key)
+        run: |
+          EPHEMERAL_KS="${RUNNER_TEMP}/ci-release-smoke.keystore"
+          rm -f "$EPHEMERAL_KS"
+          keytool -genkeypair -v \
+            -keystore "$EPHEMERAL_KS" \
+            -storetype PKCS12 \
+            -alias komz-ci-smoke \
+            -keyalg RSA -keysize 2048 -validity 1 \
+            -storepass ci-smoke-pass -keypass ci-smoke-pass \
+            -dname "CN=Komz CI Smoke, O=Synapsr, C=FR"
+          KOMZ_UPLOAD_STORE_FILE="$EPHEMERAL_KS" \
+          KOMZ_UPLOAD_STORE_PASSWORD="ci-smoke-pass" \
+          KOMZ_UPLOAD_KEY_ALIAS="komz-ci-smoke" \
+          KOMZ_UPLOAD_KEY_PASSWORD="ci-smoke-pass" \
+          ./gradlew :app:assembleRelease :app:assembleReleaseAndroidTest \
+            -PkomzTestBuildType=release \
+            --no-daemon --stacktrace
+          rm -f "$EPHEMERAL_KS"
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -71,11 +92,14 @@ jobs:
           path: |
             apps/android/app/build/outputs/apk/debug/app-debug.apk
             apps/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            apps/android/app/build/outputs/apk/release/app-release.apk
+            apps/android/app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
           retention-days: 1
 
   emulator-test:
     needs: build-and-test
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -122,8 +146,10 @@ jobs:
           EOF
           rm -f /tmp/light.tar.bz2
 
-      - name: Run instrumented tests on Android emulator (ASR + Copy + Feedback)
+      - name: Run instrumented tests on Android emulator (debug E2E + release R8 smoke)
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          KOMZ_REQUIRE_RELEASE_SMOKE: "true"
         with:
           api-level: 34
           arch: x86_64

@@ -81,21 +81,49 @@ val komzCatalogUrl = (
         ?: ""
 ).trim()
 
+val komzVersionCode = System.getenv("KOMZ_VERSION_CODE")
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?.let { raw ->
+        raw.toIntOrNull()?.takeIf { it > 0 }
+            ?: throw GradleException("KOMZ_VERSION_CODE must be a positive integer, got '$raw'")
+    } ?: 1
+
+val komzUploadStoreFile = System.getenv("KOMZ_UPLOAD_STORE_FILE")?.trim().orEmpty()
+val komzUploadStorePassword = System.getenv("KOMZ_UPLOAD_STORE_PASSWORD").orEmpty()
+val komzUploadKeyAlias = System.getenv("KOMZ_UPLOAD_KEY_ALIAS")?.trim().orEmpty()
+val komzUploadKeyPassword = System.getenv("KOMZ_UPLOAD_KEY_PASSWORD").orEmpty()
+val hasReleaseSigning = komzUploadStoreFile.isNotEmpty() &&
+    komzUploadStorePassword.isNotEmpty() &&
+    komzUploadKeyAlias.isNotEmpty() &&
+    komzUploadKeyPassword.isNotEmpty()
+
+val komzTestBuildType = (project.findProperty("komzTestBuildType") as? String)
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: "debug"
+
 fun escapeBuildConfigString(value: String): String =
     "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
     namespace = "com.synapsr.komz"
     compileSdk = 36
+    testBuildType = komzTestBuildType
 
     defaultConfig {
-        applicationId = "com.synapsr.komz"
+        applicationId = "io.synapsr.komz"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        versionCode = komzVersionCode
         versionName = "0.1.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = if (komzTestBuildType == "release") {
+            "com.synapsr.komz.KomzReleaseSmokeRunner"
+        } else {
+            "androidx.test.runner.AndroidJUnitRunner"
+        }
+        testProguardFile("proguard-test-rules.pro")
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -105,14 +133,28 @@ android {
         buildConfigField("String", "CATALOG_URL", escapeBuildConfigString(komzCatalogUrl))
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(komzUploadStoreFile)
+                storePassword = komzUploadStorePassword
+                keyAlias = komzUploadKeyAlias
+                keyPassword = komzUploadKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // TODO: Configure release signing keystore before store/distribution builds.
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

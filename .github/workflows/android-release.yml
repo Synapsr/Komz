@@ -65,12 +65,13 @@ jobs:
           AAB="app/build/outputs/bundle/release/app-release.aab"
           test -s "$AAB"
           ls -lh "$AAB"
-          unzip -l "$AAB" | grep -q "base/manifest/AndroidManifest.xml"
-          unzip -l "$AAB" | grep -q "base/dex/classes.dex"
-          unzip -l "$AAB" | grep -q "base/lib/arm64-v8a/libsherpa-onnx-jni.so"
-          unzip -l "$AAB" | grep -q "base/lib/armeabi-v7a/libsherpa-onnx-jni.so"
-          unzip -l "$AAB" | grep -q "base/lib/x86_64/libsherpa-onnx-jni.so"
-          if unzip -l "$AAB" | grep -qE "META-INF/.*\.(RSA|DSA|EC)$"; then
+          ARCHIVE_LIST="$(unzip -l "$AAB")"
+          grep -F "base/manifest/AndroidManifest.xml" <<< "$ARCHIVE_LIST" > /dev/null
+          grep -F "base/dex/classes.dex" <<< "$ARCHIVE_LIST" > /dev/null
+          grep -F "base/lib/arm64-v8a/libsherpa-onnx-jni.so" <<< "$ARCHIVE_LIST" > /dev/null
+          grep -F "base/lib/armeabi-v7a/libsherpa-onnx-jni.so" <<< "$ARCHIVE_LIST" > /dev/null
+          grep -F "base/lib/x86_64/libsherpa-onnx-jni.so" <<< "$ARCHIVE_LIST" > /dev/null
+          if grep -E "META-INF/.*\.(RSA|DSA|EC)$" <<< "$ARCHIVE_LIST" > /dev/null; then
             echo "Unexpected signature in unsigned PR AAB!" >&2
             exit 1
           fi
@@ -158,13 +159,14 @@ jobs:
           AAB="app/build/outputs/bundle/release/app-release.aab"
           test -s "$AAB"
           ls -lh "$AAB"
-          unzip -l "$AAB" | grep -q "base/manifest/AndroidManifest.xml"
-          unzip -l "$AAB" | grep -q "base/dex/classes.dex"
-          unzip -l "$AAB" | grep -q "base/lib/arm64-v8a/libsherpa-onnx-jni.so"
-          unzip -l "$AAB" | grep -qE "META-INF/.*\.(RSA|DSA|EC)$"
+          ARCHIVE_LIST="$(unzip -l "$AAB")"
+          grep -F "base/manifest/AndroidManifest.xml" <<< "$ARCHIVE_LIST" > /dev/null
+          grep -F "base/dex/classes.dex" <<< "$ARCHIVE_LIST" > /dev/null
+          grep -F "base/lib/arm64-v8a/libsherpa-onnx-jni.so" <<< "$ARCHIVE_LIST" > /dev/null
+          grep -E "META-INF/.*\.(RSA|DSA|EC)$" <<< "$ARCHIVE_LIST" > /dev/null
           VERIFY_OUT="$(jarsigner -verify -verbose "$AAB" 2>&1)"
-          echo "$VERIFY_OUT" | tail -n 20
-          echo "$VERIFY_OUT" | grep -q "jar verified."
+          printf '%s\n' "$VERIFY_OUT" | tail -n 20
+          grep -F "jar verified." <<< "$VERIFY_OUT" > /dev/null
 
       - name: Upload signed release AAB
         uses: actions/upload-artifact@v4

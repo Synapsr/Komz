@@ -457,4 +457,49 @@ final class KomzAppUnitTests: XCTestCase {
         engine.stop()
         processor.finish()
     }
+
+    func testThreadCountResolutionForMobileDevices() {
+        // High-core-count mobile devices (e.g., iPhone 17 Pro 6-core, iPad 8-core):
+        // scale up to min(4, max(2, activeProcessorCount - 2)) even when config.json specifies 2.
+        XCTAssertEqual(SherpaOnnxASREngine.resolveThreadCount(configuredThreads: 2, activeProcessorCount: 6), 4)
+        XCTAssertEqual(SherpaOnnxASREngine.resolveThreadCount(configuredThreads: 2, activeProcessorCount: 8), 4)
+        XCTAssertEqual(SherpaOnnxASREngine.resolveThreadCount(configuredThreads: 2, activeProcessorCount: 10), 4)
+
+        // Modest devices (< 6 cores): keep 2 threads (or 1 on single-core environments).
+        XCTAssertEqual(SherpaOnnxASREngine.resolveThreadCount(configuredThreads: 2, activeProcessorCount: 5), 2)
+        XCTAssertEqual(SherpaOnnxASREngine.resolveThreadCount(configuredThreads: 2, activeProcessorCount: 4), 2)
+        XCTAssertEqual(SherpaOnnxASREngine.resolveThreadCount(configuredThreads: 2, activeProcessorCount: 2), 2)
+        XCTAssertEqual(SherpaOnnxASREngine.resolveThreadCount(configuredThreads: 2, activeProcessorCount: 1), 1)
+    }
+
+    func testSileroVADSettingsForLiveDictationAndBatchImport() {
+        let liveDefault = SileroVADSettings()
+        XCTAssertEqual(liveDefault, SileroVADSettings.liveDictation)
+        XCTAssertEqual(liveDefault.threshold, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(liveDefault.minSpeechDuration, 0.25, accuracy: 0.0001)
+        XCTAssertEqual(liveDefault.minSilenceDuration, 0.4, accuracy: 0.0001)
+        XCTAssertEqual(liveDefault.maxSpeechDuration, 10.0, accuracy: 0.0001)
+
+        let batch = SileroVADSettings.batchImport
+        XCTAssertEqual(batch.threshold, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(batch.minSpeechDuration, 0.25, accuracy: 0.0001)
+        XCTAssertEqual(batch.minSilenceDuration, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(batch.maxSpeechDuration, 20.0, accuracy: 0.0001)
+    }
+
+    func testBundledSileroVADEngineReportsSpeechDetectedState() async throws {
+        let vadURL = try XCTUnwrap(
+            SherpaOnnxVADEngine.bundledModelURL(bundle: .main),
+            "silero_vad.onnx must be bundled in Komz.app"
+        )
+        let vad = try SherpaOnnxVADEngine(modelURL: vadURL, settings: .liveDictation)
+        let silenceWindow = [Float](repeating: 0.0, count: vad.windowSize)
+        for _ in 0..<8 {
+            await vad.acceptWaveform(silenceWindow)
+        }
+        let detected = await vad.isSpeechDetected()
+        XCTAssertFalse(detected, "Pure silence should not trigger speech detection")
+        let segments = await vad.popAllSegments()
+        XCTAssertTrue(segments.isEmpty)
+    }
 }

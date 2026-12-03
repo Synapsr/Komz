@@ -6,6 +6,7 @@ import UIKit
 struct TranscribeView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openURL) private var openURL
     @State private var isImportingFile = false
     @State private var feedbackInitialRating: FeedbackRating?
@@ -122,18 +123,37 @@ struct TranscribeView: View {
 
     // MARK: - Recording (recording-active)
 
+    private var hasLiveTranscriptText: Bool {
+        !appState.committedTranscript.isEmpty || !appState.provisionalTranscript.isEmpty
+    }
+
+    private var isVoiceDetected: Bool {
+        appState.isSpeechActive || appState.liveAudioLevel > 0.06
+    }
+
+    private func pulseFactor(at date: Date) -> Double {
+        guard !reduceMotion else { return 1.0 }
+        let period = max(0.2, KomzTheme.Motion.pulse)
+        let angle = (date.timeIntervalSinceReferenceDate / period) * 2.0 * .pi
+        return 0.5 + 0.5 * sin(angle)
+    }
+
     private var recordingView: some View {
         let formattedTimer = KomzFormatters.duration(seconds: appState.elapsedSeconds)
 
         return VStack(spacing: KomzTheme.Spacing.space0) {
             HStack(spacing: KomzTheme.Spacing.space3) {
-                ZStack {
-                    Circle()
-                        .fill(KomzTheme.Colors.recordingDot.opacity(0.18))
-                        .frame(width: 20, height: 20)
-                    Circle()
-                        .fill(KomzTheme.Colors.recordingDot)
-                        .frame(width: 9, height: 9)
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { context in
+                    let pulse = pulseFactor(at: context.date)
+                    ZStack {
+                        Circle()
+                            .fill(KomzTheme.Colors.recordingDot.opacity(reduceMotion ? 0.18 : 0.12 + 0.16 * pulse))
+                            .frame(width: 20, height: 20)
+                            .scaleEffect(reduceMotion ? 1.0 : 0.94 + 0.12 * pulse)
+                        Circle()
+                            .fill(KomzTheme.Colors.recordingDot)
+                            .frame(width: 9, height: 9)
+                    }
                 }
                 .accessibilityHidden(true)
 
@@ -147,24 +167,34 @@ struct TranscribeView: View {
             .padding(.top, KomzTheme.Spacing.space5)
             .padding(.bottom, KomzTheme.Spacing.space4)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
-                    if appState.currentTranscript.isEmpty {
-                        Text(KomzStrings.text("recording.live_placeholder"))
-                            .font(KomzTheme.Typography.transcript)
-                            .tracking(KomzTheme.Tracking.transcript)
-                            .lineSpacing(6)
-                            .foregroundStyle(KomzTheme.Colors.textSecondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
+                        if !hasLiveTranscriptText {
+                            liveListeningPlaceholder
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        } else {
+                            liveTranscriptWithCursor
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+
+                        Color.clear
+                            .frame(height: 1)
+                            .id("live_transcript_bottom")
+                    }
+                    .padding(.horizontal, KomzTheme.Spacing.space6)
+                    .padding(.top, KomzTheme.Spacing.space4)
+                    .padding(.bottom, KomzTheme.Spacing.space6)
+                }
+                .onChange(of: appState.currentTranscript) { _, _ in
+                    if reduceMotion {
+                        proxy.scrollTo("live_transcript_bottom", anchor: .bottom)
                     } else {
-                        liveTranscriptWithCursor
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityIdentifier("live_transcript_text")
+                        withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: KomzTheme.Motion.normal)) {
+                            proxy.scrollTo("live_transcript_bottom", anchor: .bottom)
+                        }
                     }
                 }
-                .padding(.horizontal, KomzTheme.Spacing.space6)
-                .padding(.top, KomzTheme.Spacing.space4)
-                .padding(.bottom, KomzTheme.Spacing.space6)
             }
 
             VStack(spacing: KomzTheme.Spacing.space4) {
@@ -186,19 +216,76 @@ struct TranscribeView: View {
         }
     }
 
-    private var liveTranscriptWithCursor: some View {
-        let base = Text(appState.currentTranscript)
-            .font(KomzTheme.Typography.transcript)
-            .tracking(KomzTheme.Tracking.transcript)
-            .foregroundColor(KomzTheme.Colors.textPrimary)
-        let cursor = Text(" |")
-            .font(KomzTheme.Typography.transcript)
-            .fontWeight(.semibold)
-            .foregroundColor(KomzTheme.Colors.signature)
+    private var liveListeningPlaceholder: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { context in
+            let pulse = pulseFactor(at: context.date)
+            let cursorOpacity = reduceMotion ? 1.0 : (0.32 + 0.68 * pulse)
 
-        return (base + cursor)
-            .lineSpacing(6)
-            .fixedSize(horizontal: false, vertical: true)
+            if isVoiceDetected {
+                HStack(alignment: .center, spacing: KomzTheme.Spacing.space2 + 2) {
+                    Circle()
+                        .fill(KomzTheme.Colors.signature.opacity(reduceMotion ? 1.0 : 0.45 + 0.55 * pulse))
+                        .frame(width: 8, height: 8)
+                        .scaleEffect(reduceMotion ? 1.0 : 0.88 + 0.24 * pulse)
+                        .accessibilityHidden(true)
+
+                    Text(KomzStrings.text("recording.status.transcribing"))
+                        .font(KomzTheme.Typography.transcript)
+                        .tracking(KomzTheme.Tracking.transcript)
+                        .foregroundStyle(KomzTheme.Colors.textSecondary)
+                }
+                .lineSpacing(6)
+                .accessibilityIdentifier("live_listening_indicator")
+            } else {
+                let placeholder = Text(verbatim: KomzStrings.text("recording.live_placeholder"))
+                    .font(KomzTheme.Typography.transcript)
+                    .foregroundStyle(KomzTheme.Colors.textSecondary)
+                let cursor = Text(verbatim: " |")
+                    .font(KomzTheme.Typography.transcript)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(KomzTheme.Colors.signature.opacity(cursorOpacity))
+
+                Text("\(placeholder)\(cursor)")
+                    .tracking(KomzTheme.Tracking.transcript)
+                    .lineSpacing(6)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(KomzStrings.text("recording.live_placeholder"))
+            }
+        }
+        .animation(
+            reduceMotion ? nil : .easeInOut(duration: KomzTheme.Motion.normal),
+            value: isVoiceDetected
+        )
+    }
+
+    private var liveTranscriptWithCursor: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { context in
+            let pulse = pulseFactor(at: context.date)
+            let cursorOpacity = reduceMotion ? 1.0 : (0.32 + 0.68 * pulse)
+            let committed = appState.committedTranscript
+            let provisional = appState.provisionalTranscript
+            let separator = (!committed.isEmpty && !provisional.isEmpty) ? " " : ""
+
+            let committedPart = Text(verbatim: committed)
+                .font(KomzTheme.Typography.transcript)
+                .foregroundStyle(KomzTheme.Colors.textPrimary)
+            let separatorPart = Text(verbatim: separator)
+                .font(KomzTheme.Typography.transcript)
+            let provisionalPart = Text(verbatim: provisional)
+                .font(KomzTheme.Typography.transcript)
+                .foregroundStyle(KomzTheme.Colors.textSecondary)
+            let cursorPart = Text(verbatim: " |")
+                .font(KomzTheme.Typography.transcript)
+                .fontWeight(.semibold)
+                .foregroundStyle(KomzTheme.Colors.signature.opacity(cursorOpacity))
+
+            Text("\(committedPart)\(separatorPart)\(provisionalPart)\(cursorPart)")
+                .tracking(KomzTheme.Tracking.transcript)
+                .lineSpacing(6)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(appState.currentTranscript)
+                .accessibilityIdentifier("live_transcript_text")
+        }
     }
 
     // MARK: - Loading / Finalizing

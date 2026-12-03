@@ -13,9 +13,16 @@ public struct VADSpeechSegment: Sendable, Equatable {
 public protocol VADEngineProtocol: Sendable {
     var windowSize: Int { get }
     func acceptWaveform(_ samples: [Float]) async
+    func isSpeechDetected() async -> Bool
     func flush() async
     func popAllSegments() async -> [VADSpeechSegment]
     func reset() async
+}
+
+public extension VADEngineProtocol {
+    func isSpeechDetected() async -> Bool {
+        false
+    }
 }
 
 public protocol ASREngineProtocol: Sendable {

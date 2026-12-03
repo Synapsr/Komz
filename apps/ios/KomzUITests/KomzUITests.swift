@@ -81,9 +81,11 @@ final class KomzUITests: XCTestCase {
         app.launch()
 
         let timerLabel = app.staticTexts["recording_timer_label"]
+        let liveTranscript = app.staticTexts["live_transcript_text"]
         let recordButton = app.buttons["main_record_button"]
         let tabRecord = app.buttons["tab_record"]
         XCTAssertTrue(timerLabel.waitForExistence(timeout: 10))
+        XCTAssertTrue(liveTranscript.waitForExistence(timeout: 5))
         XCTAssertTrue(recordButton.waitForExistence(timeout: 5))
         XCTAssertTrue(tabRecord.waitForExistence(timeout: 5))
         XCTAssertLessThanOrEqual(

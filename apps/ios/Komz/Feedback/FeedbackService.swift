@@ -1,0 +1,227 @@
+import Foundation
+import KomzCore
+import Network
+import Observation
+
+public enum FeedbackSubmitResult: Sendable, Equatable {
+    case savedLocallyOnly
+    case uploadedImmediately
+    case queuedOffline
+    case queuedServerNotConfigured
+}
+
+@MainActor
+@Observable
+public final class FeedbackService {
+    private static let clientIDKey = "komz.anonymousClientId"
+    private static let feedbackURLOverrideKey = "komz.feedbackURLOverride"
+
+    public private(set) var pendingCount: Int = 0
+    public private(set) var isSyncing: Bool = false
+    public private(set) var isNetworkReachable: Bool = true
+    public private(set) var lastSyncNote: String?
+
+    public var feedbackURLOverride: String {
+        didSet {
+            UserDefaults.standard.set(feedbackURLOverride, forKey: Self.feedbackURLOverrideKey)
+        }
+    }
+
+    public let buildFeedbackURL: String
+    public let appVersion: String
+    public let clientID: String
+
+    private let queueStore: FeedbackQueueStore
+    private let uploader: FeedbackUploader
+    private let historyStore: TranscriptionHistoryStore
+    private let pathMonitor = NWPathMonitor()
+    private let monitorQueue = DispatchQueue(label: "org.synapsr.komz.feedbacknetwork")
+
+    public init(
+        queueStore: FeedbackQueueStore,
+        historyStore: TranscriptionHistoryStore,
+        buildFeedbackURL: String,
+        appVersion: String,
+        transport: any HTTPTransportProtocol = URLSessionHTTPTransport()
+    ) {
+        self.queueStore = queueStore
+        self.historyStore = historyStore
+        self.uploader = FeedbackUploader(queueStore: queueStore, transport: transport)
+        self.buildFeedbackURL = buildFeedbackURL
+        self.appVersion = appVersion
+        self.feedbackURLOverride = UserDefaults.standard.string(forKey: Self.feedbackURLOverrideKey) ?? ""
+
+        if let existing = UserDefaults.standard.string(forKey: Self.clientIDKey), !existing.isEmpty {
+            self.clientID = existing
+        } else {
+            let created = UUID().uuidString.lowercased()
+            UserDefaults.standard.set(created, forKey: Self.clientIDKey)
+            self.clientID = created
+        }
+
+        Task {
+            await refreshPendingCount()
+        }
+        startNetworkMonitor()
+    }
+
+    public var effectiveFeedbackURL: String {
+        let override = feedbackURLOverride.trimmingCharacters(in: .whitespacesAndNewlines)
+        return override.isEmpty ? buildFeedbackURL.trimmingCharacters(in: .whitespacesAndNewlines) : override
+    }
+
+    public var isServerConfigured: Bool {
+        !effectiveFeedbackURL.isEmpty
+    }
+
+    public func refreshPendingCount() async {
+        pendingCount = await queueStore.pendingCount()
+    }
+
+    /// Handles a user feedback submission.
+    /// - If `consentAccepted` is `false`, ONLY stores the local rating and NOTHING leaves the device.
+    /// - If `consentAccepted` is `true`, encodes the 16 kHz mono 16-bit PCM WAV, enqueues it, and attempts upload.
+    public func submitFeedback(
+        historyItemID: UUID?,
+        rating: FeedbackRating,
+        transcript: String,
+        correctedText: String?,
+        consentAccepted: Bool,
+        audioSamples16kHz: [Float]?,
+        modelID: String,
+        modelVersion: String?,
+        source: TranscriptionSource,
+        durationMs: Int
+    ) async throws -> FeedbackSubmitResult {
+        let normalizedCorrection: String? = {
+            guard let correctedText else { return nil }
+            let trimmed = correctedText.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty || correctedText == transcript {
+                return nil
+            }
+            return correctedText
+        }()
+
+        guard consentAccepted else {
+            if let historyItemID {
+                try? await historyStore.updateFeedback(
+                    recordID: historyItemID,
+                    rating: rating,
+                    correctedText: normalizedCorrection,
+                    state: .localOnly
+                )
+            }
+            return .savedLocallyOnly
+        }
+
+        guard let samples = audioSamples16kHz, !samples.isEmpty else {
+            throw FeedbackError.missingAudioFile
+        }
+
+        let wavData = try WAVCodec.encodePCM16Mono(
+            samples: samples,
+            sampleRate: WAVCodec.targetSampleRate,
+            maxBytes: WAVCodec.maxFeedbackAudioBytes
+        )
+
+        let localeID = Locale.current.identifier.replacingOccurrences(of: "_", with: "-")
+        let metadata = FeedbackMetadata(
+            clientId: clientID,
+            rating: rating,
+            transcript: transcript,
+            correctedText: normalizedCorrection,
+            modelId: modelID,
+            modelVersion: modelVersion,
+            source: source,
+            durationMs: durationMs,
+            locale: localeID,
+            app: FeedbackAppInfo(platform: "ios", version: appVersion),
+            consent: FeedbackConsent(accepted: true)
+        )
+
+        let queuedItem = try await queueStore.enqueue(
+            metadata: metadata,
+            audioWAVData: wavData,
+            historyItemID: historyItemID
+        )
+
+        if let historyItemID {
+            try? await historyStore.updateFeedback(
+                recordID: historyItemID,
+                rating: rating,
+                correctedText: normalizedCorrection,
+                state: .queued
+            )
+        }
+        await refreshPendingCount()
+
+        guard isServerConfigured else {
+            return .queuedServerNotConfigured
+        }
+
+        let outcomes = await flushQueue(forceAll: false)
+        if let outcome = outcomes.first(where: { $0.itemID == queuedItem.id }) {
+            switch outcome.status {
+            case .uploaded:
+                return .uploadedImmediately
+            case .skippedServerNotConfigured:
+                return .queuedServerNotConfigured
+            case .retryScheduled, .droppedPermanent:
+                return .queuedOffline
+            }
+        }
+        return .queuedOffline
+    }
+
+    @discardableResult
+    public func flushQueue(forceAll: Bool = false) async -> [FeedbackUploadOutcome] {
+        guard !isSyncing else { return [] }
+        isSyncing = true
+        defer { isSyncing = false }
+
+        if forceAll {
+            try? await queueStore.resetRetryScheduleForAll()
+        }
+
+        let outcomes = await uploader.processDueItems(
+            feedbackBaseURL: effectiveFeedbackURL,
+            forceAll: forceAll
+        )
+
+        for outcome in outcomes {
+            guard let historyID = outcome.historyItemID else { continue }
+            switch outcome.status {
+            case .uploaded:
+                try? await historyStore.updateFeedbackState(recordID: historyID, state: .sent)
+            case .droppedPermanent(let reason):
+                try? await historyStore.updateFeedbackState(recordID: historyID, state: .failed(reason))
+            case .retryScheduled, .skippedServerNotConfigured:
+                try? await historyStore.updateFeedbackState(recordID: historyID, state: .queued)
+            }
+        }
+
+        await refreshPendingCount()
+        return outcomes
+    }
+
+    public func onAppDidBecomeActive() {
+        Task {
+            await flushQueue(forceAll: false)
+        }
+    }
+
+    private func startNetworkMonitor() {
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            let reachable = path.status == .satisfied
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                let wasReachable = self.isNetworkReachable
+                self.isNetworkReachable = reachable
+                if reachable && (!wasReachable || self.pendingCount > 0) {
+                    await self.flushQueue(forceAll: false)
+                }
+            }
+        }
+        pathMonitor.start(queue: monitorQueue)
+    }
+}

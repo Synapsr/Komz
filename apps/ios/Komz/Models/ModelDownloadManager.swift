@@ -1,0 +1,455 @@
+import Foundation
+import KomzCore
+import Network
+import Observation
+
+public enum PackDownloadState: Sendable, Equatable {
+    case idle
+    case downloading(progress: Double, downloadedBytes: Int64, totalBytes: Int64)
+    case paused(progress: Double, canResume: Bool)
+    case installing
+    case failed(String)
+
+    public var isBusy: Bool {
+        switch self {
+        case .downloading, .installing:
+            return true
+        case .idle, .paused, .failed:
+            return false
+        }
+    }
+}
+
+private final class DownloadDelegateBridge: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    var onProgress: (@Sendable (Int, Int64, Int64) -> Void)?
+    var onFinished: (@Sendable (Int, URL) -> Void)?
+    var onError: (@Sendable (Int, Error, Data?) -> Void)?
+
+    func urlSession(
+        _ session: URLSession,
+        downloadTask: URLSessionDownloadTask,
+        didWriteData bytesWritten: Int64,
+        totalBytesWritten: Int64,
+        totalBytesExpectedToWrite: Int64
+    ) {
+        onProgress?(downloadTask.taskIdentifier, totalBytesWritten, totalBytesExpectedToWrite)
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        downloadTask: URLSessionDownloadTask,
+        didFinishDownloadingTo location: URL
+    ) {
+        // Move out of ephemeral URLSession temp location synchronously before returning!
+        let stagingDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("komz-dl", isDirectory: true)
+        try? FileManager.default.createDirectory(at: stagingDir, withIntermediateDirectories: true)
+        let persistedTemp = stagingDir.appendingPathComponent("\(UUID().uuidString).part")
+        do {
+            try FileManager.default.moveItem(at: location, to: persistedTemp)
+            onFinished?(downloadTask.taskIdentifier, persistedTemp)
+        } catch {
+            onError?(downloadTask.taskIdentifier, error, nil)
+        }
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didCompleteWithError error: Error?
+    ) {
+        guard let error else { return }
+        let nsError = error as NSError
+        let resumeData = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
+        onError?(task.taskIdentifier, error, resumeData)
+    }
+}
+
+@MainActor
+@Observable
+public final class ModelDownloadManager {
+    private static let activePackKey = "komz.activeModelPackId"
+    private static let remoteCatalogURLKey = "komz.remoteCatalogURL"
+
+    public private(set) var catalog: ModelCatalog = .embeddedDefault
+    public private(set) var installedPacks: [InstalledModelPack] = []
+    public private(set) var activePackID: String?
+    public private(set) var downloadStates: [String: PackDownloadState] = [:]
+    public private(set) var isOnCellular: Bool = false
+    public private(set) var isRefreshingCatalog: Bool = false
+    public private(set) var catalogStatusMessage: String?
+
+    public var remoteCatalogURLOverride: String {
+        didSet {
+            UserDefaults.standard.set(remoteCatalogURLOverride, forKey: Self.remoteCatalogURLKey)
+        }
+    }
+
+    public let modelsRoot: URL
+    private let installer = ModelPackInstaller()
+    private let diskChecker = DiskSpaceChecker()
+    private let buildCatalogURL: String
+
+    private let pathMonitor = NWPathMonitor()
+    private let pathQueue = DispatchQueue(label: "org.synapsr.komz.modelnetwork")
+
+    private let delegateBridge = DownloadDelegateBridge()
+    private var urlSession: URLSession!
+
+    private struct ActiveDownloadContext {
+        let pack: ModelPackDescriptor
+        let fileQueue: [(name: String, url: URL, expectedBytes: Int64)]
+        var currentFileIndex: Int
+        var completedBytesBeforeCurrentFile: Int64
+        var downloadedFiles: [String: URL]
+        var task: URLSessionDownloadTask?
+    }
+
+    private var activeContexts: [String: ActiveDownloadContext] = [:]
+    private var taskIDToPackID: [Int: String] = [:]
+    private var resumeDataByPack: [String: (fileIndex: Int, resumeData: Data, completedBytes: Int64, downloadedFiles: [String: URL])] = [:]
+
+    public init(baseDirectory: URL, buildCatalogURL: String = "") {
+        self.buildCatalogURL = buildCatalogURL
+        self.remoteCatalogURLOverride = UserDefaults.standard.string(forKey: Self.remoteCatalogURLKey) ?? ""
+        self.modelsRoot = (try? installer.ensureModelsRoot(at: baseDirectory))
+            ?? baseDirectory.appendingPathComponent("Models", isDirectory: true)
+
+        let config = URLSessionConfiguration.background(
+            withIdentifier: "org.synapsr.komz.modeldownloads.\(UUID().uuidString.prefix(8))"
+        )
+        config.isDiscretionary = false
+        config.sessionSendsLaunchEvents = true
+        self.urlSession = URLSession(configuration: config, delegate: delegateBridge, delegateQueue: nil)
+
+        wireSessionCallbacks()
+        startNetworkMonitoring()
+        reloadInstalledPacks()
+    }
+
+    public var activePack: InstalledModelPack? {
+        if let activePackID, let found = installedPacks.first(where: { $0.id == activePackID }) {
+            return found
+        }
+        return installedPacks.first
+    }
+
+    public var effectiveCatalogURLString: String {
+        let trimmedOverride = remoteCatalogURLOverride.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmedOverride.isEmpty ? buildCatalogURL : trimmedOverride
+    }
+
+    public func isInstalled(packID: String) -> Bool {
+        installedPacks.contains { $0.id == packID }
+    }
+
+    public func state(for packID: String) -> PackDownloadState {
+        downloadStates[packID] ?? .idle
+    }
+
+    public func reloadInstalledPacks() {
+        installedPacks = installer.listInstalledPacks(in: modelsRoot)
+        let savedID = UserDefaults.standard.string(forKey: Self.activePackKey)
+        if let savedID, installedPacks.contains(where: { $0.id == savedID }) {
+            activePackID = savedID
+        } else {
+            activePackID = installedPacks.first?.id
+            if let activePackID {
+                UserDefaults.standard.set(activePackID, forKey: Self.activePackKey)
+            }
+        }
+    }
+
+    public func setActivePack(id: String) {
+        guard installedPacks.contains(where: { $0.id == id }) else { return }
+        activePackID = id
+        UserDefaults.standard.set(id, forKey: Self.activePackKey)
+    }
+
+    public func refreshCatalogIfConfigured() async {
+        let raw = effectiveCatalogURLString.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty, let url = URL(string: raw) else {
+            catalog = .embeddedDefault
+            return
+        }
+        isRefreshingCatalog = true
+        defer { isRefreshingCatalog = false }
+        do {
+            catalog = try await ModelCatalog.fetchRemote(from: url)
+            catalogStatusMessage = nil
+        } catch {
+            catalog = .embeddedDefault
+            catalogStatusMessage = error.localizedDescription
+        }
+    }
+
+    public func startOrResumeDownload(for pack: ModelPackDescriptor) {
+        // Check disk space first
+        do {
+            try diskChecker.ensureSufficientSpace(requiredBytes: pack.requiredDiskSpaceBytes, at: modelsRoot)
+        } catch {
+            downloadStates[pack.id] = .failed(error.localizedDescription)
+            return
+        }
+
+        let fileQueue: [(name: String, url: URL, expectedBytes: Int64)]
+        if let archive = pack.archive {
+            fileQueue = [(name: "archive.tar.bz2", url: archive.url, expectedBytes: pack.downloadSize)]
+        } else if let files = pack.files, !files.isEmpty {
+            fileQueue = files.map { (name: $0.name, url: $0.url, expectedBytes: $0.size ?? 0) }
+        } else {
+            downloadStates[pack.id] = .failed(ModelPackError.invalidPackDescriptor("No download source").localizedDescription)
+            return
+        }
+
+        if let saved = resumeDataByPack.removeValue(forKey: pack.id) {
+            var context = ActiveDownloadContext(
+                pack: pack,
+                fileQueue: fileQueue,
+                currentFileIndex: saved.fileIndex,
+                completedBytesBeforeCurrentFile: saved.completedBytes,
+                downloadedFiles: saved.downloadedFiles,
+                task: nil
+            )
+            let task = urlSession.downloadTask(withResumeData: saved.resumeData)
+            context.task = task
+            activeContexts[pack.id] = context
+            taskIDToPackID[task.taskIdentifier] = pack.id
+            let total = max(1, pack.downloadSize)
+            downloadStates[pack.id] = .downloading(
+                progress: Double(saved.completedBytes) / Double(total),
+                downloadedBytes: saved.completedBytes,
+                totalBytes: pack.downloadSize
+            )
+            task.resume()
+            return
+        }
+
+        let context = ActiveDownloadContext(
+            pack: pack,
+            fileQueue: fileQueue,
+            currentFileIndex: 0,
+            completedBytesBeforeCurrentFile: 0,
+            downloadedFiles: [:],
+            task: nil
+        )
+        activeContexts[pack.id] = context
+        downloadStates[pack.id] = .downloading(progress: 0, downloadedBytes: 0, totalBytes: pack.downloadSize)
+        launchCurrentFileTask(for: pack.id)
+    }
+
+    public func pauseDownload(for packID: String) {
+        guard let context = activeContexts[packID], let task = context.task else { return }
+        let taskID = task.taskIdentifier
+        taskIDToPackID.removeValue(forKey: taskID)
+        activeContexts.removeValue(forKey: packID)
+
+        let currentProgress: Double
+        if case .downloading(let p, _, _) = downloadStates[packID] {
+            currentProgress = p
+        } else {
+            currentProgress = 0
+        }
+
+        task.cancel { [weak self] resumeData in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if let resumeData {
+                    self.resumeDataByPack[packID] = (
+                        fileIndex: context.currentFileIndex,
+                        resumeData: resumeData,
+                        completedBytes: context.completedBytesBeforeCurrentFile,
+                        downloadedFiles: context.downloadedFiles
+                    )
+                    self.downloadStates[packID] = .paused(progress: currentProgress, canResume: true)
+                } else {
+                    self.cleanupDownloadedTempFiles(context.downloadedFiles)
+                    self.downloadStates[packID] = .paused(progress: 0, canResume: false)
+                }
+            }
+        }
+    }
+
+    public func cancelDownload(for packID: String) {
+        if let context = activeContexts.removeValue(forKey: packID) {
+            if let task = context.task {
+                taskIDToPackID.removeValue(forKey: task.taskIdentifier)
+                task.cancel()
+            }
+            cleanupDownloadedTempFiles(context.downloadedFiles)
+        }
+        if let saved = resumeDataByPack.removeValue(forKey: packID) {
+            cleanupDownloadedTempFiles(saved.downloadedFiles)
+        }
+        downloadStates[packID] = .idle
+    }
+
+    public func deleteInstalledPack(id: String) throws {
+        try installer.deletePack(id: id, in: modelsRoot)
+        reloadInstalledPacks()
+    }
+
+    public func importCustomFolder(from folderURL: URL) async throws -> InstalledModelPack {
+        let accessed = folderURL.startAccessingSecurityScopedResource()
+        defer {
+            if accessed {
+                folderURL.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        let root = modelsRoot
+        let packInstaller = installer
+        let imported = try await Task.detached(priority: .userInitiated) {
+            try packInstaller.importCustomFolder(from: folderURL, modelsRoot: root)
+        }.value
+
+        reloadInstalledPacks()
+        setActivePack(id: imported.id)
+        return imported
+    }
+
+    private func launchCurrentFileTask(for packID: String) {
+        guard var context = activeContexts[packID],
+              context.currentFileIndex < context.fileQueue.count else { return }
+        let entry = context.fileQueue[context.currentFileIndex]
+        let task = urlSession.downloadTask(with: entry.url)
+        context.task = task
+        activeContexts[packID] = context
+        taskIDToPackID[task.taskIdentifier] = packID
+        task.resume()
+    }
+
+    private func wireSessionCallbacks() {
+        delegateBridge.onProgress = { [weak self] taskID, written, expected in
+            Task { @MainActor [weak self] in
+                self?.handleProgress(taskID: taskID, written: written, expected: expected)
+            }
+        }
+        delegateBridge.onFinished = { [weak self] taskID, tempFileURL in
+            Task { @MainActor [weak self] in
+                self?.handleFileFinished(taskID: taskID, tempFileURL: tempFileURL)
+            }
+        }
+        delegateBridge.onError = { [weak self] taskID, error, resumeData in
+            Task { @MainActor [weak self] in
+                self?.handleError(taskID: taskID, error: error, resumeData: resumeData)
+            }
+        }
+    }
+
+    private func handleProgress(taskID: Int, written: Int64, expected: Int64) {
+        guard let packID = taskIDToPackID[taskID],
+              let context = activeContexts[packID] else { return }
+        let totalExpected = max(context.pack.downloadSize, expected > 0 ? expected : 1)
+        let overallWritten = min(totalExpected, context.completedBytesBeforeCurrentFile + written)
+        let fraction = max(0.0, min(1.0, Double(overallWritten) / Double(totalExpected)))
+        downloadStates[packID] = .downloading(
+            progress: fraction,
+            downloadedBytes: overallWritten,
+            totalBytes: totalExpected
+        )
+    }
+
+    private func handleFileFinished(taskID: Int, tempFileURL: URL) {
+        guard let packID = taskIDToPackID.removeValue(forKey: taskID),
+              var context = activeContexts[packID] else {
+            try? FileManager.default.removeItem(at: tempFileURL)
+            return
+        }
+
+        let currentEntry = context.fileQueue[context.currentFileIndex]
+        context.downloadedFiles[currentEntry.name] = tempFileURL
+
+        let actualSize = (try? FileManager.default.attributesOfItem(atPath: tempFileURL.path)[.size] as? NSNumber)?.int64Value ?? currentEntry.expectedBytes
+        context.completedBytesBeforeCurrentFile += actualSize
+        context.currentFileIndex += 1
+        context.task = nil
+
+        if context.currentFileIndex < context.fileQueue.count {
+            activeContexts[packID] = context
+            launchCurrentFileTask(for: packID)
+        } else {
+            activeContexts.removeValue(forKey: packID)
+            installDownloadedPack(context.pack, downloadedFiles: context.downloadedFiles)
+        }
+    }
+
+    private func handleError(taskID: Int, error: Error, resumeData: Data?) {
+        guard let packID = taskIDToPackID.removeValue(forKey: taskID),
+              let context = activeContexts.removeValue(forKey: packID) else {
+            return
+        }
+
+        let nsError = error as NSError
+        if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
+            return
+        }
+
+        if let resumeData {
+            resumeDataByPack[packID] = (
+                fileIndex: context.currentFileIndex,
+                resumeData: resumeData,
+                completedBytes: context.completedBytesBeforeCurrentFile,
+                downloadedFiles: context.downloadedFiles
+            )
+        } else {
+            cleanupDownloadedTempFiles(context.downloadedFiles)
+        }
+        downloadStates[packID] = .failed(error.localizedDescription)
+    }
+
+    private func installDownloadedPack(_ pack: ModelPackDescriptor, downloadedFiles: [String: URL]) {
+        downloadStates[pack.id] = .installing
+        let root = modelsRoot
+        let packInstaller = installer
+
+        Task {
+            do {
+                let installed = try await Task.detached(priority: .userInitiated) {
+                    if pack.isArchivePack {
+                        guard let archiveURL = downloadedFiles["archive.tar.bz2"] else {
+                            throw ModelPackError.invalidArchive("Missing downloaded archive")
+                        }
+                        return try packInstaller.installFromArchive(
+                            archiveURL: archiveURL,
+                            pack: pack,
+                            modelsRoot: root
+                        )
+                    } else {
+                        return try packInstaller.installFromDownloadedFiles(
+                            fileMap: downloadedFiles,
+                            pack: pack,
+                            modelsRoot: root
+                        )
+                    }
+                }.value
+
+                cleanupDownloadedTempFiles(downloadedFiles)
+                reloadInstalledPacks()
+                if activePackID == nil {
+                    setActivePack(id: installed.id)
+                }
+                downloadStates[pack.id] = .idle
+            } catch {
+                cleanupDownloadedTempFiles(downloadedFiles)
+                downloadStates[pack.id] = .failed(error.localizedDescription)
+            }
+        }
+    }
+
+    private func cleanupDownloadedTempFiles(_ files: [String: URL]) {
+        for url in files.values {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    private func startNetworkMonitoring() {
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            let expensive = path.isExpensive || path.usesInterfaceType(.cellular)
+            Task { @MainActor [weak self] in
+                self?.isOnCellular = expensive
+            }
+        }
+        pathMonitor.start(queue: pathQueue)
+    }
+}

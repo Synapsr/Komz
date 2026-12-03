@@ -1,0 +1,174 @@
+name: iOS
+
+on:
+  push:
+    paths:
+      - 'apps/ios/**'
+      - 'design/generated/ios/**'
+      - '.github/workflows/ios.yml'
+  pull_request:
+    paths:
+      - 'apps/ios/**'
+      - 'design/generated/ios/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build & Test (iOS Simulator)
+    runs-on: macos-15
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode and find iPhone Simulator
+        id: sim
+        run: |
+          xcodebuild -version
+          SIM_UDID="$(python3 -c '
+          import json, subprocess, sys
+          raw = subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"])
+          data = json.loads(raw)["devices"]
+          candidates = []
+          for runtime, devices in data.items():
+              if "iOS" not in runtime:
+                  continue
+              for d in devices:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      candidates.append((runtime, d["name"], d["udid"]))
+          candidates.sort(key=lambda x: (x[0], "Pro" in x[1], x[1]), reverse=True)
+          if not candidates:
+              sys.exit("No available iPhone simulator found")
+          print(candidates[0][2])
+          ')"
+          echo "udid=${SIM_UDID}" >> "$GITHUB_OUTPUT"
+          echo "Selected Simulator UDID: ${SIM_UDID}"
+          xcrun simctl boot "${SIM_UDID}" || true
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Cache sherpa-onnx XCFrameworks and Silero VAD
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/ios/Frameworks
+            apps/ios/Komz/Resources/Models
+            apps/ios/.cache
+          key: ios-sherpa-onnx-v2.0.3-${{ hashFiles('apps/ios/scripts/build-sherpa-onnx.sh') }}
+
+      - name: Fetch sherpa-onnx v2.0.3 XCFrameworks & Silero VAD
+        run: ./apps/ios/scripts/build-sherpa-onnx.sh
+
+      - name: Run KomzCore SwiftPM unit tests
+        working-directory: apps/ios/Packages/KomzCore
+        run: swift test
+
+      - name: Cache Light ASR model for integration test
+        id: light-model-cache
+        uses: actions/cache@v4
+        with:
+          path: apps/ios/test-models/fr-fastconformer-115m-int8
+          key: ios-light-model-fr-fastconformer-115m-int8-v1
+
+      - name: Prepare Light ASR model & French test WAV
+        if: steps.light-model-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p apps/ios/test-models/fr-fastconformer-115m-int8
+          TMP_ARCHIVE="$(mktemp -d)/light.tar.bz2"
+          TMP_EXTRACT="$(mktemp -d)"
+          curl -fL --retry 3 -o "${TMP_ARCHIVE}" \
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8.tar.bz2"
+          tar -xjf "${TMP_ARCHIVE}" -C "${TMP_EXTRACT}"
+          SRC_DIR="$(find "${TMP_EXTRACT}" -maxdepth 2 -name "encoder.int8.onnx" -exec dirname {} \; | head -n 1)"
+          cp "${SRC_DIR}/encoder.int8.onnx" apps/ios/test-models/fr-fastconformer-115m-int8/
+          cp "${SRC_DIR}/decoder.int8.onnx" apps/ios/test-models/fr-fastconformer-115m-int8/
+          cp "${SRC_DIR}/joiner.int8.onnx" apps/ios/test-models/fr-fastconformer-115m-int8/
+          cp "${SRC_DIR}/tokens.txt" apps/ios/test-models/fr-fastconformer-115m-int8/
+          cp "${SRC_DIR}/test_wavs/fr-french.wav" apps/ios/test-models/fr-fastconformer-115m-int8/fr-french.wav
+          cat > apps/ios/test-models/fr-fastconformer-115m-int8/config.json << 'EOF'
+          {
+            "id": "fr-fastconformer-115m-int8",
+            "name": "Light — temporary French model",
+            "language": "fr",
+            "featureDim": 80,
+            "sampleRate": 16000,
+            "modelType": "nemo_transducer",
+            "numThreads": 2
+          }
+          EOF
+          rm -rf "$(dirname "${TMP_ARCHIVE}")" "${TMP_EXTRACT}"
+
+      - name: Generate Xcode project with XcodeGen
+        working-directory: apps/ios
+        run: xcodegen generate
+
+      - name: Run iOS unit & ASR integration tests on Simulator
+        working-directory: apps/ios
+        env:
+          TEST_RUNNER_KOMZ_TEST_MODEL_DIR: ${{ github.workspace }}/apps/ios/test-models/fr-fastconformer-115m-int8
+          TEST_RUNNER_KOMZ_TEST_WAV_PATH: ${{ github.workspace }}/apps/ios/test-models/fr-fastconformer-115m-int8/fr-french.wav
+        run: |
+          xcodebuild test \
+            -project Komz.xcodeproj \
+            -scheme Komz \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:KomzTests \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Run iOS UI tests & capture screenshots
+        working-directory: apps/ios
+        run: |
+          rm -rf KomzUI.xcresult screenshots
+          xcodebuild test \
+            -project Komz.xcodeproj \
+            -scheme Komz \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:KomzUITests \
+            -derivedDataPath DerivedData \
+            -resultBundlePath KomzUI.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Export Simulator screenshots from xcresult
+        if: always()
+        working-directory: apps/ios
+        run: |
+          if [ -d KomzUI.xcresult ]; then
+            mkdir -p screenshots_raw screenshots
+            xcrun xcresulttool export attachments --path KomzUI.xcresult --output-path screenshots_raw || true
+            python3 - << 'PY'
+          import json, os, shutil
+          manifest_path = "screenshots_raw/manifest.json"
+          if os.path.exists(manifest_path):
+              entries = json.load(open(manifest_path))
+              for item in entries:
+                  for att in item.get("attachments", []):
+                      src = os.path.join("screenshots_raw", att.get("exportedFileName", ""))
+                      suggested = att.get("suggestedHumanReadableName", "")
+                      if os.path.isfile(src) and suggested:
+                          base = suggested.split("_")[0]
+                          if not base.endswith(".png"):
+                              base += ".png"
+                          shutil.copy2(src, os.path.join("screenshots", base))
+          print("Exported screenshots:", sorted(os.listdir("screenshots")))
+          PY
+          fi
+
+      - name: Upload Simulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-screenshots
+          path: apps/ios/screenshots/*.png
+          if-no-files-found: ignore

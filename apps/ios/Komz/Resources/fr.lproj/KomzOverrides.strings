@@ -1,0 +1,10 @@
+/* Small local overrides for iOS-only / pending keys not yet in design/strings/ */
+"onboarding.welcome.continue_cta" = "Continuer";
+"onboarding.choose_pack.skip" = "Configurer plus tard";
+"main.no_active_pack" = "Aucun pack vocal installé";
+"main.tap_to_install_pack" = "Touchez pour télécharger un pack";
+"packs.action.pause" = "Pause";
+"packs.import_folder.success" = "Pack « %@ » importé";
+"settings.feedback_retry_now" = "Réessayer l’envoi maintenant";
+"settings.catalog_url.label" = "Adresse de catalogue distant (optionnel)";
+"settings.catalog_url.refresh" = "Actualiser le catalogue";

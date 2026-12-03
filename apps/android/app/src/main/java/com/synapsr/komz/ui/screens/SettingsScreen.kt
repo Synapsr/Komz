@@ -357,32 +357,20 @@ fun SettingsScreen(
 
     val deleteTarget = packPendingDelete
     if (deleteTarget != null) {
-        AlertDialog(
-            onDismissRequest = { packPendingDelete = null },
-            title = { Text(stringResource(R.string.packs_delete_confirm_title, deleteTarget.second)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.packs_delete_confirm_body,
-                        UiFormatters.formatBytes(context, deleteTarget.third)
-                    )
-                )
+        KomzActionDialog(
+            title = stringResource(R.string.packs_delete_confirm_title, deleteTarget.second),
+            body = stringResource(
+                R.string.packs_delete_confirm_body,
+                UiFormatters.formatBytes(context, deleteTarget.third)
+            ),
+            primaryLabel = stringResource(R.string.packs_delete_confirm_cta),
+            onPrimaryClick = {
+                packPendingDelete = null
+                onDeletePack(deleteTarget.first)
             },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        packPendingDelete = null
-                        onDeletePack(deleteTarget.first)
-                    }
-                ) {
-                    Text(stringResource(R.string.packs_delete_confirm_cta))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { packPendingDelete = null }) {
-                    Text(stringResource(R.string.packs_delete_cancel))
-                }
-            }
+            secondaryLabel = stringResource(R.string.packs_delete_cancel),
+            onDismiss = { packPendingDelete = null },
+            isDestructive = true
         )
     }
 

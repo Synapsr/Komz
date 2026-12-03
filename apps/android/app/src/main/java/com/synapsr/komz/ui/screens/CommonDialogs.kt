@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -49,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -58,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.synapsr.komz.BuildConfig
 import com.synapsr.komz.R
 import com.synapsr.komz.data.feedback.FeedbackMetadata
@@ -70,6 +74,140 @@ import com.synapsr.komz.data.model.ModelPack
 import io.synapsr.komz.design.Dimens
 import io.synapsr.komz.design.KomzThemeTokens
 import java.io.File
+
+private const val WIDE_VIEWPORT_BREAKPOINT_DP = 720
+
+/**
+ * Responsive primary + secondary/cancel button pair following `design/README.md`:
+ * - On phones (< 720dp): full-width vertically stacked (primary on top, cancel below) so long
+ *   French labels such as "Enregistrer en local" never wrap.
+ * - On tablets/desktop (>= 720dp): side-by-side (cancel left, primary right).
+ */
+@Composable
+fun AdaptiveActionPair(
+    primaryLabel: String,
+    onPrimaryClick: () -> Unit,
+    secondaryLabel: String,
+    onSecondaryClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isDestructive: Boolean = false,
+    primaryTestTag: String? = null
+) {
+    val isPhone = LocalConfiguration.current.screenWidthDp < WIDE_VIEWPORT_BREAKPOINT_DP
+    val extraColors = KomzThemeTokens.colors
+    val primaryColors = if (isDestructive) {
+        ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError
+        )
+    } else {
+        ButtonDefaults.buttonColors()
+    }
+
+    if (isPhone) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space2)
+        ) {
+            Button(
+                onClick = onPrimaryClick,
+                colors = primaryColors,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(Dimens.buttonHeight)
+                    .let { if (primaryTestTag != null) it.testTag(primaryTestTag) else it }
+            ) {
+                Text(text = primaryLabel, maxLines = 1)
+            }
+            OutlinedButton(
+                onClick = onSecondaryClick,
+                border = BorderStroke(1.5.dp, extraColors.controlBorder),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(Dimens.buttonHeight)
+            ) {
+                Text(text = secondaryLabel, maxLines = 1)
+            }
+        }
+    } else {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.space3)
+        ) {
+            OutlinedButton(
+                onClick = onSecondaryClick,
+                border = BorderStroke(1.5.dp, extraColors.controlBorder),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(Dimens.buttonHeight)
+            ) {
+                Text(text = secondaryLabel, maxLines = 1)
+            }
+            Button(
+                onClick = onPrimaryClick,
+                colors = primaryColors,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(Dimens.buttonHeight)
+                    .let { if (primaryTestTag != null) it.testTag(primaryTestTag) else it }
+            ) {
+                Text(text = primaryLabel, maxLines = 1)
+            }
+        }
+    }
+}
+
+/**
+ * Confirmation/rationale dialog that stacks its primary + cancel buttons full-width on phones
+ * (< 720dp) and lays them side-by-side on wider screens (>= 720dp).
+ */
+@Composable
+fun KomzActionDialog(
+    title: String,
+    body: String,
+    primaryLabel: String,
+    onPrimaryClick: () -> Unit,
+    secondaryLabel: String,
+    onDismiss: () -> Unit,
+    isDestructive: Boolean = false
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp,
+            border = BorderStroke(1.dp, KomzThemeTokens.colors.border),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = Dimens.sheetMaxWidth)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(Dimens.space6),
+                verticalArrangement = Arrangement.spacedBy(Dimens.space4)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                AdaptiveActionPair(
+                    primaryLabel = primaryLabel,
+                    onPrimaryClick = onPrimaryClick,
+                    secondaryLabel = secondaryLabel,
+                    onSecondaryClick = onDismiss,
+                    isDestructive = isDestructive
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun PrivacyDialog(onDismiss: () -> Unit) {
@@ -339,41 +477,24 @@ fun FeedbackSheet(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Dimens.space3)
-            ) {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(Dimens.buttonHeight)
-                ) {
-                    Text(stringResource(R.string.feedback_cancel))
-                }
-                Button(
-                    onClick = {
-                        onSubmit(
-                            rating,
-                            correctedText,
-                            hasAudio && consentChecked
-                        )
-                        onDismiss()
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(Dimens.buttonHeight)
-                        .testTag("feedback_submit_button")
-                ) {
-                    Text(
-                        if (hasAudio && consentChecked) {
-                            stringResource(R.string.feedback_send)
-                        } else {
-                            stringResource(R.string.feedback_save_local)
-                        }
+            AdaptiveActionPair(
+                primaryLabel = if (hasAudio && consentChecked) {
+                    stringResource(R.string.feedback_send)
+                } else {
+                    stringResource(R.string.feedback_save_local)
+                },
+                onPrimaryClick = {
+                    onSubmit(
+                        rating,
+                        correctedText,
+                        hasAudio && consentChecked
                     )
-                }
-            }
+                    onDismiss()
+                },
+                secondaryLabel = stringResource(R.string.feedback_cancel),
+                onSecondaryClick = onDismiss,
+                primaryTestTag = "feedback_submit_button"
+            )
         }
     }
 }
@@ -508,6 +629,7 @@ fun ModelPackCard(
                     }
                     OutlinedButton(
                         onClick = onCancelDownload,
+                        border = BorderStroke(1.5.dp, extraColors.controlBorder),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(Dimens.minTouchTarget)

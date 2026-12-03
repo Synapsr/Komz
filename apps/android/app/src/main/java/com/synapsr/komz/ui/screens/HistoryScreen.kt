@@ -275,25 +275,17 @@ fun HistoryScreen(
     }
 
     if (showDeleteAllConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteAllConfirm = false },
-            title = { Text(stringResource(R.string.history_delete_all_confirm_title)) },
-            text = { Text(stringResource(R.string.history_delete_all_confirm_body)) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showDeleteAllConfirm = false
-                        onDeleteAll()
-                    }
-                ) {
-                    Text(stringResource(R.string.history_delete_all_confirm_cta))
-                }
+        KomzActionDialog(
+            title = stringResource(R.string.history_delete_all_confirm_title),
+            body = stringResource(R.string.history_delete_all_confirm_body),
+            primaryLabel = stringResource(R.string.history_delete_all_confirm_cta),
+            onPrimaryClick = {
+                showDeleteAllConfirm = false
+                onDeleteAll()
             },
-            dismissButton = {
-                TextButton(onClick = { showDeleteAllConfirm = false }) {
-                    Text(stringResource(R.string.history_delete_all_cancel))
-                }
-            }
+            secondaryLabel = stringResource(R.string.history_delete_all_cancel),
+            onDismiss = { showDeleteAllConfirm = false },
+            isDestructive = true
         )
     }
 }

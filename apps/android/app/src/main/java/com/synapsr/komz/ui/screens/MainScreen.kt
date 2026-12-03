@@ -663,52 +663,34 @@ fun MainScreen(
     }
 
     if (showMicRationale) {
-        AlertDialog(
-            onDismissRequest = { showMicRationale = false },
-            title = { Text(stringResource(R.string.permissions_mic_rationale_title)) },
-            text = { Text(stringResource(R.string.permissions_mic_rationale_body)) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showMicRationale = false
-                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                    }
-                ) {
-                    Text(stringResource(R.string.permissions_mic_allow))
-                }
+        KomzActionDialog(
+            title = stringResource(R.string.permissions_mic_rationale_title),
+            body = stringResource(R.string.permissions_mic_rationale_body),
+            primaryLabel = stringResource(R.string.permissions_mic_allow),
+            onPrimaryClick = {
+                showMicRationale = false
+                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             },
-            dismissButton = {
-                TextButton(onClick = { showMicRationale = false }) {
-                    Text(stringResource(R.string.feedback_cancel))
-                }
-            }
+            secondaryLabel = stringResource(R.string.feedback_cancel),
+            onDismiss = { showMicRationale = false }
         )
     }
 
     if (showMicSettingsDialog) {
-        AlertDialog(
-            onDismissRequest = { showMicSettingsDialog = false },
-            title = { Text(stringResource(R.string.errors_mic_denied_title)) },
-            text = { Text(stringResource(R.string.errors_mic_denied_body)) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showMicSettingsDialog = false
-                        val intent = Intent(
-                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.fromParts("package", context.packageName, null)
-                        )
-                        context.startActivity(intent)
-                    }
-                ) {
-                    Text(stringResource(R.string.errors_mic_denied_action))
-                }
+        KomzActionDialog(
+            title = stringResource(R.string.errors_mic_denied_title),
+            body = stringResource(R.string.errors_mic_denied_body),
+            primaryLabel = stringResource(R.string.errors_mic_denied_action),
+            onPrimaryClick = {
+                showMicSettingsDialog = false
+                val intent = Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null)
+                )
+                context.startActivity(intent)
             },
-            dismissButton = {
-                TextButton(onClick = { showMicSettingsDialog = false }) {
-                    Text(stringResource(R.string.errors_dismiss))
-                }
-            }
+            secondaryLabel = stringResource(R.string.errors_dismiss),
+            onDismiss = { showMicSettingsDialog = false }
         )
     }
 

@@ -1,5 +1,7 @@
 package com.synapsr.komz.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,41 +9,64 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.synapsr.komz.R
+import com.synapsr.komz.data.model.DownloadPhase
+import com.synapsr.komz.data.model.InstalledModelPack
+import com.synapsr.komz.data.model.ModelCatalogRepository
+import com.synapsr.komz.data.model.ModelDownloadProgress
 import com.synapsr.komz.data.model.ModelPack
 import com.synapsr.komz.ui.ModelsUiState
 import io.synapsr.komz.design.Dimens
 import io.synapsr.komz.design.KomzThemeTokens
 
+/**
+ * Onboarding pack selection following `design/mockups/onboarding-choose-pack.html` and
+ * `design/README.md`: scrollable welcome + pack list with a sticky `Scaffold(bottomBar = ...)`
+ * pinning the Wi-Fi hint and primary CTA so the user never has to scroll to progress.
+ */
 @Composable
 fun OnboardingScreen(
     modelsState: ModelsUiState,
@@ -50,196 +75,394 @@ fun OnboardingScreen(
     onSetActivePack: (String) -> Unit,
     onFinishOnboarding: () -> Unit
 ) {
-    var step by rememberSaveable { mutableIntStateOf(0) }
     val context = LocalContext.current
+    val extraColors = KomzThemeTokens.colors
+    val packs = modelsState.catalog.packs
+    val defaultPackId = packs.firstOrNull { it.isRecommendedForMobile }?.id
+        ?: packs.firstOrNull()?.id.orEmpty()
+    var selectedPackId by rememberSaveable(defaultPackId) { mutableStateOf(defaultPackId) }
 
-    Scaffold { innerPadding ->
-        if (step == 0) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Dimens.space6, vertical = Dimens.space8),
-                verticalArrangement = Arrangement.SpaceBetween
+    val selectedPack = packs.firstOrNull { it.id == selectedPackId } ?: packs.firstOrNull()
+    val hasInstalled = modelsState.installedPacks.isNotEmpty()
+    val selectedDownload = selectedPack?.let { modelsState.downloads[it.id] }
+    val isDownloadingSelected = selectedDownload?.phase == DownloadPhase.DOWNLOADING ||
+        selectedDownload?.phase == DownloadPhase.EXTRACTING
+    val isFailedOrCancelled = selectedDownload?.phase == DownloadPhase.FAILED ||
+        selectedDownload?.phase == DownloadPhase.CANCELLED
+
+    val shortPackName = when (selectedPack?.id) {
+        ModelCatalogRepository.LIGHT_PACK_ID -> stringResource(R.string.packs_light_name)
+        ModelCatalogRepository.PRO_PACK_ID -> stringResource(R.string.packs_pro_name)
+        else -> selectedPack?.localizedName().orEmpty()
+    }
+
+    Scaffold(
+        bottomBar = {
+            Surface(
+                color = MaterialTheme.colorScheme.background,
+                tonalElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(Dimens.space6)) {
-                    Surface(
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(Dimens.space16)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.GraphicEq,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(Dimens.space4)
-                        )
-                    }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
-                        Text(
-                            text = stringResource(R.string.onboarding_welcome_title),
-                            style = MaterialTheme.typography.headlineLarge
-                        )
-                        Text(
-                            text = stringResource(R.string.onboarding_welcome_subtitle),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
-                        OnboardingBullet(
-                            icon = Icons.Default.CloudOff,
-                            text = stringResource(R.string.privacy_point_offline_body)
-                        )
-                        OnboardingBullet(
-                            icon = Icons.Default.Lock,
-                            text = stringResource(R.string.privacy_point_no_tracking_body)
-                        )
-                        OnboardingBullet(
-                            icon = Icons.Default.RecordVoiceOver,
-                            text = stringResource(R.string.onboarding_welcome_temp_model_note)
-                        )
-                    }
-                }
-
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = Dimens.space8),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.space2)
+                        .navigationBarsPadding()
                 ) {
-                    Button(
-                        onClick = { step = 1 },
+                    HorizontalDivider(color = extraColors.border)
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(Dimens.buttonHeight)
+                            .padding(horizontal = Dimens.space5, vertical = Dimens.space3),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.space2)
                     ) {
-                        Text(
-                            text = stringResource(R.string.onboarding_welcome_continue),
-                            style = MaterialTheme.typography.titleMedium
-                        )
+                        if (!hasInstalled) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Wifi,
+                                    contentDescription = null,
+                                    tint = if (modelsState.isMeteredNetwork) {
+                                        extraColors.warning
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    modifier = Modifier.size(Dimens.iconSm)
+                                )
+                                Text(
+                                    text = stringResource(R.string.onboarding_choose_pack_wifi_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        when {
+                            hasInstalled -> {
+                                Button(
+                                    onClick = onFinishOnboarding,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(Dimens.buttonHeight)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.onboarding_done_start_cta),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            isDownloadingSelected && selectedPack != null -> {
+                                OutlinedButton(
+                                    onClick = { onCancelDownload(selectedPack.id) },
+                                    border = BorderStroke(1.5.dp, extraColors.controlBorder),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(Dimens.buttonHeight)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(Dimens.iconSm)
+                                    )
+                                    Spacer(modifier = Modifier.width(Dimens.space2))
+                                    Text(stringResource(R.string.onboarding_downloading_cancel))
+                                }
+                            }
+                            selectedPack != null -> {
+                                Button(
+                                    onClick = { onDownloadPack(selectedPack) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(Dimens.buttonHeight)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isFailedOrCancelled) {
+                                            Icons.Default.Refresh
+                                        } else {
+                                            Icons.Default.Download
+                                        },
+                                        contentDescription = null,
+                                        modifier = Modifier.size(Dimens.iconSm)
+                                    )
+                                    Spacer(modifier = Modifier.width(Dimens.space2))
+                                    Text(
+                                        text = if (isFailedOrCancelled) {
+                                            stringResource(R.string.onboarding_downloading_resume)
+                                        } else {
+                                            stringResource(
+                                                R.string.onboarding_choose_pack_download_cta,
+                                                shortPackName,
+                                                UiFormatters.formatBytes(context, selectedPack.downloadSize)
+                                            )
+                                        },
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+
+                        if (!hasInstalled) {
+                            TextButton(
+                                onClick = onFinishOnboarding,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(stringResource(R.string.onboarding_skip))
+                            }
+                        }
                     }
                 }
             }
-        } else {
-            val hasInstalled = modelsState.installedPacks.isNotEmpty()
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Dimens.space5, vertical = Dimens.space5),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space4)
+        ) {
+            // Compact centered hero matching design/mockups/onboarding-choose-pack.html
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Dimens.space5, vertical = Dimens.space6),
-                verticalArrangement = Arrangement.spacedBy(Dimens.space4)
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Dimens.space2),
+                modifier = Modifier.fillMaxWidth()
             ) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(Dimens.minTouchTarget)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.GraphicEq,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(Dimens.space2)
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.onboarding_welcome_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = stringResource(R.string.onboarding_welcome_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            // Temporary French model banner
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
+                    modifier = Modifier.padding(Dimens.space3)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(Dimens.iconSm)
+                    )
+                    Text(
+                        text = stringResource(R.string.onboarding_welcome_temp_model_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.space1)) {
                 Text(
                     text = stringResource(R.string.onboarding_choose_pack_title),
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     text = stringResource(R.string.onboarding_choose_pack_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
 
-                if (modelsState.isMeteredNetwork) {
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = KomzThemeTokens.colors.warningSubtle,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(Dimens.space3),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Wifi,
-                                contentDescription = null,
-                                tint = KomzThemeTokens.colors.onWarningSubtle
-                            )
-                            Spacer(modifier = Modifier.width(Dimens.space3))
-                            Text(
-                                text = stringResource(R.string.onboarding_choose_pack_wifi_hint),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = KomzThemeTokens.colors.onWarningSubtle
-                            )
+            for (pack in packs) {
+                val installed = modelsState.installedPacks.firstOrNull { it.id == pack.id }
+                val progress = modelsState.downloads[pack.id]
+                OnboardingPackOptionCard(
+                    pack = pack,
+                    selected = selectedPack?.id == pack.id,
+                    installed = installed,
+                    downloadProgress = progress,
+                    onSelect = {
+                        selectedPackId = pack.id
+                        if (installed != null) {
+                            onSetActivePack(pack.id)
                         }
                     }
-                }
-
-                Text(
-                    text = stringResource(
-                        R.string.packs_disk_available,
-                        UiFormatters.formatBytes(context, modelsState.availableDiskBytes)
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-
-                for (pack in modelsState.catalog.packs) {
-                    val installed = modelsState.installedPacks.firstOrNull { it.id == pack.id }
-                    ModelPackCard(
-                        pack = pack,
-                        installed = installed,
-                        isActive = modelsState.activePack?.id == pack.id,
-                        downloadProgress = modelsState.downloads[pack.id],
-                        onDownload = { onDownloadPack(pack) },
-                        onCancelDownload = { onCancelDownload(pack.id) },
-                        onSetActive = { onSetActivePack(pack.id) }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(Dimens.space2))
-
-                if (hasInstalled) {
-                    Button(
-                        onClick = onFinishOnboarding,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(Dimens.buttonHeight)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.onboarding_done_start_cta),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                } else {
-                    TextButton(
-                        onClick = onFinishOnboarding,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.onboarding_skip))
-                    }
-                }
             }
+
+            Text(
+                text = stringResource(
+                    R.string.packs_disk_available,
+                    UiFormatters.formatBytes(context, modelsState.availableDiskBytes)
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
 
 @Composable
-private fun OnboardingBullet(
-    icon: ImageVector,
-    text: String
+private fun OnboardingPackOptionCard(
+    pack: ModelPack,
+    selected: Boolean,
+    installed: InstalledModelPack?,
+    downloadProgress: ModelDownloadProgress?,
+    onSelect: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
+    val context = LocalContext.current
+    val extraColors = KomzThemeTokens.colors
+    val isDownloading = downloadProgress?.phase == DownloadPhase.DOWNLOADING ||
+        downloadProgress?.phase == DownloadPhase.EXTRACTING
+    val isFailed = downloadProgress?.phase == DownloadPhase.FAILED
+
+    val description = when (pack.id) {
+        ModelCatalogRepository.LIGHT_PACK_ID -> stringResource(R.string.packs_light_description)
+        ModelCatalogRepository.PRO_PACK_ID -> stringResource(R.string.packs_pro_description)
+        else -> "${pack.language.uppercase()} · ${UiFormatters.formatBytes(context, pack.downloadSize)}"
+    }
+
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            } else {
+                MaterialTheme.colorScheme.surface
+            }
+        ),
+        border = BorderStroke(
+            width = if (selected) 2.dp else 1.5.dp,
+            color = if (selected) MaterialTheme.colorScheme.primary else extraColors.controlBorder
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.RadioButton, onClick = onSelect)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+        Column(
             modifier = Modifier
-                .padding(top = Dimens.space1)
-                .size(Dimens.iconMd)
-        )
-        Spacer(modifier = Modifier.width(Dimens.space3))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyLarge
-        )
+                .fillMaxWidth()
+                .padding(Dimens.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space2)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.space1)
+                ) {
+                    Text(
+                        text = pack.localizedName(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (pack.isRecommendedForMobile) {
+                        Text(
+                            text = stringResource(R.string.packs_light_badge),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    } else if (pack.recommendedFor.any { it.equals("desktop", ignoreCase = true) }) {
+                        Text(
+                            text = stringResource(R.string.packs_pro_badge),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (installed != null) {
+                    AssistChip(
+                        onClick = onSelect,
+                        label = { Text(stringResource(R.string.packs_status_installed)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = extraColors.success,
+                                modifier = Modifier.size(Dimens.iconSm)
+                            )
+                        }
+                    )
+                } else {
+                    RadioButton(
+                        selected = selected,
+                        onClick = onSelect
+                    )
+                }
+            }
+
+            if (isDownloading) {
+                val phase = downloadProgress!!.phase
+                if (phase == DownloadPhase.EXTRACTING) {
+                    Text(
+                        text = stringResource(R.string.onboarding_downloading_verifying),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(Dimens.progressBarHeight)
+                    )
+                } else {
+                    val percent = (downloadProgress.fraction * 100f).toInt().coerceIn(0, 100)
+                    val progressA11y = stringResource(R.string.a11y_download_progress, percent)
+                    Text(
+                        text = stringResource(
+                            R.string.onboarding_downloading_progress,
+                            UiFormatters.formatBytes(context, downloadProgress.downloadedBytes),
+                            UiFormatters.formatBytes(context, downloadProgress.totalBytes),
+                            percent
+                        ),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    LinearProgressIndicator(
+                        progress = { downloadProgress.fraction },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(Dimens.progressBarHeight)
+                            .semantics { contentDescription = progressA11y }
+                    )
+                }
+            } else if (isFailed) {
+                Text(
+                    text = downloadProgress?.errorMessage
+                        ?: stringResource(R.string.errors_download_failed_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
     }
 }

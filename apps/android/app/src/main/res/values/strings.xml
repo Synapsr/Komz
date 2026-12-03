@@ -4,7 +4,6 @@
     All shared UI copy comes directly from design/generated/android/res/.
 -->
 <resources>
-    <string name="onboarding_welcome_continue">Choisir un pack</string>
     <string name="onboarding_skip">Configurer plus tard</string>
 
     <string name="packs_disk_available">Espace disponible : %1$s</string>

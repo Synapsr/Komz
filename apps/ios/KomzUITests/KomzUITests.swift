@@ -20,6 +20,10 @@ final class KomzUITests: XCTestCase {
         let primaryCTA = app.buttons["onboarding_primary_cta_button"]
         XCTAssertTrue(primaryCTA.waitForExistence(timeout: 10))
         XCTAssertTrue(primaryCTA.isHittable, "Sticky onboarding primary CTA must be immediately visible without scrolling")
+        XCTAssertTrue(
+            primaryCTA.label.contains("107 Mo"),
+            "Onboarding download CTA should display rounded SI size '107 Mo', got '\(primaryCTA.label)'"
+        )
         let skipButton = app.buttons["onboarding_skip_button"]
         XCTAssertTrue(skipButton.waitForExistence(timeout: 5))
         // Verify localized French full pack name appears on onboarding model screen

@@ -9,7 +9,9 @@ import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
 import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.Vad
 import com.k2fsa.sherpa.onnx.VadModelConfig
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -25,7 +27,10 @@ import kotlin.concurrent.withLock
  * - All native lifecycle & decode calls are serialized under one [ReentrantLock] so [close] or
  *   [unload] can never free native memory while an in-flight `decode()` is still executing.
  */
-class SherpaOfflineRecognizerEngine : SpeechRecognizerEngine {
+@OptIn(ExperimentalCoroutinesApi::class)
+class SherpaOfflineRecognizerEngine(
+    private val asrDispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
+) : SpeechRecognizerEngine {
     private val nativeLock = ReentrantLock()
     private var recognizer: OfflineRecognizer? = null
 
@@ -37,7 +42,7 @@ class SherpaOfflineRecognizerEngine : SpeechRecognizerEngine {
     override var loadedConfig: ModelPackConfig? = null
         private set
 
-    override suspend fun ensureLoaded(modelDir: File) = withContext(Dispatchers.Default) {
+    override suspend fun ensureLoaded(modelDir: File) = withContext(asrDispatcher) {
         nativeLock.withLock {
             if (recognizer != null && loadedModelDir?.canonicalPath == modelDir.canonicalPath) {
                 return@withLock
@@ -80,7 +85,7 @@ class SherpaOfflineRecognizerEngine : SpeechRecognizerEngine {
     }
 
     override suspend fun transcribeSegment(samples: FloatArray, sampleRate: Int): String =
-        withContext(Dispatchers.Default) {
+        withContext(asrDispatcher) {
             if (samples.isEmpty()) return@withContext ""
             nativeLock.withLock {
                 val activeRecognizer = recognizer
@@ -96,7 +101,7 @@ class SherpaOfflineRecognizerEngine : SpeechRecognizerEngine {
             }
         }
 
-    override suspend fun unload() = withContext(Dispatchers.Default) {
+    override suspend fun unload() = withContext(asrDispatcher) {
         nativeLock.withLock {
             releaseLocked()
         }
@@ -116,12 +121,18 @@ class SherpaOfflineRecognizerEngine : SpeechRecognizerEngine {
     }
 
     companion object {
-        fun resolveNumThreads(configured: Int?): Int {
+        fun resolveNumThreads(
+            configured: Int?,
+            availableCores: Int = Runtime.getRuntime().availableProcessors()
+        ): Int {
             if (configured != null && configured > 0) {
                 return configured.coerceIn(1, 4)
             }
-            val cores = Runtime.getRuntime().availableProcessors()
-            return if (cores >= 8) 4 else 2
+            return if (availableCores >= 6) {
+                (availableCores - 2).coerceIn(2, 4)
+            } else {
+                2
+            }
         }
     }
 }
@@ -199,6 +210,8 @@ class SherpaSileroVad(
         const val DEFAULT_MIN_SPEECH_S = 0.25f
         const val DEFAULT_MIN_SILENCE_S = 0.5f
         const val DEFAULT_MAX_SPEECH_S = 20.0f
+        const val LIVE_MIN_SILENCE_S = 0.4f
+        const val LIVE_MAX_SPEECH_S = 10.0f
         const val DEFAULT_WINDOW_SIZE = 512
     }
 }

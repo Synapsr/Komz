@@ -39,9 +39,9 @@ class AudioRecorder {
             throw IOException("Unsupported AudioRecord configuration (code=$minBufferBytes)")
         }
 
-        // Read in 64 ms chunks (1024 samples = 2 Silero VAD windows of 512 samples)
-        val chunkSamples = 1024
-        val bufferBytes = maxOf(minBufferBytes * 2, chunkSamples * 2 * 4)
+        // Read in 32 ms chunks (512 samples = 1 exact Silero VAD window = ~31 fps level meter updates)
+        val chunkSamples = 512
+        val bufferBytes = maxOf(minBufferBytes * 2, 1024 * 2 * 4)
 
         val audioRecord = AudioRecord(
             MediaRecorder.AudioSource.VOICE_RECOGNITION,

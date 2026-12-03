@@ -7,7 +7,12 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -44,6 +49,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +58,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
@@ -65,9 +72,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -483,9 +492,43 @@ private fun RecordingActiveContent(
 
     val smoothLevel by animateFloatAsState(
         targetValue = captureState.liveLevel.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 90),
+        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 70),
         label = "recording_rms_level"
     )
+
+    val dotHaloAlpha = if (isFinalizing || reducedMotion || staticSkyOverride) {
+        0.22f
+    } else {
+        val dotTransition = rememberInfiniteTransition(label = "live_dot_pulse")
+        val animatedDotAlpha by dotTransition.animateFloat(
+            initialValue = 0.14f,
+            targetValue = 0.34f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = Dimens.durationPulseMs / 2,
+                    easing = FastOutSlowInEasing
+                ),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "live_dot_halo_alpha"
+        )
+        animatedDotAlpha
+    }
+
+    val committed = captureState.committedTranscript
+    val provisional = captureState.provisionalTranscript
+    val hasLiveText = committed.isNotEmpty() || provisional.isNotEmpty()
+    val transcriptScrollState = rememberScrollState()
+
+    LaunchedEffect(committed, provisional, transcriptScrollState.maxValue) {
+        if (transcriptScrollState.maxValue > 0) {
+            if (reducedMotion || staticSkyOverride) {
+                transcriptScrollState.scrollTo(transcriptScrollState.maxValue)
+            } else {
+                transcriptScrollState.animateScrollTo(transcriptScrollState.maxValue)
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -508,7 +551,7 @@ private fun RecordingActiveContent(
                 modifier = Modifier
                     .size(20.dp)
                     .clip(CircleShape)
-                    .background(extraColors.recordingDot.copy(alpha = 0.22f))
+                    .background(extraColors.recordingDot.copy(alpha = dotHaloAlpha))
             ) {
                 Box(
                     modifier = Modifier
@@ -526,58 +569,86 @@ private fun RecordingActiveContent(
 
         Spacer(modifier = Modifier.height(Dimens.space6))
 
-        // Borderless editorial live transcript directly on canvas
+        // Borderless editorial two-tier live transcript directly on canvas:
+        // committed finalized segments in textPrimary + provisional preview in textSecondary + pulsing signature cursor
+        val textPrimary = MaterialTheme.colorScheme.onBackground
+        val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+        val cursorId = "liveCursor"
+        val inlineContent = mapOf(
+            cursorId to InlineTextContent(
+                Placeholder(
+                    width = 6.sp,
+                    height = 24.sp,
+                    placeholderVerticalAlign = PlaceholderVerticalAlign.Center
+                )
+            ) {
+                LiveSignatureCursor(
+                    color = extraColors.signature,
+                    reducedMotion = reducedMotion,
+                    staticOverride = staticSkyOverride
+                )
+            }
+        )
+
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(transcriptScrollState)
         ) {
-            if (captureState.transcript.isNotEmpty()) {
-                val cursorId = "liveCursor"
+            if (hasLiveText) {
                 val annotated = buildAnnotatedString {
-                    append(captureState.transcript)
+                    if (committed.isNotEmpty()) {
+                        withStyle(SpanStyle(color = textPrimary)) {
+                            append(committed)
+                        }
+                    }
+                    if (provisional.isNotEmpty()) {
+                        if (committed.isNotEmpty()) {
+                            append(" ")
+                        }
+                        withStyle(SpanStyle(color = textSecondary)) {
+                            append(provisional)
+                        }
+                    }
                     if (!isFinalizing) {
                         append(" ")
                         appendInlineContent(cursorId, "|")
                     }
                 }
-                val inlineContent = mapOf(
-                    cursorId to InlineTextContent(
-                        Placeholder(
-                            width = 6.sp,
-                            height = 24.sp,
-                            placeholderVerticalAlign = PlaceholderVerticalAlign.Center
-                        )
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(2.5.dp)
-                                .height(22.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(extraColors.signature)
-                        )
-                    }
-                )
                 Text(
                     text = annotated,
                     inlineContent = inlineContent,
                     style = KomzTranscriptTextStyle,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = textPrimary,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("transcript_text")
                 )
-            } else {
+            } else if (isFinalizing) {
                 Text(
-                    text = if (isFinalizing) {
-                        stringResource(R.string.recording_status_finalizing)
-                    } else {
-                        stringResource(R.string.recording_live_placeholder)
-                    },
+                    text = stringResource(R.string.recording_status_finalizing),
                     style = KomzTranscriptTextStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = textSecondary,
                     modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                val placeholder = stringResource(R.string.recording_live_placeholder)
+                val annotatedPlaceholder = buildAnnotatedString {
+                    withStyle(SpanStyle(color = textSecondary)) {
+                        append(placeholder)
+                    }
+                    append(" ")
+                    appendInlineContent(cursorId, "|")
+                }
+                Text(
+                    text = annotatedPlaceholder,
+                    inlineContent = inlineContent,
+                    style = KomzTranscriptTextStyle,
+                    color = textSecondary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("recording_placeholder")
                 )
             }
         }
@@ -647,6 +718,45 @@ private fun RecordingActiveContent(
             }
         }
     }
+}
+
+/**
+ * Gentle pulsing sea-glass cursor shown at the live insertion point during active dictation.
+ * Renders statically when reduced motion or deterministic screenshot mode is active.
+ */
+@Composable
+private fun LiveSignatureCursor(
+    color: Color,
+    reducedMotion: Boolean,
+    staticOverride: Boolean
+) {
+    val cursorAlpha = if (reducedMotion || staticOverride) {
+        1f
+    } else {
+        val transition = rememberInfiniteTransition(label = "live_cursor_pulse")
+        val animatedAlpha by transition.animateFloat(
+            initialValue = 1f,
+            targetValue = 0.28f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = Dimens.durationPulseMs / 2,
+                    easing = FastOutSlowInEasing
+                ),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "live_cursor_alpha"
+        )
+        animatedAlpha
+    }
+
+    Box(
+        modifier = Modifier
+            .width(2.5.dp)
+            .height(22.dp)
+            .alpha(cursorAlpha)
+            .clip(RoundedCornerShape(2.dp))
+            .background(color)
+    )
 }
 
 /**

@@ -61,6 +61,14 @@ class AppContainer(context: Context) {
 
     fun createVad(): VoiceActivityDetector = SherpaSileroVad(assetManager = appContext.assets)
 
+    fun createLiveVad(): VoiceActivityDetector = SherpaSileroVad(
+        assetManager = appContext.assets,
+        threshold = SherpaSileroVad.DEFAULT_THRESHOLD,
+        minSilenceDuration = SherpaSileroVad.LIVE_MIN_SILENCE_S,
+        minSpeechDuration = SherpaSileroVad.DEFAULT_MIN_SPEECH_S,
+        maxSpeechDuration = SherpaSileroVad.LIVE_MAX_SPEECH_S
+    )
+
     fun isOnMeteredNetwork(): Boolean {
         val cm = appContext.getSystemService(ConnectivityManager::class.java) ?: return false
         val active = cm.activeNetwork ?: return false

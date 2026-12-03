@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.synapsr.komz.KomzApplication
 import com.synapsr.komz.R
+import com.synapsr.komz.asr.LiveTranscriptionPipeline
 import com.synapsr.komz.asr.ModelPackConfig
 import com.synapsr.komz.asr.TranscriptionPipeline
 import com.synapsr.komz.asr.VoiceActivityDetector
@@ -27,6 +28,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -54,6 +56,8 @@ data class CaptureUiState(
     val elapsedMs: Long = 0L,
     val importProgress: Float = 0f,
     val transcript: String = "",
+    val committedTranscript: String = transcript,
+    val provisionalTranscript: String = "",
     val activeResult: TranscriptionEntity? = null,
     val errorMessage: String? = null,
     val noSpeechDetected: Boolean = false
@@ -277,59 +281,82 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
 
         recordingJob = viewModelScope.launch {
             activeSessionPackId = activePack.id
-            _captureState.value = CaptureUiState(phase = CapturePhase.LOADING_MODEL)
+            val alreadyLoaded = runCatching {
+                container.recognizerEngine.loadedModelDir?.canonicalPath ==
+                    activePack.directory.canonicalPath
+            }.getOrDefault(false)
+            if (!alreadyLoaded) {
+                _captureState.value = CaptureUiState(phase = CapturePhase.LOADING_MODEL)
+            }
 
             var vad: VoiceActivityDetector? = null
+            var livePipeline: LiveTranscriptionPipeline? = null
             val wavFile = container.historyRepository.createRecordingAudioFile()
 
             try {
                 container.recognizerEngine.ensureLoaded(activePack.directory)
-                vad = withContext(Dispatchers.Default) { container.createVad() }
-                val pipeline = TranscriptionPipeline(
+                vad = withContext(Dispatchers.Default) { container.createLiveVad() }
+                val pipeline = LiveTranscriptionPipeline(
                     vad = vad,
                     recognizer = container.recognizerEngine,
                     sampleRate = activePack.config.sampleRate
                 )
+                livePipeline = pipeline
 
                 _captureState.value = CaptureUiState(phase = CapturePhase.RECORDING)
 
-                // Decouple mic capture from ASR inference using a buffered channel so
-                // AudioRecord never drops frames while sherpa-onnx decodes a speech segment.
-                val audioChannel = Channel<FloatArray>(capacity = Channel.UNLIMITED)
+                // Decouple mic capture (vumeter + timer + WAV) from VAD and serialized ASR
+                // inference so AudioRecord and UI feedback are never blocked by decode().
                 var recordedDurationMs = 0L
-
-                val consumerJob = launch(Dispatchers.Default) {
-                    for (chunk in audioChannel) {
-                        pipeline.processChunk(chunk) { updatedText ->
-                            _captureState.update { it.copy(transcript = updatedText) }
+                val finalText = coroutineScope {
+                    pipeline.start(this) { snapshot ->
+                        _captureState.update { state ->
+                            state.copy(
+                                transcript = snapshot.combinedTranscript,
+                                committedTranscript = snapshot.committedTranscript,
+                                provisionalTranscript = snapshot.provisionalTranscript
+                            )
                         }
                     }
-                }
 
-                val capture = launch(Dispatchers.IO) {
-                    try {
-                        val summary = container.audioRecorder.recordUntilCancelled(wavFile) { samples, rms, elapsedMs ->
-                            recordedDurationMs = elapsedMs
-                            _captureState.update {
-                                it.copy(liveLevel = rms, elapsedMs = elapsedMs)
+                    val audioChannel = Channel<FloatArray>(capacity = Channel.UNLIMITED)
+
+                    val vadConsumerJob = launch(Dispatchers.Default) {
+                        for (chunk in audioChannel) {
+                            pipeline.ingestChunk(chunk)
+                        }
+                    }
+
+                    val capture = launch(Dispatchers.IO) {
+                        try {
+                            val summary = container.audioRecorder.recordUntilCancelled(wavFile) { samples, rms, elapsedMs ->
+                                recordedDurationMs = elapsedMs
+                                _captureState.update {
+                                    it.copy(liveLevel = rms, elapsedMs = elapsedMs)
+                                }
+                                audioChannel.trySend(samples)
                             }
-                            audioChannel.trySend(samples)
+                            recordedDurationMs = summary.durationMs
+                        } finally {
+                            audioChannel.close()
                         }
-                        recordedDurationMs = summary.durationMs
-                    } finally {
-                        audioChannel.close()
                     }
-                }
-                audioCaptureJob = capture
+                    audioCaptureJob = capture
 
-                // Wait for mic capture to end (via stopRecording()) and for consumer to drain.
-                capture.join()
-                _captureState.update { it.copy(phase = CapturePhase.FINALIZING, liveLevel = 0f) }
-                consumerJob.join()
+                    try {
+                        // Wait for mic capture to end (via stopRecording()) and drain buffered audio.
+                        capture.join()
+                        _captureState.update { it.copy(phase = CapturePhase.FINALIZING, liveLevel = 0f) }
+                        vadConsumerJob.join()
 
-                val finalText = withContext(Dispatchers.Default) {
-                    pipeline.finish { updatedText ->
-                        _captureState.update { it.copy(transcript = updatedText) }
+                        withContext(Dispatchers.Default) {
+                            pipeline.finish()
+                        }
+                    } catch (t: Throwable) {
+                        pipeline.cancel()
+                        vadConsumerJob.cancel()
+                        runCatching { vadConsumerJob.join() }
+                        throw t
                     }
                 }
 
@@ -353,13 +380,23 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
                         phase = CapturePhase.IDLE,
                         elapsedMs = recordedDurationMs,
                         transcript = finalText,
+                        committedTranscript = finalText,
+                        provisionalTranscript = "",
                         activeResult = saved
                     )
                 }
             } catch (_: CancellationException) {
+                livePipeline?.cancel()
                 wavFile.delete()
-                _captureState.update { it.copy(phase = CapturePhase.IDLE, liveLevel = 0f) }
+                _captureState.update {
+                    it.copy(
+                        phase = CapturePhase.IDLE,
+                        liveLevel = 0f,
+                        provisionalTranscript = ""
+                    )
+                }
             } catch (e: Exception) {
+                livePipeline?.cancel()
                 wavFile.delete()
                 val msg = getApplication<Application>().getString(
                     R.string.errors_generic,
@@ -371,6 +408,7 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 emitMessage(msg)
             } finally {
+                livePipeline?.cancel()
                 audioCaptureJob = null
                 activeSessionPackId = null
                 runCatching { vad?.close() }
@@ -434,7 +472,13 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
                     _captureState.update { it.copy(importProgress = progress) }
                     withContext(Dispatchers.Default) {
                         pipeline.processChunk(chunk) { updatedText ->
-                            _captureState.update { it.copy(transcript = updatedText) }
+                            _captureState.update {
+                                it.copy(
+                                    transcript = updatedText,
+                                    committedTranscript = updatedText,
+                                    provisionalTranscript = ""
+                                )
+                            }
                         }
                     }
                 }
@@ -442,7 +486,13 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
                 _captureState.update { it.copy(phase = CapturePhase.FINALIZING, importProgress = 1f) }
                 val finalText = withContext(Dispatchers.Default) {
                     pipeline.finish { updatedText ->
-                        _captureState.update { it.copy(transcript = updatedText) }
+                        _captureState.update {
+                            it.copy(
+                                transcript = updatedText,
+                                committedTranscript = updatedText,
+                                provisionalTranscript = ""
+                            )
+                        }
                     }
                 }
 

@@ -7,3 +7,5 @@
 -dontwarn androidx.compose.ui.test.**
 -dontwarn org.junit.**
 -dontwarn org.hamcrest.**
+-dontwarn javax.lang.model.**
+-dontwarn com.google.errorprone.annotations.**

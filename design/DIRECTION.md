@@ -47,7 +47,7 @@ Distinct from Sondine’s orange-to-sky gradient, Komz evokes Finistère’s Iro
 | `recording-dot` | `#D9383E` | `#FF6B6B` | Minimal `9px` live-mic dot beside timer |
 
 **Allowed uses of the Komz Sky grainy atmosphere (4 places only — see [`design/sky/`](sky/README.md)):**
-1. Onboarding hero artwork — live animated **Komz Sky** shader (WebGL2 / Metal / AGSL) with domain-warped sea-glass → aqua → warm sand clouds, half-resolution risograph film grain, and dark-mode `#141416` atmospheric openings + 5-bar waveform mark (never a flat CSS/SVG gradient)
+1. Onboarding hero artwork — live animated **Komz Sky** shader (WebGL2 / Metal / AGSL) with domain-warped sea-glass → aqua → warm sand clouds, half-resolution risograph film grain, and a clean deep dark variant (near-black ink → deep sea teal → luminous aqua band) + 5-bar waveform mark (never a flat CSS/SVG gradient)
 2. Active recording control + soft breathing grainy halo (`148px` feathered `uVignette = 1` Komz Sky aura around `96px` Stop button, reacting to mic RMS via `uIntensity`)
 3. Live audio waveform bars while speech is captured (plus download/import progress fills)
 4. The Komz app icon (`design/icon/`, baked from `design/sky/frames/komz-sky-icon-1024.png`) and website/blog/README static covers (`design/sky/frames/`)

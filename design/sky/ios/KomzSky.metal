@@ -96,18 +96,17 @@ static inline float komzFilmGrain(float2 grainCell, uint seed) {
     colLight = mix(colLight, lightFoam, smoothstep(0.40, 0.76, field));
     colLight = mix(colLight, lightSand, sunlitRidge * 0.88);
 
-    float3 darkBase = float3(0.078, 0.078, 0.086);
-    float3 darkDeep = float3(0.028, 0.195, 0.198);
-    float3 darkMid  = float3(0.078, 0.505, 0.470);
-    float3 darkMist = float3(0.320, 0.770, 0.715);
-    float3 darkSand = float3(0.840, 0.715, 0.565);
-    float3 colDark = mix(darkDeep, darkMid, smoothstep(0.08, 0.50, field));
-    colDark = mix(colDark, darkMist, smoothstep(0.45, 0.80, field));
-    colDark = mix(colDark, darkSand, sunlitRidge * 0.48);
-
-    float voidField = komzFbm(p * 1.25 - driftA * 0.7 + float2(3.1, 8.4));
-    float voidMask = smoothstep(0.42, 0.68, voidField) * 0.90;
-    colDark = mix(colDark, darkBase, voidMask);
+    float darkField = clamp(pow(field, 1.32) + (r.x - 0.5) * 0.14 - 0.04, 0.0, 1.0);
+    float3 darkInk   = float3(0.052, 0.064, 0.072);
+    float3 darkAbyss = float3(0.020, 0.165, 0.172);
+    float3 darkTeal  = float3(0.036, 0.395, 0.378);
+    float3 darkAqua  = float3(0.135, 0.770, 0.705);
+    float3 darkSand  = float3(0.955, 0.870, 0.745);
+    float3 colDark = mix(darkInk, darkAbyss, smoothstep(0.04, 0.28, darkField));
+    colDark = mix(colDark, darkTeal, smoothstep(0.22, 0.56, darkField));
+    colDark = mix(colDark, darkAqua, smoothstep(0.50, 0.84, darkField));
+    float darkCrest = smoothstep(0.72, 0.98, darkField) * smoothstep(0.55, 0.96, sunlitRidge);
+    colDark = mix(colDark, darkSand, darkCrest * 0.28);
 
     float3 rgb = mix(colLight, colDark, clamp(isDark, 0.0, 1.0));
 

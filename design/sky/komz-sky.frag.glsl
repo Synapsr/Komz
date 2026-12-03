@@ -6,7 +6,8 @@
 //   - Two-stage domain-warped rotated quintic value FBM (non-grid organic flow)
 //   - Two-segment luminous coastal palette (deep sea-glass -> aqua mist -> warm sand)
 //     avoiding muddy RGB midtones
-//   - Dark-mode variant opens soft charcoal (#141416) atmospheric voids
+//   - Dark-mode variant flows cleanly from near-black ink (#0D1012) through deep
+//     sea teal into a luminous aqua band (zero grey/olive midtones)
 //   - Per-pixel integer-hash triangular (TPDF) risograph/film grain drawn on a
 //     half-resolution canvas for tangible, banding-free texture
 //   - Premultiplied alpha output for clean feathered compositing
@@ -127,21 +128,21 @@ void main() {
   colLight = mix(colLight, lightFoam, smoothstep(0.40, 0.76, field));
   colLight = mix(colLight, lightSand, sunlitRidge * 0.88);
 
-  // Dark palette: deep midnight tide -> glowing sea-glass -> moonlit mist + dark voids
-  vec3 darkBase   = vec3(0.078, 0.078, 0.086); // #141416 Komz dark canvas
-  vec3 darkDeep   = vec3(0.028, 0.195, 0.198); // #073233
-  vec3 darkMid    = vec3(0.078, 0.505, 0.470); // #148178
-  vec3 darkMist   = vec3(0.320, 0.770, 0.715); // #52C4B6
-  vec3 darkSand   = vec3(0.840, 0.715, 0.565); // #D6B690
+  // Dark palette: clean near-black ink -> deep sea teal -> luminous aqua band,
+  // with a faint warm sand breath at the highest sunlit crest (zero grey/olive mud).
+  float darkField = clamp(pow(field, 1.32) + (r.x - 0.5) * 0.14 - 0.04, 0.0, 1.0);
 
-  vec3 colDark = mix(darkDeep, darkMid, smoothstep(0.08, 0.50, field));
-  colDark = mix(colDark, darkMist, smoothstep(0.45, 0.80, field));
-  colDark = mix(colDark, darkSand, sunlitRidge * 0.48);
+  vec3 darkInk   = vec3(0.052, 0.064, 0.072); // #0D1012 near-black ink (blends with #141416)
+  vec3 darkAbyss = vec3(0.020, 0.165, 0.172); // #052A2C abyssal sea teal
+  vec3 darkTeal  = vec3(0.036, 0.395, 0.378); // #096560 deep sea teal
+  vec3 darkAqua  = vec3(0.135, 0.770, 0.705); // #22C4B4 luminous aqua band
+  vec3 darkSand  = vec3(0.955, 0.870, 0.745); // #F4DEBE faint warm sand glow
 
-  // Soft atmospheric dark openings ("holes") in dark mode so #141416 breathes through cleanly
-  float voidField = fbm(p * 1.25 - driftA * 0.7 + vec2(3.1, 8.4));
-  float voidMask = smoothstep(0.42, 0.68, voidField) * 0.90;
-  colDark = mix(colDark, darkBase, voidMask);
+  vec3 colDark = mix(darkInk, darkAbyss, smoothstep(0.04, 0.28, darkField));
+  colDark = mix(colDark, darkTeal, smoothstep(0.22, 0.56, darkField));
+  colDark = mix(colDark, darkAqua, smoothstep(0.50, 0.84, darkField));
+  float darkCrest = smoothstep(0.72, 0.98, darkField) * smoothstep(0.55, 0.96, sunlitRidge);
+  colDark = mix(colDark, darkSand, darkCrest * 0.28);
 
   vec3 rgb = mix(colLight, colDark, clamp(uDark, 0.0, 1.0));
 

@@ -22,7 +22,7 @@
 ### Palette Stops
 
 - **Light:** Deep Sea-Glass `#0B5855` → Luminous Aqua `#2EB1A4` → Sea-Foam Mist `#AAE7DA` → Warm Breton Sand `#F4DAB9`
-- **Dark:** Midnight Tide `#073232` → Glowing Sea-Glass `#148178` → Moonlit Mist `#52C4B6` → Subtle Sand Glint `#D6B690` + velvety `#141416` atmospheric openings (`smoothstep(0.42, 0.68, voidField) * 0.90`)
+- **Dark:** Near-Black Ink `#0D1012` → Abyssal Sea Teal `#052A2C` → Deep Sea Teal `#096560` → Luminous Aqua Band `#22C4B4` → faint warm sand crest `#F4DEBE` (`<= 28%` at the very peak, zero grey/olive midtones)
 
 ### Where It Is Used (Strictly 4 Places)
 1. **Onboarding hero artwork** (`uVignette = 0`, full bleed inside `radius: 28–32px` hero card)

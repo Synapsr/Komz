@@ -3,6 +3,7 @@ name = "komz-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 description = "Command-line speech-to-text tool for Komz model validation and offline transcription"
 
 [[bin]]

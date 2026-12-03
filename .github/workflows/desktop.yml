@@ -121,6 +121,20 @@ jobs:
         with:
           workspaces: apps/desktop -> target
 
+      - name: Cache sherpa-onnx prebuilt static libraries
+        uses: actions/cache@v4
+        with:
+          path: apps/desktop/target/sherpa-onnx-prebuilt
+          key: sherpa-onnx-prebuilt-v2.0.3-${{ matrix.platform }}
+
+      - name: Invalidate stale sherpa-onnx-sys fingerprints if prebuilt libs are absent
+        shell: bash
+        run: |
+          if [ ! -d "apps/desktop/target/sherpa-onnx-prebuilt" ]; then
+            echo "sherpa-onnx-prebuilt missing; clearing cached sherpa-onnx-sys fingerprints"
+            find apps/desktop/target -maxdepth 4 \( -name "sherpa-onnx-sys-*" -o -name "sherpa_onnx_sys-*" \) -exec rm -rf {} + 2>/dev/null || true
+          fi
+
       - name: Set up MSVC environment
         if: matrix.platform == 'windows'
         uses: ilammy/msvc-dev-cmd@v1

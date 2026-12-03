@@ -3,6 +3,7 @@ name = "komz-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 description = "Platform-independent offline speech-to-text core for Komz"
 
 [dependencies]

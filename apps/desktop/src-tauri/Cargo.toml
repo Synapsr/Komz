@@ -3,6 +3,7 @@ name = "komz-desktop"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 description = "Komz offline Breton speech-to-text desktop application"
 
 [lib]

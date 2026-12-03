@@ -79,20 +79,34 @@ capture_screen() {
   adb shell cmd locale set-app-locales com.synapsr.komz --locales "$locale"
   dismiss_system_dialogs
   adb shell am start -W -n com.synapsr.komz/.MainActivity || true
-  sleep 4
+  sleep 3
+  # AppCompat autoStoreLocales performs a one-time sync on very first launch that can clear
+  # externally set per-app locales; verify and re-apply once if needed.
+  local active_locales
+  active_locales="$(adb shell cmd locale get-app-locales com.synapsr.komz 2>/dev/null || true)"
+  echo "Active app locales for $filename: $active_locales"
+  if [[ "$active_locales" != *"$locale"* ]]; then
+    echo "Re-applying locale $locale after first-launch AppCompat sync..."
+    adb shell am force-stop com.synapsr.komz || true
+    adb shell cmd locale set-app-locales com.synapsr.komz --locales "$locale"
+    dismiss_system_dialogs
+    adb shell am start -W -n com.synapsr.komz/.MainActivity || true
+    sleep 3
+    echo "Active app locales after retry: $(adb shell cmd locale get-app-locales com.synapsr.komz 2>/dev/null || true)"
+  fi
   dismiss_system_dialogs
   adb exec-out screencap -p > "$SCREENSHOT_DIR/$filename" || true
 }
 
-capture_screen "fr-FR" "onboarding-fr.png"
 capture_screen "en-US" "onboarding.png"
+capture_screen "fr-FR" "onboarding-fr.png"
 
 echo "Installing Light model pack directly into app internal filesDir via run-as..."
 adb shell am force-stop com.synapsr.komz || true
 tar -cf - -C "$MODEL_SRC" . | adb shell "run-as com.synapsr.komz sh -c 'mkdir -p files/models/fr-fastconformer-115m-int8 && tar -xf - -C files/models/fr-fastconformer-115m-int8'"
 
-capture_screen "fr-FR" "main-idle-fr.png"
 capture_screen "en-US" "main-idle.png"
+capture_screen "fr-FR" "main-idle-fr.png"
 
 echo "Running KomzEndToEndInstrumentedTest (real sherpa-onnx French WAV ASR + Copy + Feedback)..."
 adb shell am force-stop com.synapsr.komz || true

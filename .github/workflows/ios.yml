@@ -22,6 +22,9 @@ jobs:
     name: Build & Test (iOS Simulator)
     runs-on: macos-15
     timeout-minutes: 35
+    env:
+      XCODEGEN_VERSION: "2.49.0"
+      XCODEGEN_SHA256: "06e03a845e559e433f7f74e44c95f40e098ce0a0b9eb55a46fccabd83ed0db18"
 
     steps:
       - name: Checkout
@@ -51,11 +54,45 @@ jobs:
           echo "Selected Simulator UDID: ${SIM_UDID}"
           xcrun simctl boot "${SIM_UDID}" || true
 
+      - name: Cache XcodeGen
+        id: xcodegen-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/xcodegen/${{ env.XCODEGEN_VERSION }}
+          key: ios-xcodegen-${{ runner.os }}-${{ env.XCODEGEN_VERSION }}-${{ env.XCODEGEN_SHA256 }}
+
       - name: Install XcodeGen
         run: |
-          if ! command -v xcodegen >/dev/null 2>&1; then
-            brew install xcodegen
+          set -euo pipefail
+          CACHE_DIR="${HOME}/.cache/xcodegen/${XCODEGEN_VERSION}"
+          BIN_DIR="${CACHE_DIR}/xcodegen.artifactbundle/xcodegen-${XCODEGEN_VERSION}-macosx/bin"
+          URL="https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.artifactbundle.zip"
+
+          if [[ ! -x "${BIN_DIR}/xcodegen" ]]; then
+            mkdir -p "${CACHE_DIR}"
+            TMP_ZIP="$(mktemp -t xcodegen.XXXXXX.zip)"
+            trap 'rm -f "${TMP_ZIP}"' EXIT
+
+            if curl -fL --retry 3 --retry-delay 2 -o "${TMP_ZIP}" "${URL}"; then
+              ACTUAL_SHA="$(shasum -a 256 "${TMP_ZIP}" | awk '{print $1}')"
+              if [[ "${ACTUAL_SHA}" != "${XCODEGEN_SHA256}" ]]; then
+                echo "XcodeGen SHA-256 mismatch: expected ${XCODEGEN_SHA256}, got ${ACTUAL_SHA}" >&2
+                exit 1
+              fi
+              rm -rf "${CACHE_DIR}/xcodegen.artifactbundle"
+              unzip -q "${TMP_ZIP}" -d "${CACHE_DIR}"
+              chmod +x "${BIN_DIR}/xcodegen"
+            else
+              echo "Direct XcodeGen download failed; falling back to Homebrew" >&2
+              brew install xcodegen
+            fi
           fi
+
+          if [[ -x "${BIN_DIR}/xcodegen" ]]; then
+            echo "${BIN_DIR}" >> "${GITHUB_PATH}"
+            export PATH="${BIN_DIR}:${PATH}"
+          fi
+          which xcodegen
           xcodegen --version
 
       - name: Cache sherpa-onnx XCFrameworks and Silero VAD

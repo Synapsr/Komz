@@ -1,0 +1,37 @@
+---
+export interface Props {
+  initialTime?: number;
+  grain?: number;
+  class?: string;
+}
+
+const { initialTime = 2.4, grain = 0.052, class: className = '' } = Astro.props;
+---
+
+<div class:list={['komz-sky-layer', className]} aria-hidden="true">
+  <canvas
+    class="komz-sky-canvas"
+    data-komz-sky
+    data-initial-time={String(initialTime)}
+    data-grain={String(grain)}
+  ></canvas>
+</div>
+
+<style>
+  .komz-sky-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-color: var(--komz-sky-base-color);
+    background-image: var(--komz-sky-fallback);
+    background-size: cover;
+    background-position: center;
+    pointer-events: none;
+  }
+
+  .komz-sky-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+</style>

@@ -1,0 +1,359 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SkyFooter from './SkyFooter.astro';
+import { HOME_CONTENT, LINKS, PRIVACY_CONTENT, type Locale } from '../i18n/content';
+
+export interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const t = PRIVACY_CONTENT[lang];
+const nav = HOME_CONTENT[lang].nav;
+const canonicalPath = lang === 'fr' ? '/privacy/' : '/en/privacy/';
+const altPath = lang === 'fr' ? '/en/privacy/' : '/privacy/';
+const homePath = lang === 'fr' ? '/' : '/en/';
+const altLangCode = lang === 'fr' ? 'en' : 'fr';
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  canonicalPath={canonicalPath}
+  altPath={altPath}
+>
+  <header class="doc-header">
+    <div class="container doc-header-inner">
+      <a href={homePath} class="doc-logo" aria-label={nav.homeAria}>
+        <img src="/images/komz-icon.svg" alt="" width="30" height="30" class="doc-logo-icon" />
+        <span class="doc-logo-name">Komz</span>
+      </a>
+
+      <nav class="doc-nav" aria-label="Navigation">
+        <a href={homePath} class="doc-back-link">← {t.backHome}</a>
+
+        <a
+          href={altPath}
+          class="doc-control-pill"
+          hreflang={altLangCode}
+          aria-label={nav.switchLangLabel}
+        >
+          <span class:list={{ 'is-current': lang === 'fr' }}>FR</span>
+          <span class="sep" aria-hidden="true">/</span>
+          <span class:list={{ 'is-current': lang === 'en' }}>EN</span>
+        </a>
+
+        <button
+          type="button"
+          class="doc-control-pill doc-theme-btn"
+          data-theme-toggle
+          data-label-to-light={nav.themeToLight}
+          data-label-to-dark={nav.themeToDark}
+          aria-label={nav.themeToDark}
+        >
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+            <path
+              d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"
+            />
+          </svg>
+          <svg class="icon-moon" width="15" height="15" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+            <path
+              d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"
+            />
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="doc-main">
+    <article class="container-narrow">
+      <header class="doc-hero">
+        <span class="eyebrow">{t.eyebrow}</span>
+        <h1 class="doc-title">{t.title}</h1>
+        <p class="doc-lead">{t.lead}</p>
+
+        <div class="doc-meta-box">
+          <div class="doc-meta-top">
+            <span class="doc-version">{t.versionBadge}</span>
+            <a
+              href={LINKS.githubPrivacyDoc}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="doc-source-link"
+            >
+              {t.sourceDocLabel} →
+            </a>
+          </div>
+          <p class="doc-draft-note">{t.draftNotice}</p>
+        </div>
+      </header>
+
+      <div class="doc-sections">
+        {t.sections.map((section) => (
+          <section class="doc-section">
+            <h2 class="doc-section-title">{section.heading}</h2>
+
+            {section.paragraphs &&
+              section.paragraphs.map((paragraph) => <p class="doc-p">{paragraph}</p>)}
+
+            {section.bullets && (
+              <ul class="doc-list">
+                {section.bullets.map((item) => (
+                  <li>
+                    {item.lead && <strong>{item.lead} </strong>}
+                    {item.text}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {section.steps && (
+              <ol class="doc-steps">
+                {section.steps.map((step) => <li>{step}</li>)}
+              </ol>
+            )}
+
+            {section.callout && (
+              <div class="doc-callout">
+                <h3 class="doc-callout-title">{section.callout.title}</h3>
+                <p class="doc-callout-body">{section.callout.text}</p>
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
+    </article>
+  </main>
+
+  <SkyFooter lang={lang} currentPage="privacy" />
+</BaseLayout>
+
+<style>
+  .doc-header {
+    border-bottom: 1px solid var(--komz-color-border);
+    background: var(--komz-color-background);
+  }
+
+  .doc-header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 70px;
+  }
+
+  .doc-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .doc-logo-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .doc-logo-name {
+    font-family: var(--komz-font-display);
+    font-size: 1.2rem;
+    font-weight: 640;
+    letter-spacing: -0.03em;
+  }
+
+  .doc-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .doc-back-link {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--komz-color-text-secondary);
+    padding: 6px 10px;
+    border-radius: 9999px;
+    transition: color var(--komz-duration-fast) var(--komz-easing-standard),
+      background-color var(--komz-duration-fast) var(--komz-easing-standard);
+  }
+
+  .doc-back-link:hover {
+    color: var(--komz-color-text-primary);
+    background: var(--komz-color-surface-variant);
+  }
+
+  .doc-control-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 9999px;
+    background: var(--komz-color-surface-variant);
+    color: var(--komz-color-text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .doc-control-pill:hover {
+    background: var(--komz-color-surface-pressed);
+    color: var(--komz-color-text-primary);
+  }
+
+  .doc-control-pill .is-current {
+    color: var(--komz-color-text-primary);
+  }
+
+  .doc-control-pill .sep {
+    opacity: 0.4;
+  }
+
+  .doc-theme-btn {
+    width: 36px;
+    padding: 0;
+  }
+
+  .doc-theme-btn .icon-sun {
+    display: none;
+  }
+
+  .doc-theme-btn[data-effective-theme="dark"] .icon-sun {
+    display: block;
+  }
+
+  .doc-theme-btn[data-effective-theme="dark"] .icon-moon {
+    display: none;
+  }
+
+  .doc-main {
+    padding-top: 64px;
+  }
+
+  .doc-hero {
+    padding-bottom: 36px;
+    border-bottom: 1px solid var(--komz-color-border);
+  }
+
+  .doc-title {
+    font-size: clamp(2rem, 4.4vw, 3rem);
+    line-height: 1.1;
+    letter-spacing: -0.033em;
+    color: var(--komz-color-text-primary);
+  }
+
+  .doc-lead {
+    margin-top: 18px;
+    font-size: 1.125rem;
+    line-height: 1.62;
+    color: var(--komz-color-text-secondary);
+  }
+
+  .doc-meta-box {
+    margin-top: 28px;
+    padding: 18px 20px;
+    border-radius: 18px;
+    background: var(--komz-color-surface-variant);
+  }
+
+  .doc-meta-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+
+  .doc-version {
+    font-family: var(--komz-font-mono);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--komz-color-text-primary);
+  }
+
+  .doc-source-link {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--komz-color-signature);
+  }
+
+  .doc-source-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .doc-draft-note {
+    margin-top: 6px;
+    font-size: 0.875rem;
+    color: var(--komz-color-text-secondary);
+  }
+
+  .doc-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    padding-top: 40px;
+  }
+
+  .doc-section-title {
+    font-size: 1.4rem;
+    line-height: 1.28;
+    letter-spacing: -0.025em;
+    color: var(--komz-color-text-primary);
+    margin-bottom: 14px;
+  }
+
+  .doc-p {
+    margin-top: 12px;
+    color: var(--komz-color-text-secondary);
+    line-height: 1.68;
+  }
+
+  .doc-list,
+  .doc-steps {
+    margin: 14px 0 0;
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: var(--komz-color-text-secondary);
+    line-height: 1.65;
+  }
+
+  .doc-list strong {
+    color: var(--komz-color-text-primary);
+    font-weight: 600;
+  }
+
+  .doc-callout {
+    margin-top: 18px;
+    padding: 18px 22px;
+    border-radius: 18px;
+    background: var(--komz-color-surface);
+  }
+
+  .doc-callout-title {
+    font-size: 1rem;
+    letter-spacing: -0.016em;
+    color: var(--komz-color-text-primary);
+  }
+
+  .doc-callout-body {
+    margin-top: 6px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--komz-color-text-secondary);
+  }
+
+  @media (max-width: 640px) {
+    .doc-main {
+      padding-top: 40px;
+    }
+
+    .doc-back-link {
+      display: none;
+    }
+  }
+</style>

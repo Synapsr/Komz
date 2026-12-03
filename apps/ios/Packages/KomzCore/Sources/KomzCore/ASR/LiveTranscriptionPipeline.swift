@@ -128,7 +128,8 @@ public actor LiveTranscriptionPipeline {
     private var hasRunPreviewForCurrentUtterance: Bool = false
 
     // Background ASR worker lifecycle
-    private var isFinishing: Bool = false
+    private var isStopRequested: Bool = false
+    private var isFlushComplete: Bool = false
     private var isCancelled: Bool = false
     private var workerTask: Task<Void, Never>?
     private var workerError: (any Error)?
@@ -173,7 +174,7 @@ public actor LiveTranscriptionPipeline {
     /// awaiting ASR inference. Any finalized segments or provisional preview opportunities are
     /// dispatched to the dedicated background ASR worker.
     public func ingest(samples: [Float]) async {
-        guard !samples.isEmpty, !isFinishing, !isCancelled else { return }
+        guard !samples.isEmpty, !isStopRequested, !isCancelled else { return }
 
         ensureWorkerStarted()
 
@@ -204,7 +205,7 @@ public actor LiveTranscriptionPipeline {
         var shouldSignalPreview = false
 
         for window in windows {
-            if isFinishing || isCancelled { break }
+            if isStopRequested || isCancelled { break }
 
             await vad.acceptWaveform(window)
             let detected = await vad.isSpeechDetected()
@@ -291,7 +292,8 @@ public actor LiveTranscriptionPipeline {
             throw CancellationError()
         }
 
-        isFinishing = true
+        // Prevent new previews from starting while keeping the worker alive until VAD flush finishes queueing.
+        isStopRequested = true
         currentPreviewTask?.cancel()
 
         if !pendingVADSamples.isEmpty {
@@ -320,6 +322,7 @@ public actor LiveTranscriptionPipeline {
         silenceSamplesSinceSpeech = 0
         hasActiveSpeechSinceLastSegment = false
         isSpeechActive = false
+        isFlushComplete = true
 
         if !pendingFinalSegments.isEmpty {
             ensureWorkerStarted()
@@ -351,7 +354,8 @@ public actor LiveTranscriptionPipeline {
     /// Cancels all background ASR work and releases pending continuations immediately.
     public func cancel() {
         isCancelled = true
-        isFinishing = true
+        isStopRequested = true
+        isFlushComplete = true
         pendingFinalSegments.removeAll()
         activeSpeechSamples.removeAll()
         preSpeechBuffer.removeAll()
@@ -386,9 +390,9 @@ public actor LiveTranscriptionPipeline {
             return .finalSegment(segment)
         }
 
-        // Priority 2: When finishing, never start another preview.
-        if isFinishing {
-            return .done
+        // Priority 2: When stopping, never start another preview; stay alive until VAD flush completes.
+        if isStopRequested {
+            return isFlushComplete ? .done : .wait(cooldownSeconds: nil)
         }
 
         // Priority 3: Provisional preview if speech is active and adaptive cadence permits.
@@ -431,6 +435,7 @@ public actor LiveTranscriptionPipeline {
     }
 
     private func runWorkerLoop() async {
+        defer { workerTask = nil }
         while true {
             let work = nextWorkItem()
             switch work {
@@ -479,24 +484,29 @@ public actor LiveTranscriptionPipeline {
                     continue
                 } catch {
                     currentPreviewTask = nil
-                    lastPreviewCompletedAt = now()
+                    if !isCancelled && !isStopRequested && generation == utteranceGeneration && pendingFinalSegments.isEmpty {
+                        lastPreviewCompletedAt = now()
+                    }
                     continue
                 }
                 currentPreviewTask = nil
 
                 let elapsed = max(0, now() - start)
                 lastDecodeDuration = elapsed
+
+                if isCancelled || isStopRequested {
+                    continue
+                }
+                // Discard stale preview BEFORE mutating per-utterance scheduling state so a slow
+                // synchronous decode from a finalized utterance cannot suppress previews for the next one.
+                if generation != utteranceGeneration || !pendingFinalSegments.isEmpty {
+                    continue
+                }
+
                 lastPreviewCompletedAt = now()
                 lastPreviewSpeechSamples = speechSampleCount
                 hasRunPreviewForCurrentUtterance = true
 
-                if isCancelled || isFinishing {
-                    continue
-                }
-                // Discard stale preview if a finalized segment already arrived for this utterance.
-                if generation != utteranceGeneration || !pendingFinalSegments.isEmpty {
-                    continue
-                }
                 // Never erase a non-empty provisional preview if an interim pass returns empty.
                 if !rawPreview.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     // Strict contract: preserve exact UTF-8 model output verbatim.

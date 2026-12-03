@@ -33,14 +33,16 @@ private final class LockedBox<T>: @unchecked Sendable {
 /// A speech -> silence transition finalizes the pending speech segment immediately.
 private actor ScriptedVADEngine: VADEngineProtocol {
     nonisolated let windowSize: Int
+    private let flushDelayMilliseconds: UInt64
     private var speechActive = false
     private var pendingSpeech: [Float] = []
     private var queued: [VADSpeechSegment] = []
     private(set) var sawMainThread = false
     private(set) var totalWindowsAccepted = 0
 
-    init(windowSize: Int = 512) {
+    init(windowSize: Int = 512, flushDelayMilliseconds: UInt64 = 0) {
         self.windowSize = windowSize
+        self.flushDelayMilliseconds = flushDelayMilliseconds
     }
 
     func acceptWaveform(_ samples: [Float]) async {
@@ -71,6 +73,9 @@ private actor ScriptedVADEngine: VADEngineProtocol {
     func flush() async {
         if isCurrentlyMainThread() {
             sawMainThread = true
+        }
+        if flushDelayMilliseconds > 0 {
+            try? await Task.sleep(for: .milliseconds(flushDelayMilliseconds))
         }
         speechActive = false
         if !pendingSpeech.isEmpty {
@@ -201,10 +206,31 @@ private actor AsyncGate {
         }
     }
 
+    func arriveAndWaitIgnoringCancellation() async {
+        hasEntered = true
+        enteredContinuation?.resume()
+        enteredContinuation = nil
+
+        if isReleased { return }
+        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+            if isReleased {
+                cont.resume()
+                return
+            }
+            self.nonCancellableReleaseContinuation = cont
+        }
+    }
+
+    private var nonCancellableReleaseContinuation: CheckedContinuation<Void, Never>?
+
     func release() {
         isReleased = true
         if let cont = releaseContinuation {
             releaseContinuation = nil
+            cont.resume()
+        }
+        if let cont = nonCancellableReleaseContinuation {
+            nonCancellableReleaseContinuation = nil
             cont.resume()
         }
     }
@@ -636,5 +662,87 @@ final class LiveTranscriptionPipelineTests: XCTestCase {
         let vadSawMain = await vad.sawMainThread
         XCTAssertFalse(vadSawMain, "Silero VAD must run strictly off @MainActor")
         XCTAssertFalse(asr.sawMainThread, "ASR inference must run strictly off @MainActor")
+    }
+
+    /// Regression test: stopping while a cancellable preview is running AND `vad.flush()` takes time
+    /// must keep the worker alive until flushed segments are queued so trailing speech is transcribed.
+    func testFinishWithDelayedVADFlushStillTranscribesTrailingSpeech() async throws {
+        let vad = ScriptedVADEngine(flushDelayMilliseconds: 80)
+        let previewGate = AsyncGate()
+
+        let asr = ControlledASREngine { index, _ in
+            if index == 0 {
+                try await previewGate.arriveAndWait()
+                return "Aperçu annulé"
+            }
+            return "Phrase finale après flush différé."
+        }
+
+        let pipeline = LiveTranscriptionPipeline(
+            vad: vad,
+            asr: asr,
+            sampleRate: Self.sampleRate
+        )
+
+        await pipeline.ingest(samples: speechChunk(seconds: 1.0))
+        await previewGate.waitUntilEntered()
+
+        let finalText = try await pipeline.finish()
+        XCTAssertEqual(finalText, "Phrase finale après flush différé.")
+        XCTAssertEqual(asr.callCount, 2, "Preview call + 1 final segment call after delayed VAD flush")
+    }
+
+    /// Regression test: if a synchronous (non-cancellable) preview from a 3 s utterance completes
+    /// AFTER VAD finalized that utterance and a new 1 s utterance started, discarding the stale
+    /// preview must NOT overwrite the new utterance's scheduling counters.
+    func testStalePreviewFromPreviousUtteranceDoesNotSuppressNextUtterancePreview() async throws {
+        let vad = ScriptedVADEngine()
+        let syncPreviewGate = AsyncGate()
+        let snapshots = LockedBox<[LiveTranscriptSnapshot]>([])
+
+        let asr = ControlledASREngine { index, _ in
+            switch index {
+            case 0:
+                // Mirrors `SherpaOnnxASREngine`: synchronous C++ decode does not observe Task cancellation.
+                await syncPreviewGate.arriveAndWaitIgnoringCancellation()
+                return "Ancien aperçu périmé"
+            case 1:
+                return "Première phrase finalisée."
+            default:
+                return "Deuxième phrase en direct"
+            }
+        }
+
+        let pipeline = LiveTranscriptionPipeline(
+            vad: vad,
+            asr: asr,
+            sampleRate: Self.sampleRate,
+            onUpdate: { snapshot in
+                snapshots.withLock { $0.append(snapshot) }
+            }
+        )
+
+        // Utterance #1: 3.0 s of speech starts preview #0 (non-cancellable).
+        await pipeline.ingest(samples: speechChunk(seconds: 3.0))
+        await syncPreviewGate.waitUntilEntered()
+
+        // While preview #0 is still decoding: silence finalizes utterance #1 AND 1.0 s of utterance #2 arrives.
+        await pipeline.ingest(samples: silenceChunk(seconds: 0.1) + speechChunk(seconds: 1.0))
+
+        // Now preview #0 finishes synchronously (stale generation!).
+        await syncPreviewGate.release()
+
+        // Utterance #1 must commit AND utterance #2 (only 1.0 s < 3.0 s!) must STILL receive its provisional preview!
+        try await waitUntil {
+            snapshots.get().contains {
+                $0.committedText == "Première phrase finalisée." && $0.provisionalText == "Deuxième phrase en direct"
+            }
+        }
+
+        let current = await pipeline.currentSnapshot
+        XCTAssertEqual(current.committedText, "Première phrase finalisée.")
+        XCTAssertEqual(current.provisionalText, "Deuxième phrase en direct")
+
+        await pipeline.cancel()
     }
 }

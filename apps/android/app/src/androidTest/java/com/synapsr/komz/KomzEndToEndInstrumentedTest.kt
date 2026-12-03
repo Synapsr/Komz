@@ -228,15 +228,25 @@ class KomzEndToEndInstrumentedTest {
                 }
             }
 
+            // Ensure no system dialog steals window focus before verifying clipboard access
+            runCatching {
+                InstrumentationRegistry.getInstrumentation().uiAutomation
+                    .executeShellCommand("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS")
+                    .close()
+            }
+
             // 1. Transcript is displayed and Copy copies exact text to Android clipboard
             composeRule.onNodeWithTag("transcript_text").assertIsDisplayed()
             composeRule.onNodeWithTag("copy_transcript_button").performScrollTo().performClick()
             composeRule.waitForIdle()
 
             var copied: String? = null
-            composeRule.runOnIdle {
-                val clipboard = (activityContext ?: app).getSystemService(ClipboardManager::class.java)
-                copied = clipboard?.primaryClip?.getItemAt(0)?.text?.toString()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.runOnIdle {
+                    val clipboard = (activityContext ?: app).getSystemService(ClipboardManager::class.java)
+                    copied = clipboard?.primaryClip?.getItemAt(0)?.text?.toString()
+                }
+                copied == transcriptText
             }
             assertEquals(transcriptText, copied)
 

@@ -39,6 +39,21 @@ adb shell svc power stayon true || true
 adb shell wm dismiss-keyguard || true
 adb shell input keyevent 224 || true # KEYCODE_WAKEUP
 
+# Suppress and dismiss system ANR/crash dialogs (e.g. "Pixel Launcher isn't responding"
+# on 2-vCPU CI emulators) so they never cover screenshots or steal clipboard focus.
+dismiss_system_dialogs() {
+  adb shell settings put global hide_error_dialogs 1 || true
+  adb shell settings put secure anr_show_background 0 || true
+  adb shell am force-stop com.google.android.apps.nexuslauncher || true
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+  if adb shell dumpsys window windows 2>/dev/null | grep -qi "Application Not Responding"; then
+    adb shell input keyevent 20 || true # KEYCODE_DPAD_DOWN
+    adb shell input keyevent 66 || true # KEYCODE_ENTER
+    sleep 1
+  fi
+}
+dismiss_system_dialogs
+
 install_with_retry() {
   local apk="$1"
   for attempt in 1 2 3; do
@@ -56,8 +71,10 @@ install_with_retry "$TEST_APK"
 
 echo "Capturing onboarding screenshot (sticky bottom CTA)..."
 mkdir -p "$SCREENSHOT_DIR"
+dismiss_system_dialogs
 adb shell am start -W -n com.synapsr.komz/.MainActivity || true
 sleep 4
+dismiss_system_dialogs
 adb exec-out screencap -p > "$SCREENSHOT_DIR/onboarding.png" || true
 
 echo "Installing Light model pack directly into app internal filesDir via run-as..."
@@ -65,11 +82,15 @@ adb shell am force-stop com.synapsr.komz || true
 tar -cf - -C "$MODEL_SRC" . | adb shell "run-as com.synapsr.komz sh -c 'mkdir -p files/models/fr-fastconformer-115m-int8 && tar -xf - -C files/models/fr-fastconformer-115m-int8'"
 
 echo "Capturing main screen screenshot (with Light pack active)..."
+dismiss_system_dialogs
 adb shell am start -W -n com.synapsr.komz/.MainActivity || true
 sleep 4
+dismiss_system_dialogs
 adb exec-out screencap -p > "$SCREENSHOT_DIR/main-idle.png" || true
 
 echo "Running KomzEndToEndInstrumentedTest (real sherpa-onnx French WAV ASR + Copy + Feedback)..."
+adb shell am force-stop com.synapsr.komz || true
+dismiss_system_dialogs
 adb logcat -c || true
 OUTPUT="$(adb shell am instrument -w -e komz_require_asr_test true -e class com.synapsr.komz.KomzEndToEndInstrumentedTest com.synapsr.komz.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"
 echo "$OUTPUT"

@@ -118,7 +118,11 @@ android {
         versionCode = komzVersionCode
         versionName = "0.1.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = if (komzTestBuildType == "release") {
+            "com.synapsr.komz.KomzReleaseSmokeRunner"
+        } else {
+            "androidx.test.runner.AndroidJUnitRunner"
+        }
         testProguardFile("proguard-test-rules.pro")
 
         ndk {

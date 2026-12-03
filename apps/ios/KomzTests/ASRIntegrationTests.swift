@@ -160,4 +160,123 @@ final class ASRIntegrationTests: XCTestCase {
         await Task.yield()
         _ = transcriptBox.text
     }
+
+    /// End-to-end live dictation integration test:
+    /// streams real AVAudioPCMBuffer chunks off-main via `AudioTapProcessor` into the decoupled
+    /// `LiveTranscriptionPipeline` (Silero VAD `.liveDictation` + `SherpaOnnxASREngine`)
+    /// and verifies decoupled capture, live snapshots, and a clean verbatim final transcript.
+    @MainActor
+    func testLiveTranscriptionPipelineWithAudioTapAndRealModelOffMainThread() async throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let modelDirPath = env["KOMZ_TEST_MODEL_DIR"],
+              let wavPath = env["KOMZ_TEST_WAV_PATH"],
+              !modelDirPath.isEmpty,
+              !wavPath.isEmpty else {
+            throw XCTSkip("Set KOMZ_TEST_MODEL_DIR and KOMZ_TEST_WAV_PATH to run the local ASR integration test.")
+        }
+
+        let modelDir = URL(fileURLWithPath: modelDirPath, isDirectory: true)
+        let wavURL = URL(fileURLWithPath: wavPath)
+        guard FileManager.default.fileExists(atPath: modelDir.path),
+              FileManager.default.fileExists(atPath: wavURL.path) else {
+            throw XCTSkip("Test model or WAV file not found at configured paths.")
+        }
+
+        let vadURL = try XCTUnwrap(
+            SherpaOnnxVADEngine.bundledModelURL(bundle: .main),
+            "Bundled silero_vad.onnx not found in app bundle"
+        )
+
+        let audioFile = try AVAudioFile(forReading: wavURL)
+        let sourceFormat = audioFile.processingFormat
+        let targetFormat = try XCTUnwrap(
+            AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)
+        )
+        let converter = try XCTUnwrap(AVAudioConverter(from: sourceFormat, to: targetFormat))
+
+        let (stream, continuation) = AsyncStream<AudioCaptureEvent>.makeStream(bufferingPolicy: .unbounded)
+        let processor = AudioTapProcessor(
+            converter: converter,
+            targetFormat: targetFormat,
+            sourceSampleRate: sourceFormat.sampleRate,
+            continuation: continuation
+        )
+        let tapBlockBox = SendableTapBox(processor.makeTapBlock())
+
+        var buffers: [AVAudioPCMBuffer] = []
+        let chunkFrames: AVAudioFrameCount = 2_048
+        while audioFile.framePosition < audioFile.length {
+            let buf = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: sourceFormat, frameCapacity: chunkFrames))
+            try audioFile.read(into: buf, frameCount: chunkFrames)
+            guard buf.frameLength > 0 else { break }
+            buffers.append(buf)
+        }
+        XCTAssertFalse(buffers.isEmpty)
+
+        let asrEngine = SherpaOnnxASREngine()
+        let config = try await asrEngine.loadModel(at: modelDir)
+        let vadEngine = try SherpaOnnxVADEngine(modelURL: vadURL, settings: .liveDictation)
+
+        let (uiStream, uiContinuation) = AsyncStream<LiveTranscriptSnapshot>.makeStream(bufferingPolicy: .unbounded)
+        let pipeline = LiveTranscriptionPipeline(
+            vad: vadEngine,
+            asr: asrEngine,
+            sampleRate: config.sampleRate,
+            onUpdate: { snapshot in
+                uiContinuation.yield(snapshot)
+            }
+        )
+
+        let (vadStream, vadContinuation) = AsyncStream<[Float]>.makeStream(bufferingPolicy: .unbounded)
+        let ingestTask = Task.detached(priority: .userInitiated) {
+            for await samples in vadStream {
+                await pipeline.ingest(samples: samples)
+            }
+        }
+
+        let feedQueue = DispatchQueue(label: "io.synapsr.komz.test.livetap", qos: .userInitiated)
+        let sampleRate = sourceFormat.sampleRate
+        let buffersBox = SendableTapBox(buffers)
+        feedQueue.async {
+            dispatchPrecondition(condition: .notOnQueue(.main))
+            var sampleTime: AVAudioFramePosition = 0
+            for buf in buffersBox.value {
+                let time = AVAudioTime(sampleTime: sampleTime, atRate: sampleRate)
+                tapBlockBox.value(buf, time)
+                sampleTime += AVAudioFramePosition(buf.frameLength)
+            }
+            processor.finish()
+        }
+
+        var totalSamples = 0
+        var maxLevel: Float = 0
+        for await event in stream {
+            if case .chunk(let chunk) = event {
+                totalSamples += chunk.samples.count
+                maxLevel = max(maxLevel, chunk.level)
+                vadContinuation.yield(chunk.samples)
+            }
+        }
+
+        vadContinuation.finish()
+        await ingestTask.value
+
+        let finalTranscript = try await pipeline.finish()
+        uiContinuation.finish()
+
+        var observedSnapshots: [LiveTranscriptSnapshot] = []
+        for await snap in uiStream {
+            observedSnapshots.append(snap)
+        }
+
+        XCTAssertGreaterThan(totalSamples, 8_000)
+        XCTAssertGreaterThan(maxLevel, 0.01)
+        XCTAssertFalse(observedSnapshots.isEmpty, "Live pipeline must publish snapshots during dictation")
+        XCTAssertEqual(observedSnapshots.last?.provisionalText, "", "Final snapshot must clear provisional text")
+        XCTAssertEqual(observedSnapshots.last?.committedText, finalTranscript)
+        XCTAssertFalse(
+            finalTranscript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            "Live decoupled pipeline must produce a non-empty verbatim transcript"
+        )
+    }
 }

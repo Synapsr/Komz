@@ -19,6 +19,10 @@ private actor MockVADEngine: VADEngineProtocol {
         }
     }
 
+    func isSpeechDetected() async -> Bool {
+        !pendingSpeech.isEmpty
+    }
+
     func flush() async {
         if !pendingSpeech.isEmpty {
             queued.append(VADSpeechSegment(startSample: 0, samples: pendingSpeech))

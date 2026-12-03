@@ -30,11 +30,25 @@ public struct SileroVADSettings: Sendable, Equatable {
     public let sampleRate: Int32
     public let bufferSizeInSeconds: Float
 
+    public static let liveDictation = SileroVADSettings(
+        threshold: 0.5,
+        minSpeechDuration: 0.25,
+        minSilenceDuration: 0.4,
+        maxSpeechDuration: 10.0
+    )
+
+    public static let batchImport = SileroVADSettings(
+        threshold: 0.5,
+        minSpeechDuration: 0.25,
+        minSilenceDuration: 0.5,
+        maxSpeechDuration: 20.0
+    )
+
     public init(
         threshold: Float = 0.5,
         minSpeechDuration: Float = 0.25,
-        minSilenceDuration: Float = 0.5,
-        maxSpeechDuration: Float = 20.0,
+        minSilenceDuration: Float = 0.4,
+        maxSpeechDuration: Float = 10.0,
         windowSize: Int = 512,
         sampleRate: Int32 = 16_000,
         bufferSizeInSeconds: Float = 60.0
@@ -98,6 +112,10 @@ public actor SherpaOnnxVADEngine: VADEngineProtocol {
         vad.acceptWaveform(samples: samples)
     }
 
+    public func isSpeechDetected() async -> Bool {
+        vad.isSpeechDetected()
+    }
+
     public func flush() async {
         vad.flush()
     }
@@ -132,6 +150,22 @@ public actor SherpaOnnxASREngine: ASREngineProtocol {
         loadedConfig
     }
 
+    /// Resolves CPU inference thread count per `docs/model-contract.md`:
+    /// - On multi-core mobile hardware (`activeProcessorCount >= 6`, e.g. iPhone 17 Pro),
+    ///   scales up to `min(4, max(2, activeProcessorCount - 2))` so UI & audio capture keep spare cores.
+    /// - On more modest devices (`< 6` cores), stays at up to 2 threads.
+    public nonisolated static func resolveThreadCount(
+        configuredThreads: Int,
+        activeProcessorCount: Int = ProcessInfo.processInfo.activeProcessorCount
+    ) -> Int {
+        let cores = max(1, activeProcessorCount)
+        if cores >= 6 {
+            return min(4, max(2, cores - 2))
+        }
+        let baseline = max(1, configuredThreads)
+        return max(1, min(2, min(baseline, cores)))
+    }
+
     @discardableResult
     public func loadModel(at directory: URL) throws -> ModelPackConfig {
         let standardized = directory.standardizedFileURL
@@ -141,8 +175,7 @@ public actor SherpaOnnxASREngine: ASREngineProtocol {
 
         let files = try installer.validateModelDirectory(standardized)
         let config = files.config
-        let maxThreads = max(1, min(4, ProcessInfo.processInfo.activeProcessorCount))
-        let resolvedThreads = max(1, min(config.numThreads, maxThreads))
+        let resolvedThreads = Self.resolveThreadCount(configuredThreads: config.numThreads)
 
         let createdRecognizer: SherpaOnnxOfflineRecognizer = autoreleasepool {
             let transducerConfig = sherpaOnnxOfflineTransducerModelConfig(

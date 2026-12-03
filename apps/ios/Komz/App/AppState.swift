@@ -56,7 +56,10 @@ public final class AppState {
     }
 
     public var phase: TranscriptionPhase = .idle
+    public var committedTranscript: String = ""
+    public var provisionalTranscript: String = ""
     public var currentTranscript: String = ""
+    public var isSpeechActive: Bool = false
     public var liveAudioLevel: Float = 0
     public var elapsedSeconds: TimeInterval = 0
     public var lastCompletedRecord: TranscriptionRecord?
@@ -68,7 +71,10 @@ public final class AppState {
     private var activeRecordingTask: Task<Void, Never>?
     private var activeImportTask: Task<Void, Never>?
     private var timerTask: Task<Void, Never>?
-    private var activePipeline: VADSegmentationPipeline?
+    private var activeVADIngestTask: Task<Void, Never>?
+    private var activeLiveUIUpdateTask: Task<Void, Never>?
+    private var activeLivePipeline: LiveTranscriptionPipeline?
+    private var activeBatchPipeline: VADSegmentationPipeline?
     private var recordedSamples: [Float] = []
     private var recordingStartDate: Date?
     private var loadedPackIDForUI: String?
@@ -159,7 +165,10 @@ public final class AppState {
 
     public func resetForNewRecording() {
         cancelOngoingWork()
+        committedTranscript = ""
+        provisionalTranscript = ""
         currentTranscript = ""
+        isSpeechActive = false
         liveAudioLevel = 0
         elapsedSeconds = 0
         lastCompletedRecord = nil
@@ -184,7 +193,10 @@ public final class AppState {
         }
 
         cancelOngoingWork()
+        committedTranscript = ""
+        provisionalTranscript = ""
         currentTranscript = ""
+        isSpeechActive = false
         liveAudioLevel = 0
         elapsedSeconds = 0
         lastCompletedRecord = nil
@@ -193,45 +205,83 @@ public final class AppState {
         phase = .loadingModel
 
         activeRecordingTask = Task {
+            let (vadStream, vadContinuation) = AsyncStream<[Float]>.makeStream(bufferingPolicy: .unbounded)
+            let (uiStream, uiContinuation) = AsyncStream<LiveTranscriptSnapshot>.makeStream(bufferingPolicy: .bufferingNewest(1))
+            var livePipeline: LiveTranscriptionPipeline?
+            var vadIngestTask: Task<Void, Never>?
+            var uiUpdateTask: Task<Void, Never>?
+
             do {
-                let (pipeline, config) = try await preparePipeline(for: activePack)
-                self.activePipeline = pipeline
+                let (pipeline, config) = try await prepareLivePipeline(
+                    for: activePack,
+                    onUpdate: { @Sendable snapshot in
+                        uiContinuation.yield(snapshot)
+                    }
+                )
+                livePipeline = pipeline
+                self.activeLivePipeline = pipeline
+
+                let updateTask = Task { @MainActor [weak self] in
+                    for await snapshot in uiStream {
+                        if Task.isCancelled { break }
+                        self?.applyLiveSnapshot(snapshot)
+                    }
+                }
+                uiUpdateTask = updateTask
+                self.activeLiveUIUpdateTask = updateTask
+
+                // Strictly detached off `@MainActor`: consumes PCM chunks and feeds Silero VAD immediately.
+                let ingestTask = Task.detached(priority: .userInitiated) {
+                    for await samples in vadStream {
+                        if Task.isCancelled { break }
+                        await pipeline.ingest(samples: samples)
+                    }
+                }
+                vadIngestTask = ingestTask
+                self.activeVADIngestTask = ingestTask
 
                 let captureStream = try await micService.startCapture()
                 self.recordingStartDate = Date()
                 self.phase = .recording
                 self.startTimer()
 
+                // Hot capture loop: zero ASR or VAD awaits — updates audio level & buffer synchronously.
                 for await event in captureStream {
                     if Task.isCancelled { break }
                     switch event {
                     case .chunk(let chunk):
                         self.liveAudioLevel = chunk.level
                         self.recordedSamples.append(contentsOf: chunk.samples)
-                        let updated = try await pipeline.process(samples: chunk.samples) { @Sendable update in
-                            Task { @MainActor [weak self] in
-                                self?.currentTranscript = update.fullText
-                            }
-                        }
-                        if !updated.isEmpty {
-                            self.currentTranscript = updated
-                        }
+                        vadContinuation.yield(chunk.samples)
 
                     case .interrupted, .routeChanged:
                         break
                     }
                 }
 
+                try Task.checkCancellation()
+
                 self.stopTimer()
                 self.liveAudioLevel = 0
+                self.isSpeechActive = false
                 self.phase = .finalizing
 
-                let finalText = try await pipeline.finish { @Sendable update in
-                    Task { @MainActor [weak self] in
-                        self?.currentTranscript = update.fullText
-                    }
-                }
+                // Drain trailing audio chunks into VAD before flushing and transcribing final speech.
+                vadContinuation.finish()
+                await ingestTask.value
+
+                let finalText = try await pipeline.finish()
+
+                uiContinuation.finish()
+                await updateTask.value
+
+                self.committedTranscript = finalText
+                self.provisionalTranscript = ""
                 self.currentTranscript = finalText
+                self.isSpeechActive = false
+                self.activeLivePipeline = nil
+                self.activeVADIngestTask = nil
+                self.activeLiveUIUpdateTask = nil
 
                 let samplesSnapshot = self.recordedSamples
                 let durationMs = WAVCodec.durationMilliseconds(
@@ -246,12 +296,38 @@ public final class AppState {
                     config: config
                 )
             } catch is CancellationError {
+                vadContinuation.finish()
+                uiContinuation.finish()
+                vadIngestTask?.cancel()
+                uiUpdateTask?.cancel()
+                if let livePipeline {
+                    await livePipeline.cancel()
+                }
                 self.stopTimer()
                 self.micService.stopCapture()
+                self.liveAudioLevel = 0
+                self.isSpeechActive = false
+                self.provisionalTranscript = ""
+                self.activeLivePipeline = nil
+                self.activeVADIngestTask = nil
+                self.activeLiveUIUpdateTask = nil
                 self.phase = .idle
             } catch {
+                vadContinuation.finish()
+                uiContinuation.finish()
+                vadIngestTask?.cancel()
+                uiUpdateTask?.cancel()
+                if let livePipeline {
+                    await livePipeline.cancel()
+                }
                 self.stopTimer()
                 self.micService.stopCapture()
+                self.liveAudioLevel = 0
+                self.isSpeechActive = false
+                self.provisionalTranscript = ""
+                self.activeLivePipeline = nil
+                self.activeVADIngestTask = nil
+                self.activeLiveUIUpdateTask = nil
                 self.phase = .error(error.localizedDescription)
             }
         }
@@ -269,7 +345,10 @@ public final class AppState {
         }
 
         cancelOngoingWork()
+        committedTranscript = ""
+        provisionalTranscript = ""
         currentTranscript = ""
+        isSpeechActive = false
         liveAudioLevel = 0
         elapsedSeconds = 0
         lastCompletedRecord = nil
@@ -280,8 +359,8 @@ public final class AppState {
         let importer = fileImporter
         activeImportTask = Task {
             do {
-                let (pipeline, config) = try await preparePipeline(for: activePack)
-                self.activePipeline = pipeline
+                let (pipeline, config) = try await prepareBatchPipeline(for: activePack)
+                self.activeBatchPipeline = pipeline
                 self.phase = .importing(progress: 0.02)
 
                 let samples = try await importer.decodeTo16kHzMono(url: url) { @Sendable progress in
@@ -300,12 +379,17 @@ public final class AppState {
                     },
                     onSegment: { @Sendable update in
                         Task { @MainActor [weak self] in
+                            self?.committedTranscript = update.fullText
+                            self?.provisionalTranscript = ""
                             self?.currentTranscript = update.fullText
                         }
                     }
                 )
 
+                self.committedTranscript = finalText
+                self.provisionalTranscript = ""
                 self.currentTranscript = finalText
+                self.activeBatchPipeline = nil
                 let durationMs = WAVCodec.durationMilliseconds(
                     sampleCount: samples.count,
                     sampleRate: config.sampleRate
@@ -318,8 +402,10 @@ public final class AppState {
                     config: config
                 )
             } catch is CancellationError {
+                self.activeBatchPipeline = nil
                 self.phase = .idle
             } catch {
+                self.activeBatchPipeline = nil
                 self.phase = .error(error.localizedDescription)
             }
         }
@@ -332,7 +418,17 @@ public final class AppState {
         activeRecordingTask = nil
         activeImportTask?.cancel()
         activeImportTask = nil
-        activePipeline = nil
+        activeVADIngestTask?.cancel()
+        activeVADIngestTask = nil
+        activeLiveUIUpdateTask?.cancel()
+        activeLiveUIUpdateTask = nil
+        if let livePipeline = activeLivePipeline {
+            activeLivePipeline = nil
+            Task {
+                await livePipeline.cancel()
+            }
+        }
+        activeBatchPipeline = nil
     }
 
     public func switchActivePack(id: String) {
@@ -377,13 +473,39 @@ public final class AppState {
         }
     }
 
-    private func preparePipeline(for pack: InstalledModelPack) async throws -> (VADSegmentationPipeline, ModelPackConfig) {
+    private func applyLiveSnapshot(_ snapshot: LiveTranscriptSnapshot) {
+        committedTranscript = snapshot.committedText
+        provisionalTranscript = snapshot.provisionalText
+        currentTranscript = snapshot.combinedText
+        isSpeechActive = snapshot.isSpeechActive
+    }
+
+    private func prepareLivePipeline(
+        for pack: InstalledModelPack,
+        onUpdate: @escaping @Sendable (LiveTranscriptSnapshot) -> Void
+    ) async throws -> (LiveTranscriptionPipeline, ModelPackConfig) {
         guard let vadURL = SherpaOnnxVADEngine.bundledModelURL() else {
             throw SherpaOnnxEngineError.vadModelNotFound
         }
         let config = try await asrEngine.loadModel(at: pack.directory)
         loadedPackIDForUI = pack.id
-        let vad = try SherpaOnnxVADEngine(modelURL: vadURL)
+        let vad = try SherpaOnnxVADEngine(modelURL: vadURL, settings: .liveDictation)
+        let pipeline = LiveTranscriptionPipeline(
+            vad: vad,
+            asr: asrEngine,
+            sampleRate: config.sampleRate,
+            onUpdate: onUpdate
+        )
+        return (pipeline, config)
+    }
+
+    private func prepareBatchPipeline(for pack: InstalledModelPack) async throws -> (VADSegmentationPipeline, ModelPackConfig) {
+        guard let vadURL = SherpaOnnxVADEngine.bundledModelURL() else {
+            throw SherpaOnnxEngineError.vadModelNotFound
+        }
+        let config = try await asrEngine.loadModel(at: pack.directory)
+        loadedPackIDForUI = pack.id
+        let vad = try SherpaOnnxVADEngine(modelURL: vadURL, settings: .batchImport)
         let pipeline = VADSegmentationPipeline(vad: vad, asr: asrEngine, sampleRate: config.sampleRate)
         return (pipeline, config)
     }
@@ -487,19 +609,28 @@ public final class AppState {
         switch mode {
         case .idle:
             phase = .idle
+            committedTranscript = ""
+            provisionalTranscript = ""
             currentTranscript = ""
+            isSpeechActive = false
             liveAudioLevel = 0
             elapsedSeconds = 0
 
         case .recording:
             phase = .recording
+            committedTranscript = "Bonjour, je viens d’arriver au port de Brest."
+            provisionalTranscript = "Le temps est calme ce matin"
             currentTranscript = "Bonjour, je viens d’arriver au port de Brest. Le temps est calme ce matin"
+            isSpeechActive = true
             liveAudioLevel = 0.65
             elapsedSeconds = 24
 
         case .result:
             phase = .result
+            committedTranscript = record1.transcript
+            provisionalTranscript = ""
             currentTranscript = record1.transcript
+            isSpeechActive = false
             lastCompletedRecord = record1
             lastSessionAudioSamples = [Float](repeating: 0.05, count: 16_000)
         }

@@ -91,7 +91,7 @@ public final class ModelDownloadManager {
     private let buildCatalogURL: String
 
     private let pathMonitor = NWPathMonitor()
-    private let pathQueue = DispatchQueue(label: "org.synapsr.komz.modelnetwork")
+    private let pathQueue = DispatchQueue(label: "io.synapsr.komz.modelnetwork")
 
     private let delegateBridge = DownloadDelegateBridge()
     private var urlSession: URLSession!
@@ -116,7 +116,7 @@ public final class ModelDownloadManager {
             ?? baseDirectory.appendingPathComponent("Models", isDirectory: true)
 
         let config = URLSessionConfiguration.background(
-            withIdentifier: "org.synapsr.komz.modeldownloads.\(UUID().uuidString.prefix(8))"
+            withIdentifier: "io.synapsr.komz.modeldownloads.\(UUID().uuidString.prefix(8))"
         )
         config.isDiscretionary = false
         config.sessionSendsLaunchEvents = true

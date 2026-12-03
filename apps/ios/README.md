@@ -99,5 +99,5 @@ This repository intentionally ships **unsigned** (`DEVELOPMENT_TEAM` is empty an
 To run on a physical iPhone or distribute via TestFlight / App Store:
 1. Open `Komz.xcodeproj` → target **Komz** → **Signing & Capabilities**.
 2. Select your Apple Developer Team (or pass `DEVELOPMENT_TEAM=<TEAM_ID>` to `xcodebuild`).
-3. Update `PRODUCT_BUNDLE_IDENTIFIER` (`org.synapsr.komz` by default) if needed for your developer account.
+3. Update `PRODUCT_BUNDLE_IDENTIFIER` (`io.synapsr.komz` by default) if needed for your developer account.
 4. Configure App Store Connect signing certificates / provisioning profiles in your release pipeline (never commit `.p12`, `.mobileprovision`, or API keys to this repository).

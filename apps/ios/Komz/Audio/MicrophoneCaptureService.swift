@@ -52,7 +52,7 @@ internal final class AudioTapProcessor: @unchecked Sendable {
     private let ratio: Double
     private let continuation: AsyncStream<AudioCaptureEvent>.Continuation
     private let stateLock = NSLock()
-    private var isStopped = false
+    private var isAcceptingBuffers = true
 
     init(
         converter: AVAudioConverter,
@@ -89,36 +89,35 @@ internal final class AudioTapProcessor: @unchecked Sendable {
         node.installTap(onBus: bus, bufferSize: bufferSize, format: format, block: makeTapBlock())
     }
 
-    /// Stops accepting new buffers and finishes the stream once pending work drains.
+    /// Stops accepting new buffers and finishes the stream only after all already-accepted
+    /// buffers have been processed and yielded in FIFO order.
     nonisolated func finish() {
         stateLock.lock()
-        isStopped = true
-        stateLock.unlock()
-        processingQueue.async { [continuation] in
-            continuation.finish()
+        guard isAcceptingBuffers else {
+            stateLock.unlock()
+            return
         }
-    }
-
-    /// Waits for all queued audio buffers to finish processing (used by tests).
-    nonisolated func waitForIdle() {
-        processingQueue.sync {}
+        isAcceptingBuffers = false
+        processingQueue.async { [self] in
+            self.continuation.finish()
+        }
+        stateLock.unlock()
     }
 
     private nonisolated func enqueueRealtimeBuffer(_ buffer: AVAudioPCMBuffer) {
         stateLock.lock()
-        let stopped = isStopped
-        stateLock.unlock()
-        guard !stopped else { return }
-
-        guard let copied = Self.copyPCMBuffer(buffer) else { return }
-        processingQueue.async { [weak self] in
-            guard let self else { return }
-            self.stateLock.lock()
-            let stoppedNow = self.isStopped
-            self.stateLock.unlock()
-            guard !stoppedNow else { return }
+        guard isAcceptingBuffers else {
+            stateLock.unlock()
+            return
+        }
+        guard let copied = Self.copyPCMBuffer(buffer) else {
+            stateLock.unlock()
+            return
+        }
+        processingQueue.async { [self] in
             self.processOnQueue(buffer: copied)
         }
+        stateLock.unlock()
     }
 
     /// Fast, allocation-bounded copy of the incoming realtime buffer so AVFAudio can

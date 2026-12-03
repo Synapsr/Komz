@@ -129,7 +129,6 @@ final class ASRIntegrationTests: XCTestCase {
                 tapBlockBox.value(buf, time)
                 sampleTime += AVAudioFramePosition(buf.frameLength)
             }
-            processor.waitForIdle()
             processor.finish()
         }
 

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Komz v2 — Transcription</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      const p = new URLSearchParams(window.location.search).get('theme');
+      if (p === 'light' || p === 'dark') document.documentElement.dataset.theme = p;
+    })();
+  </script>
+</head>
+<body>
+  <div class="v2-shell with-nav">
+    <aside class="v2-sidebar" aria-label="Navigation principale">
+        <div class="v2-wordmark">
+          <img class="v2-wordmark-icon" src="icon/komz-icon-v2.svg" alt="" width="26" height="26">
+          <span>Komz</span>
+        </div>
+        <nav class="v2-nav-list">
+          <a class="v2-nav-item active" href="main-idle.html"><svg class="svg-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5.5 11a1 1 0 0 1 1 1 5.5 5.5 0 0 0 11 0 1 1 0 1 1 2 0 7.5 7.5 0 0 1-6.5 7.43V21h2.5a1 1 0 1 1 0 2h-7a1 1 0 1 1 0-2H11v-1.57A7.5 7.5 0 0 1 4.5 12a1 1 0 0 1 1-1Z"/></svg><span>Enregistrer</span></a>
+          <a class="v2-nav-item" href="#"><svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><polyline points="12 7.5 12 12 15 14"/></svg><span>Historique</span></a>
+          <a class="v2-nav-item" href="#"><svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Réglages</span></a>
+        </nav>
+      </aside>
+    <div class="v2-body-wrap">
+      
+      <main class="v2-main">
+        
+        <div class="v2-column" style="flex:1;justify-content:space-between;">
+          <div>
+            <div class="v2-result-topbar">
+              <span class="t-caption t-muted">Aujourd’hui · 00:18</span>
+              <button class="v2-btn v2-btn-quiet" style="padding:0 10px;min-height:44px;color:var(--v2-ink);" type="button">
+                <svg class="svg-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Nouveau
+              </button>
+            </div>
+            <p class="t-transcript">Bonjour, je viens d’arriver au port de Brest. Le temps est calme ce matin, et l’enregistrement fonctionne très bien sans connexion Internet.</p>
+          </div>
+
+          <div style="padding-top:28px;">
+            <div class="v2-result-actions">
+              <button class="v2-btn v2-btn-primary" type="button">
+                <svg class="svg-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></svg> Copier
+              </button>
+              <button class="v2-icon-btn" type="button" aria-label="Partager la transcription" title="Partager">
+                <svg class="svg-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5v6.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6.5"/><polyline points="16 7 12 3 8 7"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </button>
+            </div>
+
+            <div class="v2-feedback-inline" role="region" aria-label="Avis sur la transcription">
+              <span class="t-callout t-muted">Bonne transcription ?</span>
+              <div class="v2-feedback-btns">
+                <button class="v2-icon-btn-sm" type="button" aria-label="Bonne transcription" title="Bonne">
+                  <svg class="svg-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10.5V21"/><path d="M14.8 5.9 14 10h5.5a2 2 0 0 1 1.95 2.45l-1.9 7.2A2 2 0 0 1 17.6 21H4.5a2 2 0 0 1-2-2v-6.5a2 2 0 0 1 2-2h2.7a2 2 0 0 0 1.8-1.1L11.8 3a2.6 2.6 0 0 1 3 2.9Z"/></svg>
+                </button>
+                <button class="v2-icon-btn-sm" type="button" aria-label="Transcription à corriger" title="À corriger">
+                  <svg class="svg-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 13.5V3"/><path d="M9.2 18.1 10 14H4.5a2 2 0 0 1-1.95-2.45l1.9-7.2A2 2 0 0 1 6.4 3h13.1a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2h-2.7a2 2 0 0 0-1.8 1.1L12.2 21a2.6 2.6 0 0 1-3-2.9Z"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      
+      </main>
+      
+      <nav class="v2-tabbar" aria-label="Navigation principale">
+        <a class="v2-tab active" href="main-idle.html"><svg class="svg-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5.5 11a1 1 0 0 1 1 1 5.5 5.5 0 0 0 11 0 1 1 0 1 1 2 0 7.5 7.5 0 0 1-6.5 7.43V21h2.5a1 1 0 1 1 0 2h-7a1 1 0 1 1 0-2H11v-1.57A7.5 7.5 0 0 1 4.5 12a1 1 0 0 1 1-1Z"/></svg><span>Enregistrer</span></a>
+        <a class="v2-tab" href="#"><svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><polyline points="12 7.5 12 12 15 14"/></svg><span>Historique</span></a>
+        <a class="v2-tab" href="#"><svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Réglages</span></a>
+      </nav>
+    </div>
+  </div>
+</body>
+</html>

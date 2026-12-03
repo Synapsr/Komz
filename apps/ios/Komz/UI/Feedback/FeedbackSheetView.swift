@@ -31,79 +31,81 @@ struct FeedbackSheetView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: KomzTheme.Spacing.space0) {
+            sheetHeader
+
             ScrollView {
                 VStack(alignment: .leading, spacing: KomzTheme.Spacing.space5) {
-                    VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
-                        Text(KomzStrings.text("feedback.sheet.subtitle"))
-                            .font(KomzTheme.Typography.body)
-                            .foregroundStyle(KomzTheme.Colors.textSecondary)
-
-                        Picker(KomzStrings.text("feedback.prompt"), selection: $rating) {
-                            Text(KomzStrings.text("feedback.thumb_up"))
-                                .tag(FeedbackRating.good)
-                            Text(KomzStrings.text("feedback.thumb_down"))
-                                .tag(FeedbackRating.bad)
-                        }
-                        .pickerStyle(.segmented)
-                        .accessibilityIdentifier("feedback_rating_picker")
-                    }
+                    Text(KomzStrings.text("feedback.sheet.subtitle"))
+                        .font(KomzTheme.Typography.callout)
+                        .foregroundStyle(KomzTheme.Colors.textSecondary)
 
                     VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
                         Text(KomzStrings.text("feedback.correct_text.label"))
-                            .font(KomzTheme.Typography.headline)
+                            .font(KomzTheme.Typography.callout)
+                            .fontWeight(.semibold)
                             .foregroundStyle(KomzTheme.Colors.textPrimary)
 
                         TextEditor(text: $correctedText)
-                            .frame(minHeight: KomzTheme.Spacing.space16 * 1.75)
+                            .frame(minHeight: 112)
                             .font(KomzTheme.Typography.body)
                             .foregroundStyle(KomzTheme.Colors.textPrimary)
                             .padding(KomzTheme.Spacing.space3)
                             .scrollContentBackground(.hidden)
-                            .background(KomzTheme.Colors.surface, in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md))
+                            .background(
+                                KomzTheme.Colors.surfaceVariant,
+                                in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+                            )
                             .overlay(
-                                RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
+                                RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
                                     .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1.5)
                             )
                             .accessibilityIdentifier("feedback_corrected_text_editor")
                     }
 
                     VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
-                        Toggle(isOn: $consentAccepted) {
-                            Text(KomzStrings.text("feedback.consent.label"))
-                                .font(KomzTheme.Typography.callout)
-                                .foregroundStyle(KomzTheme.Colors.textPrimary)
-                                .fixedSize(horizontal: false, vertical: true)
+                        Button {
+                            consentAccepted.toggle()
+                        } label: {
+                            HStack(alignment: .top, spacing: KomzTheme.Spacing.space3) {
+                                KomzCheckboxView(isChecked: consentAccepted)
+                                    .padding(.top, 2)
+
+                                Text(KomzStrings.text("feedback.consent.label"))
+                                    .font(KomzTheme.Typography.callout)
+                                    .foregroundStyle(KomzTheme.Colors.textPrimary)
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
-                        .tint(KomzTheme.Colors.accent)
+                        .buttonStyle(.plain)
                         .accessibilityLabel(KomzStrings.text("a11y.consent_checkbox"))
+                        .accessibilityValue(consentAccepted ? "1" : "0")
+                        .accessibilityAddTraits(consentAccepted ? [.isSelected] : [])
                         .accessibilityIdentifier("feedback_consent_toggle")
 
                         Button {
                             showPrivacySheet = true
                         } label: {
                             HStack(spacing: KomzTheme.Spacing.space2) {
-                                Image(systemName: "checkmark.shield")
+                                KomzIcon(.shieldCheck, size: 17)
                                 Text(KomzStrings.text("feedback.consent.privacy_link"))
                                     .underline()
                             }
                             .font(KomzTheme.Typography.callout)
-                            .foregroundStyle(KomzTheme.Colors.accent)
-                            .frame(minHeight: KomzTheme.Sizes.minTouchTarget, alignment: .leading)
+                            .fontWeight(.medium)
+                            .foregroundStyle(KomzTheme.Colors.textPrimary)
+                            .padding(.leading, 36)
+                            .frame(minHeight: 44, alignment: .leading)
                         }
                         .buttonStyle(.plain)
                     }
                     .padding(KomzTheme.Spacing.space4)
                     .background(
-                        consentAccepted ? KomzTheme.Colors.accentSubtle : KomzTheme.Colors.surface,
-                        in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                            .stroke(
-                                consentAccepted ? KomzTheme.Colors.accent : KomzTheme.Colors.controlBorder,
-                                lineWidth: 1.5
-                            )
+                        KomzTheme.Colors.surfaceVariant,
+                        in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
                     )
 
                     if !consentAccepted {
@@ -122,59 +124,78 @@ struct FeedbackSheetView: View {
                             .foregroundStyle(KomzTheme.Colors.danger)
                     }
                 }
-                .padding(KomzTheme.Sizes.cardPadding)
+                .padding(.horizontal, KomzTheme.Spacing.space5)
+                .padding(.top, KomzTheme.Spacing.space2)
+                .padding(.bottom, KomzTheme.Spacing.space5)
             }
-            .background(KomzTheme.Colors.background)
-            .safeAreaInset(edge: .bottom, spacing: KomzTheme.Spacing.space0) {
-                feedbackActionBar
+
+            feedbackActionBar
+        }
+        .background(KomzTheme.Colors.surface.ignoresSafeArea())
+        .sheet(isPresented: $showPrivacySheet) {
+            NavigationStack {
+                PrivacyView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(KomzStrings.text("privacy.close")) {
+                                showPrivacySheet = false
+                            }
+                        }
+                    }
             }
-            .navigationTitle(
+            .presentationCornerRadius(KomzTheme.Radius.lg)
+        }
+    }
+
+    private var sheetHeader: some View {
+        HStack(alignment: .center, spacing: KomzTheme.Spacing.space3) {
+            Text(
                 rating == .good
                     ? KomzStrings.text("feedback.sheet.title_good")
                     : KomzStrings.text("feedback.sheet.title_bad")
             )
-            .navigationBarTitleDisplayMode(.inline)
-            .sheet(isPresented: $showPrivacySheet) {
-                NavigationStack {
-                    PrivacyView()
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button(KomzStrings.text("privacy.close")) {
-                                    showPrivacySheet = false
-                                }
-                            }
-                        }
-                }
+            .font(KomzTheme.Typography.title)
+            .tracking(KomzTheme.Tracking.title)
+            .foregroundStyle(KomzTheme.Colors.textPrimary)
+            .lineLimit(2)
+
+            Spacer()
+
+            Button {
+                dismiss()
+            } label: {
+                KomzIcon(.x, size: KomzTheme.Sizes.iconSm)
+                    .foregroundStyle(KomzTheme.Colors.textPrimary)
+                    .frame(width: KomzTheme.Sizes.minTouchTarget, height: KomzTheme.Sizes.minTouchTarget)
+                    .background(KomzTheme.Colors.surfaceVariant, in: Circle())
             }
+            .buttonStyle(KomzPressButtonStyle())
+            .accessibilityLabel(KomzStrings.text("a11y.close_sheet"))
+            .accessibilityIdentifier("feedback_close_button")
         }
-        .presentationDragIndicator(.visible)
+        .padding(.horizontal, KomzTheme.Spacing.space5)
+        .padding(.top, KomzTheme.Spacing.space5)
+        .padding(.bottom, KomzTheme.Spacing.space2)
     }
 
-    /// Stacked full-width action pair on phones (primary on top, cancel below) so French labels
-    /// such as "Enregistrer en local" never wrap; side-by-side (cancel left, primary right) on regular width.
     private var feedbackActionBar: some View {
-        VStack(spacing: KomzTheme.Spacing.space0) {
-            Divider()
-                .overlay(KomzTheme.Colors.border)
-
-            Group {
-                if horizontalSizeClass == .regular {
-                    HStack(spacing: KomzTheme.Spacing.space3) {
-                        cancelButton
-                        primarySubmitButton
-                    }
-                } else {
-                    VStack(spacing: KomzTheme.Spacing.space3) {
-                        primarySubmitButton
-                        cancelButton
-                    }
+        Group {
+            if horizontalSizeClass == .regular {
+                HStack(spacing: KomzTheme.Spacing.space3) {
+                    cancelButton
+                    primarySubmitButton
+                }
+            } else {
+                VStack(spacing: KomzTheme.Spacing.space2 + 2) {
+                    primarySubmitButton
+                    cancelButton
                 }
             }
-            .padding(.horizontal, KomzTheme.Sizes.cardPadding)
-            .padding(.top, KomzTheme.Spacing.space3)
-            .padding(.bottom, KomzTheme.Spacing.space4)
         }
-        .background(KomzTheme.Colors.background)
+        .padding(.horizontal, KomzTheme.Spacing.space5)
+        .padding(.top, KomzTheme.Spacing.space3)
+        .padding(.bottom, KomzTheme.Spacing.space4)
+        .background(KomzTheme.Colors.surface)
     }
 
     private var primarySubmitButton: some View {
@@ -192,7 +213,8 @@ struct FeedbackSheetView: View {
                             ? KomzStrings.text("feedback.send")
                             : KomzStrings.text("feedback.save_local")
                     )
-                    .font(KomzTheme.Typography.headline)
+                    .font(KomzTheme.Typography.callout)
+                    .fontWeight(.semibold)
                     .foregroundStyle(KomzTheme.Colors.textOnAccent)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
@@ -201,9 +223,9 @@ struct FeedbackSheetView: View {
             }
             .frame(maxWidth: .infinity)
             .frame(minHeight: KomzTheme.Sizes.buttonHeight)
-            .background(KomzTheme.Colors.accent, in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md))
+            .background(KomzTheme.Colors.accent, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KomzPressButtonStyle())
         .disabled(isSubmitting)
         .accessibilityIdentifier("feedback_submit_button")
     }
@@ -213,17 +235,14 @@ struct FeedbackSheetView: View {
             dismiss()
         } label: {
             Text(KomzStrings.text("feedback.cancel"))
-                .font(KomzTheme.Typography.headline)
+                .font(KomzTheme.Typography.callout)
+                .fontWeight(.semibold)
                 .foregroundStyle(KomzTheme.Colors.textPrimary)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: KomzTheme.Sizes.buttonHeight)
-                .background(KomzTheme.Colors.surface, in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md))
-                .overlay(
-                    RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                        .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1.5)
-                )
+                .background(KomzTheme.Colors.surfaceVariant, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KomzPressButtonStyle())
         .accessibilityLabel(KomzStrings.text("a11y.close_sheet"))
         .accessibilityIdentifier("feedback_cancel_button")
     }

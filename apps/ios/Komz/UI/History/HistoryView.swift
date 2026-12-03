@@ -1,5 +1,6 @@
 import KomzCore
 import SwiftUI
+import UIKit
 
 struct HistoryView: View {
     @Environment(AppState.self) private var appState
@@ -8,53 +9,18 @@ struct HistoryView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
+            VStack(spacing: KomzTheme.Spacing.space0) {
+                KomzBrandHeader()
+
                 if appState.historyRecords.isEmpty {
-                    ContentUnavailableView {
-                        Label(KomzStrings.text("history.empty.title"), systemImage: "text.bubble")
-                    } description: {
-                        Text(KomzStrings.text("history.empty.body"))
-                    } actions: {
-                        Button(KomzStrings.text("history.empty.cta")) {
-                            onStartFirstRecording()
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(KomzTheme.Colors.accent)
-                    }
+                    emptyStateView
                 } else {
-                    List {
-                        Section(header: Text(KomzStrings.count("history.count", appState.historyRecords.count))) {
-                            ForEach(appState.historyRecords) { record in
-                                NavigationLink(destination: HistoryDetailView(record: record)) {
-                                    HistoryRowView(record: record)
-                                }
-                            }
-                            .onDelete { offsets in
-                                let targets = offsets.map { appState.historyRecords[$0].id }
-                                Task {
-                                    for id in targets {
-                                        await appState.deleteHistoryRecord(id: id)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
-                    .background(KomzTheme.Colors.background)
+                    historyListView
                 }
             }
-            .navigationTitle(KomzStrings.text("history.title"))
-            .toolbar {
-                if !appState.historyRecords.isEmpty {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(KomzStrings.text("history.delete_all"), role: .destructive) {
-                            confirmDeleteAll = true
-                        }
-                        .accessibilityIdentifier("history_delete_all_button")
-                    }
-                }
-            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(KomzTheme.Colors.background)
+            .toolbar(.hidden, for: .navigationBar)
             .confirmationDialog(
                 KomzStrings.text("history.delete_all.confirm_title"),
                 isPresented: $confirmDeleteAll,
@@ -71,54 +37,165 @@ struct HistoryView: View {
             }
         }
     }
+
+    private var emptyStateView: some View {
+        VStack(spacing: KomzTheme.Spacing.space5) {
+            Spacer()
+
+            ZStack {
+                Circle()
+                    .fill(KomzTheme.Colors.surfaceVariant)
+                    .frame(width: 60, height: 60)
+                KomzIcon(.clockCounterClockwise, size: 26)
+                    .foregroundStyle(KomzTheme.Colors.textSecondary)
+            }
+            .accessibilityHidden(true)
+
+            VStack(spacing: KomzTheme.Spacing.space2) {
+                Text(KomzStrings.text("history.empty.title"))
+                    .font(KomzTheme.Typography.title)
+                    .tracking(KomzTheme.Tracking.title)
+                    .foregroundStyle(KomzTheme.Colors.textPrimary)
+                    .multilineTextAlignment(.center)
+
+                Text(KomzStrings.text("history.empty.body"))
+                    .font(KomzTheme.Typography.body)
+                    .foregroundStyle(KomzTheme.Colors.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
+
+            Button {
+                onStartFirstRecording()
+            } label: {
+                Text(KomzStrings.text("history.empty.cta"))
+                    .font(KomzTheme.Typography.callout)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                    .padding(.horizontal, KomzTheme.Spacing.space6)
+                    .frame(minHeight: KomzTheme.Sizes.buttonHeight)
+                    .background(KomzTheme.Colors.accent, in: Capsule())
+            }
+            .buttonStyle(KomzPressButtonStyle())
+            .padding(.top, KomzTheme.Spacing.space2)
+
+            Spacer()
+        }
+        .padding(.horizontal, KomzTheme.Spacing.space6)
+    }
+
+    private var historyListView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: KomzTheme.Spacing.space4) {
+                HStack(alignment: .firstTextBaseline, spacing: KomzTheme.Spacing.space3) {
+                    VStack(alignment: .leading, spacing: KomzTheme.Spacing.space1) {
+                        Text(KomzStrings.text("history.title"))
+                            .font(KomzTheme.Typography.title)
+                            .tracking(KomzTheme.Tracking.title)
+                            .foregroundStyle(KomzTheme.Colors.textPrimary)
+
+                        Text(KomzStrings.count("history.count", appState.historyRecords.count))
+                            .font(KomzTheme.Typography.caption)
+                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+                    }
+
+                    Spacer()
+
+                    Button(role: .destructive) {
+                        confirmDeleteAll = true
+                    } label: {
+                        Text(KomzStrings.text("history.delete_all"))
+                            .font(KomzTheme.Typography.callout)
+                            .fontWeight(.medium)
+                            .foregroundStyle(KomzTheme.Colors.danger)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("history_delete_all_button")
+                }
+
+                LazyVStack(spacing: KomzTheme.Spacing.space3) {
+                    ForEach(appState.historyRecords) { record in
+                        HistoryRowCard(record: record)
+                    }
+                }
+            }
+            .padding(.horizontal, KomzTheme.Spacing.space5)
+            .padding(.top, KomzTheme.Spacing.space2)
+            .padding(.bottom, KomzTheme.Spacing.space6)
+        }
+    }
 }
 
-private struct HistoryRowView: View {
+private struct HistoryRowCard: View {
+    @Environment(AppState.self) private var appState
+    @Environment(\.colorScheme) private var colorScheme
     let record: TranscriptionRecord
 
     var body: some View {
-        VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
-            Text(record.transcript)
-                .font(KomzTheme.Typography.body)
-                .foregroundStyle(KomzTheme.Colors.textPrimary)
-                .lineLimit(3)
+        let dateLabel = KomzFormatters.relativeDateHeader(record.createdAt)
+        let timeLabel = KomzFormatters.timeString(record.createdAt)
+        let durationLabel = KomzFormatters.duration(seconds: Double(record.durationMs) / 1000.0)
+        let sourceLabel = record.source == .mic
+            ? KomzStrings.text("history.source.mic")
+            : KomzStrings.text("history.source.import")
 
-            HStack(spacing: KomzTheme.Spacing.space2) {
-                Image(systemName: record.source == .mic ? "mic.fill" : "doc.badge.waveform")
-                    .font(KomzTheme.Typography.caption)
-                    .foregroundStyle(KomzTheme.Colors.accent)
-                    .accessibilityHidden(true)
+        HStack(alignment: .center, spacing: KomzTheme.Spacing.space3) {
+            NavigationLink(destination: HistoryDetailView(record: record)) {
+                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
+                    HStack(spacing: KomzTheme.Spacing.space2) {
+                        Text("\(dateLabel) · \(timeLabel) · \(durationLabel) · \(sourceLabel)")
+                            .font(KomzTheme.Typography.caption)
+                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+                            .monospacedDigit()
+                            .lineLimit(1)
 
-                Text(record.createdAt, format: .dateTime.day().month().hour().minute())
-                    .font(KomzTheme.Typography.caption)
-                    .foregroundStyle(KomzTheme.Colors.textSecondary)
+                        Spacer(minLength: 0)
+                    }
 
-                Text("·")
-                    .font(KomzTheme.Typography.caption)
-                    .foregroundStyle(KomzTheme.Colors.textSecondary)
+                    Text(record.transcript)
+                        .font(KomzTheme.Typography.body)
+                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
 
-                Text(KomzFormatters.duration(seconds: Double(record.durationMs) / 1000.0))
-                    .font(KomzTheme.Typography.caption)
-                    .foregroundStyle(KomzTheme.Colors.textSecondary)
-
-                Spacer()
-
-                if let rating = record.localRating {
-                    Image(systemName: rating == .good ? "hand.thumbsup.fill" : "hand.thumbsdown.fill")
-                        .font(KomzTheme.Typography.caption)
-                        .foregroundStyle(KomzTheme.Colors.accent)
+                    if record.feedbackState == .queued {
+                        Text(KomzStrings.text("history.pending_feedback"))
+                            .font(KomzTheme.Typography.caption)
+                            .fontWeight(.medium)
+                            .foregroundStyle(KomzTheme.Colors.textOnWarningSubtle)
+                            .padding(.horizontal, KomzTheme.Spacing.space2 + 2)
+                            .padding(.vertical, KomzTheme.Spacing.space1)
+                            .background(KomzTheme.Colors.warningSubtle, in: Capsule())
+                    }
                 }
-
-                if record.feedbackState == .queued {
-                    Text(KomzStrings.text("history.pending_feedback"))
-                        .font(KomzTheme.Typography.caption)
-                        .foregroundStyle(KomzTheme.Colors.textOnWarningSubtle)
-                        .padding(.horizontal, KomzTheme.Spacing.space2)
-                        .padding(.vertical, KomzTheme.Spacing.space1)
-                        .background(KomzTheme.Colors.warningSubtle, in: Capsule())
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+
+            Button {
+                UIPasteboard.general.string = record.transcript
+                appState.showToast(KomzStrings.text("result.copied_toast"))
+            } label: {
+                KomzIcon(.copy, size: KomzTheme.Sizes.iconSm)
+                    .foregroundStyle(KomzTheme.Colors.textPrimary)
+                    .frame(width: KomzTheme.Sizes.minTouchTarget, height: KomzTheme.Sizes.minTouchTarget)
+                    .background(KomzTheme.Colors.background, in: Circle())
+                    .shadow(
+                        color: Color.black.opacity(colorScheme == .dark ? 0.25 : 0.06),
+                        radius: 6,
+                        x: 0,
+                        y: 2
+                    )
+            }
+            .buttonStyle(KomzPressButtonStyle())
+            .accessibilityLabel(KomzStrings.text("a11y.copy_transcript"))
         }
-        .padding(.vertical, KomzTheme.Spacing.space1)
+        .padding(KomzTheme.Spacing.space4)
+        .background(
+            KomzTheme.Colors.surfaceVariant,
+            in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+        )
     }
 }

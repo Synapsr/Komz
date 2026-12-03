@@ -5,552 +5,613 @@ import UIKit
 
 struct TranscribeView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.openURL) private var openURL
     @State private var isImportingFile = false
     @State private var feedbackInitialRating: FeedbackRating?
     @State private var showModelSheet = false
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: KomzTheme.Spacing.space5) {
-                    activeModelBanner
-
-                    if case .error(let message) = appState.phase {
-                        errorBanner(message: message)
-                    }
-
-                    switch appState.phase {
-                    case .loadingModel:
-                        statusCard(
-                            title: KomzStrings.text("recording.status.transcribing"),
-                            subtitle: nil,
-                            progress: nil
-                        )
-
-                    case .importing(let progress):
-                        importProgressCard(progress: progress)
-
-                    case .finalizing:
-                        statusCard(
-                            title: KomzStrings.text("recording.status.finalizing"),
-                            subtitle: nil,
-                            progress: nil
-                        )
-
-                    case .recording:
-                        recordingStatusCard
-                        transcriptCard
-
-                    case .result:
-                        transcriptCard
-                        feedbackPromptCard
-
-                    case .idle, .error:
-                        idleGuidanceCard
-                    }
+        Group {
+            switch appState.phase {
+            case .idle:
+                idleView
+            case .loadingModel:
+                workingStatusView(title: KomzStrings.text("recording.status.transcribing"))
+            case .finalizing:
+                workingStatusView(title: KomzStrings.text("recording.status.finalizing"))
+            case .recording:
+                recordingView
+            case .importing(let progress):
+                importingView(progress: progress)
+            case .result:
+                resultView
+            case .error(let message):
+                errorView(message: message)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(KomzTheme.Colors.background)
+        .fileImporter(
+            isPresented: $isImportingFile,
+            allowedContentTypes: [.audio],
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                if let url = urls.first {
+                    appState.importAudioFile(url: url)
                 }
-                .padding(.horizontal, KomzTheme.Sizes.cardPadding)
-                .padding(.top, KomzTheme.Spacing.space4)
-                .padding(.bottom, KomzTheme.Spacing.space6)
+            case .failure(let error):
+                appState.phase = .error(error.localizedDescription)
             }
-            .background(KomzTheme.Colors.background)
-            .safeAreaInset(edge: .bottom, spacing: KomzTheme.Spacing.space0) {
-                bottomRecordDock
-            }
-            .navigationTitle(KomzStrings.text("main.app_name"))
-            .fileImporter(
-                isPresented: $isImportingFile,
-                allowedContentTypes: [.audio],
-                allowsMultipleSelection: false
-            ) { result in
-                switch result {
-                case .success(let urls):
-                    if let url = urls.first {
-                        appState.importAudioFile(url: url)
-                    }
-                case .failure(let error):
-                    appState.phase = .error(error.localizedDescription)
-                }
-            }
-            .sheet(item: $feedbackInitialRating) { rating in
-                FeedbackSheetView(
-                    initialRating: rating,
-                    record: appState.lastCompletedRecord,
-                    transcript: appState.currentTranscript,
-                    audioSamples: appState.lastSessionAudioSamples
-                )
-            }
-            .sheet(isPresented: $showModelSheet) {
-                NavigationStack {
-                    ModelManagerView()
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button(KomzStrings.text("feedback.done")) {
-                                    showModelSheet = false
-                                }
+        }
+        .sheet(item: $feedbackInitialRating) { rating in
+            FeedbackSheetView(
+                initialRating: rating,
+                record: appState.lastCompletedRecord,
+                transcript: appState.currentTranscript,
+                audioSamples: appState.lastSessionAudioSamples
+            )
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(KomzTheme.Radius.lg)
+            .preferredColorScheme(appState.appearance.colorScheme)
+        }
+        .sheet(isPresented: $showModelSheet) {
+            NavigationStack {
+                ModelManagerView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(KomzStrings.text("feedback.done")) {
+                                showModelSheet = false
                             }
                         }
-                }
+                    }
             }
+            .presentationCornerRadius(KomzTheme.Radius.lg)
         }
     }
 
-    /// Docked above the tab bar via `safeAreaInset` so the round record button is
-    /// always fully visible and never clipped by the tab bar, in all states and Dynamic Type sizes.
-    private var bottomRecordDock: some View {
-        VStack(spacing: KomzTheme.Spacing.space3) {
-            Divider()
-                .overlay(KomzTheme.Colors.border)
+    // MARK: - Idle (main-idle)
 
-            VStack(spacing: KomzTheme.Spacing.space3) {
+    private var idleView: some View {
+        VStack(spacing: KomzTheme.Spacing.space0) {
+            KomzBrandHeader()
+
+            Spacer()
+
+            VStack(spacing: KomzTheme.Spacing.space6) {
                 RecordButtonView(
-                    isRecording: appState.phase == .recording,
-                    isProcessing: appState.phase == .loadingModel || appState.phase == .finalizing,
-                    isDisabled: appState.phase == .loadingModel || appState.phase == .finalizing || isImportingPhase,
-                    audioLevel: appState.liveAudioLevel
+                    isRecording: false,
+                    isProcessing: false,
+                    isDisabled: false,
+                    audioLevel: 0
                 ) {
                     appState.toggleRecording()
                 }
 
-                if appState.phase == .idle || isErrorPhase {
-                    Button {
-                        isImportingFile = true
-                    } label: {
-                        HStack(spacing: KomzTheme.Spacing.space2) {
-                            Image(systemName: "doc.badge.arrow.up")
-                                .font(KomzTheme.Typography.callout)
-                            Text(KomzStrings.text("main.import_button"))
-                                .font(KomzTheme.Typography.headline)
-                        }
-                        .foregroundStyle(KomzTheme.Colors.accent)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: KomzTheme.Sizes.buttonHeight)
-                        .background(
-                            KomzTheme.Colors.surface,
-                            in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                                .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1)
-                        )
+                Text(KomzStrings.text("main.idle.hint"))
+                    .font(KomzTheme.Typography.callout)
+                    .foregroundStyle(KomzTheme.Colors.textSecondary)
+
+                Button {
+                    isImportingFile = true
+                } label: {
+                    HStack(spacing: KomzTheme.Spacing.space2) {
+                        KomzIcon(.fileArrowUp, size: KomzTheme.Sizes.iconSm)
+                        Text(KomzStrings.text("main.import_button"))
+                            .font(KomzTheme.Typography.callout)
+                            .fontWeight(.medium)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(KomzStrings.text("a11y.import_audio"))
-                    .accessibilityIdentifier("import_audio_button")
+                    .foregroundStyle(KomzTheme.Colors.textPrimary)
+                    .padding(.horizontal, KomzTheme.Spacing.space5)
+                    .frame(minHeight: KomzTheme.Sizes.minTouchTarget)
+                    .background(KomzTheme.Colors.surfaceVariant, in: Capsule())
+                }
+                .buttonStyle(KomzPressButtonStyle())
+                .accessibilityLabel(KomzStrings.text("a11y.import_audio"))
+                .accessibilityIdentifier("import_audio_button")
+                .padding(.top, KomzTheme.Spacing.space2)
+            }
+            .padding(.horizontal, KomzTheme.Spacing.space6)
+
+            Spacer()
+        }
+    }
+
+    // MARK: - Recording (recording-active)
+
+    private var recordingView: some View {
+        let formattedTimer = KomzFormatters.duration(seconds: appState.elapsedSeconds)
+
+        return VStack(spacing: KomzTheme.Spacing.space0) {
+            HStack(spacing: KomzTheme.Spacing.space3) {
+                ZStack {
+                    Circle()
+                        .fill(KomzTheme.Colors.recordingDot.opacity(0.18))
+                        .frame(width: 20, height: 20)
+                    Circle()
+                        .fill(KomzTheme.Colors.recordingDot)
+                        .frame(width: 9, height: 9)
+                }
+                .accessibilityHidden(true)
+
+                Text(formattedTimer)
+                    .font(KomzTheme.Typography.timer)
+                    .tracking(KomzTheme.Tracking.timer)
+                    .foregroundStyle(KomzTheme.Colors.textPrimary)
+                    .accessibilityLabel(KomzStrings.format("a11y.recording_timer", formattedTimer))
+                    .accessibilityIdentifier("recording_timer_label")
+            }
+            .padding(.top, KomzTheme.Spacing.space5)
+            .padding(.bottom, KomzTheme.Spacing.space4)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
+                    if appState.currentTranscript.isEmpty {
+                        Text(KomzStrings.text("recording.live_placeholder"))
+                            .font(KomzTheme.Typography.transcript)
+                            .tracking(KomzTheme.Tracking.transcript)
+                            .lineSpacing(6)
+                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        liveTranscriptWithCursor
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier("live_transcript_text")
+                    }
+                }
+                .padding(.horizontal, KomzTheme.Spacing.space6)
+                .padding(.top, KomzTheme.Spacing.space4)
+                .padding(.bottom, KomzTheme.Spacing.space6)
+            }
+
+            VStack(spacing: KomzTheme.Spacing.space4) {
+                LevelMeterView(level: appState.liveAudioLevel)
+
+                RecordButtonView(
+                    isRecording: true,
+                    isProcessing: false,
+                    isDisabled: false,
+                    audioLevel: appState.liveAudioLevel
+                ) {
+                    appState.toggleRecording()
                 }
             }
-            .padding(.horizontal, KomzTheme.Sizes.cardPadding)
+            .padding(.horizontal, KomzTheme.Spacing.space6)
             .padding(.top, KomzTheme.Spacing.space2)
             .padding(.bottom, KomzTheme.Spacing.space4)
+            .background(KomzTheme.Colors.background)
         }
+    }
+
+    private var liveTranscriptWithCursor: some View {
+        let base = Text(appState.currentTranscript)
+            .font(KomzTheme.Typography.transcript)
+            .tracking(KomzTheme.Tracking.transcript)
+            .foregroundColor(KomzTheme.Colors.textPrimary)
+        let cursor = Text(" |")
+            .font(KomzTheme.Typography.transcript)
+            .fontWeight(.semibold)
+            .foregroundColor(KomzTheme.Colors.signature)
+
+        return (base + cursor)
+            .lineSpacing(6)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: - Loading / Finalizing
+
+    private func workingStatusView(title: String) -> some View {
+        VStack(spacing: KomzTheme.Spacing.space0) {
+            KomzBrandHeader()
+
+            Spacer()
+
+            VStack(spacing: KomzTheme.Spacing.space5) {
+                RecordButtonView(
+                    isRecording: false,
+                    isProcessing: true,
+                    isDisabled: true,
+                    audioLevel: 0,
+                    action: {}
+                )
+
+                Text(title)
+                    .font(KomzTheme.Typography.callout)
+                    .foregroundStyle(KomzTheme.Colors.textSecondary)
+            }
+            .padding(.horizontal, KomzTheme.Spacing.space6)
+
+            Spacer()
+        }
+    }
+
+    // MARK: - Importing (importing-progress)
+
+    private func importingView(progress: Double) -> some View {
+        let pct = Int((progress * 100.0).rounded())
+
+        return VStack(spacing: KomzTheme.Spacing.space0) {
+            KomzBrandHeader()
+
+            Spacer()
+
+            VStack(spacing: KomzTheme.Spacing.space5) {
+                ZStack {
+                    Circle()
+                        .fill(KomzTheme.Colors.recordingSubtle)
+                        .frame(width: 60, height: 60)
+                    KomzIcon(.fileArrowUp, size: 26)
+                        .foregroundStyle(KomzTheme.Colors.signature)
+                }
+                .accessibilityHidden(true)
+
+                VStack(spacing: KomzTheme.Spacing.space2) {
+                    Text(KomzStrings.percent("import.progress", pct))
+                        .font(KomzTheme.Typography.title)
+                        .tracking(KomzTheme.Tracking.title)
+                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+                        .monospacedDigit()
+
+                    if let fileName = appState.importedFileName {
+                        Text(KomzStrings.format("import.file_label", fileName))
+                            .font(KomzTheme.Typography.callout)
+                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                }
+
+                KomzProgressBar(value: progress)
+                    .padding(.horizontal, KomzTheme.Spacing.space2)
+
+                if !appState.currentTranscript.isEmpty {
+                    Text(appState.currentTranscript)
+                        .font(KomzTheme.Typography.callout)
+                        .foregroundStyle(KomzTheme.Colors.textSecondary)
+                        .lineLimit(3)
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .padding(.horizontal, KomzTheme.Spacing.space6)
+
+            Spacer()
+
+            Button(role: .destructive) {
+                appState.resetForNewRecording()
+            } label: {
+                Text(KomzStrings.text("import.cancel"))
+                    .font(KomzTheme.Typography.callout)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(KomzTheme.Colors.textPrimary)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: KomzTheme.Sizes.buttonHeight)
+                    .background(KomzTheme.Colors.surfaceVariant, in: Capsule())
+            }
+            .buttonStyle(KomzPressButtonStyle())
+            .padding(.horizontal, KomzTheme.Spacing.space5)
+            .padding(.bottom, KomzTheme.Spacing.space6)
+        }
+    }
+
+    // MARK: - Result (result)
+
+    private var resultView: some View {
+        VStack(spacing: KomzTheme.Spacing.space0) {
+            resultTopBar
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space4) {
+                    if appState.currentTranscript.isEmpty {
+                        Text(KomzStrings.text("result.empty_speech"))
+                            .font(KomzTheme.Typography.transcript)
+                            .tracking(KomzTheme.Tracking.transcript)
+                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Text(appState.currentTranscript)
+                            .font(KomzTheme.Typography.transcript)
+                            .tracking(KomzTheme.Tracking.transcript)
+                            .lineSpacing(7)
+                            .foregroundStyle(KomzTheme.Colors.textPrimary)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier("transcript_result_text")
+                    }
+                }
+                .padding(.horizontal, KomzTheme.Spacing.space6)
+                .padding(.top, KomzTheme.Spacing.space4)
+                .padding(.bottom, KomzTheme.Spacing.space6)
+            }
+
+            resultBottomDock
+        }
+    }
+
+    private var resultTopBar: some View {
+        HStack(alignment: .center, spacing: KomzTheme.Spacing.space3) {
+            if let record = appState.lastCompletedRecord {
+                let dateLabel = KomzFormatters.relativeDateHeader(record.createdAt)
+                let durationStr = KomzFormatters.duration(seconds: Double(record.durationMs) / 1000.0)
+                Text("\(dateLabel) · \(durationStr)")
+                    .font(KomzTheme.Typography.caption)
+                    .foregroundStyle(KomzTheme.Colors.textSecondary)
+                    .monospacedDigit()
+            } else {
+                Text(KomzStrings.text("result.title"))
+                    .font(KomzTheme.Typography.caption)
+                    .foregroundStyle(KomzTheme.Colors.textSecondary)
+            }
+
+            Spacer()
+
+            Button {
+                appState.resetForNewRecording()
+            } label: {
+                HStack(spacing: KomzTheme.Spacing.space1 + 2) {
+                    KomzIcon(.plus, size: 16)
+                    Text(KomzStrings.text("result.new_short"))
+                        .font(KomzTheme.Typography.callout)
+                        .fontWeight(.medium)
+                }
+                .foregroundStyle(KomzTheme.Colors.textPrimary)
+                .padding(.horizontal, KomzTheme.Spacing.space3)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(KomzStrings.text("result.new_recording"))
+            .accessibilityIdentifier("new_recording_button")
+        }
+        .padding(.horizontal, KomzTheme.Spacing.space6)
+        .padding(.top, KomzTheme.Spacing.space3)
+        .padding(.bottom, KomzTheme.Spacing.space2)
+    }
+
+    private var resultBottomDock: some View {
+        VStack(spacing: KomzTheme.Spacing.space3) {
+            if !appState.currentTranscript.isEmpty {
+                HStack(spacing: KomzTheme.Spacing.space3) {
+                    Button {
+                        UIPasteboard.general.string = appState.currentTranscript
+                        appState.showToast(KomzStrings.text("result.copied_toast"))
+                    } label: {
+                        HStack(spacing: KomzTheme.Spacing.space2) {
+                            KomzIcon(.copy, size: KomzTheme.Sizes.iconSm)
+                            Text(KomzStrings.text("result.copy"))
+                        }
+                        .font(KomzTheme.Typography.callout)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: KomzTheme.Sizes.buttonHeight)
+                        .background(KomzTheme.Colors.accent, in: Capsule())
+                    }
+                    .buttonStyle(KomzPressButtonStyle())
+                    .accessibilityLabel(KomzStrings.text("a11y.copy_transcript"))
+                    .accessibilityIdentifier("copy_transcript_button")
+
+                    ShareLink(item: appState.currentTranscript) {
+                        KomzIcon(.export, size: 20)
+                            .foregroundStyle(KomzTheme.Colors.textPrimary)
+                            .frame(width: KomzTheme.Sizes.buttonHeight, height: KomzTheme.Sizes.buttonHeight)
+                            .background(KomzTheme.Colors.surfaceVariant, in: Circle())
+                    }
+                    .buttonStyle(KomzPressButtonStyle())
+                    .accessibilityLabel(KomzStrings.text("a11y.share_transcript"))
+                    .accessibilityIdentifier("share_transcript_button")
+                }
+
+                inlineFeedbackStrip
+            } else {
+                Button {
+                    appState.resetForNewRecording()
+                } label: {
+                    Text(KomzStrings.text("result.new_recording"))
+                        .font(KomzTheme.Typography.callout)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: KomzTheme.Sizes.buttonHeight)
+                        .background(KomzTheme.Colors.accent, in: Capsule())
+                }
+                .buttonStyle(KomzPressButtonStyle())
+            }
+        }
+        .padding(.horizontal, KomzTheme.Spacing.space5)
+        .padding(.top, KomzTheme.Spacing.space2)
+        .padding(.bottom, KomzTheme.Spacing.space4)
         .background(KomzTheme.Colors.background)
     }
 
-    private var isImportingPhase: Bool {
-        if case .importing = appState.phase { return true }
-        return false
-    }
-
-    private var isErrorPhase: Bool {
-        if case .error = appState.phase { return true }
-        return false
-    }
-
-    private var activeModelBanner: some View {
-        let activePack = appState.modelManager.activePack
-        return Button {
-            showModelSheet = true
-        } label: {
-            HStack(spacing: KomzTheme.Spacing.space3) {
-                Image(systemName: activePack != nil ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
-                    .font(KomzTheme.Typography.headline)
-                    .foregroundStyle(activePack != nil ? KomzTheme.Colors.success : KomzTheme.Colors.warning)
-
-                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space1) {
-                    if let activePack {
-                        Text(KomzStrings.format("main.active_pack", PackDisplayHelper.displayName(for: activePack)))
-                            .font(KomzTheme.Typography.callout)
-                            .foregroundStyle(KomzTheme.Colors.textPrimary)
-                            .lineLimit(1)
-                    } else {
-                        Text(KomzStrings.override("main.no_active_pack"))
-                            .font(KomzTheme.Typography.callout)
-                            .foregroundStyle(KomzTheme.Colors.textPrimary)
-                            .lineLimit(1)
-                        Text(KomzStrings.override("main.tap_to_install_pack"))
-                            .font(KomzTheme.Typography.caption)
-                            .foregroundStyle(KomzTheme.Colors.textSecondary)
-                    }
-                }
-
-                Spacer()
-
-                if activePack != nil {
-                    HStack(spacing: KomzTheme.Spacing.space1) {
-                        Image(systemName: "checkmark.shield")
-                        Text(KomzStrings.text("main.offline_badge"))
-                    }
-                    .font(KomzTheme.Typography.caption)
-                    .foregroundStyle(KomzTheme.Colors.textOnSuccessSubtle)
-                    .padding(.horizontal, KomzTheme.Spacing.space2)
-                    .padding(.vertical, KomzTheme.Spacing.space1)
-                    .background(KomzTheme.Colors.successSubtle, in: Capsule())
-                }
-
-                Image(systemName: "chevron.right")
-                    .font(KomzTheme.Typography.caption)
-                    .foregroundStyle(KomzTheme.Colors.textSecondary)
-            }
-            .padding(KomzTheme.Spacing.space4)
-            .frame(minHeight: KomzTheme.Sizes.minTouchTarget)
-            .background(KomzTheme.Colors.surface, in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md))
-            .overlay(
-                RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                    .stroke(KomzTheme.Colors.border, lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("active_model_banner")
-    }
-
-    private func errorBanner(message: String) -> some View {
-        HStack(alignment: .top, spacing: KomzTheme.Spacing.space3) {
-            Image(systemName: "exclamationmark.circle.fill")
-                .foregroundStyle(KomzTheme.Colors.danger)
-            Text(message)
-                .font(KomzTheme.Typography.callout)
-                .foregroundStyle(KomzTheme.Colors.textOnDangerSubtle)
-            Spacer()
-        }
-        .padding(KomzTheme.Spacing.space4)
-        .background(KomzTheme.Colors.dangerSubtle, in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md))
-    }
-
-    private var idleGuidanceCard: some View {
-        VStack(spacing: KomzTheme.Spacing.space3) {
-            Text(KomzStrings.text("main.idle.hint"))
-                .font(KomzTheme.Typography.body)
-                .foregroundStyle(KomzTheme.Colors.textSecondary)
-                .multilineTextAlignment(.center)
-
-            Text(KomzStrings.text("import.supported_formats"))
-                .font(KomzTheme.Typography.caption)
-                .foregroundStyle(KomzTheme.Colors.textSecondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(KomzTheme.Sizes.cardPadding)
-    }
-
-    private var recordingStatusCard: some View {
-        let formattedTimer = KomzFormatters.duration(seconds: appState.elapsedSeconds)
-        return VStack(spacing: KomzTheme.Spacing.space3) {
-            HStack(spacing: KomzTheme.Spacing.space2) {
-                Circle()
-                    .fill(KomzTheme.Colors.recording)
-                    .frame(width: KomzTheme.Spacing.space2, height: KomzTheme.Spacing.space2)
-                Text(KomzStrings.text("recording.status.listening"))
+    private var inlineFeedbackStrip: some View {
+        HStack(spacing: KomzTheme.Spacing.space3) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(KomzStrings.text("feedback.prompt"))
                     .font(KomzTheme.Typography.callout)
-                    .foregroundStyle(KomzTheme.Colors.textOnRecordingSubtle)
-            }
-            .padding(.horizontal, KomzTheme.Spacing.space3)
-            .padding(.vertical, KomzTheme.Spacing.space1)
-            .background(KomzTheme.Colors.recordingSubtle, in: Capsule())
-
-            Text(formattedTimer)
-                .font(KomzTheme.Typography.timer)
-                .foregroundStyle(KomzTheme.Colors.textPrimary)
-                .accessibilityLabel(KomzStrings.format("a11y.recording_timer", formattedTimer))
-                .accessibilityIdentifier("recording_timer_label")
-
-            LevelMeterView(level: appState.liveAudioLevel)
-
-            Text(KomzStrings.text("recording.silence_hint"))
-                .font(KomzTheme.Typography.caption)
-                .foregroundStyle(KomzTheme.Colors.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(KomzTheme.Sizes.cardPadding)
-        .background(KomzTheme.Colors.surface, in: RoundedRectangle(cornerRadius: KomzTheme.Radius.lg))
-        .overlay(
-            RoundedRectangle(cornerRadius: KomzTheme.Radius.lg)
-                .stroke(KomzTheme.Colors.border, lineWidth: 1)
-        )
-    }
-
-    private func statusCard(title: String, subtitle: String?, progress: Double?) -> some View {
-        VStack(spacing: KomzTheme.Spacing.space3) {
-            ProgressView()
-                .tint(KomzTheme.Colors.accent)
-            Text(title)
-                .font(KomzTheme.Typography.headline)
-                .foregroundStyle(KomzTheme.Colors.textPrimary)
-            if let subtitle {
-                Text(subtitle)
-                    .font(KomzTheme.Typography.caption)
-                    .foregroundStyle(KomzTheme.Colors.textSecondary)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(KomzTheme.Sizes.cardPadding)
-        .background(KomzTheme.Colors.surface, in: RoundedRectangle(cornerRadius: KomzTheme.Radius.lg))
-        .overlay(
-            RoundedRectangle(cornerRadius: KomzTheme.Radius.lg)
-                .stroke(KomzTheme.Colors.border, lineWidth: 1)
-        )
-    }
-
-    private func importProgressCard(progress: Double) -> some View {
-        let pct = Int((progress * 100.0).rounded())
-        return VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
-            Text(KomzStrings.text("import.title"))
-                .font(KomzTheme.Typography.headline)
-                .foregroundStyle(KomzTheme.Colors.textPrimary)
-
-            if let fileName = appState.importedFileName {
-                Text(KomzStrings.format("import.file_label", fileName))
-                    .font(KomzTheme.Typography.caption)
-                    .foregroundStyle(KomzTheme.Colors.textSecondary)
-            }
-
-            ProgressView(value: progress)
-                .tint(KomzTheme.Colors.accent)
-
-            HStack {
-                Text(KomzStrings.percent("import.progress", pct))
-                    .font(KomzTheme.Typography.caption)
-                    .foregroundStyle(KomzTheme.Colors.textSecondary)
-                Spacer()
-                Button(KomzStrings.text("import.cancel"), role: .destructive) {
-                    appState.resetForNewRecording()
-                }
-                .font(KomzTheme.Typography.callout)
-            }
-        }
-        .padding(KomzTheme.Sizes.cardPadding)
-        .background(KomzTheme.Colors.surface, in: RoundedRectangle(cornerRadius: KomzTheme.Radius.lg))
-        .overlay(
-            RoundedRectangle(cornerRadius: KomzTheme.Radius.lg)
-                .stroke(KomzTheme.Colors.border, lineWidth: 1)
-        )
-    }
-
-    private var transcriptCard: some View {
-        VStack(alignment: .leading, spacing: KomzTheme.Spacing.space4) {
-            HStack {
-                Text(KomzStrings.text("result.title"))
-                    .font(KomzTheme.Typography.headline)
-                    .foregroundStyle(KomzTheme.Colors.textSecondary)
-                Spacer()
-                if let record = appState.lastCompletedRecord, appState.phase == .result {
-                    let durationStr = KomzFormatters.duration(seconds: Double(record.durationMs) / 1000.0)
-                    let packName = PackDisplayHelper.displayName(
-                        packID: record.modelId,
-                        config: appState.modelManager.activePack?.config
-                    )
-                    Text(KomzStrings.format("result.meta", durationStr, packName))
-                        .font(KomzTheme.Typography.caption)
-                        .foregroundStyle(KomzTheme.Colors.textSecondary)
-                } else if appState.phase == .recording || appState.phase == .finalizing {
-                    ProgressView()
-                        .controlSize(.small)
-                }
-            }
-
-            if appState.currentTranscript.isEmpty {
-                Text(
-                    appState.phase == .recording
-                        ? KomzStrings.text("recording.live_placeholder")
-                        : KomzStrings.text("result.empty_speech")
-                )
-                .font(KomzTheme.Typography.body)
-                .foregroundStyle(KomzTheme.Colors.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, KomzTheme.Spacing.space2)
-            } else {
-                Text(appState.currentTranscript)
-                    .font(KomzTheme.Typography.body)
+                    .fontWeight(.medium)
                     .foregroundStyle(KomzTheme.Colors.textPrimary)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("transcript_result_text")
-            }
 
-            if appState.phase == .result {
-                Divider()
-                    .overlay(KomzTheme.Colors.border)
-
-                VStack(spacing: KomzTheme.Spacing.space3) {
-                    if !appState.currentTranscript.isEmpty {
-                        HStack(spacing: KomzTheme.Spacing.space3) {
-                            Button {
-                                UIPasteboard.general.string = appState.currentTranscript
-                                appState.showToast(KomzStrings.text("result.copied_toast"))
-                            } label: {
-                                HStack(spacing: KomzTheme.Spacing.space2) {
-                                    Image(systemName: "doc.on.doc")
-                                    Text(KomzStrings.text("result.copy"))
-                                }
-                                .font(KomzTheme.Typography.headline)
-                                .foregroundStyle(KomzTheme.Colors.textOnAccent)
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: KomzTheme.Sizes.buttonHeight)
-                                .background(
-                                    KomzTheme.Colors.accent,
-                                    in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                                )
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(KomzStrings.text("a11y.copy_transcript"))
-                            .accessibilityIdentifier("copy_transcript_button")
-
-                            ShareLink(item: appState.currentTranscript) {
-                                HStack(spacing: KomzTheme.Spacing.space2) {
-                                    Image(systemName: "square.and.arrow.up")
-                                    Text(KomzStrings.text("result.share"))
-                                }
-                                .font(KomzTheme.Typography.headline)
-                                .foregroundStyle(KomzTheme.Colors.textPrimary)
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: KomzTheme.Sizes.buttonHeight)
-                                .background(
-                                    KomzTheme.Colors.surface,
-                                    in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                                        .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1.5)
-                                )
-                            }
-                            .accessibilityLabel(KomzStrings.text("a11y.share_transcript"))
-                        }
-
-                        Button {
-                            appState.resetForNewRecording()
-                        } label: {
-                            HStack(spacing: KomzTheme.Spacing.space2) {
-                                Image(systemName: "mic")
-                                Text(KomzStrings.text("result.new_recording"))
-                            }
-                            .font(KomzTheme.Typography.headline)
-                            .foregroundStyle(KomzTheme.Colors.textPrimary)
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: KomzTheme.Sizes.buttonHeight)
-                            .background(
-                                KomzTheme.Colors.surfaceVariant,
-                                in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                                    .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1.5)
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("new_recording_button")
-                    } else {
-                        Button {
-                            appState.resetForNewRecording()
-                        } label: {
-                            HStack(spacing: KomzTheme.Spacing.space2) {
-                                Image(systemName: "arrow.counterclockwise")
-                                Text(KomzStrings.text("result.new_recording"))
-                            }
-                            .font(KomzTheme.Typography.headline)
-                            .foregroundStyle(KomzTheme.Colors.textOnAccent)
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: KomzTheme.Sizes.buttonHeight)
-                            .background(
-                                KomzTheme.Colors.accent,
-                                in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                            )
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
-        .padding(KomzTheme.Sizes.cardPadding)
-        .background(KomzTheme.Colors.surface, in: RoundedRectangle(cornerRadius: KomzTheme.Radius.lg))
-        .overlay(
-            RoundedRectangle(cornerRadius: KomzTheme.Radius.lg)
-                .stroke(KomzTheme.Colors.border, lineWidth: 1)
-        )
-    }
-
-    private var feedbackPromptCard: some View {
-        VStack(alignment: .leading, spacing: KomzTheme.Spacing.space4) {
-            Text(KomzStrings.text("feedback.prompt"))
-                .font(KomzTheme.Typography.headline)
-                .foregroundStyle(KomzTheme.Colors.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .center)
-
-            if let record = appState.lastCompletedRecord, let rating = record.localRating {
-                HStack(spacing: KomzTheme.Spacing.space2) {
-                    Image(systemName: rating == .good ? "hand.thumbsup.fill" : "hand.thumbsdown.fill")
-                        .foregroundStyle(KomzTheme.Colors.accent)
+                if let record = appState.lastCompletedRecord,
+                   record.localRating != nil,
+                   record.feedbackState != .none {
                     Text(feedbackStateLabel(record.feedbackState))
                         .font(KomzTheme.Typography.caption)
                         .foregroundStyle(KomzTheme.Colors.textSecondary)
                 }
-                .frame(maxWidth: .infinity, alignment: .center)
             }
 
-            HStack(spacing: KomzTheme.Spacing.space3) {
-                Button {
-                    feedbackInitialRating = .good
-                } label: {
-                    HStack(spacing: KomzTheme.Spacing.space2) {
-                        Image(systemName: "hand.thumbsup")
-                        Text(KomzStrings.text("feedback.thumb_up"))
-                    }
-                    .font(KomzTheme.Typography.headline)
-                    .foregroundStyle(KomzTheme.Colors.textPrimary)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: KomzTheme.Sizes.buttonHeight)
-                    .background(
-                        KomzTheme.Colors.surface,
-                        in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                            .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1)
-                    )
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(KomzStrings.text("a11y.feedback_good"))
-                .accessibilityIdentifier("feedback_thumbs_up_button")
+            Spacer(minLength: KomzTheme.Spacing.space2)
 
-                Button {
-                    feedbackInitialRating = .bad
-                } label: {
-                    HStack(spacing: KomzTheme.Spacing.space2) {
-                        Image(systemName: "hand.thumbsdown")
-                        Text(KomzStrings.text("feedback.thumb_down"))
-                    }
-                    .font(KomzTheme.Typography.headline)
-                    .foregroundStyle(KomzTheme.Colors.textPrimary)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: KomzTheme.Sizes.buttonHeight)
-                    .background(
-                        KomzTheme.Colors.surface,
-                        in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: KomzTheme.Radius.md)
-                            .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1)
-                    )
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(KomzStrings.text("a11y.feedback_bad"))
-                .accessibilityIdentifier("feedback_thumbs_down_button")
+            HStack(spacing: KomzTheme.Spacing.space2) {
+                feedbackThumbButton(
+                    rating: .good,
+                    glyph: .thumbsUp,
+                    a11yLabel: KomzStrings.text("a11y.feedback_good"),
+                    identifier: "feedback_thumbs_up_button"
+                )
+
+                feedbackThumbButton(
+                    rating: .bad,
+                    glyph: .thumbsDown,
+                    a11yLabel: KomzStrings.text("a11y.feedback_bad"),
+                    identifier: "feedback_thumbs_down_button"
+                )
             }
         }
-        .padding(KomzTheme.Sizes.cardPadding)
-        .background(KomzTheme.Colors.surface, in: RoundedRectangle(cornerRadius: KomzTheme.Radius.lg))
-        .overlay(
-            RoundedRectangle(cornerRadius: KomzTheme.Radius.lg)
-                .stroke(KomzTheme.Colors.border, lineWidth: 1)
+        .padding(.horizontal, KomzTheme.Spacing.space4)
+        .padding(.vertical, KomzTheme.Spacing.space3)
+        .background(
+            KomzTheme.Colors.surfaceVariant,
+            in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
         )
+    }
+
+    private func feedbackThumbButton(
+        rating: FeedbackRating,
+        glyph: KomzGlyph,
+        a11yLabel: String,
+        identifier: String
+    ) -> some View {
+        let isSelected = appState.lastCompletedRecord?.localRating == rating
+        return Button {
+            feedbackInitialRating = rating
+        } label: {
+            KomzIcon(glyph, size: 20)
+                .foregroundStyle(isSelected ? KomzTheme.Colors.textOnAccent : KomzTheme.Colors.textPrimary)
+                .frame(width: KomzTheme.Sizes.minTouchTarget, height: KomzTheme.Sizes.minTouchTarget)
+                .background(
+                    isSelected ? KomzTheme.Colors.accent : KomzTheme.Colors.background,
+                    in: Circle()
+                )
+                .shadow(
+                    color: Color.black.opacity(colorScheme == .dark ? 0.25 : 0.06),
+                    radius: 6,
+                    x: 0,
+                    y: 2
+                )
+        }
+        .buttonStyle(KomzPressButtonStyle())
+        .accessibilityLabel(a11yLabel)
+        .accessibilityIdentifier(identifier)
+    }
+
+    // MARK: - Error (error-*)
+
+    private func errorView(message: String) -> some View {
+        let isMicError = message.localizedCaseInsensitiveContains("micro")
+            || message.localizedCaseInsensitiveContains("permission")
+        let isModelError = appState.modelManager.activePack == nil
+            || message.localizedCaseInsensitiveContains("modèle")
+            || message.localizedCaseInsensitiveContains("model")
+
+        let title: String
+        let icon: KomzGlyph
+        if isMicError {
+            title = KomzStrings.text("errors.mic_denied.title")
+            icon = .microphoneSlash
+        } else if isModelError {
+            title = KomzStrings.text("errors.model_load_failed.title")
+            icon = .warningCircle
+        } else {
+            title = KomzStrings.text("errors.unsupported_file.title")
+            icon = .fileX
+        }
+
+        return VStack(spacing: KomzTheme.Spacing.space0) {
+            KomzBrandHeader()
+
+            Spacer()
+
+            VStack(spacing: KomzTheme.Spacing.space5) {
+                ZStack {
+                    Circle()
+                        .fill(KomzTheme.Colors.dangerSubtle)
+                        .frame(width: 60, height: 60)
+                    KomzIcon(icon, size: 26)
+                        .foregroundStyle(KomzTheme.Colors.danger)
+                }
+                .accessibilityHidden(true)
+
+                VStack(spacing: KomzTheme.Spacing.space2) {
+                    Text(title)
+                        .font(KomzTheme.Typography.title)
+                        .tracking(KomzTheme.Tracking.title)
+                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+                        .multilineTextAlignment(.center)
+
+                    Text(message)
+                        .font(KomzTheme.Typography.body)
+                        .foregroundStyle(KomzTheme.Colors.textSecondary)
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .padding(.horizontal, KomzTheme.Spacing.space6)
+
+            Spacer()
+
+            VStack(spacing: KomzTheme.Spacing.space3) {
+                if isMicError {
+                    Button {
+                        if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
+                            openURL(settingsURL)
+                        }
+                    } label: {
+                        Text(KomzStrings.text("errors.mic_denied.action"))
+                            .font(KomzTheme.Typography.callout)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: KomzTheme.Sizes.buttonHeight)
+                            .background(KomzTheme.Colors.accent, in: Capsule())
+                    }
+                    .buttonStyle(KomzPressButtonStyle())
+                } else if isModelError {
+                    Button {
+                        showModelSheet = true
+                    } label: {
+                        Text(KomzStrings.text("errors.model_load_failed.action"))
+                            .font(KomzTheme.Typography.callout)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: KomzTheme.Sizes.buttonHeight)
+                            .background(KomzTheme.Colors.accent, in: Capsule())
+                    }
+                    .buttonStyle(KomzPressButtonStyle())
+                } else {
+                    Button {
+                        isImportingFile = true
+                    } label: {
+                        Text(KomzStrings.text("errors.unsupported_file.action"))
+                            .font(KomzTheme.Typography.callout)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: KomzTheme.Sizes.buttonHeight)
+                            .background(KomzTheme.Colors.accent, in: Capsule())
+                    }
+                    .buttonStyle(KomzPressButtonStyle())
+                }
+
+                Button {
+                    appState.resetForNewRecording()
+                } label: {
+                    Text(KomzStrings.text("errors.dismiss"))
+                        .font(KomzTheme.Typography.callout)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: KomzTheme.Sizes.buttonHeight)
+                        .background(KomzTheme.Colors.surfaceVariant, in: Capsule())
+                }
+                .buttonStyle(KomzPressButtonStyle())
+            }
+            .padding(.horizontal, KomzTheme.Spacing.space5)
+            .padding(.bottom, KomzTheme.Spacing.space6)
+        }
     }
 
     private func feedbackStateLabel(_ state: FeedbackSubmissionState) -> String {

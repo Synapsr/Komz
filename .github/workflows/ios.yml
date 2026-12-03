@@ -5,11 +5,19 @@ on:
     paths:
       - 'apps/ios/**'
       - 'design/generated/ios/**'
+      - 'design/sky/ios/**'
+      - 'design/fonts/**'
+      - 'design/icons/phosphor/**'
+      - 'design/icon/ios/**'
       - '.github/workflows/ios.yml'
   pull_request:
     paths:
       - 'apps/ios/**'
       - 'design/generated/ios/**'
+      - 'design/sky/ios/**'
+      - 'design/fonts/**'
+      - 'design/icons/phosphor/**'
+      - 'design/icon/ios/**'
       - '.github/workflows/ios.yml'
   workflow_dispatch:
 

@@ -6,16 +6,30 @@ final class KomzUITests: XCTestCase {
     }
 
     @MainActor
-    func testOnboardingFlowAndScreenshots() {
+    func testOnboardingAndOtherModelLightAndDark() {
+        runOnboardingCapture(themeFlag: "-UITestLight", suffix: "light")
+        runOnboardingCapture(themeFlag: "-UITestDark", suffix: "dark")
+    }
+
+    @MainActor
+    func testMainIdleAndRecordingLightAndDark() {
+        runMainIdleCapture(themeFlag: "-UITestLight", suffix: "light")
+        runMainIdleCapture(themeFlag: "-UITestDark", suffix: "dark")
+        runRecordingCapture(themeFlag: "-UITestLight", suffix: "light")
+        runRecordingCapture(themeFlag: "-UITestDark", suffix: "dark")
+    }
+
+    @MainActor
+    func testResultFeedbackHistoryAndSettingsLightAndDark() {
+        runResultAndTabsCapture(themeFlag: "-UITestLight", suffix: "light", verifySubmitLocal: true)
+        runResultAndTabsCapture(themeFlag: "-UITestDark", suffix: "dark", verifySubmitLocal: false)
+    }
+
+    @MainActor
+    private func runOnboardingCapture(themeFlag: String, suffix: String) {
         let app = XCUIApplication()
-        app.launchArguments = ["-UITestOnboarding", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launchArguments = ["-UITestOnboarding", "-UITestFR", themeFlag, "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
-
-        let continueButton = app.buttons["onboarding_continue_button"]
-        XCTAssertTrue(continueButton.waitForExistence(timeout: 10))
-        attachScreenshot(name: "01-onboarding-welcome", app: app)
-
-        continueButton.tap()
 
         let primaryCTA = app.buttons["onboarding_primary_cta_button"]
         XCTAssertTrue(primaryCTA.waitForExistence(timeout: 10))
@@ -24,52 +38,118 @@ final class KomzUITests: XCTestCase {
             primaryCTA.label.contains("107 Mo"),
             "Onboarding download CTA should display rounded SI size '107 Mo', got '\(primaryCTA.label)'"
         )
-        let skipButton = app.buttons["onboarding_skip_button"]
-        XCTAssertTrue(skipButton.waitForExistence(timeout: 5))
-        // Verify localized French full pack name appears on onboarding model screen
-        XCTAssertTrue(app.staticTexts["Léger — modèle français temporaire"].waitForExistence(timeout: 5))
-        attachScreenshot(name: "02-onboarding-models", app: app)
+        sleep(1)
+        attachScreenshot(name: "onboarding-choose-pack-\(suffix)", app: app)
+
+        let otherModelButton = app.buttons["onboarding_other_model_button"]
+        XCTAssertTrue(otherModelButton.waitForExistence(timeout: 5))
+        otherModelButton.tap()
+
+        let sheetInstallButton = app.buttons["other_model_install_button"]
+        XCTAssertTrue(sheetInstallButton.waitForExistence(timeout: 5))
+        sleep(1)
+        attachScreenshot(name: "onboarding-other-model-\(suffix)", app: app)
+
+        app.terminate()
     }
 
     @MainActor
-    func testTranscribeResultFeedbackConsentHistoryAndSettings() {
+    private func runMainIdleCapture(themeFlag: String, suffix: String) {
         let app = XCUIApplication()
-        app.launchArguments = ["-UITestSeedDemo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launchArguments = ["-UITestMainIdle", "-UITestFR", themeFlag, "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+
+        let recordButton = app.buttons["main_record_button"]
+        let tabRecord = app.buttons["tab_record"]
+        XCTAssertTrue(recordButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(tabRecord.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(
+            recordButton.frame.maxY,
+            tabRecord.frame.minY,
+            "Idle record button (\(recordButton.frame)) must not be clipped by bottom tab bar (\(tabRecord.frame))"
+        )
+        sleep(1)
+        attachScreenshot(name: "main-idle-\(suffix)", app: app)
+
+        app.terminate()
+    }
+
+    @MainActor
+    private func runRecordingCapture(themeFlag: String, suffix: String) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestRecording", "-UITestFR", themeFlag, "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+
+        let timerLabel = app.staticTexts["recording_timer_label"]
+        let recordButton = app.buttons["main_record_button"]
+        let tabRecord = app.buttons["tab_record"]
+        XCTAssertTrue(timerLabel.waitForExistence(timeout: 10))
+        XCTAssertTrue(recordButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(tabRecord.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(
+            recordButton.frame.maxY,
+            tabRecord.frame.minY,
+            "Recording stop orb (\(recordButton.frame)) must not be clipped by bottom tab bar (\(tabRecord.frame))"
+        )
+        sleep(1)
+        attachScreenshot(name: "recording-active-\(suffix)", app: app)
+
+        app.terminate()
+    }
+
+    @MainActor
+    private func runResultAndTabsCapture(themeFlag: String, suffix: String, verifySubmitLocal: Bool) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestSeedDemo", "-UITestFR", themeFlag, "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
 
         let transcript = app.staticTexts["transcript_result_text"]
         XCTAssertTrue(transcript.waitForExistence(timeout: 10))
+        sleep(1)
+        attachScreenshot(name: "result-\(suffix)", app: app)
 
-        // Verify the round record button is completely above the tab bar (never clipped)
-        let recordButton = app.buttons["main_record_button"]
-        let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(recordButton.waitForExistence(timeout: 5))
-        XCTAssertTrue(tabBar.waitForExistence(timeout: 5))
-        XCTAssertLessThanOrEqual(
-            recordButton.frame.maxY,
-            tabBar.frame.minY,
-            "Record button (\(recordButton.frame)) must not be clipped by the tab bar (\(tabBar.frame))"
-        )
+        // History tab (captured before local feedback submission so seeded pending badge stays visible)
+        let tabHistory = app.buttons["tab_history"]
+        XCTAssertTrue(tabHistory.waitForExistence(timeout: 5))
+        tabHistory.tap()
 
-        // Verify consistent active pack banner (no "Aucun pack" warning when active pack is installed)
-        let banner = app.buttons["active_model_banner"]
-        XCTAssertTrue(banner.waitForExistence(timeout: 5))
-        XCTAssertTrue(
-            banner.label.contains("Léger") || app.staticTexts["Pack actif : Léger"].exists,
-            "Active pack banner should show localized pack name 'Léger'"
-        )
+        let deleteAll = app.buttons["history_delete_all_button"]
+        XCTAssertTrue(deleteAll.waitForExistence(timeout: 5))
+        sleep(1)
+        attachScreenshot(name: "history-list-\(suffix)", app: app)
 
-        attachScreenshot(name: "03-transcribe-result", app: app)
+        // Settings tab
+        let tabSettings = app.buttons["tab_settings"]
+        XCTAssertTrue(tabSettings.waitForExistence(timeout: 5))
+        tabSettings.tap()
 
-        // Open feedback sheet via thumbs-down button
+        let modelManagerLink = app.buttons["settings_model_manager_link"]
+        XCTAssertTrue(modelManagerLink.waitForExistence(timeout: 5))
+        sleep(1)
+        attachScreenshot(name: "settings-packs-\(suffix)", app: app)
+
+        // Voice packs manager
+        modelManagerLink.tap()
+        let modelManagerTitle = app.staticTexts["model_manager_title"]
+        XCTAssertTrue(modelManagerTitle.waitForExistence(timeout: 5))
+        sleep(1)
+        attachScreenshot(name: "settings-packs-manager-\(suffix)", app: app)
+
+        // Return to Result tab and open Feedback sheet
+        let tabRecord = app.buttons["tab_record"]
+        XCTAssertTrue(tabRecord.waitForExistence(timeout: 5))
+        tabRecord.tap()
+        XCTAssertTrue(transcript.waitForExistence(timeout: 5))
+
         let thumbsDown = app.buttons["feedback_thumbs_down_button"]
         XCTAssertTrue(thumbsDown.waitForExistence(timeout: 5))
         thumbsDown.tap()
 
-        let consentToggle = app.switches["feedback_consent_toggle"]
+        let consentToggle = app.buttons["feedback_consent_toggle"]
         XCTAssertTrue(consentToggle.waitForExistence(timeout: 5))
         // Strict privacy rule: consent MUST be unchecked by default
-        XCTAssertEqual(consentToggle.value as? String, "0", "Feedback consent toggle must be unchecked by default")
+        XCTAssertEqual(consentToggle.value as? String, "0", "Feedback consent checkbox must be unchecked by default")
+
         // Verify stacked action pair on iPhone: primary submit button is above cancel button
         let submitButton = app.buttons["feedback_submit_button"]
         let cancelButton = app.buttons["feedback_cancel_button"]
@@ -80,29 +160,15 @@ final class KomzUITests: XCTestCase {
             cancelButton.frame.minY,
             "Feedback sheet actions must be stacked vertically on iPhone (primary above cancel)"
         )
-        attachScreenshot(name: "04-feedback-sheet", app: app)
-
-        // Submit without consent -> saves locally only and dismisses sheet
-        submitButton.tap()
-        XCTAssertTrue(transcript.waitForExistence(timeout: 5))
-
-        // History tab — wait for transition and list content to settle cleanly
-        tabBar.buttons.element(boundBy: 1).tap()
-        let deleteAll = app.buttons["history_delete_all_button"]
-        XCTAssertTrue(deleteAll.waitForExistence(timeout: 5))
         sleep(1)
-        attachScreenshot(name: "05-history", app: app)
+        attachScreenshot(name: "feedback-unchecked-\(suffix)", app: app)
 
-        // Settings tab
-        tabBar.buttons.element(boundBy: 2).tap()
-        let modelManagerLink = app.buttons["settings_model_manager_link"]
-        XCTAssertTrue(modelManagerLink.waitForExistence(timeout: 5))
-        sleep(1)
-        attachScreenshot(name: "06-settings", app: app)
+        if verifySubmitLocal {
+            submitButton.tap()
+            XCTAssertTrue(transcript.waitForExistence(timeout: 5))
+        }
 
-        modelManagerLink.tap()
-        sleep(1)
-        attachScreenshot(name: "07-model-manager", app: app)
+        app.terminate()
     }
 
     @MainActor

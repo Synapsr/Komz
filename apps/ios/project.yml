@@ -35,6 +35,14 @@ targets:
       - path: ../../design/generated/ios/KomzTheme.swift
       - path: ../../design/generated/ios/Localizable.xcstrings
         buildPhase: resources
+      - path: ../../design/sky/ios/KomzSky.metal
+      - path: ../../design/sky/ios/KomzSkyView.swift
+      - path: ../../design/fonts/AlloRound0.woff2
+        buildPhase: resources
+      - path: ../../design/fonts/OFL.txt
+        buildPhase: resources
+      - path: ../../design/icons/phosphor/LICENSE
+        buildPhase: resources
     dependencies:
       - package: KomzCore
       - framework: Frameworks/sherpa-onnx.xcframework

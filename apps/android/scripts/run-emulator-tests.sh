@@ -71,46 +71,42 @@ install_with_retry "$TEST_APK"
 
 mkdir -p "$SCREENSHOT_DIR"
 
-capture_screen() {
+# Warm up once so AppCompat's one-time autoStoreLocales sync finishes before per-app locale switches.
+dismiss_system_dialogs
+adb shell am start -W -n com.synapsr.komz/.MainActivity || true
+sleep 2
+adb shell am force-stop com.synapsr.komz || true
+
+run_screenshot_suite() {
   local locale="$1"
-  local filename="$2"
-  echo "Capturing $filename (locale: $locale)..."
+  local lang="$2"
+  echo "Capturing Komz Design v2 screenshots (locale: $locale, lang: $lang)..."
   adb shell am force-stop com.synapsr.komz || true
   adb shell cmd locale set-app-locales com.synapsr.komz --locales "$locale"
   dismiss_system_dialogs
-  adb shell am start -W -n com.synapsr.komz/.MainActivity || true
-  sleep 3
-  # AppCompat autoStoreLocales performs a one-time sync on very first launch that can clear
-  # externally set per-app locales; verify and re-apply once if needed.
-  local active_locales
-  active_locales="$(adb shell cmd locale get-app-locales com.synapsr.komz 2>/dev/null || true)"
-  echo "Active app locales for $filename: $active_locales"
-  if [[ "$active_locales" != *"$locale"* ]]; then
-    echo "Re-applying locale $locale after first-launch AppCompat sync..."
-    adb shell am force-stop com.synapsr.komz || true
-    adb shell cmd locale set-app-locales com.synapsr.komz --locales "$locale"
-    dismiss_system_dialogs
-    adb shell am start -W -n com.synapsr.komz/.MainActivity || true
-    sleep 3
-    echo "Active app locales after retry: $(adb shell cmd locale get-app-locales com.synapsr.komz 2>/dev/null || true)"
+  local out
+  out="$(adb shell am instrument -w -e komz_capture_lang "$lang" -e class com.synapsr.komz.KomzDesignV2ScreenshotTest com.synapsr.komz.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"
+  echo "$out"
+  if echo "$out" | grep -q "FAILURES!!!"; then
+    echo "Screenshot capture reported FAILURES for $locale!" >&2
+    exit 1
   fi
-  dismiss_system_dialogs
-  adb exec-out screencap -p > "$SCREENSHOT_DIR/$filename" || true
 }
 
-capture_screen "en-US" "onboarding.png"
-capture_screen "fr-FR" "onboarding-fr.png"
+run_screenshot_suite "fr-FR" "fr"
+run_screenshot_suite "en-US" "en"
+
+echo "Pulling captured v2 screenshots from app internal filesDir..."
+adb shell "run-as com.synapsr.komz sh -c 'cd files/v2_screenshots && tar -cf - .'" | tar -xf - -C "$SCREENSHOT_DIR"
+ls -la "$SCREENSHOT_DIR"
 
 echo "Installing Light model pack directly into app internal filesDir via run-as..."
 adb shell am force-stop com.synapsr.komz || true
+adb shell cmd locale set-app-locales com.synapsr.komz --locales "" || true
 tar -cf - -C "$MODEL_SRC" . | adb shell "run-as com.synapsr.komz sh -c 'mkdir -p files/models/fr-fastconformer-115m-int8 && tar -xf - -C files/models/fr-fastconformer-115m-int8'"
-
-capture_screen "en-US" "main-idle.png"
-capture_screen "fr-FR" "main-idle-fr.png"
 
 echo "Running KomzEndToEndInstrumentedTest (real sherpa-onnx French WAV ASR + Copy + Feedback)..."
 adb shell am force-stop com.synapsr.komz || true
-adb shell cmd locale set-app-locales com.synapsr.komz --locales "" || true
 dismiss_system_dialogs
 adb logcat -c || true
 OUTPUT="$(adb shell am instrument -w -e komz_require_asr_test true -e class com.synapsr.komz.KomzEndToEndInstrumentedTest com.synapsr.komz.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"
@@ -128,4 +124,4 @@ if ! echo "$OUTPUT" | grep -qE "OK \([0-9]+ tests?\)"; then
   exit 1
 fi
 
-echo "All Android emulator instrumented tests passed!"
+echo "All Android emulator instrumented tests and v2 screenshot captures passed!"

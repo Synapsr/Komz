@@ -28,7 +28,7 @@
     <string name="settings_feedback_retry_now">Réessayer l’envoi maintenant</string>
     <string name="settings_language_system">Système</string>
     <string name="settings_saved_toast">Réglages enregistrés</string>
-    <string name="settings_licenses_body">Bibliothèques open source :\n• sherpa-onnx (v2.0.3) — Apache-2.0\n• ONNX Runtime — MIT\n• Silero VAD — MIT\n• AndroidX &amp; Jetpack Compose — Apache-2.0\n• OkHttp — Apache-2.0\n• Apache Commons Compress — Apache-2.0\n• Kotlin &amp; kotlinx.serialization — Apache-2.0</string>
+    <string name="settings_licenses_body">Bibliothèques et ressources open source :\n• Allo (Round 0) — SIL OFL-1.1\n• Phosphor Icons — MIT\n• Komz Sky Shader — Apache-2.0\n• sherpa-onnx (v2.0.3) — Apache-2.0\n• ONNX Runtime — MIT\n• Silero VAD — MIT\n• AndroidX &amp; Jetpack Compose — Apache-2.0\n• OkHttp — Apache-2.0\n• Apache Commons Compress — Apache-2.0\n• Kotlin &amp; kotlinx.serialization — Apache-2.0</string>
 
     <string name="errors_generic">Erreur : %1$s</string>
 </resources>

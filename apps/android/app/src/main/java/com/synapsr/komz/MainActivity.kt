@@ -1,28 +1,41 @@
 package com.synapsr.komz
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -34,9 +47,11 @@ import androidx.navigation.compose.rememberNavController
 import com.synapsr.komz.data.settings.AppPreferences
 import com.synapsr.komz.ui.KomzViewModel
 import com.synapsr.komz.ui.screens.HistoryScreen
+import com.synapsr.komz.ui.screens.KomzAlloFontFamily
 import com.synapsr.komz.ui.screens.MainScreen
 import com.synapsr.komz.ui.screens.OnboardingScreen
 import com.synapsr.komz.ui.screens.SettingsScreen
+import io.synapsr.komz.design.Dimens
 import io.synapsr.komz.design.KomzTheme
 import io.synapsr.komz.design.KomzThemeTokens
 
@@ -54,8 +69,28 @@ class MainActivity : AppCompatActivity() {
                 AppPreferences.APPEARANCE_DARK -> true
                 else -> isSystemInDarkTheme()
             }
-            KomzTheme(darkTheme = darkTheme) {
-                KomzAppNav(viewModel = viewModel)
+
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (darkTheme) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (darkTheme) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    }
+                )
+                onDispose {}
+            }
+
+            KomzTheme(
+                darkTheme = darkTheme,
+                fontFamily = KomzAlloFontFamily
+            ) {
+                KomzAppNav(viewModel = viewModel, darkTheme = darkTheme)
             }
         }
     }
@@ -70,58 +105,110 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-private object KomzRoutes {
+object KomzRoutes {
     const val ONBOARDING = "onboarding"
     const val MAIN = "main"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
 }
 
+/**
+ * Monochrome v2 3-tab bottom bar matching the phone mockups in `design/mockups/png/`:
+ * pure `background` fill, `1dp` whisper hairline on top, Phosphor Regular (resting) and
+ * Filled (active) icons, zero pill background behind icons.
+ */
 @Composable
-private fun KomzBottomBar(
-    navController: NavHostController,
-    currentRoute: String?
+fun KomzBottomBar(
+    currentRoute: String?,
+    onSelectRoute: (String) -> Unit
 ) {
-    fun navigateTab(route: String) {
-        navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
-        }
-    }
-
-    Column {
-        HorizontalDivider(color = KomzThemeTokens.colors.border)
-        NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
+    ) {
+        HorizontalDivider(thickness = 1.dp, color = KomzThemeTokens.colors.border)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            NavigationBarItem(
+            KomzBottomBarTab(
+                label = stringResource(R.string.main_nav_record),
                 selected = currentRoute == KomzRoutes.MAIN,
-                onClick = { navigateTab(KomzRoutes.MAIN) },
-                icon = { Icon(Icons.Default.Mic, contentDescription = null) },
-                label = { Text(stringResource(R.string.main_nav_record)) }
+                restingIconRes = R.drawable.ic_ph_microphone,
+                activeIconRes = R.drawable.ic_ph_microphone_fill,
+                onClick = { onSelectRoute(KomzRoutes.MAIN) },
+                modifier = Modifier.weight(1f)
             )
-            NavigationBarItem(
+            KomzBottomBarTab(
+                label = stringResource(R.string.main_nav_history),
                 selected = currentRoute == KomzRoutes.HISTORY,
-                onClick = { navigateTab(KomzRoutes.HISTORY) },
-                icon = { Icon(Icons.Default.History, contentDescription = null) },
-                label = { Text(stringResource(R.string.main_nav_history)) }
+                restingIconRes = R.drawable.ic_ph_clock_counter_clockwise,
+                activeIconRes = R.drawable.ic_ph_clock_counter_clockwise_fill,
+                onClick = { onSelectRoute(KomzRoutes.HISTORY) },
+                modifier = Modifier.weight(1f)
             )
-            NavigationBarItem(
+            KomzBottomBarTab(
+                label = stringResource(R.string.main_nav_settings),
                 selected = currentRoute == KomzRoutes.SETTINGS,
-                onClick = { navigateTab(KomzRoutes.SETTINGS) },
-                icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                label = { Text(stringResource(R.string.main_nav_settings)) }
+                restingIconRes = R.drawable.ic_ph_gear_six,
+                activeIconRes = R.drawable.ic_ph_gear_six_fill,
+                onClick = { onSelectRoute(KomzRoutes.SETTINGS) },
+                modifier = Modifier.weight(1f)
             )
         }
     }
 }
 
 @Composable
-private fun KomzAppNav(viewModel: KomzViewModel) {
+private fun KomzBottomBarTab(
+    label: String,
+    selected: Boolean,
+    restingIconRes: Int,
+    activeIconRes: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tint = if (selected) {
+        MaterialTheme.colorScheme.onBackground
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Dimens.space1, Alignment.CenterVertically),
+        modifier = modifier
+            .height(64.dp)
+            .clickable(
+                role = Role.Tab,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            )
+            .semantics { this.selected = selected }
+    ) {
+        Icon(
+            painter = painterResource(if (selected) activeIconRes else restingIconRes),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(Dimens.iconMd)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+            ),
+            color = tint,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun KomzAppNav(viewModel: KomzViewModel, darkTheme: Boolean) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -144,8 +231,21 @@ private fun KomzAppNav(viewModel: KomzViewModel) {
         if (viewModel.shouldShowOnboarding()) KomzRoutes.ONBOARDING else KomzRoutes.MAIN
     }
 
+    fun navigateTab(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     val sharedBottomBar: @Composable () -> Unit = {
-        KomzBottomBar(navController = navController, currentRoute = currentRoute)
+        KomzBottomBar(
+            currentRoute = currentRoute,
+            onSelectRoute = ::navigateTab
+        )
     }
 
     NavHost(
@@ -155,6 +255,7 @@ private fun KomzAppNav(viewModel: KomzViewModel) {
         composable(KomzRoutes.ONBOARDING) {
             OnboardingScreen(
                 modelsState = modelsState,
+                darkTheme = darkTheme,
                 onDownloadPack = viewModel::startPackDownload,
                 onCancelDownload = viewModel::cancelPackDownload,
                 onSetActivePack = viewModel::setActivePack,
@@ -171,6 +272,7 @@ private fun KomzAppNav(viewModel: KomzViewModel) {
             MainScreen(
                 captureState = captureState,
                 modelsState = modelsState,
+                darkTheme = darkTheme,
                 feedbackServerConfigured = settingsState.effectiveFeedbackServerUrl.isNotBlank(),
                 snackbarHostState = snackbarHostState,
                 onStartRecording = viewModel::startRecording,
@@ -179,11 +281,7 @@ private fun KomzAppNav(viewModel: KomzViewModel) {
                 onCancelImport = viewModel::cancelImport,
                 onResetForNewRecording = viewModel::startNewRecordingReset,
                 onSubmitFeedback = viewModel::submitFeedback,
-                onOpenSettings = {
-                    navController.navigate(KomzRoutes.SETTINGS) {
-                        launchSingleTop = true
-                    }
-                },
+                onOpenSettings = { navigateTab(KomzRoutes.SETTINGS) },
                 bottomBar = sharedBottomBar
             )
         }
@@ -191,11 +289,7 @@ private fun KomzAppNav(viewModel: KomzViewModel) {
         composable(KomzRoutes.HISTORY) {
             HistoryScreen(
                 items = historyItems,
-                onStartRecordingTab = {
-                    navController.navigate(KomzRoutes.MAIN) {
-                        launchSingleTop = true
-                    }
-                },
+                onStartRecordingTab = { navigateTab(KomzRoutes.MAIN) },
                 onDeleteItem = viewModel::deleteHistoryItem,
                 onDeleteAll = viewModel::deleteAllHistory,
                 bottomBar = sharedBottomBar
@@ -207,15 +301,25 @@ private fun KomzAppNav(viewModel: KomzViewModel) {
                 modelsState = modelsState,
                 settingsState = settingsState,
                 pendingFeedbackCount = pendingFeedbackCount,
-                snackbarHostState = snackbarHostState,
                 onDownloadPack = viewModel::startPackDownload,
                 onCancelDownload = viewModel::cancelPackDownload,
                 onSetActivePack = viewModel::setActivePack,
                 onDeletePack = viewModel::deletePack,
                 onImportModelFolder = viewModel::importCustomModelFolder,
-                onRefreshCatalog = { viewModel.refreshCatalog(silent = false) },
-                onSaveAdvancedUrls = viewModel::saveAdvancedUrls,
-                onRetryFeedback = viewModel::retryPendingFeedbackNow,
+                onRefreshCatalog = viewModel::refreshCatalog,
+                onSaveCatalogUrl = { catalogUrl ->
+                    viewModel.saveAdvancedUrls(
+                        feedbackUrl = settingsState.feedbackServerUrlOverride,
+                        catalogUrl = catalogUrl
+                    )
+                },
+                onSaveFeedbackUrl = { feedbackUrl ->
+                    viewModel.saveAdvancedUrls(
+                        feedbackUrl = feedbackUrl,
+                        catalogUrl = settingsState.remoteCatalogUrlOverride
+                    )
+                },
+                onRetryFeedbackUploads = viewModel::retryPendingFeedbackNow,
                 onSelectLanguage = viewModel::setAppLanguage,
                 onSelectAppearance = viewModel::setAppearanceMode,
                 bottomBar = sharedBottomBar

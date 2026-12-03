@@ -133,6 +133,7 @@ android {
     sourceSets {
         getByName("main") {
             kotlin.srcDir(rootProject.file("../../design/generated/android"))
+            kotlin.srcDir(rootProject.file("../../design/sky/android"))
             res.srcDir(rootProject.file("../../design/generated/android/res"))
         }
     }

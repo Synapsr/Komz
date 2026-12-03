@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Komz Android 13+ monochrome themed adaptive icon -->
+<!-- Komz v2 Android 13+ monochrome themed adaptive icon -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -7,17 +7,17 @@
     android:viewportHeight="108">
     <path
         android:fillColor="#000000"
-        android:pathData="M29.6,45.3A3.6,3.6 0 0,1 33.2,48.9V59.1A3.6,3.6 0 0,1 26,59.1V48.9A3.6,3.6 0 0,1 29.6,45.3Z" />
+        android:pathData="M30.2,46.2A3.4,3.4 0 0,1 33.6,49.6V58.4A3.4,3.4 0 0,1 26.8,58.4V49.6A3.4,3.4 0 0,1 30.2,46.2Z" />
     <path
         android:fillColor="#000000"
-        android:pathData="M41.8,37.3A3.6,3.6 0 0,1 45.4,40.9V67.1A3.6,3.6 0 0,1 38.2,67.1V40.9A3.6,3.6 0 0,1 41.8,37.3Z" />
+        android:pathData="M42,37.8A3.4,3.4 0 0,1 45.4,41.2V66.8A3.4,3.4 0 0,1 38.6,66.8V41.2A3.4,3.4 0 0,1 42,37.8Z" />
     <path
         android:fillColor="#000000"
-        android:pathData="M54,30.4A3.6,3.6 0 0,1 57.6,34V74A3.6,3.6 0 0,1 50.4,74V34A3.6,3.6 0 0,1 54,30.4Z" />
+        android:pathData="M54,31A3.4,3.4 0 0,1 57.4,34.4V73.6A3.4,3.4 0 0,1 50.6,73.6V34.4A3.4,3.4 0 0,1 54,31Z" />
     <path
         android:fillColor="#000000"
-        android:pathData="M66.2,37.3A3.6,3.6 0 0,1 69.8,40.9V67.1A3.6,3.6 0 0,1 62.6,67.1V40.9A3.6,3.6 0 0,1 66.2,37.3Z" />
+        android:pathData="M66,37.8A3.4,3.4 0 0,1 69.4,41.2V66.8A3.4,3.4 0 0,1 62.6,66.8V41.2A3.4,3.4 0 0,1 66,37.8Z" />
     <path
         android:fillColor="#000000"
-        android:pathData="M78.4,45.3A3.6,3.6 0 0,1 82,48.9V59.1A3.6,3.6 0 0,1 74.8,59.1V48.9A3.6,3.6 0 0,1 78.4,45.3Z" />
+        android:pathData="M77.8,46.2A3.4,3.4 0 0,1 81.2,49.6V58.4A3.4,3.4 0 0,1 74.4,58.4V49.6A3.4,3.4 0 0,1 77.8,46.2Z" />
 </vector>

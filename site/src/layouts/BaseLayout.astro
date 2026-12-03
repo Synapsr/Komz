@@ -1,0 +1,128 @@
+---
+import '../styles/tokens.css';
+import type { Locale } from '../i18n/content';
+import { COPY } from '../i18n/content';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description: string;
+  canonicalPath: string;
+  altPath: string;
+}
+
+const { locale, title, description, canonicalPath, altPath } = Astro.props;
+const copy = COPY[locale];
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? 'https://komz.synapsr.bzh';
+const canonicalUrl = `${siteUrl}${canonicalPath}`;
+const frPath = locale === 'fr' ? canonicalPath : altPath;
+const enPath = locale === 'en' ? canonicalPath : altPath;
+const ogImage = `${siteUrl}/images/og-komz.webp`;
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0B5855" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" hreflang="fr" href={`${siteUrl}${frPath}`} />
+    <link rel="alternate" hreflang="en" href={`${siteUrl}${enPath}`} />
+    <link rel="alternate" hreflang="x-default" href={`${siteUrl}${frPath}`} />
+    <link
+      rel="preload"
+      href="/fonts/AlloRound0.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Komz" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content={locale === 'fr' ? 'fr_FR' : 'en_US'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem('komz-theme');
+          if (saved === 'light' || saved === 'dark') {
+            document.documentElement.dataset.theme = saved;
+          }
+        } catch {
+          // Ignore storage access restrictions
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">{copy.skipToContent}</a>
+    <slot />
+
+    <script>
+      function resolveCurrentTheme(): 'light' | 'dark' {
+        const explicit = document.documentElement.dataset.theme;
+        if (explicit === 'light' || explicit === 'dark') return explicit;
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+
+      function syncThemeButtons() {
+        const current = resolveCurrentTheme();
+        document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+          btn.setAttribute('aria-pressed', current === 'dark' ? 'true' : 'false');
+          const nextLabel =
+            current === 'dark'
+              ? btn.dataset.labelLight || 'Clair'
+              : btn.dataset.labelDark || 'Sombre';
+          btn.setAttribute('title', nextLabel);
+          const textEl = btn.querySelector<HTMLElement>('[data-theme-label]');
+          if (textEl) {
+            textEl.textContent = current === 'dark'
+              ? btn.dataset.labelDark || 'Sombre'
+              : btn.dataset.labelLight || 'Clair';
+          }
+        });
+      }
+
+      function toggleTheme() {
+        const next: 'light' | 'dark' = resolveCurrentTheme() === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try {
+          localStorage.setItem('komz-theme', next);
+        } catch {
+          // Ignore storage errors
+        }
+        syncThemeButtons();
+        window.dispatchEvent(new CustomEvent('komz:theme', { detail: { theme: next } }));
+      }
+
+      document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+        btn.addEventListener('click', toggleTheme);
+      });
+
+      const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
+      darkMedia.addEventListener('change', () => {
+        if (!document.documentElement.dataset.theme) {
+          syncThemeButtons();
+          window.dispatchEvent(
+            new CustomEvent('komz:theme', { detail: { theme: resolveCurrentTheme() } })
+          );
+        }
+      });
+
+      syncThemeButtons();
+    </script>
+  </body>
+</html>

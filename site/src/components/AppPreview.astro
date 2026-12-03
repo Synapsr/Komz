@@ -1,0 +1,496 @@
+---
+import type { SiteCopy } from '../i18n/content';
+import Icons from './Icons.astro';
+
+interface Props {
+  copy: SiteCopy;
+}
+
+const { copy } = Astro.props;
+
+// 19 bars matching Komz Design v2 recording-active waveform (5px wide, 5px gap)
+const barHeights = [10, 14, 22, 32, 26, 38, 30, 42, 34, 40, 36, 42, 30, 38, 26, 30, 18, 12, 10];
+---
+
+<figure
+  class="app-preview"
+  aria-label={copy.preview.ariaLabel}
+  data-settled={JSON.stringify(copy.preview.settledSegments)}
+  data-provisional={JSON.stringify(copy.preview.provisionalSegments)}
+  data-static-text={copy.preview.staticText}
+>
+  <div class="app-preview__shell">
+    <!-- Quiet v2 desktop sidebar (visible >= 680px) -->
+    <aside class="app-preview__sidebar" aria-hidden="true">
+      <div class="app-preview__brand">
+        <img
+          src="/images/komz-icon.svg"
+          alt=""
+          width="26"
+          height="26"
+          class="app-preview__brand-icon"
+          loading="eager"
+          decoding="async"
+        />
+        <span class="app-preview__brand-name">Komz</span>
+      </div>
+
+      <nav class="app-preview__nav">
+        <div class="app-preview__nav-item app-preview__nav-item--active">
+          <Icons name="microphone-fill" size={17} />
+          <span>{copy.preview.navRecord}</span>
+        </div>
+        <div class="app-preview__nav-item">
+          <Icons name="history" size={17} />
+          <span>{copy.preview.navHistory}</span>
+        </div>
+        <div class="app-preview__nav-item">
+          <Icons name="settings" size={17} />
+          <span>{copy.preview.navSettings}</span>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Pure v2 recording canvas -->
+    <div class="app-preview__canvas">
+      <div class="app-preview__topbar">
+        <div class="app-preview__timer-group">
+          <span class="app-preview__live-dot" aria-hidden="true"></span>
+          <span class="app-preview__timer" data-preview-timer>00:24</span>
+        </div>
+        <div class="app-preview__mobile-brand" aria-hidden="true">
+          <img
+            src="/images/komz-icon.svg"
+            alt=""
+            width="22"
+            height="22"
+            class="app-preview__brand-icon"
+            loading="eager"
+            decoding="async"
+          />
+          <span>Komz</span>
+        </div>
+      </div>
+
+      <div class="app-preview__transcript" aria-live="off">
+        <p class="app-preview__transcript-text">
+          <span data-preview-settled>{copy.preview.staticText}</span><span
+            class="app-preview__provisional"
+            data-preview-provisional
+          ></span><span class="app-preview__cursor" aria-hidden="true"></span>
+        </p>
+      </div>
+
+      <div class="app-preview__controls" aria-hidden="true">
+        <div class="app-preview__waveform" data-preview-waveform>
+          {barHeights.map((h, i) => {
+            const isEdge = i < 2 || i > barHeights.length - 3;
+            return (
+              <span
+                class:list={['app-preview__bar', isEdge && 'app-preview__bar--muted']}
+                style={`--bar-h: ${h}px; --bar-i: ${i};`}
+              />
+            );
+          })}
+        </div>
+
+        <div class="app-preview__stop-wrap">
+          <span class="app-preview__stop-halo"></span>
+          <span class="app-preview__stop-orb" title={copy.preview.stopLabel}>
+            <span class="app-preview__stop-square"></span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<script>
+  const preview = document.querySelector<HTMLElement>('.app-preview');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (preview && !reducedMotion.matches) {
+    const settledEl = preview.querySelector<HTMLElement>('[data-preview-settled]');
+    const provisionalEl = preview.querySelector<HTMLElement>('[data-preview-provisional]');
+    const timerEl = preview.querySelector<HTMLElement>('[data-preview-timer]');
+    const waveformEl = preview.querySelector<HTMLElement>('[data-preview-waveform]');
+
+    const settledSegments: string[] = JSON.parse(preview.dataset.settled || '[]');
+    const provisionalSegments: string[] = JSON.parse(preview.dataset.provisional || '[]');
+    const staticText = preview.dataset.staticText || '';
+
+    if (settledEl && provisionalEl && timerEl && settledSegments.length > 0) {
+      let step = 0;
+      let seconds = 16;
+      let visible = true;
+      let intervalId: number | undefined;
+      let timerId: number | undefined;
+
+      const formatTime = (s: number) => `00:${String(s).padStart(2, '0')}`;
+
+      const applyStep = (idx: number) => {
+        const clamped = idx % (settledSegments.length + 1);
+        if (clamped === 0) {
+          settledEl.textContent = settledSegments[0];
+          provisionalEl.textContent = provisionalSegments[0] || '';
+        } else if (clamped < settledSegments.length) {
+          settledEl.textContent = settledSegments.slice(0, clamped + 1).join('');
+          provisionalEl.textContent = provisionalSegments[clamped] || '';
+        } else {
+          settledEl.textContent = staticText;
+          provisionalEl.textContent = '';
+        }
+      };
+
+      const start = () => {
+        if (reducedMotion.matches || document.hidden || !visible) return;
+        waveformEl?.classList.add('is-live');
+        if (!intervalId) {
+          intervalId = window.setInterval(() => {
+            step = (step + 1) % (settledSegments.length + 2);
+            if (step === 0) {
+              seconds = 16;
+              timerEl.textContent = formatTime(seconds);
+            }
+            applyStep(Math.min(step, settledSegments.length));
+          }, 2200);
+        }
+        if (!timerId) {
+          timerId = window.setInterval(() => {
+            seconds = seconds >= 28 ? 16 : seconds + 1;
+            timerEl.textContent = formatTime(seconds);
+          }, 1000);
+        }
+      };
+
+      const stop = () => {
+        waveformEl?.classList.remove('is-live');
+        if (intervalId) {
+          clearInterval(intervalId);
+          intervalId = undefined;
+        }
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = undefined;
+        }
+      };
+
+      applyStep(0);
+      timerEl.textContent = formatTime(seconds);
+
+      const io = new IntersectionObserver(
+        (entries) => {
+          visible = entries.some((e) => e.isIntersecting);
+          if (visible) start();
+          else stop();
+        },
+        { threshold: 0.1 }
+      );
+      io.observe(preview);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stop();
+        else start();
+      });
+
+      reducedMotion.addEventListener('change', (e) => {
+        if (e.matches) {
+          stop();
+          settledEl.textContent = staticText;
+          provisionalEl.textContent = '';
+          timerEl.textContent = '00:24';
+        } else {
+          start();
+        }
+      });
+
+      start();
+    }
+  }
+</script>
+
+<style>
+  .app-preview {
+    margin: 0 auto;
+    max-width: 820px;
+    width: 100%;
+  }
+
+  .app-preview__shell {
+    display: grid;
+    grid-template-columns: 196px minmax(0, 1fr);
+    min-height: 368px;
+    border-radius: 24px;
+    overflow: hidden;
+    background: var(--komz-color-background);
+    box-shadow: var(--komz-shadow-lg), 0 0 0 1px var(--komz-preview-ring);
+  }
+
+  .app-preview__sidebar {
+    background: var(--komz-color-surface);
+    padding: 22px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .app-preview__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 8px;
+  }
+
+  .app-preview__brand-icon {
+    border-radius: 7px;
+    flex-shrink: 0;
+  }
+
+  .app-preview__brand-name {
+    font-size: 1.125rem;
+    font-weight: 640;
+    letter-spacing: -0.028em;
+    color: var(--komz-color-text-primary);
+  }
+
+  .app-preview__nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .app-preview__nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--komz-radius-sm);
+    font-size: 0.9125rem;
+    font-weight: 500;
+    color: var(--komz-color-text-secondary);
+  }
+
+  .app-preview__nav-item--active {
+    background: var(--komz-color-surface-variant);
+    color: var(--komz-color-text-primary);
+    font-weight: 600;
+  }
+
+  .app-preview__canvas {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 28px 36px 26px;
+    gap: 24px;
+    background: var(--komz-color-background);
+  }
+
+  .app-preview__topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .app-preview__timer-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .app-preview__live-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+    background: var(--komz-color-recording-dot);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--komz-color-recording-dot) 18%, transparent);
+  }
+
+  .app-preview__timer {
+    font-family: var(--komz-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    font-weight: 560;
+    letter-spacing: -0.03em;
+    color: var(--komz-color-text-primary);
+  }
+
+  .app-preview__mobile-brand {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9375rem;
+    font-weight: 640;
+    letter-spacing: -0.025em;
+    color: var(--komz-color-text-primary);
+  }
+
+  .app-preview__transcript {
+    min-height: 96px;
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .app-preview__transcript-text {
+    margin: 0;
+    font-size: clamp(1.125rem, 2.1vw, 1.375rem);
+    line-height: 1.55;
+    font-weight: 400;
+    letter-spacing: -0.008em;
+    color: var(--komz-color-text-primary);
+  }
+
+  .app-preview__provisional {
+    color: var(--komz-color-text-secondary);
+  }
+
+  .app-preview__cursor {
+    display: inline-block;
+    width: 2.5px;
+    height: 1.15em;
+    margin-left: 3px;
+    vertical-align: -0.18em;
+    border-radius: 2px;
+    background: var(--komz-color-signature);
+    animation: komz-caret 1.1s ease-in-out infinite;
+  }
+
+  .app-preview__controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding-top: 4px;
+  }
+
+  .app-preview__waveform {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 44px;
+  }
+
+  .app-preview__bar {
+    width: 5px;
+    height: var(--bar-h);
+    border-radius: 9999px;
+    background: linear-gradient(180deg, var(--komz-color-signature-mid), var(--komz-color-meter-active));
+    transform-origin: center;
+  }
+
+  .app-preview__bar--muted {
+    background: var(--komz-color-meter-inactive);
+  }
+
+  .app-preview__waveform.is-live .app-preview__bar:not(.app-preview__bar--muted) {
+    animation: komz-wave 1.35s ease-in-out infinite alternate;
+    animation-delay: calc(var(--bar-i) * -75ms);
+  }
+
+  .app-preview__stop-wrap {
+    position: relative;
+    width: 88px;
+    height: 88px;
+    display: grid;
+    place-items: center;
+  }
+
+  .app-preview__stop-halo {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--komz-color-signature-mid) 36%, transparent) 0%,
+      color-mix(in srgb, var(--komz-color-signature-mist) 18%, transparent) 52%,
+      transparent 74%
+    );
+    animation: komz-halo 2.2s ease-in-out infinite;
+  }
+
+  .app-preview__stop-orb {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    border-radius: 9999px;
+    background: var(--komz-color-recording);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--komz-color-recording) 55%, transparent);
+  }
+
+  .app-preview__stop-square {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    background: var(--komz-color-text-on-signature);
+  }
+
+  @keyframes komz-wave {
+    0% {
+      transform: scaleY(0.46);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+    100% {
+      transform: scaleY(0.62);
+    }
+  }
+
+  @keyframes komz-halo {
+    0%,
+    100% {
+      transform: scale(0.96);
+      opacity: 0.85;
+    }
+    50% {
+      transform: scale(1.08);
+      opacity: 1;
+    }
+  }
+
+  @keyframes komz-caret {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.25;
+    }
+  }
+
+  @media (max-width: 679px) {
+    .app-preview__shell {
+      grid-template-columns: 1fr;
+      min-height: 300px;
+      border-radius: 22px;
+    }
+
+    .app-preview__sidebar {
+      display: none;
+    }
+
+    .app-preview__canvas {
+      padding: 22px 22px 20px;
+      gap: 18px;
+    }
+
+    .app-preview__mobile-brand {
+      display: inline-flex;
+    }
+
+    .app-preview__transcript {
+      min-height: 88px;
+    }
+
+    .app-preview__waveform {
+      gap: 4px;
+    }
+
+    .app-preview__bar {
+      width: 4px;
+    }
+  }
+</style>

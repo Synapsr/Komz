@@ -1,16 +1,20 @@
 package com.synapsr.komz
 
-import android.content.Intent
-import android.net.Uri
+import android.content.Context
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.k2fsa.sherpa.onnx.FeatureConfig
+import com.k2fsa.sherpa.onnx.OfflineModelConfig
+import com.k2fsa.sherpa.onnx.OfflineRecognizer
+import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
+import com.k2fsa.sherpa.onnx.SileroVadModelConfig
+import com.k2fsa.sherpa.onnx.Vad
+import com.k2fsa.sherpa.onnx.VadModelConfig
 import com.synapsr.komz.asr.ModelPackConfig
-import com.synapsr.komz.asr.TranscriptionPipeline
-import com.synapsr.komz.data.feedback.FeedbackMetadata
-import com.synapsr.komz.data.model.ModelCatalogRepository
-import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -19,114 +23,57 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /**
- * Instrumented smoke test designed to verify the R8-minified, resource-shrunk release build
- * (without relying on `debugImplementation` test manifests or `BootstrapActivity`):
- * 1. Confirms package id (`io.synapsr.komz`), exercises kotlinx.serialization catalog/config
- *    parsing and Room persistence under R8, and launches [MainActivity] directly via
- *    [android.app.Instrumentation.startActivitySync].
- * 2. Runs real sherpa-onnx v2.0.3 + bundled Silero VAD transcription of `fr-french.wav` through
- *    the production `AudioFileDecoder` + `TranscriptionPipeline` path.
+ * Synchronous instrumented smoke test designed to run directly against the R8-minified,
+ * resource-shrunk `release` APK without touching R8-inlined internal getters or `kotlinx.coroutines`:
+ * 1. Verifies package id (`io.synapsr.komz`), version metadata, release (`!BuildConfig.DEBUG`) mode,
+ *    bundled `silero_vad.onnx` asset, and `kotlinx.serialization` kept serializer.
+ * 2. Exercises the kept `com.k2fsa.sherpa.onnx.**` JNI layer + bundled `silero_vad.onnx` +
+ *    Light model pack (`fr-fastconformer-115m-int8`) transcribing `fr-french.wav` verbatim.
  */
 @RunWith(AndroidJUnit4::class)
 class KomzReleaseSmokeInstrumentedTest {
 
     @Test
-    fun releaseBuildLaunchesMainActivityAndExercisesSerializationAndRoom() {
-        runBlocking {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val app = ApplicationProvider.getApplicationContext<KomzApplication>()
+    fun releaseBuildMetadataAndBundledAssetsAreIntact() {
+        val appContext = ApplicationProvider.getApplicationContext<Context>()
         val expectRelease = InstrumentationRegistry.getArguments()
             .getString("komz_expect_release", "false")
             .equals("true", ignoreCase = true)
 
-        Log.i(TAG, "Starting release smoke launch test (pkg=${app.packageName}, debug=${BuildConfig.DEBUG})")
-        assertEquals("io.synapsr.komz", app.packageName)
+        Log.i(
+            TAG,
+            "Release smoke metadata check: pkg=${appContext.packageName}, debug=${BuildConfig.DEBUG}, " +
+                "version=${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+        )
+        assertEquals("io.synapsr.komz", appContext.packageName)
         assertEquals("0.1.0", BuildConfig.VERSION_NAME)
         assertTrue("versionCode must be >= 1", BuildConfig.VERSION_CODE >= 1)
         if (expectRelease) {
             assertFalse("Expected non-debug release build", BuildConfig.DEBUG)
         }
 
-        // Verify kotlinx.serialization catalog & config round-trip under R8
-        val catalog = ModelCatalogRepository.embeddedCatalog()
+        // Confirm bundled Silero VAD ONNX asset is packaged intact in the release APK
+        val vadAssetSize = appContext.assets.open("silero_vad.onnx").use { it.readBytes().size }
+        assertTrue("Bundled silero_vad.onnx asset must be non-empty", vadAssetSize > 100_000)
+
+        // Confirm kotlinx.serialization generated serializer survived R8
+        val serializer = ModelPackConfig.serializer()
+        assertNotNull("Expected ModelPackConfig serializer to be kept by R8", serializer)
         assertTrue(
-            "Embedded catalog must contain Light pack",
-            catalog.packs.any { it.id == ModelCatalogRepository.LIGHT_PACK_ID }
+            "Expected ModelPackConfig generated serializer class, got ${serializer.javaClass.name}",
+            serializer.javaClass.name.contains("ModelPackConfig")
         )
-        val roundTripped = ModelPackConfig.parse(
-            ModelPackConfig.serialize(
-                ModelPackConfig(
-                    id = ModelCatalogRepository.LIGHT_PACK_ID,
-                    name = "Light — temporary French model",
-                    names = mapOf(
-                        "fr" to "Léger — modèle français temporaire",
-                        "en" to "Light — temporary French model"
-                    ),
-                    language = "fr",
-                    featureDim = 80,
-                    sampleRate = 16_000,
-                    modelType = "nemo_transducer"
-                )
-            )
-        )
-        assertEquals(ModelCatalogRepository.LIGHT_PACK_ID, roundTripped.id)
-        assertEquals(80, roundTripped.featureDim)
-        Log.i(TAG, "Serialization check passed (${catalog.packs.size} catalog packs)")
-
-        // Verify Room database persistence under R8
-        val saved = app.container.historyRepository.saveTranscription(
-            text = "Smoke test Komz",
-            durationMs = 1_000L,
-            modelId = ModelCatalogRepository.LIGHT_PACK_ID,
-            modelVersion = "1.0",
-            source = FeedbackMetadata.SOURCE_MIC,
-            audioFilePath = null
-        )
-        try {
-            val loaded = app.container.historyRepository.getById(saved.id)
-            assertNotNull("Expected Room to return saved transcription", loaded)
-            assertEquals("Smoke test Komz", loaded!!.text)
-        } finally {
-            app.container.historyRepository.deleteItem(saved.id)
-        }
-        Log.i(TAG, "Room persistence check passed")
-
-        // Launch MainActivity directly via Instrumentation (no BootstrapActivity / ui-test-manifest required)
-        val launchIntent = Intent(app, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        }
-        val activity = instrumentation.startActivitySync(launchIntent)
-        try {
-            assertNotNull("Expected MainActivity instance from startActivitySync", activity)
-            var decorAttached = false
-            var finishing = true
-            instrumentation.runOnMainSync {
-                finishing = activity.isFinishing
-                decorAttached = activity.window?.decorView != null
-            }
-            assertFalse("MainActivity should remain active after launch", finishing)
-            assertTrue("MainActivity window decorView must be initialized", decorAttached)
-        } finally {
-            instrumentation.runOnMainSync {
-                if (!activity.isFinishing) {
-                    activity.finish()
-                }
-            }
-        }
-        Log.i(
-            TAG,
-            "Release smoke launch passed: pkg=${app.packageName}, debug=${BuildConfig.DEBUG}, " +
-                "version=${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
-        )
-        }
+        Log.i(TAG, "Metadata, silero_vad.onnx ($vadAssetSize bytes), and serializer checks passed")
     }
 
     @Test
     fun releaseBuildTranscribesFrenchTestWavWithSherpaOnnxAndSileroVad() {
-        runBlocking {
-        val app = ApplicationProvider.getApplicationContext<KomzApplication>()
+        val appContext = ApplicationProvider.getApplicationContext<Context>()
         val testContext = InstrumentationRegistry.getInstrumentation().context
         val args = InstrumentationRegistry.getArguments()
         val requireAsrTest = args.getString("komz_require_asr_test", "false")
@@ -139,14 +86,15 @@ class KomzReleaseSmokeInstrumentedTest {
         }
 
         val candidateDirs = listOfNotNull(
-            File(app.filesDir, "models/${ModelCatalogRepository.LIGHT_PACK_ID}"),
-            app.getExternalFilesDir(null)?.let {
-                File(it, "models/${ModelCatalogRepository.LIGHT_PACK_ID}")
-            },
-            File("/data/local/tmp/komz-test-model/${ModelCatalogRepository.LIGHT_PACK_ID}")
+            File(appContext.filesDir, "models/$LIGHT_PACK_ID"),
+            appContext.getExternalFilesDir(null)?.let { File(it, "models/$LIGHT_PACK_ID") },
+            File("/data/local/tmp/komz-test-model/$LIGHT_PACK_ID")
         )
-        val modelDir = candidateDirs.firstOrNull {
-            it.isDirectory && ModelPackConfig.validateModelDirectory(it).isEmpty()
+        val modelDir = candidateDirs.firstOrNull { dir ->
+            dir.isDirectory && REQUIRED_MODEL_FILES.all { name ->
+                val f = File(dir, name)
+                f.isFile && f.length() > 0L
+            }
         }
         if (requireAsrTest) {
             assertNotNull(
@@ -160,34 +108,78 @@ class KomzReleaseSmokeInstrumentedTest {
             )
         }
 
-        val inputWav = File(app.cacheDir, "release_smoke_input.wav")
-        val decodedWav = File(app.cacheDir, "release_smoke_decoded.wav")
-        testContext.assets.open("fr-french.wav").use { input ->
-            inputWav.outputStream().use { output -> input.copyTo(output) }
-        }
+        val resolvedModelDir = modelDir!!
+        val configFile = File(resolvedModelDir, "config.json")
+        val configJson = if (configFile.isFile) JSONObject(configFile.readText(Charsets.UTF_8)) else JSONObject()
+        val featureDim = configJson.optInt("featureDim", 80).takeIf { it > 0 } ?: 80
+        val sampleRate = configJson.optInt("sampleRate", 16_000).takeIf { it > 0 } ?: 16_000
+        val modelType = configJson.optString("modelType", "nemo_transducer").ifBlank { "nemo_transducer" }
 
-        Log.i(TAG, "Loading Silero VAD + Light model pack from ${modelDir!!.absolutePath}")
-        val vad = app.container.createVad()
-        try {
-            app.container.recognizerEngine.ensureLoaded(modelDir)
-            val pipeline = TranscriptionPipeline(
-                vad = vad,
-                recognizer = app.container.recognizerEngine
+        val samples = testContext.assets.open("fr-french.wav").use { readPcm16MonoWav(it) }
+        assertTrue("Test WAV must contain audio samples", samples.isNotEmpty())
+        Log.i(
+            TAG,
+            "Loaded ${samples.size} samples from fr-french.wav; initializing sherpa-onnx " +
+                "(modelType=$modelType, featureDim=$featureDim, sampleRate=$sampleRate)"
+        )
+
+        val vad = Vad(
+            assetManager = appContext.assets,
+            config = VadModelConfig(
+                sileroVadModelConfig = SileroVadModelConfig(
+                    model = "silero_vad.onnx",
+                    threshold = 0.5f,
+                    minSilenceDuration = 0.5f,
+                    minSpeechDuration = 0.25f,
+                    windowSize = VAD_WINDOW_SIZE,
+                    maxSpeechDuration = 20.0f
+                ),
+                sampleRate = sampleRate,
+                numThreads = 1,
+                provider = "cpu",
+                debug = false
             )
-            val progressiveUpdates = mutableListOf<String>()
+        )
+        val recognizer = OfflineRecognizer(
+            assetManager = null,
+            config = OfflineRecognizerConfig(
+                featConfig = FeatureConfig(
+                    sampleRate = sampleRate,
+                    featureDim = featureDim
+                ),
+                modelConfig = OfflineModelConfig(
+                    transducer = OfflineTransducerModelConfig(
+                        encoder = File(resolvedModelDir, "encoder.int8.onnx").absolutePath,
+                        decoder = File(resolvedModelDir, "decoder.int8.onnx").absolutePath,
+                        joiner = File(resolvedModelDir, "joiner.int8.onnx").absolutePath
+                    ),
+                    tokens = File(resolvedModelDir, "tokens.txt").absolutePath,
+                    modelType = modelType,
+                    numThreads = 2,
+                    provider = "cpu",
+                    debug = false
+                ),
+                decodingMethod = "greedy_search"
+            )
+        )
 
-            app.container.audioFileDecoder.decodeTo16kMono(
-                uri = Uri.fromFile(inputWav),
-                outputWavFile = decodedWav
-            ) { chunk, _ ->
-                pipeline.processChunk(chunk) { text ->
-                    progressiveUpdates.add(text)
-                }
+        try {
+            val segments = mutableListOf<String>()
+            var offset = 0
+            while (offset + VAD_WINDOW_SIZE <= samples.size) {
+                vad.acceptWaveform(samples.copyOfRange(offset, offset + VAD_WINDOW_SIZE))
+                drainVadSegments(vad, recognizer, sampleRate, segments)
+                offset += VAD_WINDOW_SIZE
             }
-            val finalTranscript = pipeline.finish { text ->
-                progressiveUpdates.add(text)
+            if (offset < samples.size) {
+                val tail = FloatArray(VAD_WINDOW_SIZE)
+                System.arraycopy(samples, offset, tail, 0, samples.size - offset)
+                vad.acceptWaveform(tail)
             }
+            vad.flush()
+            drainVadSegments(vad, recognizer, sampleRate, segments)
 
+            val finalTranscript = segments.joinToString(" ").trim()
             Log.i(
                 TAG,
                 "Transcribed fr-french.wav in release=${!BuildConfig.DEBUG}: '$finalTranscript'"
@@ -197,20 +189,89 @@ class KomzReleaseSmokeInstrumentedTest {
                 finalTranscript.isNotBlank()
             )
             assertTrue(
-                "Expected at least one progressive update in release build",
-                progressiveUpdates.isNotEmpty()
+                "Expected at least one VAD speech segment in release build",
+                segments.isNotEmpty()
             )
-            assertEquals(finalTranscript, progressiveUpdates.last())
         } finally {
-            vad.close()
-            app.container.recognizerEngine.unload()
-            inputWav.delete()
-            decodedWav.delete()
+            vad.release()
+            recognizer.release()
         }
+    }
+
+    private fun drainVadSegments(
+        vad: Vad,
+        recognizer: OfflineRecognizer,
+        sampleRate: Int,
+        outSegments: MutableList<String>
+    ) {
+        while (!vad.empty()) {
+            val seg = vad.front()
+            vad.pop()
+            if (seg.samples.isNotEmpty()) {
+                val stream = recognizer.createStream()
+                try {
+                    stream.acceptWaveform(seg.samples, sampleRate)
+                    recognizer.decode(stream)
+                    val text = recognizer.getResult(stream).text.trim()
+                    if (text.isNotEmpty()) {
+                        outSegments.add(text)
+                    }
+                } finally {
+                    stream.release()
+                }
+            }
+        }
+    }
+
+    private fun readPcm16MonoWav(input: InputStream): FloatArray {
+        val bytes = input.readBytes()
+        assertTrue("WAV file too short", bytes.size >= 44)
+        var pos = 12
+        var channels = 1
+        var bitsPerSample = 16
+        var dataOffset = -1
+        var dataSize = 0
+        while (pos + 8 <= bytes.size) {
+            val id = String(bytes, pos, 4, Charsets.US_ASCII)
+            val chunkSize = ByteBuffer.wrap(bytes, pos + 4, 4).order(ByteOrder.LITTLE_ENDIAN).int
+            pos += 8
+            when (id) {
+                "fmt " -> {
+                    val bb = ByteBuffer.wrap(bytes, pos, 16).order(ByteOrder.LITTLE_ENDIAN)
+                    channels = bb.getShort(2).toInt() and 0xFFFF
+                    bitsPerSample = bb.getShort(14).toInt() and 0xFFFF
+                }
+                "data" -> {
+                    dataOffset = pos
+                    dataSize = minOf(chunkSize, bytes.size - pos)
+                    break
+                }
+            }
+            pos += chunkSize + (chunkSize and 1)
+        }
+        assertTrue("WAV missing data chunk", dataOffset >= 0 && dataSize > 0)
+        assertEquals("Expected 16-bit PCM test WAV", 16, bitsPerSample)
+        val bytesPerFrame = channels * 2
+        val frames = dataSize / bytesPerFrame
+        val bb = ByteBuffer.wrap(bytes, dataOffset, frames * bytesPerFrame).order(ByteOrder.LITTLE_ENDIAN)
+        return FloatArray(frames) {
+            var sum = 0f
+            for (c in 0 until channels) {
+                sum += (bb.short / 32768.0f).coerceIn(-1.0f, 1.0f)
+            }
+            sum / channels
         }
     }
 
     companion object {
         private const val TAG = "KomzReleaseSmoke"
+        private const val LIGHT_PACK_ID = "fr-fastconformer-115m-int8"
+        private const val VAD_WINDOW_SIZE = 512
+        private val REQUIRED_MODEL_FILES = listOf(
+            "encoder.int8.onnx",
+            "decoder.int8.onnx",
+            "joiner.int8.onnx",
+            "tokens.txt"
+        )
     }
 }

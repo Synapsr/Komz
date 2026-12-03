@@ -79,8 +79,8 @@ install_with_retry() {
 
 dump_failure_logcat() {
   local label="$1"
-  echo "=== Logcat dump after ${label} failure ===" >&2
-  adb logcat -d -t 200 AndroidRuntime:E TestRunner:V KomzE2E:V KomzReleaseSmoke:V ActivityManager:W '*:S' >&2 || true
+  echo "=== Filtered logcat after ${label} failure ===" >&2
+  adb logcat -d AndroidRuntime:E TestRunner:V KomzE2E:V KomzReleaseSmoke:V ActivityManager:W System.err:W '*:S' 2>&1 | tail -n 200 >&2 || true
   echo "=== Recent full logcat tail (last 80 lines) ===" >&2
   adb logcat -d -t 80 >&2 || true
 }
@@ -184,10 +184,31 @@ if [[ -n "$RELEASE_APP_APK" && -n "$RELEASE_TEST_APK" ]]; then
   adb shell "mkdir -p '${EXT_MODEL_DIR}'"
   adb push "${MODEL_SRC}/." "${EXT_MODEL_DIR}/"
 
+  # 1. Verify the R8-minified release MainActivity launches and stays alive with zero fatal crashes.
+  echo "Launching R8-minified release MainActivity smoke check..."
   adb shell am force-stop "$APP_ID" || true
   dismiss_system_dialogs
   adb logcat -c || true
-  run_instrument_with_timeout "KomzReleaseSmokeInstrumentedTest (release R8)" 600 \
+  timeout --kill-after=10 30 adb shell am start -W -n "$MAIN_ACTIVITY"
+  sleep 3
+  RELEASE_PID="$(adb shell pidof "$APP_ID" 2>/dev/null | tr -d '\r' || true)"
+  if [[ -z "$RELEASE_PID" ]]; then
+    echo "Release MainActivity process (${APP_ID}) is not running after launch!" >&2
+    dump_failure_logcat "Release MainActivity launch"
+    exit 1
+  fi
+  if adb logcat -d AndroidRuntime:E '*:S' | grep -q "FATAL EXCEPTION"; then
+    echo "Release MainActivity logged a FATAL EXCEPTION during launch!" >&2
+    dump_failure_logcat "Release MainActivity launch"
+    exit 1
+  fi
+  echo "Release MainActivity launched cleanly (pid=${RELEASE_PID})."
+
+  # 2. Run real sherpa-onnx + Silero VAD transcription smoke test inside the R8-minified release APK.
+  adb shell am force-stop "$APP_ID" || true
+  dismiss_system_dialogs
+  adb logcat -c || true
+  run_instrument_with_timeout "KomzReleaseSmokeInstrumentedTest (release R8)" 300 \
     -e komz_require_asr_test true \
     -e komz_expect_release true \
     -e class com.synapsr.komz.KomzReleaseSmokeInstrumentedTest \

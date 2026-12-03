@@ -4,6 +4,8 @@
 -keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
 -keep class com.synapsr.komz.KomzReleaseSmokeInstrumentedTest { *; }
 -keep class androidx.test.** { *; }
+-keep class org.junit.** { *; }
+-keep class junit.** { *; }
 -dontwarn com.synapsr.komz.**
 -dontwarn okhttp3.mockwebserver.**
 -dontwarn androidx.compose.ui.test.**

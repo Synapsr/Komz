@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Local Android-only string overrides for keys not yet present in design/strings/*.json.
+    All shared UI copy comes directly from design/generated/android/res/.
+-->
+<resources>
+    <string name="onboarding_skip">Configurer plus tard</string>
+
+    <string name="packs_disk_available">Espace disponible : %1$s</string>
+    <string name="packs_none_installed">Aucun pack vocal installé</string>
+    <string name="packs_none_installed_cta">Installer un pack dans les réglages</string>
+    <string name="packs_loading">Chargement du modèle…</string>
+    <string name="packs_custom_badge">Personnalisé</string>
+    <string name="packs_import_success">Modèle importé : %1$s</string>
+    <string name="packs_download_channel_name">Téléchargements de modèles</string>
+    <string name="packs_download_notification_title">Téléchargement de %1$s</string>
+    <string name="packs_download_notification_installing">Installation de %1$s…</string>
+
+    <string name="permissions_mic_rationale_title">Accès au microphone</string>
+    <string name="permissions_mic_rationale_body">Komz a besoin du microphone pour écouter votre voix et la transcrire localement sur votre appareil. Rien n’est envoyé sans votre accord explicite.</string>
+    <string name="permissions_mic_allow">Autoriser le microphone</string>
+
+    <string name="feedback_audio_unavailable">L’audio de cet élément n’est plus conservé sur l’appareil : seule une évaluation locale est possible.</string>
+
+    <string name="settings_catalog_url_label">Adresse du catalogue distant (facultatif)</string>
+    <string name="settings_catalog_url_placeholder">https://models.komz.example/catalog.json</string>
+    <string name="settings_catalog_refresh">Actualiser le catalogue</string>
+    <string name="settings_feedback_retry_now">Réessayer l’envoi maintenant</string>
+    <string name="settings_language_system">Système</string>
+    <string name="settings_saved_toast">Réglages enregistrés</string>
+    <string name="settings_licenses_body">Bibliothèques open source :\n• sherpa-onnx (v2.0.3) — Apache-2.0\n• ONNX Runtime — MIT\n• Silero VAD — MIT\n• AndroidX &amp; Jetpack Compose — Apache-2.0\n• OkHttp — Apache-2.0\n• Apache Commons Compress — Apache-2.0\n• Kotlin &amp; kotlinx.serialization — Apache-2.0</string>
+
+    <string name="errors_generic">Erreur : %1$s</string>
+</resources>

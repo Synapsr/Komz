@@ -1,0 +1,143 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/android/**"
+      - "design/generated/android/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "apps/android/**"
+      - "design/generated/android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/android
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Ensure Android SDK 36 packages
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-36" \
+            "build-tools;36.0.0"
+
+      - name: Cache sherpa-onnx AAR
+        uses: actions/cache@v4
+        with:
+          path: apps/android/app/libs/sherpa-onnx-2.0.3.aar
+          key: sherpa-onnx-aar-2.0.3-4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Fetch sherpa-onnx AAR
+        run: ./scripts/fetch-sherpa-onnx.sh
+
+      - name: Run lint, unit tests, and assembleDebug
+        run: ./gradlew lint test assembleDebug assembleDebugAndroidTest --no-daemon --stacktrace
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: komz-android-debug-apk
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+      - name: Upload APKs for emulator test job
+        uses: actions/upload-artifact@v4
+        with:
+          name: komz-android-test-apks
+          path: |
+            apps/android/app/build/outputs/apk/debug/app-debug.apk
+            apps/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          retention-days: 1
+
+  emulator-test:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free runner disk space for AVD userdata partition
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android/sdk/ndk* || true
+          df -h
+
+      - name: Enable KVM for hardware-accelerated emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -la /dev/kvm
+
+      - name: Download prebuilt debug and androidTest APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: komz-android-test-apks
+          path: /tmp/komz-apks
+
+      - name: Cache Light French model pack
+        id: cache-light-model
+        uses: actions/cache@v4
+        with:
+          path: /tmp/komz-light-model
+          key: komz-light-model-fr-fastconformer-115m-int8-v1
+
+      - name: Download and extract Light model pack for instrumented ASR test
+        if: steps.cache-light-model.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/komz-light-model
+          curl -fL --retry 3 -o /tmp/light.tar.bz2 \
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8.tar.bz2"
+          tar -xjf /tmp/light.tar.bz2 --strip-components=2 -C /tmp/komz-light-model \
+            ./sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8/encoder.int8.onnx \
+            ./sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8/decoder.int8.onnx \
+            ./sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8/joiner.int8.onnx \
+            ./sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8/tokens.txt
+          cat > /tmp/komz-light-model/config.json <<'EOF'
+          {"id":"fr-fastconformer-115m-int8","name":"Light — temporary French model","names":{"fr":"Léger — modèle français temporaire","en":"Light — temporary French model"},"language":"fr","featureDim":80,"sampleRate":16000,"modelType":"nemo_transducer"}
+          EOF
+          rm -f /tmp/light.tar.bz2
+
+      - name: Run instrumented tests on Android emulator (ASR + Copy + Feedback)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disk-size: 2048M
+          emulator-boot-timeout: 600
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash apps/android/scripts/run-emulator-tests.sh
+
+      - name: Upload emulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: komz-android-emulator-screenshots
+          path: /tmp/komz-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 14

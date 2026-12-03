@@ -1,0 +1,27 @@
+# Gradle & build outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+
+# Fetched native AAR (downloaded reproducibly by Gradle task / script)
+app/libs/sherpa-onnx-*.aar
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Build artifacts / keystores
+*.apk
+*.aab
+*.ap_
+*.dex
+*.keystore
+*.jks

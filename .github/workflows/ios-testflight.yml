@@ -27,17 +27,44 @@ jobs:
   validate-release-archive:
     name: Validate Release Archive (Unsigned)
     if: github.event_name == 'pull_request'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 35
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Select Xcode
+      - name: Select Xcode 26+
         run: |
+          set -euo pipefail
+          XCODE_APP="$(python3 - <<'PY'
+          import glob, re
+          candidates = []
+          for app in sorted(glob.glob("/Applications/Xcode*.app")):
+              m = re.search(r"Xcode_(\d+)\.(\d+)(?:\.(\d+))?(.*)\.app$", app)
+              if not m:
+                  continue
+              major, minor, patch, suffix = int(m.group(1)), int(m.group(2)), int(m.group(3) or 0), m.group(4)
+              if major >= 26 and not re.search(r"beta|rc", suffix, re.I):
+                  candidates.append(((major, minor, patch), app))
+          if candidates:
+              candidates.sort(reverse=True)
+              print(candidates[0][1])
+          PY
+          )"
+          if [[ -n "${XCODE_APP}" ]]; then
+            sudo xcode-select -s "${XCODE_APP}/Contents/Developer"
+          fi
           xcode-select -p
           xcodebuild -version
+          IOS_SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "iOS SDK version: ${IOS_SDK_VERSION}"
+          XCODE_MAJOR="$(xcodebuild -version | awk '/^Xcode / { split($2, v, "."); print v[1] }')"
+          if [[ -z "${XCODE_MAJOR}" || "${XCODE_MAJOR}" -lt 26 ]]; then
+            echo "Expected Xcode 26+, found:" >&2
+            ls -d /Applications/Xcode*.app >&2 || true
+            exit 1
+          fi
 
       - name: Cache XcodeGen
         uses: actions/cache@v4
@@ -129,9 +156,15 @@ jobs:
           ENCRYPTION="$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "${APP_PATH}/Info.plist")"
           MIC_DESC="$(/usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "${APP_PATH}/Info.plist")"
           ICON_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "${APP_PATH}/Info.plist")"
+          SDK_NAME="$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "${APP_PATH}/Info.plist")"
+          PLATFORM_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :DTPlatformVersion' "${APP_PATH}/Info.plist")"
+          SDK_MAJOR="$(echo "${SDK_NAME}" | sed -E 's/^iphoneos([0-9]+).*/\1/')"
+          PLATFORM_MAJOR="$(echo "${PLATFORM_VERSION}" | awk -F. '{ print $1 }')"
 
           echo "Bundle ID: ${BUNDLE_ID}"
           echo "Version: ${VERSION} (${BUILD})"
+          echo "DTSDKName: ${SDK_NAME}"
+          echo "DTPlatformVersion: ${PLATFORM_VERSION}"
           echo "ITSAppUsesNonExemptEncryption: ${ENCRYPTION}"
           echo "Primary App Icon: ${ICON_NAME}"
           lipo -info "${APP_PATH}/Komz"
@@ -139,6 +172,8 @@ jobs:
           [[ "${BUNDLE_ID}" == "io.synapsr.komz" ]]
           [[ "${VERSION}" == "0.1.0" ]]
           [[ "${BUILD}" == "${GITHUB_RUN_NUMBER}" ]]
+          [[ "${SDK_MAJOR}" -ge 26 ]]
+          [[ "${PLATFORM_MAJOR}" -ge 26 ]]
           [[ "${ENCRYPTION}" == "false" ]]
           [[ -n "${MIC_DESC}" ]]
           [[ "${ICON_NAME}" == "AppIcon" ]]
@@ -148,17 +183,44 @@ jobs:
     name: Archive & Upload to TestFlight
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     environment: testflight
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Select Xcode
+      - name: Select Xcode 26+
         run: |
+          set -euo pipefail
+          XCODE_APP="$(python3 - <<'PY'
+          import glob, re
+          candidates = []
+          for app in sorted(glob.glob("/Applications/Xcode*.app")):
+              m = re.search(r"Xcode_(\d+)\.(\d+)(?:\.(\d+))?(.*)\.app$", app)
+              if not m:
+                  continue
+              major, minor, patch, suffix = int(m.group(1)), int(m.group(2)), int(m.group(3) or 0), m.group(4)
+              if major >= 26 and not re.search(r"beta|rc", suffix, re.I):
+                  candidates.append(((major, minor, patch), app))
+          if candidates:
+              candidates.sort(reverse=True)
+              print(candidates[0][1])
+          PY
+          )"
+          if [[ -n "${XCODE_APP}" ]]; then
+            sudo xcode-select -s "${XCODE_APP}/Contents/Developer"
+          fi
           xcode-select -p
           xcodebuild -version
+          IOS_SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "iOS SDK version: ${IOS_SDK_VERSION}"
+          XCODE_MAJOR="$(xcodebuild -version | awk '/^Xcode / { split($2, v, "."); print v[1] }')"
+          if [[ -z "${XCODE_MAJOR}" || "${XCODE_MAJOR}" -lt 26 ]]; then
+            echo "Expected Xcode 26+, found:" >&2
+            ls -d /Applications/Xcode*.app >&2 || true
+            exit 1
+          fi
 
       - name: Cache XcodeGen
         uses: actions/cache@v4

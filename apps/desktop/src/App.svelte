@@ -28,6 +28,7 @@
     onDownloadProgress,
     onFeedbackQueueUpdated,
     onImportProgress,
+    onLiveTranscript,
     onTranscriptSegment,
     onWindowFileDrop,
     pickAudioFileDialog,
@@ -42,6 +43,11 @@
     updateSettings,
   } from "./lib/api";
   import { createTranslator, getLocaleCode } from "./lib/i18n";
+  import {
+    applyLiveTranscriptEvent,
+    EMPTY_LIVE_TRANSCRIPT,
+    type LiveTranscriptState,
+  } from "./lib/liveTranscript";
   import type {
     AppBootstrapState,
     AppSettings,
@@ -126,7 +132,8 @@
   let audioLevel = $state(0);
   let elapsedMs = $state(0);
   let speechDetected = $state(false);
-  let liveText = $state("");
+  let liveTranscript = $state<LiveTranscriptState>({ ...EMPTY_LIVE_TRANSCRIPT });
+  let importLiveText = $state("");
   let currentResult = $state<HistoryItem | null>(null);
   let latestAudioHistoryId = $state<string | null>(null);
   let isDragOver = $state(false);
@@ -204,12 +211,21 @@
         await refreshState();
         unlisteners.push(
           await onAudioLevel((ev) => {
-            audioLevel = ev.level;
-            elapsedMs = ev.elapsedMs;
-            speechDetected = ev.speechDetected;
+            if (isRecording || isStarting) {
+              audioLevel = ev.level;
+              elapsedMs = ev.elapsedMs;
+              speechDetected = ev.speechDetected;
+            }
+          }),
+          await onLiveTranscript((ev) => {
+            if (isRecording || isFinalizing || isStarting) {
+              liveTranscript = applyLiveTranscriptEvent(liveTranscript, ev);
+            }
           }),
           await onTranscriptSegment((ev) => {
-            liveText = ev.fullText;
+            if (isImporting) {
+              importLiveText = ev.fullText;
+            }
           }),
           await onImportProgress((ev) => {
             importProgress = ev.progress;
@@ -289,7 +305,7 @@
       try {
         const item = await stopRecording();
         currentResult = item;
-        liveText = item.transcript;
+        liveTranscript = { committedText: item.transcript, provisionalText: "" };
         latestAudioHistoryId = item.id;
         history = [item, ...history.filter((h) => h.id !== item.id)];
       } catch (err) {
@@ -302,7 +318,7 @@
     } else {
       isStarting = true;
       currentResult = null;
-      liveText = "";
+      liveTranscript = { ...EMPTY_LIVE_TRANSCRIPT };
       elapsedMs = 0;
       audioLevel = 0;
       speechDetected = false;
@@ -332,12 +348,12 @@
     isImporting = true;
     importProgress = 0;
     importFilename = filePath.split(/[/\\]/).pop() ?? filePath;
-    liveText = "";
+    importLiveText = "";
     currentResult = null;
     try {
       const item = await importAudioFile(filePath);
       currentResult = item;
-      liveText = item.transcript;
+      importLiveText = item.transcript;
       latestAudioHistoryId = item.id;
       history = [item, ...history.filter((h) => h.id !== item.id)];
     } catch (err) {
@@ -372,7 +388,8 @@
 
   function handleNewRecording() {
     currentResult = null;
-    liveText = "";
+    liveTranscript = { ...EMPTY_LIVE_TRANSCRIPT };
+    importLiveText = "";
     errorMessage = null;
   }
 
@@ -581,7 +598,8 @@
     }
     if (currentResult?.id === id) {
       currentResult = null;
-      liveText = "";
+      liveTranscript = { ...EMPTY_LIVE_TRANSCRIPT };
+      importLiveText = "";
     }
   }
 
@@ -591,7 +609,8 @@
     }
     history = [];
     currentResult = null;
-    liveText = "";
+    liveTranscript = { ...EMPTY_LIVE_TRANSCRIPT };
+    importLiveText = "";
   }
 </script>
 
@@ -690,7 +709,9 @@
           {audioLevel}
           {elapsedMs}
           {speechDetected}
-          {liveText}
+          committedText={liveTranscript.committedText}
+          provisionalText={liveTranscript.provisionalText}
+          {importLiveText}
           {currentResult}
           canSubmitFeedbackAudio={currentResult !== null && latestAudioHistoryId === currentResult.id}
           {errorMessage}

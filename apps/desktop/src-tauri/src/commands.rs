@@ -1,7 +1,7 @@
 use crate::audio_capture::{list_input_devices as enumerate_devices, start_mic_capture, AudioDeviceInfo};
 use crate::state::{ActiveRecording, AppState, RecordingOutcome, RecordingState};
 use komz_core::asr::{
-    transcribe_samples_with_vad, StreamingTranscriber, TranscriptSegment, VadSettings,
+    transcribe_samples_with_vad, TranscriptSegment, VadSegmenter, VadSettings,
 };
 use komz_core::audio::decode_audio_file_to_16k;
 use komz_core::catalog::{available_disk_space, Catalog};
@@ -12,6 +12,7 @@ use komz_core::installer::{
     delete_pack as core_delete_pack, import_local_model_folder, install_pack, list_installed_packs,
     InstalledPack,
 };
+use komz_core::live::{LiveAsrPipeline, LivePreviewConfig};
 use komz_core::storage::{
     AppSettings, AudioSource, FeedbackRating, FeedbackStatus, HistoryItem,
 };
@@ -19,7 +20,6 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
-use std::thread;
 use std::time::Instant;
 use tauri::{AppHandle, Emitter, State};
 use tokio_util::sync::CancellationToken;
@@ -333,7 +333,13 @@ pub async fn start_recording(
     let settings = state.store.load_settings().map_err(|e| e.to_string())?;
     let vad_path = state.vad_path.clone();
 
-    let (sample_tx, sample_rx) = mpsc::sync_channel::<Vec<f32>>(128);
+    // Initialize Silero VAD with responsive live dictation settings off the UI thread.
+    let vad = tokio::task::spawn_blocking(move || VadSegmenter::new(&vad_path, VadSettings::live()))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+
+    let (sample_tx, sample_rx) = mpsc::channel::<Vec<f32>>();
     let speech_detected = Arc::new(AtomicBool::new(false));
     let speech_for_mic = speech_detected.clone();
     let started_at = Instant::now();
@@ -350,52 +356,33 @@ pub async fn start_recording(
         );
     })?;
 
+    // Emit an immediate initial level event so the UI enters an alive listening state at t=0.
+    let _ = app.emit(
+        "audio:level",
+        AudioLevelEvent {
+            level: 0.0,
+            elapsed_ms: 0,
+            speech_detected: false,
+        },
+    );
+
     let app_for_worker = app.clone();
-    let worker = thread::Builder::new()
-        .name("komz-asr-worker".to_string())
-        .spawn(move || -> Result<RecordingOutcome, String> {
-            let mut transcriber =
-                StreamingTranscriber::new(&engine, &vad_path, VadSettings::default())
-                    .map_err(|e| e.to_string())?;
-            let mut full_audio_16k: Vec<f32> = Vec::new();
-
-            while let Ok(chunk) = sample_rx.recv() {
-                full_audio_16k.extend_from_slice(&chunk);
-                let new_segs = transcriber.push_samples(&chunk).map_err(|e| e.to_string())?;
-                speech_detected.store(transcriber.is_speech_detected(), Ordering::Relaxed);
-                for seg in new_segs {
-                    let full_text = transcriber.current_text();
-                    let _ = app_for_worker.emit(
-                        "transcription:segment",
-                        SegmentEvent {
-                            segment: seg,
-                            full_text,
-                        },
-                    );
-                }
-            }
-
-            let final_res = transcriber.finish().map_err(|e| e.to_string())?;
-            let cfg = engine.config();
-            let item = HistoryItem::new(
-                final_res.text,
-                cfg.id.clone(),
-                cfg.version.clone(),
-                AudioSource::Mic,
-                final_res.duration_ms,
-                None,
-            );
-            Ok(RecordingOutcome {
-                history_item: item,
-                samples_16k: full_audio_16k,
-            })
-        })
-        .map_err(|e| format!("failed to start ASR worker thread: {e}"))?;
+    let pipeline = LiveAsrPipeline::start(
+        engine.clone(),
+        vad,
+        sample_rx,
+        speech_detected,
+        LivePreviewConfig::default(),
+        move |update| {
+            let _ = app_for_worker.emit("transcription:live", &update);
+        },
+    )?;
 
     let mut guard = state.recording_state.lock().unwrap();
     *guard = RecordingState::Active(ActiveRecording {
         mic,
-        worker: Some(worker),
+        pipeline: Some(pipeline),
+        engine,
     });
     starting_guard.disarm();
 
@@ -421,15 +408,31 @@ pub async fn stop_recording(state: State<'_, Arc<AppState>>) -> Result<HistoryIt
     let state_clone = state.inner().clone();
     let outcome = tokio::task::spawn_blocking(move || -> Result<RecordingOutcome, String> {
         let mut active = active;
-        // Stopping mic drops sample_tx, which causes the ASR worker to flush VAD and exit cleanly.
+        // Cancel any pending provisional preview immediately before tearing down the mic.
+        if let Some(pipeline) = active.pipeline.as_ref() {
+            pipeline.request_stop();
+        }
+        // Stopping mic flushes the resampler tail and drops sample_tx, causing the VAD
+        // coordinator to flush once and the ASR worker to decode any remaining segments once.
         active.mic.stop();
-        let worker = active
-            .worker
+        let pipeline = active
+            .pipeline
             .take()
-            .ok_or_else(|| "ASR worker handle missing".to_string())?;
-        worker
-            .join()
-            .map_err(|_| "ASR worker thread panicked".to_string())?
+            .ok_or_else(|| "Live ASR pipeline handle missing".to_string())?;
+        let live_outcome = pipeline.finish()?;
+        let cfg = active.engine.config();
+        let item = HistoryItem::new(
+            live_outcome.result.text,
+            cfg.id.clone(),
+            cfg.version.clone(),
+            AudioSource::Mic,
+            live_outcome.result.duration_ms,
+            None,
+        );
+        Ok(RecordingOutcome {
+            history_item: item,
+            samples_16k: live_outcome.samples_16k,
+        })
     })
     .await
     .map_err(|e| e.to_string())??;

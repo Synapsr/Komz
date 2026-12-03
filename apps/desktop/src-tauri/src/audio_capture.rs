@@ -3,7 +3,7 @@ use cpal::{SampleFormat, StreamConfig};
 use komz_core::audio::{compute_rms_level, downmix_to_mono, StreamingResampler, TARGET_SAMPLE_RATE};
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, SyncSender};
+use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -62,7 +62,7 @@ impl Drop for MicCaptureHandle {
 /// to 16 kHz mono float32 before sending chunks to `sample_tx`.
 pub fn start_mic_capture<F>(
     preferred_device: Option<String>,
-    sample_tx: SyncSender<Vec<f32>>,
+    sample_tx: Sender<Vec<f32>>,
     on_level: F,
 ) -> Result<MicCaptureHandle, String>
 where
@@ -129,17 +129,24 @@ where
                     if mono.is_empty() {
                         return;
                     }
-                    if let Ok(mut last) = last_level_emit.try_lock() {
-                        if last.elapsed() >= Duration::from_millis(50) {
+                    let should_emit = if let Ok(mut last) = last_level_emit.try_lock() {
+                        if last.elapsed() >= Duration::from_millis(40) {
                             *last = Instant::now();
-                            let level = compute_rms_level(&mono);
-                            on_level(level);
+                            true
+                        } else {
+                            false
                         }
+                    } else {
+                        false
+                    };
+                    if should_emit {
+                        let level = compute_rms_level(&mono);
+                        on_level(level);
                     }
                     if let Ok(mut rs) = resampler.lock() {
                         if let Ok(resampled) = rs.process(&mono) {
                             if !resampled.is_empty() {
-                                let _ = sample_tx.try_send(resampled);
+                                let _ = sample_tx.send(resampled);
                             }
                         }
                     }
@@ -213,6 +220,19 @@ where
 
             while !stop_clone.load(Ordering::Relaxed) {
                 thread::sleep(Duration::from_millis(25));
+                let emit_heartbeat = if let Ok(mut last) = last_level_emit.try_lock() {
+                    if last.elapsed() >= Duration::from_millis(150) {
+                        *last = Instant::now();
+                        true
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                };
+                if emit_heartbeat {
+                    on_level(0.0);
+                }
             }
 
             drop(stream);

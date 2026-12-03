@@ -34,7 +34,23 @@ impl Default for VadSettings {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl VadSettings {
+    /// Responsive Silero VAD settings tuned for live microphone dictation:
+    /// finalizes segments sooner on pauses (`0.4s`) and bounds continuous speech
+    /// segments (`10.0s`) so live previews stay fast and bounded.
+    pub fn live() -> Self {
+        Self {
+            threshold: 0.5,
+            min_speech_duration: 0.25,
+            min_silence_duration: 0.4,
+            max_speech_duration: 10.0,
+            window_size: SILERO_WINDOW_SIZE as i32,
+            buffer_size_in_seconds: 60.0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TranscriptSegment {
     pub index: usize,

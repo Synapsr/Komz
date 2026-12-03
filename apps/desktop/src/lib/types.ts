@@ -135,6 +135,15 @@ export interface SegmentEvent {
   fullText: string;
 }
 
+export type LiveUpdateKind = "provisional" | "committed";
+
+export interface LiveTranscriptEvent {
+  kind: LiveUpdateKind;
+  committedText: string;
+  provisionalText: string;
+  segment?: TranscriptSegment | null;
+}
+
 export interface ImportProgressEvent {
   progress: number;
   filename: string;

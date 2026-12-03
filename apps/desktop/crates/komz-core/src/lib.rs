@@ -4,6 +4,7 @@ pub mod catalog;
 pub mod error;
 pub mod feedback;
 pub mod installer;
+pub mod live;
 pub mod model_config;
 pub mod storage;
 

@@ -189,11 +189,6 @@ if [[ -n "$RELEASE_APP_APK" && -n "$RELEASE_TEST_APK" ]]; then
   install_with_retry "$RELEASE_APP_APK"
   install_with_retry "$RELEASE_TEST_APK"
 
-  # Release builds are non-debuggable (no run-as), so stage the Light pack in the app's own external files dir.
-  EXT_MODEL_DIR="/sdcard/Android/data/${APP_ID}/files/models/fr-fastconformer-115m-int8"
-  adb shell "mkdir -p '${EXT_MODEL_DIR}'"
-  adb push "${MODEL_SRC}/." "${EXT_MODEL_DIR}/"
-
   # 1. Verify the R8-minified release MainActivity launches and stays alive with zero fatal crashes.
   echo "Launching R8-minified release MainActivity smoke check..."
   adb shell am force-stop "$APP_ID" || true
@@ -214,7 +209,33 @@ if [[ -n "$RELEASE_APP_APK" && -n "$RELEASE_TEST_APK" ]]; then
   fi
   echo "Release MainActivity launched cleanly (pid=${RELEASE_PID})."
 
-  # 2. Run real sherpa-onnx + Silero VAD transcription smoke test inside the R8-minified release APK.
+  # 2. Stage the Light model pack so the non-debuggable release APK can read it reliably.
+  # Push each file explicitly into the app's external files dir AND, on rootable google_apis
+  # emulators, also into internal filesDir with matching app ownership.
+  EXT_MODEL_DIR="/sdcard/Android/data/${APP_ID}/files/models/fr-fastconformer-115m-int8"
+  adb shell "mkdir -p '${EXT_MODEL_DIR}'"
+  for model_file in "${MODEL_SRC}"/*; do
+    if [[ -f "$model_file" ]]; then
+      adb push "$model_file" "${EXT_MODEL_DIR}/$(basename "$model_file")"
+    fi
+  done
+  echo "Staged release model files in ${EXT_MODEL_DIR}:"
+  adb shell "ls -la '${EXT_MODEL_DIR}'" || true
+
+  if adb root 2>/dev/null; then
+    adb wait-for-device
+    INT_MODEL_DIR="/data/user/0/${APP_ID}/files/models/fr-fastconformer-115m-int8"
+    APP_OWNER="$(adb shell "stat -c '%u:%g' '/data/user/0/${APP_ID}'" 2>/dev/null | tr -d '\r' || true)"
+    adb shell "mkdir -p '${INT_MODEL_DIR}' && cp '${EXT_MODEL_DIR}/'* '${INT_MODEL_DIR}/'" || true
+    if [[ -n "$APP_OWNER" ]]; then
+      adb shell "chown -R '${APP_OWNER}' '/data/user/0/${APP_ID}/files/models'" || true
+    fi
+    adb shell "ls -la '${INT_MODEL_DIR}'" || true
+    adb unroot || true
+    adb wait-for-device
+  fi
+
+  # 3. Run real sherpa-onnx + Silero VAD transcription smoke test inside the R8-minified release APK.
   adb shell am force-stop "$APP_ID" || true
   dismiss_system_dialogs
   adb logcat -c || true

@@ -184,8 +184,18 @@ public final class KomzReleaseSmokeRunner extends Instrumentation {
             }
         }
         if (modelDir == null) {
+            StringBuilder diag = new StringBuilder();
+            for (File dir : candidates) {
+                String[] entries = dir.list();
+                diag.append(dir.getAbsolutePath())
+                    .append("(exists=").append(dir.exists())
+                    .append(",dir=").append(dir.isDirectory())
+                    .append(",read=").append(dir.canRead())
+                    .append(",entries=").append(entries == null ? "null" : Arrays.toString(entries))
+                    .append("); ");
+            }
             if (requireAsr) {
-                throw new AssertionError("Light model pack not found in " + candidates);
+                throw new AssertionError("Light model pack not found: " + diag);
             }
             emitProgress("Skipping ASR check (model pack not staged)");
             return "(skipped)";

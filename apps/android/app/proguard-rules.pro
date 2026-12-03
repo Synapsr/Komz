@@ -37,9 +37,6 @@
 -keep class * extends androidx.room.RoomDatabase
 -keep @androidx.room.Entity class * { *; }
 
-# Keep AndroidX Tracing (used by AndroidJUnitRunner.onCreate when instrumenting release builds)
--keep class androidx.tracing.** { *; }
-
 # Optional codecs/integrations referenced by Apache Commons Compress (Komz uses BZip2 + Tar only)
 -dontwarn org.apache.commons.compress.**
 -dontwarn org.tukaani.xz.**

@@ -218,11 +218,10 @@ if [[ -n "$RELEASE_APP_APK" && -n "$RELEASE_TEST_APK" ]]; then
   adb shell am force-stop "$APP_ID" || true
   dismiss_system_dialogs
   adb logcat -c || true
-  run_instrument_with_timeout "KomzReleaseSmokeInstrumentedTest (release R8)" 300 \
+  run_instrument_with_timeout "KomzReleaseSmokeRunner (release R8)" 300 \
     -e komz_require_asr_test true \
     -e komz_expect_release true \
-    -e class com.synapsr.komz.KomzReleaseSmokeInstrumentedTest \
-    "${TEST_APP_ID}/androidx.test.runner.AndroidJUnitRunner"
+    "${TEST_APP_ID}/com.synapsr.komz.KomzReleaseSmokeRunner"
 
   echo "--- KomzReleaseSmoke logcat ---"
   adb logcat -d -s KomzReleaseSmoke || true

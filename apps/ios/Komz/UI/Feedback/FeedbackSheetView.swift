@@ -35,19 +35,15 @@ struct FeedbackSheetView: View {
             sheetHeader
 
             ScrollView {
-                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space5) {
-                    Text(KomzStrings.text("feedback.sheet.subtitle"))
-                        .font(KomzTheme.Typography.callout)
-                        .foregroundStyle(KomzTheme.Colors.textSecondary)
-
+                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space4) {
                     VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
                         Text(KomzStrings.text("feedback.correct_text.label"))
-                            .font(KomzTheme.Typography.callout)
+                            .font(KomzTheme.Typography.caption)
                             .fontWeight(.semibold)
-                            .foregroundStyle(KomzTheme.Colors.textPrimary)
+                            .foregroundStyle(KomzTheme.Colors.textSecondary)
 
                         TextEditor(text: $correctedText)
-                            .frame(minHeight: 112)
+                            .frame(minHeight: 100)
                             .font(KomzTheme.Typography.body)
                             .foregroundStyle(KomzTheme.Colors.textPrimary)
                             .padding(KomzTheme.Spacing.space3)
@@ -63,7 +59,7 @@ struct FeedbackSheetView: View {
                             .accessibilityIdentifier("feedback_corrected_text_editor")
                     }
 
-                    VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
+                    VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
                         Button {
                             consentAccepted.toggle()
                         } label: {
@@ -89,16 +85,13 @@ struct FeedbackSheetView: View {
                         Button {
                             showPrivacySheet = true
                         } label: {
-                            HStack(spacing: KomzTheme.Spacing.space2) {
-                                KomzIcon(.shieldCheck, size: 17)
-                                Text(KomzStrings.text("feedback.consent.privacy_link"))
-                                    .underline()
-                            }
-                            .font(KomzTheme.Typography.callout)
-                            .fontWeight(.medium)
-                            .foregroundStyle(KomzTheme.Colors.textPrimary)
-                            .padding(.leading, 36)
-                            .frame(minHeight: 44, alignment: .leading)
+                            Text(KomzStrings.text("feedback.consent.privacy_link"))
+                                .underline()
+                                .font(KomzTheme.Typography.callout)
+                                .fontWeight(.medium)
+                                .foregroundStyle(KomzTheme.Colors.textPrimary)
+                                .padding(.leading, 36)
+                                .frame(minHeight: 36, alignment: .leading)
                         }
                         .buttonStyle(.plain)
                     }

@@ -53,7 +53,7 @@ struct TranscribeView: View {
                 transcript: appState.currentTranscript,
                 audioSamples: appState.lastSessionAudioSamples
             )
-            .presentationDetents([.large])
+            .presentationDetents([.fraction(0.78), .large])
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(KomzTheme.Radius.lg)
             .preferredColorScheme(appState.appearance.colorScheme)

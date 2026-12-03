@@ -106,7 +106,7 @@ struct HistoryView: View {
                         Text(KomzStrings.text("history.delete_all"))
                             .font(KomzTheme.Typography.callout)
                             .fontWeight(.medium)
-                            .foregroundStyle(KomzTheme.Colors.danger)
+                            .foregroundStyle(KomzTheme.Colors.textSecondary)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                     }
@@ -136,21 +136,30 @@ private struct HistoryRowCard: View {
         let dateLabel = KomzFormatters.relativeDateHeader(record.createdAt)
         let timeLabel = KomzFormatters.timeString(record.createdAt)
         let durationLabel = KomzFormatters.duration(seconds: Double(record.durationMs) / 1000.0)
-        let sourceLabel = record.source == .mic
-            ? KomzStrings.text("history.source.mic")
-            : KomzStrings.text("history.source.import")
+        let metaLine: String = {
+            if record.source == .import {
+                return "\(dateLabel) · \(timeLabel) · \(durationLabel) · \(KomzStrings.text("history.source.import"))"
+            }
+            return "\(dateLabel) · \(timeLabel) · \(durationLabel)"
+        }()
 
         HStack(alignment: .center, spacing: KomzTheme.Spacing.space3) {
             NavigationLink(destination: HistoryDetailView(record: record)) {
                 VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
-                    HStack(spacing: KomzTheme.Spacing.space2) {
-                        Text("\(dateLabel) · \(timeLabel) · \(durationLabel) · \(sourceLabel)")
-                            .font(KomzTheme.Typography.caption)
-                            .foregroundStyle(KomzTheme.Colors.textSecondary)
-                            .monospacedDigit()
-                            .lineLimit(1)
+                    Text(metaLine)
+                        .font(KomzTheme.Typography.caption)
+                        .foregroundStyle(KomzTheme.Colors.textSecondary)
+                        .monospacedDigit()
+                        .lineLimit(1)
 
-                        Spacer(minLength: 0)
+                    if record.feedbackState == .queued {
+                        Text(KomzStrings.text("history.pending_feedback"))
+                            .font(KomzTheme.Typography.caption)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(KomzTheme.Colors.textOnWarningSubtle)
+                            .padding(.horizontal, KomzTheme.Spacing.space3)
+                            .padding(.vertical, KomzTheme.Spacing.space1)
+                            .background(KomzTheme.Colors.warningSubtle, in: Capsule())
                     }
 
                     Text(record.transcript)
@@ -158,16 +167,6 @@ private struct HistoryRowCard: View {
                         .foregroundStyle(KomzTheme.Colors.textPrimary)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
-
-                    if record.feedbackState == .queued {
-                        Text(KomzStrings.text("history.pending_feedback"))
-                            .font(KomzTheme.Typography.caption)
-                            .fontWeight(.medium)
-                            .foregroundStyle(KomzTheme.Colors.textOnWarningSubtle)
-                            .padding(.horizontal, KomzTheme.Spacing.space2 + 2)
-                            .padding(.vertical, KomzTheme.Spacing.space1)
-                            .background(KomzTheme.Colors.warningSubtle, in: Capsule())
-                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())

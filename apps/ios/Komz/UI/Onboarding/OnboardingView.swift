@@ -56,7 +56,7 @@ struct OnboardingView: View {
                     appState.hasCompletedOnboarding = true
                 }
             )
-            .presentationDetents([.medium, .large])
+            .presentationDetents([.fraction(0.72), .large])
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(KomzTheme.Radius.lg)
             .preferredColorScheme(appState.appearance.colorScheme)
@@ -67,7 +67,7 @@ struct OnboardingView: View {
 
     private var heroChoosePackView: some View {
         ScrollView {
-            VStack(spacing: KomzTheme.Spacing.space6) {
+            VStack(alignment: .leading, spacing: KomzTheme.Spacing.space6) {
                 ZStack {
                     KomzSkyAtmosphereView(
                         intensity: 0,
@@ -83,27 +83,26 @@ struct OnboardingView: View {
                 .clipShape(RoundedRectangle(cornerRadius: KomzTheme.Radius.lg, style: .continuous))
                 .accessibilityHidden(true)
 
-                VStack(spacing: KomzTheme.Spacing.space3) {
+                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
                     Text(KomzStrings.text("onboarding.welcome.title"))
                         .font(KomzTheme.Typography.display)
                         .tracking(KomzTheme.Tracking.display)
                         .foregroundStyle(KomzTheme.Colors.textPrimary)
-                        .multilineTextAlignment(.center)
+                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(KomzStrings.text("onboarding.welcome.subtitle"))
                         .font(KomzTheme.Typography.body)
                         .foregroundStyle(KomzTheme.Colors.textSecondary)
-                        .multilineTextAlignment(.center)
+                        .multilineTextAlignment(.leading)
                         .lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.horizontal, KomzTheme.Spacing.space2)
 
                 Text(KomzStrings.text("onboarding.welcome.temp_model_note"))
                     .font(KomzTheme.Typography.caption)
                     .foregroundStyle(KomzTheme.Colors.textSecondary)
-                    .multilineTextAlignment(.center)
+                    .multilineTextAlignment(.leading)
                     .padding(.horizontal, KomzTheme.Spacing.space4)
                     .padding(.vertical, KomzTheme.Spacing.space2)
                     .background(KomzTheme.Colors.surfaceVariant, in: Capsule())
@@ -164,7 +163,7 @@ struct OnboardingView: View {
                 Text(KomzStrings.text("onboarding.choose_pack.other_model"))
                     .font(KomzTheme.Typography.callout)
                     .fontWeight(.medium)
-                    .foregroundStyle(KomzTheme.Colors.textPrimary)
+                    .foregroundStyle(KomzTheme.Colors.textSecondary)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 44)
             }
@@ -417,8 +416,8 @@ private struct OtherModelSheetView: View {
         VStack(spacing: KomzTheme.Spacing.space0) {
             HStack(alignment: .center, spacing: KomzTheme.Spacing.space3) {
                 Text(KomzStrings.text("onboarding.choose_pack.title"))
-                    .font(KomzTheme.Typography.headline)
-                    .tracking(KomzTheme.Tracking.headline)
+                    .font(KomzTheme.Typography.title)
+                    .tracking(KomzTheme.Tracking.title)
                     .foregroundStyle(KomzTheme.Colors.textPrimary)
                     .lineLimit(2)
 
@@ -543,13 +542,6 @@ private struct OtherModelPackRow: View {
                     .accessibilityHidden(true)
                 }
 
-                if let description = PackDisplayHelper.description(for: pack) {
-                    Text(description)
-                        .font(KomzTheme.Typography.callout)
-                        .foregroundStyle(KomzTheme.Colors.textSecondary)
-                        .multilineTextAlignment(.leading)
-                }
-
                 if let badge = PackDisplayHelper.badge(for: pack) {
                     Text(badge)
                         .font(KomzTheme.Typography.caption)
@@ -564,10 +556,16 @@ private struct OtherModelPackRow: View {
                         .background(
                             pack.isRecommendedForMobile
                                 ? KomzTheme.Colors.accent
-                                : KomzTheme.Colors.surfacePressed,
+                                : KomzTheme.Colors.background,
                             in: Capsule()
                         )
-                        .padding(.top, KomzTheme.Spacing.space1)
+                }
+
+                if let description = PackDisplayHelper.description(for: pack) {
+                    Text(description)
+                        .font(KomzTheme.Typography.callout)
+                        .foregroundStyle(KomzTheme.Colors.textSecondary)
+                        .multilineTextAlignment(.leading)
                 }
             }
             .padding(KomzTheme.Spacing.space4)

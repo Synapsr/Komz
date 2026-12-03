@@ -3,7 +3,6 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppState.self) private var appState
     @State private var feedbackURLDraft: String = ""
-    @State private var catalogURLDraft: String = ""
 
     var body: some View {
         @Bindable var bindableAppState = appState
@@ -13,7 +12,7 @@ struct SettingsView: View {
                 KomzBrandHeader()
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: KomzTheme.Spacing.space6) {
+                    VStack(alignment: .leading, spacing: KomzTheme.Spacing.space5) {
                         Text(KomzStrings.text("settings.title"))
                             .font(KomzTheme.Typography.title)
                             .tracking(KomzTheme.Tracking.title)
@@ -191,61 +190,6 @@ struct SettingsView: View {
                                         .disabled(appState.feedbackService.isSyncing)
                                     }
                                 }
-
-                                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
-                                    Text(KomzStrings.override("settings.catalog_url.label"))
-                                        .font(KomzTheme.Typography.callout)
-                                        .fontWeight(.medium)
-                                        .foregroundStyle(KomzTheme.Colors.textPrimary)
-
-                                    TextField(
-                                        text: $catalogURLDraft,
-                                        prompt: Text(verbatim: "https://example.org/catalog.json")
-                                    ) {
-                                        Text(KomzStrings.override("settings.catalog_url.label"))
-                                    }
-                                    .font(KomzTheme.Typography.callout)
-                                    .foregroundStyle(KomzTheme.Colors.textPrimary)
-                                    .keyboardType(.URL)
-                                    .textInputAutocapitalization(.never)
-                                    .autocorrectionDisabled()
-                                    .padding(.horizontal, KomzTheme.Spacing.space4)
-                                    .frame(minHeight: KomzTheme.Sizes.minTouchTarget)
-                                    .background(
-                                        KomzTheme.Colors.background,
-                                        in: RoundedRectangle(cornerRadius: KomzTheme.Radius.sm, style: .continuous)
-                                    )
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: KomzTheme.Radius.sm, style: .continuous)
-                                            .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1.5)
-                                    )
-                                    .onChange(of: catalogURLDraft) { _, newValue in
-                                        appState.modelManager.remoteCatalogURLOverride = newValue
-                                    }
-
-                                    if !catalogURLDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                                        Button {
-                                            Task {
-                                                await appState.modelManager.refreshCatalogIfConfigured()
-                                            }
-                                        } label: {
-                                            HStack(spacing: KomzTheme.Spacing.space2) {
-                                                if appState.modelManager.isRefreshingCatalog {
-                                                    ProgressView()
-                                                        .controlSize(.small)
-                                                }
-                                                Text(KomzStrings.override("settings.catalog_url.refresh"))
-                                                    .font(KomzTheme.Typography.callout)
-                                                    .fontWeight(.semibold)
-                                            }
-                                            .foregroundStyle(KomzTheme.Colors.textPrimary)
-                                            .frame(maxWidth: .infinity)
-                                            .frame(minHeight: 44)
-                                            .background(KomzTheme.Colors.background, in: Capsule())
-                                        }
-                                        .buttonStyle(KomzPressButtonStyle())
-                                    }
-                                }
                             }
                             .padding(KomzTheme.Spacing.space4)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -256,54 +200,48 @@ struct SettingsView: View {
                         }
 
                         // MARK: Privacy & About
-                        sectionGroup(title: KomzStrings.text("settings.section.privacy_about")) {
-                            VStack(spacing: KomzTheme.Spacing.space0) {
-                                NavigationLink(destination: PrivacyView()) {
-                                    HStack(spacing: KomzTheme.Spacing.space3) {
-                                        KomzIcon(.shieldCheck, size: KomzTheme.Sizes.iconSm)
-                                            .foregroundStyle(KomzTheme.Colors.textPrimary)
-                                        Text(KomzStrings.text("settings.privacy.link"))
-                                            .font(KomzTheme.Typography.callout)
-                                            .fontWeight(.medium)
-                                            .foregroundStyle(KomzTheme.Colors.textPrimary)
-                                        Spacer()
-                                        KomzIcon(.caretRight, size: 18)
-                                            .foregroundStyle(KomzTheme.Colors.textSecondary)
-                                    }
-                                    .padding(.horizontal, KomzTheme.Spacing.space4)
-                                    .frame(minHeight: 54)
-                                    .contentShape(Rectangle())
+                        VStack(spacing: KomzTheme.Spacing.space0) {
+                            NavigationLink(destination: PrivacyView()) {
+                                HStack(spacing: KomzTheme.Spacing.space3) {
+                                    Text(KomzStrings.text("settings.privacy.link"))
+                                        .font(KomzTheme.Typography.callout)
+                                        .fontWeight(.medium)
+                                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+                                    Spacer()
+                                    KomzIcon(.caretRight, size: 18)
+                                        .foregroundStyle(KomzTheme.Colors.textSecondary)
                                 }
-                                .buttonStyle(.plain)
-
-                                Rectangle()
-                                    .fill(KomzTheme.Colors.border)
-                                    .frame(height: 1)
-                                    .padding(.leading, KomzTheme.Spacing.space4)
-
-                                NavigationLink(destination: AboutLicensesView()) {
-                                    HStack(spacing: KomzTheme.Spacing.space3) {
-                                        KomzIcon(.info, size: KomzTheme.Sizes.iconSm)
-                                            .foregroundStyle(KomzTheme.Colors.textPrimary)
-                                        Text(KomzStrings.text("settings.licenses.link"))
-                                            .font(KomzTheme.Typography.callout)
-                                            .fontWeight(.medium)
-                                            .foregroundStyle(KomzTheme.Colors.textPrimary)
-                                        Spacer()
-                                        KomzIcon(.caretRight, size: 18)
-                                            .foregroundStyle(KomzTheme.Colors.textSecondary)
-                                    }
-                                    .padding(.horizontal, KomzTheme.Spacing.space4)
-                                    .frame(minHeight: 54)
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
+                                .padding(.horizontal, KomzTheme.Spacing.space4)
+                                .frame(minHeight: 54)
+                                .contentShape(Rectangle())
                             }
-                            .background(
-                                KomzTheme.Colors.surfaceVariant,
-                                in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
-                            )
+                            .buttonStyle(.plain)
+
+                            Rectangle()
+                                .fill(KomzTheme.Colors.border)
+                                .frame(height: 1)
+                                .padding(.leading, KomzTheme.Spacing.space4)
+
+                            NavigationLink(destination: AboutLicensesView()) {
+                                HStack(spacing: KomzTheme.Spacing.space3) {
+                                    Text("\(KomzStrings.text("settings.about.title")) · \(KomzStrings.text("settings.licenses.link"))")
+                                        .font(KomzTheme.Typography.callout)
+                                        .fontWeight(.medium)
+                                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+                                    Spacer()
+                                    KomzIcon(.caretRight, size: 18)
+                                        .foregroundStyle(KomzTheme.Colors.textSecondary)
+                                }
+                                .padding(.horizontal, KomzTheme.Spacing.space4)
+                                .frame(minHeight: 54)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
                         }
+                        .background(
+                            KomzTheme.Colors.surfaceVariant,
+                            in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+                        )
                     }
                     .padding(.horizontal, KomzTheme.Spacing.space5)
                     .padding(.top, KomzTheme.Spacing.space2)
@@ -314,7 +252,6 @@ struct SettingsView: View {
             .toolbar(.hidden, for: .navigationBar)
             .onAppear {
                 feedbackURLDraft = appState.feedbackService.feedbackURLOverride
-                catalogURLDraft = appState.modelManager.remoteCatalogURLOverride
             }
         }
     }

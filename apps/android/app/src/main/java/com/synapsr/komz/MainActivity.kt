@@ -258,13 +258,15 @@ private fun KomzAppNav(viewModel: KomzViewModel, darkTheme: Boolean) {
                 darkTheme = darkTheme,
                 onDownloadPack = viewModel::startPackDownload,
                 onCancelDownload = viewModel::cancelPackDownload,
+                onDismissDownload = viewModel::dismissPackDownload,
                 onSetActivePack = viewModel::setActivePack,
                 onFinishOnboarding = {
                     viewModel.completeOnboarding()
                     navController.navigate(KomzRoutes.MAIN) {
                         popUpTo(KomzRoutes.ONBOARDING) { inclusive = true }
                     }
-                }
+                },
+                snackbarHostState = snackbarHostState
             )
         }
 
@@ -322,6 +324,7 @@ private fun KomzAppNav(viewModel: KomzViewModel, darkTheme: Boolean) {
                 onRetryFeedbackUploads = viewModel::retryPendingFeedbackNow,
                 onSelectLanguage = viewModel::setAppLanguage,
                 onSelectAppearance = viewModel::setAppearanceMode,
+                snackbarHostState = snackbarHostState,
                 bottomBar = sharedBottomBar
             )
         }

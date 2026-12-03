@@ -27,6 +27,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -524,6 +526,40 @@ fun KomzLinearProgressBar(
                         )
                     )
             )
+        }
+    }
+}
+
+/**
+ * Non-blocking high-contrast monochrome pill toast host (`Copié`, settings notices, errors).
+ */
+@Composable
+fun KomzPillSnackbarHost(
+    hostState: SnackbarHostState,
+    modifier: Modifier = Modifier
+) {
+    SnackbarHost(hostState = hostState, modifier = modifier) { data ->
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dimens.space6, vertical = Dimens.space4)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(Dimens.radiusFull),
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shadowElevation = 6.dp
+            ) {
+                Text(
+                    text = data.visuals.message,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.padding(
+                        horizontal = Dimens.space5,
+                        vertical = Dimens.space2
+                    )
+                )
+            }
         }
     }
 }

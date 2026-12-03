@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,6 +34,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -76,8 +78,10 @@ fun OnboardingScreen(
     darkTheme: Boolean,
     onDownloadPack: (ModelPack) -> Unit,
     onCancelDownload: (String) -> Unit,
+    onDismissDownload: (String) -> Unit = onCancelDownload,
     onSetActivePack: (String) -> Unit,
     onFinishOnboarding: () -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     initialShowOtherModelSheet: Boolean = false,
     staticSkyOverride: Boolean = false
 ) {
@@ -122,7 +126,7 @@ fun OnboardingScreen(
                 progress = activeDownload,
                 paused = false,
                 onPauseOrResume = { activeDownloadPack?.let { onCancelDownload(it.id) } },
-                onCancel = { activeDownloadPack?.let { onCancelDownload(it.id) } }
+                onCancel = { activeDownloadPack?.let { onDismissDownload(it.id) } }
             )
             return
         }
@@ -138,7 +142,7 @@ fun OnboardingScreen(
                     activeDownload.errorMessage ?: stringResource(R.string.errors_download_failed_body)
                 } else null,
                 onPauseOrResume = { activeDownloadPack?.let { onDownloadPack(it) } },
-                onCancel = { activeDownloadPack?.let { onCancelDownload(it.id) } }
+                onCancel = { activeDownloadPack?.let { onDismissDownload(it.id) } }
             )
             return
         }
@@ -156,6 +160,7 @@ fun OnboardingScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { KomzPillSnackbarHost(snackbarHostState) },
         bottomBar = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

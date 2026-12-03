@@ -191,6 +191,11 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
         ModelDownloadWorker.cancel(getApplication(), packId)
     }
 
+    fun dismissPackDownload(packId: String) {
+        ModelDownloadWorker.cancel(getApplication(), packId)
+        ModelDownloadTracker.clear(packId)
+    }
+
     fun setActivePack(packId: String) {
         val pack = _modelsState.value.installedPacks.firstOrNull { it.id == packId } ?: return
         container.preferences.activeModelPackId = pack.id

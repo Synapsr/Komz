@@ -1,12 +1,16 @@
 package com.synapsr.komz
 
 import android.graphics.Bitmap
+import android.graphics.Color as AndroidColor
 import android.os.SystemClock
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -43,7 +47,7 @@ import java.io.FileOutputStream
 class KomzDesignV2ScreenshotTest {
 
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private enum class ScreenCase(val slug: String) {
         ONBOARDING("onboarding-choose-pack"),
@@ -351,6 +355,20 @@ class KomzDesignV2ScreenshotTest {
         val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
         for (dark in themes) {
             val themeName = if (dark) "dark" else "light"
+            composeRule.runOnUiThread {
+                composeRule.activity.enableEdgeToEdge(
+                    statusBarStyle = if (dark) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (dark) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    }
+                )
+            }
             for (screen in cases) {
                 composeRule.runOnUiThread {
                     isDark = dark

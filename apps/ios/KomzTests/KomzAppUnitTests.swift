@@ -257,11 +257,13 @@ final class KomzAppUnitTests: XCTestCase {
         let bufferBox = UncheckedSendableBox(pcmBuffer)
         let timeBox = UncheckedSendableBox(AVAudioTime(sampleTime: 0, atRate: 48_000))
 
-        // Invoke tapBlock strictly off the main thread, mirroring AVFAudio's realtime audio thread,
-        // and immediately call finish() without waiting so we also verify queued buffers drain cleanly.
+        // Invoke tapBlock strictly off the main thread across multiple consecutive buffers,
+        // mirroring AVFAudio's realtime audio thread, then immediately call finish() without
+        // waiting so we also verify queued buffers drain cleanly.
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             DispatchQueue.global(qos: .userInitiated).async {
                 dispatchPrecondition(condition: .notOnQueue(.main))
+                tapBlockBox.value(bufferBox.value, timeBox.value)
                 tapBlockBox.value(bufferBox.value, timeBox.value)
                 processor.finish()
                 done.resume()
@@ -277,8 +279,9 @@ final class KomzAppUnitTests: XCTestCase {
             }
         }
 
-        XCTAssertGreaterThan(receivedSamples.count, 1_400)
-        XCTAssertLessThan(receivedSamples.count, 1_800)
+        // Two 100 ms 48 kHz buffers -> ~3,200 16 kHz samples minus AVAudioConverter FIR priming latency (~240 frames).
+        XCTAssertGreaterThan(receivedSamples.count, 2_800)
+        XCTAssertLessThan(receivedSamples.count, 3_300)
         XCTAssertGreaterThan(maxLevel, 0.05)
         XCTAssertTrue(receivedSamples.allSatisfy { $0 >= -1.0 && $0 <= 1.0 })
     }

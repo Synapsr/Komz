@@ -2,13 +2,22 @@ import path from "node:path";
 import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 
-const designWebDir = path.resolve(__dirname, "../../design/generated/web");
+const designRootDir = path.resolve(__dirname, "../../design");
+const designWebDir = path.resolve(designRootDir, "generated/web");
+const designSkyDir = path.resolve(designRootDir, "sky");
+const designIconsDir = path.resolve(designRootDir, "icons/phosphor");
+const designIconDir = path.resolve(designRootDir, "icon");
+const designFontsDir = path.resolve(designRootDir, "fonts");
 
 export default defineConfig({
   plugins: [svelte()],
   resolve: {
     alias: {
       "@design": designWebDir,
+      "@design-sky": designSkyDir,
+      "@design-icons": designIconsDir,
+      "@design-icon": designIconDir,
+      "@design-fonts": designFontsDir,
     },
   },
   clearScreen: false,
@@ -16,7 +25,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     fs: {
-      allow: [__dirname, designWebDir],
+      allow: [__dirname, designRootDir],
     },
     watch: {
       ignored: ["**/src-tauri/**", "**/crates/**", "**/target/**"],

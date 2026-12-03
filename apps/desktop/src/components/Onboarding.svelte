@@ -2,9 +2,12 @@
   import { formatBytes, formatPercent } from "../lib/format";
   import { localizedPackName, type Translator } from "../lib/i18n";
   import type { Catalog, DownloadProgress, InstalledPack, ModelPack } from "../lib/types";
+  import Icon from "./Icon.svelte";
+  import KomzSky from "./KomzSky.svelte";
 
   interface Props {
     i18n: Translator;
+    skyTheme: "light" | "dark" | "auto";
     catalog: Catalog;
     installedPacks: InstalledPack[];
     availableDiskBytes: number;
@@ -15,10 +18,12 @@
     onCancelDownload: (packId: string) => void;
     onImportFolder: () => void;
     onContinue: () => void;
+    onClearError?: () => void;
   }
 
   let {
     i18n,
+    skyTheme,
     catalog,
     installedPacks,
     availableDiskBytes,
@@ -29,9 +34,14 @@
     onCancelDownload,
     onImportFolder,
     onContinue,
+    onClearError,
   }: Props = $props();
 
   let selectedPackId = $state<string>("");
+  let showOtherModelSheet = $state(false);
+  let pausedPackId = $state<string | null>(null);
+  let pausedProgress = $state<DownloadProgress | null>(null);
+  let storageErrorPack = $state<ModelPack | null>(null);
 
   $effect(() => {
     if (!selectedPackId || !catalog.packs.some((p) => p.id === selectedPackId)) {
@@ -43,7 +53,11 @@
   let selectedPack = $derived(
     catalog.packs.find((p) => p.id === selectedPackId) ?? catalog.packs[0] ?? null,
   );
+  let installedPack = $derived(installedPacks[0] ?? null);
   let hasInstalled = $derived(installedPacks.length > 0);
+  let activeDownloadPack = $derived(
+    catalog.packs.find((p) => p.id === (downloadingPackId ?? pausedPackId)) ?? selectedPack,
+  );
 
   function phaseLabel(phase: DownloadProgress["phase"]): string {
     switch (phase) {
@@ -64,7 +78,7 @@
     return i18n.t("packs.light.description");
   }
 
-  function packShortName(pack: ModelPack): string {
+  function packShortName(pack: { id: string; name: string; names?: Record<string, string> | null }): string {
     if (pack.id.includes("parakeet")) return i18n.t("packs.pro.name");
     if (pack.id.includes("fastconformer")) return i18n.t("packs.light.name");
     return localizedPackName(pack, i18n.lang);
@@ -86,519 +100,642 @@
     const needed = Math.round(pack.downloadSize * multiplier);
     return availableDiskBytes < needed ? needed : null;
   }
+
+  function startInstall(pack: ModelPack | null) {
+    if (!pack) return;
+    storageErrorPack = null;
+    if (lowDiskNeeded(pack) !== null) {
+      storageErrorPack = pack;
+      showOtherModelSheet = false;
+      return;
+    }
+    pausedPackId = null;
+    pausedProgress = null;
+    showOtherModelSheet = false;
+    onClearError?.();
+    onDownload(pack.id);
+  }
+
+  function handlePauseDownload() {
+    if (!downloadingPackId) return;
+    pausedPackId = downloadingPackId;
+    pausedProgress = downloadProgress ? { ...downloadProgress } : null;
+    onCancelDownload(downloadingPackId);
+  }
+
+  function handleAbortDownload() {
+    const id = downloadingPackId ?? pausedPackId;
+    pausedPackId = null;
+    pausedProgress = null;
+    if (id && downloadingPackId) {
+      onCancelDownload(id);
+    }
+  }
+
+  function handleKeydown(event: KeyboardEvent) {
+    if (event.key === "Escape" && showOtherModelSheet) {
+      showOtherModelSheet = false;
+    }
+  }
 </script>
 
-<section class="onboarding-layout" aria-labelledby="onboarding-title">
-  <div class="onboarding-scroll">
-    <div class="onboarding-content">
-      <div class="hero">
-        <div class="logo-mark" aria-hidden="true">
-          <svg viewBox="0 0 48 48" width="44" height="44" fill="none">
-            <rect width="48" height="48" rx="12" fill="var(--komz-color-accent)" />
-            <rect
-              x="11"
-              y="19"
-              width="4"
-              height="10"
-              rx="2"
-              fill="var(--komz-color-text-on-accent)"
-            />
-            <rect
-              x="17"
-              y="14"
-              width="4"
-              height="20"
-              rx="2"
-              fill="var(--komz-color-text-on-accent)"
-            />
-            <rect
-              x="23"
-              y="9"
-              width="4"
-              height="30"
-              rx="2"
-              fill="var(--komz-color-text-on-accent)"
-            />
-            <rect
-              x="29"
-              y="14"
-              width="4"
-              height="20"
-              rx="2"
-              fill="var(--komz-color-text-on-accent)"
-            />
-            <rect
-              x="35"
-              y="19"
-              width="4"
-              height="10"
-              rx="2"
-              fill="var(--komz-color-text-on-accent)"
-            />
-          </svg>
-        </div>
-        <h1 id="onboarding-title">{i18n.t("onboarding.welcome.title")}</h1>
-        <p class="lead">{i18n.t("onboarding.welcome.subtitle")}</p>
-      </div>
+<svelte:window onkeydown={handleKeydown} />
 
-      <div class="temp-notice">
-        <svg
-          viewBox="0 0 24 24"
-          width="18"
-          height="18"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
+<section class="onboarding-shell" aria-labelledby="onboarding-title">
+  {#if downloadingPackId && downloadProgress}
+    <!-- Downloading state -->
+    {@const pct = formatPercent(downloadProgress.percent, i18n.lang)}
+    <div class="onboarding-scroll centered">
+      <div class="center-card">
+        <div class="icon-circle sea">
+          <Icon name="download-simple" size={26} />
+        </div>
+        <div class="stack-sm">
+          <h1 id="onboarding-title" class="t-title">
+            {phaseLabel(downloadProgress.phase)}
+          </h1>
+          <p class="t-body text-secondary">
+            {i18n.t("onboarding.downloading.subtitle", {
+              packName: activeDownloadPack ? packShortName(activeDownloadPack) : "",
+            })}
+          </p>
+        </div>
+
+        <div
+          class="progress-block"
+          aria-live="polite"
+          aria-label={i18n.t("a11y.download_progress", { percent: pct })}
         >
-          <circle cx="12" cy="12" r="10" />
-          <line x1="12" y1="16" x2="12" y2="12" />
-          <line x1="12" y1="8" x2="12.01" y2="8" />
-        </svg>
-        <span>{i18n.t("onboarding.welcome.temp_model_note")}</span>
-      </div>
-
-      <div class="section-head">
-        <div>
-          <h2>{i18n.t("onboarding.choose_pack.title")}</h2>
-          <p class="muted">{i18n.t("onboarding.choose_pack.subtitle")}</p>
+          <div class="progress-track">
+            <div
+              class="progress-fill"
+              style:width={`${Math.max(2, Math.min(100, downloadProgress.percent))}%`}
+            ></div>
+          </div>
+          <p class="t-caption text-secondary">
+            {i18n.t("onboarding.downloading.progress", {
+              downloaded: formatBytes(downloadProgress.downloadedBytes, i18n.lang),
+              total: formatBytes(downloadProgress.totalBytes, i18n.lang),
+              percent: pct,
+            })}
+          </p>
         </div>
-        {#if availableDiskBytes > 0}
-          <span class="badge">
-            {i18n.t("packs.free_space", { space: formatBytes(availableDiskBytes, i18n.lang) })}
-          </span>
-        {/if}
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" onclick={handleAbortDownload}>
+            {i18n.t("onboarding.downloading.cancel")}
+          </button>
+          <button type="button" class="btn btn-primary" onclick={handlePauseDownload}>
+            <Icon name="pause" size={18} />
+            <span>{i18n.t("onboarding.downloading.pause")}</span>
+          </button>
+        </div>
       </div>
+    </div>
+  {:else if pausedPackId && pausedProgress && !hasInstalled}
+    <!-- Paused state -->
+    {@const pct = formatPercent(pausedProgress.percent, i18n.lang)}
+    <div class="onboarding-scroll centered">
+      <div class="center-card">
+        <div class="icon-circle neutral">
+          <Icon name="pause" size={26} />
+        </div>
+        <div class="stack-sm">
+          <h1 id="onboarding-title" class="t-title">
+            {i18n.t("onboarding.downloading.paused")}
+          </h1>
+          <p class="t-body text-secondary">
+            {i18n.t("onboarding.downloading.subtitle", {
+              packName: activeDownloadPack ? packShortName(activeDownloadPack) : "",
+            })}
+          </p>
+        </div>
 
-      {#if errorMessage}
-        <div class="alert-error" role="alert">{errorMessage}</div>
-      {/if}
+        <div class="progress-block">
+          <div class="progress-track">
+            <div
+              class="progress-fill paused"
+              style:width={`${Math.max(2, Math.min(100, pausedProgress.percent))}%`}
+            ></div>
+          </div>
+          <p class="t-caption text-secondary">
+            {i18n.t("onboarding.downloading.progress", {
+              downloaded: formatBytes(pausedProgress.downloadedBytes, i18n.lang),
+              total: formatBytes(pausedProgress.totalBytes, i18n.lang),
+              percent: pct,
+            })}
+          </p>
+        </div>
 
-      <div
-        class="pack-grid"
-        role="radiogroup"
-        aria-label={i18n.t("onboarding.choose_pack.title")}
-      >
-        {#each catalog.packs as pack (pack.id)}
-          {@const installed = installedPacks.some((p) => p.id === pack.id)}
-          {@const isDownloading = downloadingPackId === pack.id}
-          {@const isSelected = selectedPackId === pack.id}
-          {@const badge = packBadge(pack)}
-          {@const neededBytes = lowDiskNeeded(pack)}
-          {@const displayName = localizedPackName(pack, i18n.lang)}
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" onclick={handleAbortDownload}>
+            {i18n.t("onboarding.downloading.cancel")}
+          </button>
           <button
             type="button"
-            role="radio"
-            aria-checked={isSelected}
-            class="pack-card"
-            class:pack-selected={isSelected}
-            disabled={downloadingPackId !== null}
-            onclick={() => (selectedPackId = pack.id)}
+            class="btn btn-primary"
+            onclick={() => startInstall(activeDownloadPack)}
           >
-            <div class="pack-card-top">
-              <strong class="pack-name">{displayName}</strong>
-              <span class="radio-dot" class:checked={isSelected} aria-hidden="true"></span>
-            </div>
-
-            <div class="pack-badges">
-              {#if badge}
-                <span class="badge" class:badge-accent={isSelected}>{badge}</span>
-              {/if}
-              {#if installed}
-                <span class="badge badge-success">{i18n.t("packs.status.installed")}</span>
-              {/if}
-            </div>
-
-            <p class="pack-desc">{packDescription(pack)}</p>
-
-            {#if neededBytes !== null && !installed}
-              <p class="low-disk">
-                {i18n.t("errors.storage_full.body", {
-                  needed: formatBytes(neededBytes, i18n.lang),
-                  available: formatBytes(availableDiskBytes, i18n.lang),
-                })}
-              </p>
-            {/if}
-
-            {#if isDownloading && downloadProgress && downloadProgress.packId === pack.id}
-              {@const pct = formatPercent(downloadProgress.percent, i18n.lang)}
-              <div
-                class="progress-wrap"
-                aria-live="polite"
-                aria-label={i18n.t("a11y.download_progress", { percent: pct })}
-              >
-                <div class="progress-text">
-                  <span>{phaseLabel(downloadProgress.phase)}</span>
-                  <span>
-                    {i18n.t("onboarding.downloading.progress", {
-                      downloaded: formatBytes(downloadProgress.downloadedBytes, i18n.lang),
-                      total: formatBytes(downloadProgress.totalBytes, i18n.lang),
-                      percent: pct,
-                    })}
-                  </span>
-                </div>
-                <div class="progress-track">
-                  <div
-                    class="progress-fill"
-                    style:width={`${Math.max(2, Math.min(100, downloadProgress.percent))}%`}
-                  ></div>
-                </div>
-              </div>
-            {/if}
+            <Icon name="play" size={18} />
+            <span>{i18n.t("onboarding.downloading.resume")}</span>
           </button>
-        {/each}
-      </div>
-
-      <div class="import-row">
-        <button
-          type="button"
-          class="btn btn-ghost import-btn"
-          disabled={downloadingPackId !== null}
-          onclick={onImportFolder}
-        >
-          {i18n.t("packs.import_folder.title")}
-        </button>
+        </div>
       </div>
     </div>
-  </div>
-
-  <!-- Sticky bottom primary progression CTA outside the scroll region -->
-  <footer class="sticky-footer">
-    <div class="sticky-footer-inner">
-      {#if !hasInstalled}
-        <p class="wifi-hint">
-          <svg
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M5 12.55a11 11 0 0 1 14.08 0" />
-            <path d="M1.42 9a16 16 0 0 1 21.16 0" />
-            <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
-            <line x1="12" y1="20" x2="12.01" y2="20" />
-          </svg>
-          <span>{i18n.t("onboarding.choose_pack.wifi_hint")}</span>
-        </p>
-      {/if}
-
-      {#if hasInstalled}
-        <button type="button" class="btn btn-primary btn-lg sticky-cta" onclick={onContinue}>
-          {i18n.t("onboarding.done.start_cta")}
-        </button>
-      {:else if downloadingPackId !== null}
-        <button
-          type="button"
-          class="btn btn-secondary btn-lg sticky-cta"
-          onclick={() => downloadingPackId && onCancelDownload(downloadingPackId)}
-        >
-          {i18n.t("onboarding.downloading.cancel")}
-        </button>
-      {:else if selectedPack}
-        <button
-          type="button"
-          class="btn btn-primary btn-lg sticky-cta"
-          onclick={() => onDownload(selectedPack.id)}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
-          <span>
-            {i18n.t("onboarding.choose_pack.download_cta", {
-              packName: packShortName(selectedPack),
-              size: formatBytes(selectedPack.downloadSize, i18n.lang),
+  {:else if hasInstalled && installedPack}
+    <!-- Onboarding Done state -->
+    <div class="onboarding-scroll centered">
+      <div class="center-card">
+        <div class="icon-circle success">
+          <Icon name="check" size={28} />
+        </div>
+        <div class="stack-sm">
+          <h1 id="onboarding-title" class="t-display">
+            {i18n.t("onboarding.done.title")}
+          </h1>
+          <p class="t-body text-secondary">
+            {i18n.t("onboarding.done.subtitle", {
+              packName: packShortName(installedPack),
             })}
-          </span>
-        </button>
-      {/if}
+          </p>
+        </div>
+        <div class="done-cta">
+          <button type="button" class="btn btn-primary btn-done" onclick={onContinue}>
+            {i18n.t("onboarding.done.start_cta")}
+          </button>
+        </div>
+      </div>
     </div>
-  </footer>
+  {:else if storageErrorPack}
+    <!-- Storage Full calm error state -->
+    {@const needed = lowDiskNeeded(storageErrorPack) ?? storageErrorPack.downloadSize}
+    <div class="onboarding-scroll centered">
+      <div class="center-card" role="alert">
+        <div class="icon-circle danger">
+          <Icon name="hard-drive" size={26} />
+        </div>
+        <div class="stack-sm">
+          <h1 id="onboarding-title" class="t-title">
+            {i18n.t("errors.storage_full.title")}
+          </h1>
+          <p class="t-body text-secondary">
+            {i18n.t("errors.storage_full.body", {
+              needed: formatBytes(needed, i18n.lang),
+              available: formatBytes(availableDiskBytes, i18n.lang),
+            })}
+          </p>
+        </div>
+        <div class="btn-row">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            onclick={() => {
+              storageErrorPack = null;
+              showOtherModelSheet = true;
+            }}
+          >
+            {i18n.t("onboarding.choose_pack.other_model")}
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            onclick={() => startInstall(storageErrorPack)}
+          >
+            {i18n.t("errors.storage_full.action")}
+          </button>
+        </div>
+      </div>
+    </div>
+  {:else if errorMessage}
+    <!-- Download failed calm error state -->
+    <div class="onboarding-scroll centered">
+      <div class="center-card" role="alert">
+        <div class="icon-circle danger">
+          <Icon name="warning-circle" size={26} />
+        </div>
+        <div class="stack-sm">
+          <h1 id="onboarding-title" class="t-title">
+            {i18n.t("errors.download_failed.title")}
+          </h1>
+          <p class="t-body text-secondary">
+            {i18n.t("errors.download_failed.body")}
+          </p>
+        </div>
+        <div class="btn-row">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            onclick={() => onClearError?.()}
+          >
+            {i18n.t("errors.dismiss")}
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            onclick={() => startInstall(selectedPack)}
+          >
+            {i18n.t("errors.download_failed.action")}
+          </button>
+        </div>
+      </div>
+    </div>
+  {:else}
+    <!-- Default v2 Onboarding screen -->
+    <div class="onboarding-scroll centered">
+      <div class="onboarding-layout">
+        <div class="hero-card">
+          <KomzSky theme={skyTheme} variant="hero" />
+          <div class="hero-mark" aria-hidden="true">
+            <span class="hero-bar" style:height="28px"></span>
+            <span class="hero-bar" style:height="58px"></span>
+            <span class="hero-bar" style:height="82px"></span>
+            <span class="hero-bar" style:height="58px"></span>
+            <span class="hero-bar" style:height="28px"></span>
+          </div>
+        </div>
+
+        <div class="hero-copy">
+          <div class="stack-sm">
+            <h1 id="onboarding-title" class="t-display">
+              {i18n.t("onboarding.welcome.title")}
+            </h1>
+            <p class="t-body text-secondary">
+              {i18n.t("onboarding.welcome.subtitle")}
+            </p>
+          </div>
+
+          <div>
+            <span class="pill pill-neutral">
+              {i18n.t("onboarding.welcome.temp_model_note")}
+            </span>
+          </div>
+
+          {#if selectedPack}
+            <div class="desktop-cta">
+              <button
+                type="button"
+                class="btn btn-primary cta-install"
+                onclick={() => startInstall(selectedPack)}
+              >
+                <Icon name="download-simple" size={19} />
+                <span>
+                  {i18n.t("onboarding.choose_pack.download_cta", {
+                    packName: packShortName(selectedPack),
+                    size: formatBytes(selectedPack.downloadSize, i18n.lang),
+                  })}
+                </span>
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet other-model-btn"
+                onclick={() => (showOtherModelSheet = true)}
+              >
+                {i18n.t("onboarding.choose_pack.other_model")}
+              </button>
+            </div>
+          {/if}
+        </div>
+      </div>
+    </div>
+
+    <!-- Phone-only sticky footer (Wi-Fi hint is phone-only, never shown on desktop) -->
+    {#if selectedPack}
+      <footer class="sticky-footer phone-only">
+        <div class="sticky-footer-inner">
+          <button
+            type="button"
+            class="btn btn-primary btn-full"
+            onclick={() => startInstall(selectedPack)}
+          >
+            <Icon name="download-simple" size={19} />
+            <span>
+              {i18n.t("onboarding.choose_pack.download_cta", {
+                packName: packShortName(selectedPack),
+                size: formatBytes(selectedPack.downloadSize, i18n.lang),
+              })}
+            </span>
+          </button>
+          <button
+            type="button"
+            class="btn btn-quiet"
+            onclick={() => (showOtherModelSheet = true)}
+          >
+            {i18n.t("onboarding.choose_pack.other_model")}
+          </button>
+          <p class="t-caption text-secondary">
+            {i18n.t("onboarding.choose_pack.wifi_hint")}
+          </p>
+        </div>
+      </footer>
+    {/if}
+  {/if}
+
+  {#if showOtherModelSheet}
+    <div
+      class="sheet-backdrop"
+      role="presentation"
+      onclick={(e) => {
+        if (e.target === e.currentTarget) showOtherModelSheet = false;
+      }}
+    >
+      <div
+        class="sheet-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="other-model-title"
+      >
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-header">
+          <h2 id="other-model-title" class="t-title">
+            {i18n.t("onboarding.choose_pack.title")}
+          </h2>
+          <button
+            type="button"
+            class="icon-btn-sm"
+            aria-label={i18n.t("a11y.close_sheet")}
+            onclick={() => (showOtherModelSheet = false)}
+          >
+            <Icon name="x" size={19} />
+          </button>
+        </div>
+
+        <p class="t-callout text-secondary">
+          {i18n.t("onboarding.choose_pack.subtitle")}
+        </p>
+
+        <div class="model-options" role="radiogroup" aria-labelledby="other-model-title">
+          {#each catalog.packs as pack (pack.id)}
+            {@const isSelected = selectedPackId === pack.id}
+            {@const badge = packBadge(pack)}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              class="model-option surface-block"
+              class:surface-selected={isSelected}
+              onclick={() => (selectedPackId = pack.id)}
+            >
+              <div class="model-option-main">
+                <div class="model-option-top">
+                  <span class="t-headline">
+                    {packShortName(pack)} · {formatBytes(pack.downloadSize, i18n.lang)}
+                  </span>
+                  {#if badge}
+                    <span class={isSelected ? "pill pill-ink" : "pill pill-surface"}>
+                      {badge}
+                    </span>
+                  {/if}
+                </div>
+                <p class="t-callout text-secondary">{packDescription(pack)}</p>
+              </div>
+              <span class="radio-dot" class:selected={isSelected} aria-hidden="true"></span>
+            </button>
+          {/each}
+        </div>
+
+        {#if selectedPack}
+          <button
+            type="button"
+            class="btn btn-primary btn-full"
+            onclick={() => startInstall(selectedPack)}
+          >
+            <Icon name="download-simple" size={19} />
+            <span>
+              {i18n.t("onboarding.choose_pack.download_cta", {
+                packName: packShortName(selectedPack),
+                size: formatBytes(selectedPack.downloadSize, i18n.lang),
+              })}
+            </span>
+          </button>
+        {/if}
+
+        <button
+          type="button"
+          class="btn btn-quiet import-link"
+          onclick={() => {
+            showOtherModelSheet = false;
+            onImportFolder();
+          }}
+        >
+          <Icon name="folder-open" size={18} />
+          <span>{i18n.t("packs.import_folder.title")}</span>
+        </button>
+      </div>
+    </div>
+  {/if}
 </section>
 
 <style>
-  .onboarding-layout {
+  .onboarding-shell {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
+    background: var(--komz-color-background);
   }
 
   .onboarding-scroll {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: var(--komz-space-4) var(--komz-space-5) var(--komz-space-4);
+    padding: var(--komz-space-6);
+    display: flex;
+    flex-direction: column;
   }
 
-  .onboarding-content {
+  .onboarding-scroll.centered {
+    justify-content: center;
+  }
+
+  .onboarding-layout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--komz-space-6);
+    width: 100%;
+    max-width: 440px;
+    margin: auto;
+  }
+
+  .hero-card {
+    position: relative;
+    width: 100%;
+    height: 256px;
+    border-radius: var(--komz-radius-lg);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--komz-shadow-md);
+    background: var(--komz-brand-700);
+  }
+
+  .hero-mark {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .hero-bar {
+    width: 11px;
+    border-radius: var(--komz-radius-full);
+    background: var(--komz-color-text-on-signature);
+    box-shadow: var(--komz-shadow-md);
+  }
+
+  :global([data-theme="dark"]) .hero-bar {
+    background: var(--komz-color-text-primary);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .hero-bar {
+      background: var(--komz-color-text-primary);
+    }
+  }
+
+  .hero-copy {
     display: flex;
     flex-direction: column;
     gap: var(--komz-space-4);
-    max-width: var(--komz-size-max-content-width-desktop);
-    width: 100%;
-    margin: 0 auto;
   }
 
-  .hero {
+  .stack-sm {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: var(--komz-space-2);
+    gap: 10px;
   }
 
-  .hero h1 {
-    margin: var(--komz-space-1) var(--komz-space-0) var(--komz-space-0);
-    font-size: var(--komz-text-title-size);
-    line-height: var(--komz-text-title-line-height);
-    font-weight: var(--komz-text-title-weight);
-    letter-spacing: var(--komz-text-title-tracking);
-  }
-
-  .lead {
-    margin: var(--komz-space-0);
-    max-width: 34rem;
-    color: var(--komz-color-text-secondary);
-    font-size: var(--komz-text-callout-size);
-    line-height: var(--komz-text-callout-line-height);
-  }
-
-  .temp-notice {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--komz-space-3);
-    padding: var(--komz-space-3) var(--komz-space-4);
-    border-radius: var(--komz-radius-md);
-    background: var(--komz-color-accent-subtle);
-    color: var(--komz-color-text-on-accent-subtle);
-    font-size: var(--komz-text-callout-size);
-    line-height: var(--komz-text-callout-line-height);
-  }
-
-  .temp-notice svg {
-    flex-shrink: 0;
-    margin-top: var(--komz-space-1);
-  }
-
-  .section-head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: var(--komz-space-2);
-  }
-
-  .section-head h2 {
-    margin: var(--komz-space-0);
-    font-size: var(--komz-text-headline-size);
-    line-height: var(--komz-text-headline-line-height);
-    font-weight: var(--komz-text-headline-weight);
-  }
-
-  .muted {
-    margin: var(--komz-space-1) var(--komz-space-0) var(--komz-space-0);
-    color: var(--komz-color-text-secondary);
-    font-size: var(--komz-text-callout-size);
-    line-height: var(--komz-text-callout-line-height);
-  }
-
-  .alert-error {
-    padding: var(--komz-space-3) var(--komz-space-4);
-    border-radius: var(--komz-radius-md);
-    background: var(--komz-color-danger-subtle);
-    color: var(--komz-color-text-on-danger-subtle);
-    font-size: var(--komz-text-callout-size);
-  }
-
-  .pack-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--komz-space-3);
-  }
-
-  .pack-card {
-    width: 100%;
-    text-align: left;
-    display: flex;
-    flex-direction: column;
-    gap: var(--komz-space-2);
-    padding: var(--komz-size-card-padding);
-    border-radius: var(--komz-radius-lg);
-    border: 1.5px solid var(--komz-color-border);
-    background: var(--komz-color-surface);
-    box-shadow: var(--komz-shadow-sm);
-    transition:
-      border-color var(--komz-duration-fast) var(--komz-easing-standard),
-      background-color var(--komz-duration-fast) var(--komz-easing-standard);
-  }
-
-  .pack-card:hover:not(:disabled) {
-    border-color: var(--komz-color-control-border);
-  }
-
-  .pack-selected {
-    border: 2px solid var(--komz-color-accent);
-  }
-
-  .pack-card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: var(--komz-space-3);
-    width: 100%;
-  }
-
-  .pack-name {
-    font-size: var(--komz-text-headline-size);
-    line-height: var(--komz-text-headline-line-height);
-    font-weight: var(--komz-text-headline-weight);
-    color: var(--komz-color-text-primary);
-  }
-
-  .radio-dot {
-    width: var(--komz-size-icon-md);
-    height: var(--komz-size-icon-md);
-    border-radius: var(--komz-radius-full);
-    border: 2px solid var(--komz-color-control-border);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .radio-dot.checked {
-    border-color: var(--komz-color-accent);
-    background: var(--komz-color-accent);
-    box-shadow: inset 0 0 0 4px var(--komz-color-surface);
-  }
-
-  .pack-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--komz-space-2);
-  }
-
-  .pack-desc {
-    margin: var(--komz-space-0);
-    font-size: var(--komz-text-callout-size);
-    line-height: var(--komz-text-callout-line-height);
-    color: var(--komz-color-text-secondary);
-  }
-
-  .low-disk {
-    margin: var(--komz-space-1) var(--komz-space-0) var(--komz-space-0);
-    font-size: var(--komz-text-caption-size);
-    color: var(--komz-color-warning);
-    font-weight: var(--komz-text-headline-weight);
-  }
-
-  .progress-wrap {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: var(--komz-space-2);
-    padding-top: var(--komz-space-2);
-  }
-
-  .progress-text {
-    display: flex;
-    justify-content: space-between;
-    font-size: var(--komz-text-caption-size);
-    color: var(--komz-color-text-secondary);
-  }
-
-  .progress-track {
-    height: var(--komz-size-progress-bar-height);
-    border-radius: var(--komz-radius-full);
-    background: var(--komz-color-surface-variant);
-    overflow: hidden;
-  }
-
-  .progress-fill {
-    height: 100%;
-    background: var(--komz-color-accent);
-    border-radius: var(--komz-radius-full);
-    transition: width var(--komz-duration-fast) var(--komz-easing-standard);
-  }
-
-  .import-row {
-    display: flex;
-    justify-content: center;
-  }
-
-  .import-btn {
-    min-height: var(--komz-space-8);
-    padding: var(--komz-space-1) var(--komz-space-3);
-    font-size: var(--komz-text-caption-size);
+  .desktop-cta {
+    display: none;
   }
 
   .sticky-footer {
     flex-shrink: 0;
-    background: var(--komz-color-surface);
-    border-top: 1px solid var(--komz-color-border);
-    padding: var(--komz-space-3) var(--komz-space-5) var(--komz-space-4);
-    box-shadow: var(--komz-shadow-sm);
+    padding: var(--komz-space-3) var(--komz-space-6) var(--komz-space-6);
+    background: var(--komz-color-background);
   }
 
   .sticky-footer-inner {
     width: 100%;
-    max-width: var(--komz-size-max-content-width-desktop);
+    max-width: 440px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
+    align-items: center;
+    gap: var(--komz-space-2);
+  }
+
+  .center-card {
+    width: 100%;
+    max-width: 460px;
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--komz-space-5);
+    text-align: center;
+  }
+
+  .progress-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .done-cta {
+    display: flex;
+    justify-content: center;
+  }
+
+  .btn-done {
+    min-width: 220px;
+  }
+
+  .sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--komz-space-3);
   }
 
-  .wifi-hint {
-    margin: var(--komz-space-0);
+  .model-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .model-option {
+    width: 100%;
+    border: none;
+    text-align: left;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--komz-space-3);
+    transition:
+      background-color var(--komz-duration-fast) var(--komz-easing-standard),
+      box-shadow var(--komz-duration-fast) var(--komz-easing-standard);
+  }
+
+  .model-option:hover {
+    background: var(--komz-color-surface-pressed);
+  }
+
+  .model-option-main {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .model-option-top {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--komz-space-2);
-    font-size: var(--komz-text-caption-size);
-    line-height: var(--komz-text-caption-line-height);
-    color: var(--komz-color-text-secondary);
   }
 
-  .wifi-hint svg {
-    flex-shrink: 0;
-  }
-
-  .sticky-cta {
-    width: 100%;
+  .import-link {
+    align-self: center;
   }
 
   @media (min-width: 720px) {
     .onboarding-scroll {
-      padding: var(--komz-space-4) var(--komz-space-8) var(--komz-space-4);
+      padding: 36px 48px;
     }
 
-    .pack-grid {
-      grid-template-columns: 1fr 1fr;
+    .onboarding-layout {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 48px;
+      align-items: center;
+      max-width: 840px;
     }
 
-    .sticky-footer {
-      background: var(--komz-color-background);
-      padding: var(--komz-space-3) var(--komz-space-8) var(--komz-space-4);
-      box-shadow: var(--komz-shadow-none);
+    .hero-card {
+      height: 440px;
+      border-radius: 32px;
+    }
+
+    .desktop-cta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: var(--komz-space-2);
+    }
+
+    .cta-install {
+      min-width: 280px;
+    }
+
+    .other-model-btn {
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    .phone-only {
+      display: none;
     }
   }
 </style>

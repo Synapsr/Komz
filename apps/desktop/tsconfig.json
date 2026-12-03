@@ -17,7 +17,11 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@design/*": ["../../design/generated/web/*"]
+      "@design/*": ["../../design/generated/web/*"],
+      "@design-sky/*": ["../../design/sky/*"],
+      "@design-icons/*": ["../../design/icons/phosphor/*"],
+      "@design-icon/*": ["../../design/icon/*"],
+      "@design-fonts/*": ["../../design/fonts/*"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.svelte"]

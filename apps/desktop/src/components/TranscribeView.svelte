@@ -1,14 +1,13 @@
 <script lang="ts">
-  import { formatDuration, formatPercent } from "../lib/format";
-  import { localizedPackName, type Translator } from "../lib/i18n";
-  import type {
-    FeedbackRating,
-    HistoryItem,
-    InstalledPack,
-  } from "../lib/types";
+  import { formatDuration, formatPercent, formatRelativeDay } from "../lib/format";
+  import type { Translator } from "../lib/i18n";
+  import type { FeedbackRating, HistoryItem, InstalledPack } from "../lib/types";
+  import Icon from "./Icon.svelte";
+  import KomzSky from "./KomzSky.svelte";
 
   interface Props {
     i18n: Translator;
+    skyTheme: "light" | "dark" | "auto";
     activePack: InstalledPack | null;
     isStarting: boolean;
     isRecording: boolean;
@@ -25,15 +24,18 @@
     errorMessage: string | null;
     onToggleRecord: () => void;
     onImportAudio: () => void;
+    onCancelImport?: () => void;
     onCopy: (text: string) => void;
     onExportTxt: (text: string) => void;
     onNewRecording: () => void;
     onOpenFeedback: (rating: FeedbackRating) => void;
     onOpenSettings: () => void;
+    onClearError?: () => void;
   }
 
   let {
     i18n,
+    skyTheme,
     activePack,
     isStarting,
     isRecording,
@@ -50,533 +52,420 @@
     errorMessage,
     onToggleRecord,
     onImportAudio,
+    onCancelImport,
     onCopy,
     onExportTxt,
     onNewRecording,
     onOpenFeedback,
     onOpenSettings,
+    onClearError,
   }: Props = $props();
 
   let busy = $derived(isStarting || isFinalizing || isImporting);
-  let showResultView = $derived(currentResult !== null && !isRecording && !busy);
-  let showRecordingView = $derived(isRecording || isFinalizing);
+  let showResultView = $derived(
+    currentResult !== null && !isRecording && !isFinalizing && !isImporting && !isStarting,
+  );
 
-  let meterBars = $derived.by(() => {
-    const base = isRecording ? Math.max(0.12, audioLevel) : 0.1;
-    const weights = [0.22, 0.36, 0.58, 0.8, 0.96, 0.72, 1.0, 0.82, 0.94, 0.68, 0.52, 0.34, 0.24, 0.18];
-    return weights.map((w, idx) => {
-      const value = Math.min(1, Math.max(0.1, base * w));
-      const inactive = value < 0.22;
-      const peak = value > 0.78 && (idx === 4 || idx === 6 || idx === 8);
-      return { value, inactive, peak };
-    });
+  // Split "Espace ou déposez un fichier audio" / "Space or drop an audio file" so the keycap renders cleanly
+  let shortcutParts = $derived.by(() => {
+    const raw = i18n.t("main.idle.desktop_shortcut");
+    const spaceIdx = raw.indexOf(" ");
+    if (spaceIdx <= 0) return { keycap: raw, rest: "" };
+    return { keycap: raw.slice(0, spaceIdx), rest: raw.slice(spaceIdx + 1) };
   });
 
-  function feedbackStatusMessage(item: HistoryItem): string | null {
-    switch (item.feedbackStatus) {
-      case "sent":
-        return i18n.t("feedback.status.sent_body");
-      case "queued":
-        return i18n.t("feedback.status.queued_body");
-      case "unconfigured":
-        return i18n.t("feedback.status.unconfigured_body");
-      case "local_only":
-        return i18n.t("feedback.status.local_saved_body");
-      case "failed":
-        return i18n.t("errors.feedback_too_large.title");
-      default:
-        return null;
+  // 19-bar symmetric sea-glass waveform matching Komz v2 recording mockup
+  const WAVE_PROFILE = [
+    0.18, 0.22, 0.36, 0.62, 0.48, 0.74, 0.88, 0.66, 0.96, 0.72, 0.92, 0.64, 0.82, 0.56, 0.68,
+    0.42, 0.32, 0.22, 0.18,
+  ];
+  let waveBars = $derived(
+    WAVE_PROFILE.map((shape, i) => {
+      const isEdge = i < 2 || i >= WAVE_PROFILE.length - 2;
+      const pulse = Math.max(0.14, Math.min(1, audioLevel * 1.15 + (speechDetected ? 0.14 : 0)));
+      const heightPx = isEdge
+        ? Math.max(6, Math.round(shape * 42))
+        : Math.max(8, Math.round(shape * (0.35 + pulse * 0.65) * 44));
+      return {
+        heightPx,
+        live: !isEdge && (audioLevel > 0.04 || speechDetected),
+      };
+    }),
+  );
+
+  let errorKind = $derived.by(() => {
+    if (!errorMessage) return null;
+    const lower = errorMessage.toLowerCase();
+    if (lower.includes("mic") || lower.includes("permission") || lower.includes("input device")) {
+      return "mic_denied" as const;
     }
-  }
+    if (lower.includes("unsupported") || lower.includes("decode") || lower.includes("format")) {
+      return "unsupported_file" as const;
+    }
+    if (lower.includes("model") || lower.includes("pack")) {
+      return "model_load_failed" as const;
+    }
+    return "generic" as const;
+  });
 </script>
 
 <section
   class="transcribe-view"
-  class:centered-stage={!showResultView && !showRecordingView && !isImporting}
+  class:is-centered={!activePack || errorKind !== null || (!showResultView && !isRecording && !isFinalizing)}
   aria-label={i18n.t("main.nav.record")}
 >
   {#if !activePack}
-    <div class="card empty-model">
-      <h2>{i18n.t("settings.no_model.title")}</h2>
-      <p>{i18n.t("settings.no_model.body")}</p>
-      <button type="button" class="btn btn-primary btn-lg" onclick={onOpenSettings}>
-        {i18n.t("settings.no_model.cta")}
-      </button>
+    <div class="center-card">
+      <div class="icon-circle neutral">
+        <Icon name="warning-circle" size={26} />
+      </div>
+      <div class="stack-sm">
+        <h1 class="t-title">{i18n.t("settings.no_model.title")}</h1>
+        <p class="t-body text-secondary">{i18n.t("settings.no_model.body")}</p>
+      </div>
+      <div class="center-actions">
+        <button type="button" class="btn btn-primary" onclick={onOpenSettings}>
+          {i18n.t("settings.no_model.cta")}
+        </button>
+      </div>
     </div>
-  {:else}
-    {#if errorMessage}
-      <div class="alert-error" role="alert">{errorMessage}</div>
-    {/if}
-
-    {#if showResultView && currentResult}
-      <!-- Result Screen matching design/mockups/result.html -->
-      <div class="result-screen">
-        <div class="result-head">
-          <h1>{i18n.t("result.title")}</h1>
-          <p class="result-meta">
-            {i18n.t("result.meta", {
-              duration: formatDuration(currentResult.durationMs, i18n.lang),
-              packName: localizedPackName(activePack, i18n.lang),
-            })}
-          </p>
-        </div>
-
-        <div class="card transcript-surface" aria-live="polite">
-          {#if currentResult.transcript}
-            {currentResult.transcript}
+  {:else if errorKind !== null && !isRecording && !isFinalizing && !isImporting}
+    <div class="center-card" role="alert">
+      <div class="icon-circle danger">
+        <Icon
+          name={errorKind === "mic_denied"
+            ? "microphone-slash"
+            : errorKind === "unsupported_file"
+              ? "file-x"
+              : "warning-circle"}
+          size={26}
+        />
+      </div>
+      <div class="stack-sm">
+        <h1 class="t-title">
+          {#if errorKind === "mic_denied"}
+            {i18n.t("errors.mic_denied.title")}
+          {:else if errorKind === "unsupported_file"}
+            {i18n.t("errors.unsupported_file.title")}
+          {:else if errorKind === "model_load_failed"}
+            {i18n.t("errors.model_load_failed.title")}
           {:else}
-            <span class="empty-note">{i18n.t("result.empty_speech")}</span>
+            {i18n.t("errors.model_load_failed.title")}
           {/if}
-        </div>
-
-        <div class="result-primary-row">
+        </h1>
+        <p class="t-body text-secondary">
+          {#if errorKind === "mic_denied"}
+            {i18n.t("errors.mic_denied.body")}
+          {:else if errorKind === "unsupported_file"}
+            {i18n.t("errors.unsupported_file.body")}
+          {:else if errorKind === "model_load_failed"}
+            {i18n.t("errors.model_load_failed.body")}
+          {:else}
+            {errorMessage}
+          {/if}
+        </p>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" onclick={() => onClearError?.()}>
+          {i18n.t("errors.dismiss")}
+        </button>
+        {#if errorKind === "unsupported_file"}
           <button
             type="button"
-            class="btn btn-primary btn-lg"
+            class="btn btn-primary"
+            onclick={() => {
+              onClearError?.();
+              onImportAudio();
+            }}
+          >
+            {i18n.t("errors.unsupported_file.action")}
+          </button>
+        {:else if errorKind === "mic_denied" || errorKind === "model_load_failed"}
+          <button
+            type="button"
+            class="btn btn-primary"
+            onclick={() => {
+              onClearError?.();
+              onOpenSettings();
+            }}
+          >
+            {errorKind === "mic_denied"
+              ? i18n.t("errors.mic_denied.action")
+              : i18n.t("errors.model_load_failed.action")}
+          </button>
+        {/if}
+      </div>
+    </div>
+  {:else if isRecording || isFinalizing}
+    <!-- Active Recording Screen (v2: live dot + tabular timer, borderless editorial text, 19-bar sea-glass waveform, Komz Sky halo + Stop orb) -->
+    <div class="recording-screen">
+      <div class="rec-header">
+        <span class="live-dot" aria-hidden="true"></span>
+        <div
+          class="timer-display"
+          aria-label={i18n.t("a11y.recording_timer", {
+            duration: formatDuration(elapsedMs, i18n.lang),
+          })}
+        >
+          {formatDuration(elapsedMs, i18n.lang)}
+        </div>
+      </div>
+
+      <div class="live-transcript-area" aria-live="polite">
+        {#if liveText}
+          <p class="t-transcript">
+            {liveText}<span class="live-cursor" aria-hidden="true"></span>
+          </p>
+        {:else}
+          <p class="t-transcript text-secondary">
+            {isFinalizing
+              ? i18n.t("recording.status.finalizing")
+              : i18n.t("recording.live_placeholder")}
+          </p>
+        {/if}
+      </div>
+
+      <div class="rec-controls">
+        <div
+          class="waveform"
+          role="meter"
+          aria-label={i18n.t("a11y.level_meter")}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(audioLevel * 100)}
+        >
+          {#each waveBars as bar}
+            <span
+              class="wave-bar"
+              class:live={bar.live}
+              style:height={`${bar.heightPx}px`}
+            ></span>
+          {/each}
+        </div>
+
+        <div class="sea-halo">
+          <div
+            class="sea-halo-layer"
+            style:transform={`scale(${1 + Math.min(0.14, audioLevel * 0.14)})`}
+            aria-hidden="true"
+          >
+            <KomzSky theme={skyTheme} variant="halo" intensity={audioLevel} />
+          </div>
+          <button
+            type="button"
+            class="record-btn stop-btn"
+            disabled={isFinalizing}
+            aria-pressed="true"
+            aria-label={isFinalizing
+              ? i18n.t("a11y.record_button_processing")
+              : i18n.t("a11y.record_button_stop")}
+            onclick={onToggleRecord}
+          >
+            {#if isFinalizing}
+              <span class="stop-spinner" aria-hidden="true"></span>
+            {:else}
+              <span class="stop-square" aria-hidden="true"></span>
+            {/if}
+          </button>
+        </div>
+      </div>
+    </div>
+  {:else if isImporting}
+    <!-- Importing Progress Screen -->
+    <div class="center-card import-screen">
+      <div class="icon-circle sea">
+        <Icon name="file-arrow-up" size={26} />
+      </div>
+      <div class="stack-sm">
+        <p class="t-caption text-secondary">
+          {i18n.t("import.file_label", { fileName: importFilename })}
+        </p>
+        <h1 class="t-title">
+          {i18n.t("import.progress", {
+            percent: formatPercent(importProgress * 100, i18n.lang),
+          })}
+        </h1>
+      </div>
+      <div class="progress-track">
+        <div
+          class="progress-fill"
+          style:width={`${Math.max(4, Math.min(100, importProgress * 100))}%`}
+        ></div>
+      </div>
+      {#if liveText}
+        <p class="t-body text-secondary import-preview">{liveText}</p>
+      {/if}
+      {#if onCancelImport}
+        <div class="center-actions">
+          <button type="button" class="btn btn-secondary" onclick={onCancelImport}>
+            {i18n.t("import.cancel")}
+          </button>
+        </div>
+      {/if}
+    </div>
+  {:else if showResultView && currentResult}
+    <!-- Result Screen (v2: borderless editorial text is the page, Copier pill + Share icon, inline Bonne transcription ? strip) -->
+    <div class="result-screen">
+      <div class="result-topbar">
+        <span class="t-callout text-secondary">
+          {formatRelativeDay(currentResult.createdAt, i18n.lang)} · {formatDuration(
+            currentResult.durationMs,
+            i18n.lang,
+          )}
+        </span>
+        <button type="button" class="btn btn-quiet-ink new-btn" onclick={onNewRecording}>
+          <Icon name="plus" size={18} />
+          <span>{i18n.t("result.new_short")}</span>
+        </button>
+      </div>
+
+      <div class="result-body" aria-live="polite">
+        {#if currentResult.transcript}
+          <p class="t-transcript">{currentResult.transcript}</p>
+        {:else}
+          <p class="t-transcript text-secondary">{i18n.t("result.empty_speech")}</p>
+        {/if}
+      </div>
+
+      <div class="result-footer">
+        <div class="result-actions">
+          <button
+            type="button"
+            class="btn btn-primary copy-pill"
             disabled={!currentResult.transcript}
             aria-label={i18n.t("a11y.copy_transcript")}
             onclick={() => onCopy(currentResult.transcript)}
           >
-            <svg
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="9" y="9" width="13" height="13" rx="2" />
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-            </svg>
+            <Icon name="copy" size={19} />
             <span>{i18n.t("result.copy")}</span>
           </button>
-
           <button
             type="button"
-            class="btn btn-secondary btn-lg"
+            class="icon-btn"
             disabled={!currentResult.transcript}
+            title={i18n.t("result.export_txt")}
             aria-label={i18n.t("a11y.share_transcript")}
             onclick={() => onExportTxt(currentResult.transcript)}
           >
-            <svg
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-              <polyline points="16 6 12 2 8 6" />
-              <line x1="12" y1="2" x2="12" y2="15" />
-            </svg>
-            <span>{i18n.t("result.export_txt")}</span>
+            <Icon name="export" size={20} />
           </button>
         </div>
 
-        <button type="button" class="btn btn-secondary btn-lg new-rec-btn" onclick={onNewRecording}>
-          <svg
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="9" y="2" width="6" height="12" rx="3" />
-            <path d="M5 10a7 7 0 0 0 14 0" />
-            <line x1="12" y1="17" x2="12" y2="21" />
-            <line x1="8" y1="21" x2="16" y2="21" />
-          </svg>
-          <span>{i18n.t("result.new_recording")}</span>
-        </button>
-
-        <div class="feedback-bar">
-          <span class="feedback-prompt">{i18n.t("feedback.prompt")}</span>
-          <div class="feedback-buttons">
-            <button
-              type="button"
-              class="btn btn-lg"
-              class:btn-primary={currentResult.rating === "good"}
-              class:btn-secondary={currentResult.rating !== "good"}
-              disabled={!canSubmitFeedbackAudio && currentResult.feedbackStatus === "none"}
-              aria-label={i18n.t("a11y.feedback_good")}
-              onclick={() => onOpenFeedback("good")}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
+        {#if currentResult.transcript}
+          <div class="feedback-inline">
+            <span class="t-callout text-secondary">{i18n.t("feedback.prompt")}</span>
+            <div class="feedback-buttons">
+              <button
+                type="button"
+                class="icon-btn-sm"
+                class:rated={currentResult.rating === "good"}
+                disabled={!canSubmitFeedbackAudio && currentResult.feedbackStatus === "none"}
+                aria-label={i18n.t("a11y.feedback_good")}
+                onclick={() => onOpenFeedback("good")}
               >
-                <path
-                  d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"
-                />
-              </svg>
-              <span>{i18n.t("feedback.thumb_up")}</span>
-            </button>
-            <button
-              type="button"
-              class="btn btn-lg"
-              class:btn-primary={currentResult.rating === "bad"}
-              class:btn-secondary={currentResult.rating !== "bad"}
-              disabled={!canSubmitFeedbackAudio && currentResult.feedbackStatus === "none"}
-              aria-label={i18n.t("a11y.feedback_bad")}
-              onclick={() => onOpenFeedback("bad")}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
+                <Icon name="thumbs-up" size={20} />
+              </button>
+              <button
+                type="button"
+                class="icon-btn-sm"
+                class:rated={currentResult.rating === "bad"}
+                disabled={!canSubmitFeedbackAudio && currentResult.feedbackStatus === "none"}
+                aria-label={i18n.t("a11y.feedback_bad")}
+                onclick={() => onOpenFeedback("bad")}
               >
-                <path
-                  d="M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"
-                />
-              </svg>
-              <span>{i18n.t("feedback.thumb_down")}</span>
-            </button>
+                <Icon name="thumbs-down" size={20} />
+              </button>
+            </div>
           </div>
-          {#if feedbackStatusMessage(currentResult)}
-            <p class="feedback-status">{feedbackStatusMessage(currentResult)}</p>
-          {/if}
-        </div>
-      </div>
-    {:else if showRecordingView}
-      <!-- Active Recording Screen matching design/mockups/recording-active.html -->
-      <div class="recording-screen">
-        <div class="recording-header">
-          <span class="badge recording-pill">
-            <span class="rec-dot" aria-hidden="true"></span>
-            <span>
-              {isFinalizing
-                ? i18n.t("recording.status.finalizing")
-                : i18n.t("recording.status.listening")}
-            </span>
-          </span>
-          <div
-            class="timer"
-            aria-label={i18n.t("a11y.recording_timer", {
-              duration: formatDuration(elapsedMs, i18n.lang),
-            })}
-          >
-            {formatDuration(elapsedMs, i18n.lang)}
-          </div>
-        </div>
-
-        <div class="card live-transcript-card" aria-live="polite">
-          {#if liveText}
-            <span>{liveText}</span><span class="live-cursor" aria-hidden="true"></span>
-          {:else}
-            <span class="empty-note">{i18n.t("recording.live_placeholder")}</span>
-          {/if}
-        </div>
-
-        <p class="hint-sub center-text">
-          {speechDetected
-            ? i18n.t("recording.silence_hint")
-            : i18n.t("recording.silence_hint")}
-        </p>
-
-        <div class="recording-controls">
-          <div
-            class="level-meter"
-            role="meter"
-            aria-label={i18n.t("a11y.level_meter")}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(audioLevel * 100)}
-          >
-            {#each meterBars as bar}
-              <span
-                class="meter-bar"
-                class:inactive={bar.inactive}
-                class:peak={bar.peak}
-                style:height={`${Math.round(bar.value * 44)}px`}
-              ></span>
-            {/each}
-          </div>
-
-          <div class="record-ring-wrap">
-            <div
-              class="pulse-halo"
-              style:transform={`scale(${1 + audioLevel * 0.12})`}
-              aria-hidden="true"
-            ></div>
-            <button
-              type="button"
-              class="record-btn recording"
-              disabled={isFinalizing}
-              aria-pressed="true"
-              aria-label={isFinalizing
-                ? i18n.t("a11y.record_button_processing")
-                : i18n.t("a11y.record_button_stop")}
-              onclick={onToggleRecord}
-            >
-              <span class="stop-square" aria-hidden="true"></span>
-            </button>
-          </div>
-
-          <span class="record-action-label">{i18n.t("recording.stop_button")}</span>
-        </div>
-      </div>
-    {:else if isImporting}
-      <!-- Importing Progress Screen -->
-      <div class="card import-screen">
-        <h2>{i18n.t("import.title")}</h2>
-        <p class="status-label">
-          {i18n.t("import.file_label", { fileName: importFilename })}
-        </p>
-        <p class="hint-sub">
-          {i18n.t("import.progress", {
-            percent: formatPercent(importProgress * 100, i18n.lang),
-          })}
-        </p>
-        <div class="progress-track">
-          <div
-            class="progress-fill"
-            style:width={`${Math.max(4, Math.min(100, importProgress * 100))}%`}
-          ></div>
-        </div>
-        {#if liveText}
-          <div class="live-transcript-card">{liveText}</div>
         {/if}
       </div>
-    {:else}
-      <!-- Idle Screen matching design/mockups/main-idle.html -->
-      <div class="idle-stage">
-        <div class="record-ring-wrap">
-          <button
-            type="button"
-            class="record-btn"
-            disabled={isStarting}
-            aria-pressed="false"
-            aria-label={i18n.t("a11y.record_button_start")}
-            onclick={onToggleRecord}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="32"
-              height="32"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="9" y="2" width="6" height="12" rx="3" />
-              <path d="M5 10a7 7 0 0 0 14 0" />
-              <line x1="12" y1="17" x2="12" y2="21" />
-              <line x1="8" y1="21" x2="16" y2="21" />
-            </svg>
-          </button>
-        </div>
-
-        <span class="record-action-label">
-          {isStarting ? i18n.t("common.loading") : i18n.t("main.record_button")}
-        </span>
-
-        <div class="idle-copy">
-          <p class="idle-hint">{i18n.t("main.idle.hint")}</p>
-          <p class="hint-sub">{i18n.t("main.idle.desktop_shortcut")}</p>
-        </div>
-
+    </div>
+  {:else}
+    <!-- Main Idle Screen (v2: 104px monochrome Record button in subtle 144px ring + Appuyez pour parler + desktop Espace hint + Importer un fichier) -->
+    <div class="idle-stage">
+      <div class="record-ring-idle">
         <button
           type="button"
-          class="btn btn-secondary btn-lg"
-          disabled={isStarting}
-          aria-label={i18n.t("a11y.import_audio")}
-          onclick={onImportAudio}
+          class="record-btn record-btn-idle"
+          disabled={busy}
+          aria-pressed="false"
+          aria-label={isStarting
+            ? i18n.t("a11y.record_button_processing")
+            : i18n.t("a11y.record_button_start")}
+          onclick={onToggleRecord}
         >
-          <svg
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
-            <polyline points="14 2 14 8 20 8" />
-            <line x1="12" y1="18" x2="12" y2="12" />
-            <polyline points="9 15 12 12 15 15" />
-          </svg>
-          <span>{i18n.t("main.import_button")}</span>
+          <Icon name="microphone-fill" size={34} />
         </button>
+      </div>
 
-        <div class="drop-hint-box">
-          <svg
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
-            <polyline points="14 2 14 8 20 8" />
-            <line x1="12" y1="18" x2="12" y2="12" />
-            <polyline points="9 15 12 12 15 15" />
-          </svg>
-          <span>{i18n.t("main.idle.drop_hint")}</span>
+      <div class="idle-copy">
+        <p class="t-callout text-secondary">{i18n.t("main.idle.hint")}</p>
+        <div class="desktop-shortcut">
+          <span class="kbd">{shortcutParts.keycap}</span>
+          {#if shortcutParts.rest}
+            <span class="t-caption text-secondary">{shortcutParts.rest}</span>
+          {/if}
         </div>
       </div>
-    {/if}
+
+      <button
+        type="button"
+        class="btn btn-secondary import-pill"
+        disabled={busy}
+        aria-label={i18n.t("a11y.import_audio")}
+        onclick={onImportAudio}
+      >
+        <Icon name="file-arrow-up" size={19} />
+        <span>{i18n.t("main.import_button")}</span>
+      </button>
+    </div>
   {/if}
 </section>
 
 <style>
   .transcribe-view {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: var(--komz-size-max-content-width-desktop);
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: var(--komz-space-4);
-    max-width: var(--komz-size-max-content-width-desktop);
-    width: 100%;
-    margin: 0 auto;
-    flex: 1;
   }
 
-  .transcribe-view.centered-stage {
+  .transcribe-view.is-centered {
     justify-content: center;
   }
 
-  .empty-model {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: var(--komz-space-3);
-    padding: var(--komz-space-8) var(--komz-space-5);
-  }
-
-  .empty-model h2,
-  .empty-model p {
-    margin: var(--komz-space-0);
-  }
-
-  .empty-model p {
-    color: var(--komz-color-text-secondary);
-  }
-
-  .alert-error {
-    padding: var(--komz-space-3) var(--komz-space-4);
-    border-radius: var(--komz-radius-md);
-    background: var(--komz-color-danger-subtle);
-    color: var(--komz-color-text-on-danger-subtle);
-    font-size: var(--komz-text-callout-size);
-  }
-
-  /* Idle screen */
+  /* Idle stage */
   .idle-stage {
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
+    gap: 28px;
     text-align: center;
-    gap: var(--komz-space-4);
-    padding: var(--komz-space-4) var(--komz-space-0);
+    margin: auto 0;
   }
 
-  .idle-copy {
-    display: flex;
-    flex-direction: column;
-    gap: var(--komz-space-2);
-  }
-
-  .idle-hint {
-    margin: var(--komz-space-0);
-    color: var(--komz-color-text-secondary);
-    font-size: var(--komz-text-body-size);
-    line-height: var(--komz-text-body-line-height);
-  }
-
-  .drop-hint-box {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--komz-space-3);
-    max-width: 440px;
-    width: 100%;
-    padding: var(--komz-space-4) var(--komz-space-5);
-    border-radius: var(--komz-radius-lg);
-    border: 1.5px dashed var(--komz-color-control-border);
-    color: var(--komz-color-text-secondary);
-    font-size: var(--komz-text-callout-size);
-    line-height: var(--komz-text-callout-line-height);
-    text-align: left;
-  }
-
-  .drop-hint-box svg {
-    flex-shrink: 0;
-  }
-
-  /* Recording button & ring */
-  .record-ring-wrap {
-    position: relative;
-    width: var(--komz-size-record-button-ring);
-    height: var(--komz-size-record-button-ring);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .pulse-halo {
-    position: absolute;
-    inset: var(--komz-space-0);
+  .record-ring-idle {
+    width: 144px;
+    height: 144px;
     border-radius: var(--komz-radius-full);
-    background: var(--komz-color-recording-subtle);
-    border: 2px solid var(--komz-color-recording);
-    animation: komz-pulse var(--komz-duration-pulse) var(--komz-easing-standard) infinite;
-    transition: transform var(--komz-duration-fast) var(--komz-easing-decelerate);
-    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--komz-color-text-primary) 6%, transparent) 0%,
+      transparent 72%
+    );
+    border: 1px solid color-mix(in srgb, var(--komz-color-text-primary) 8%, transparent);
   }
 
-  @keyframes komz-pulse {
-    0%,
-    100% {
-      opacity: 0.72;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .pulse-halo {
-      animation: none;
-    }
-  }
-
-  .record-btn {
-    position: relative;
-    z-index: 1;
-    width: var(--komz-size-record-button);
-    height: var(--komz-size-record-button);
+  .record-btn-idle {
+    width: var(--komz-size-record-button-idle);
+    height: var(--komz-size-record-button-idle);
     border-radius: var(--komz-radius-full);
     border: none;
     background: var(--komz-color-accent);
@@ -590,109 +479,114 @@
       transform var(--komz-duration-fast) var(--komz-easing-standard);
   }
 
-  .record-btn:hover:not(:disabled) {
+  .record-btn-idle:hover:not(:disabled) {
     background: var(--komz-color-accent-hover);
-    transform: scale(1.03);
   }
 
-  .record-btn:active:not(:disabled) {
+  .record-btn-idle:active:not(:disabled) {
     transform: scale(0.97);
   }
 
-  .record-btn.recording {
-    background: var(--komz-color-recording);
-    color: var(--komz-color-text-on-recording);
-  }
-
-  .record-btn.recording:hover:not(:disabled) {
-    background: var(--komz-color-recording-hover);
-  }
-
-  .stop-square {
-    width: var(--komz-size-record-button-stop);
-    height: var(--komz-size-record-button-stop);
-    border-radius: var(--komz-radius-sm);
-    background: var(--komz-color-text-on-recording);
-  }
-
-  .record-action-label {
-    font-size: var(--komz-text-headline-size);
-    line-height: var(--komz-text-headline-line-height);
-    font-weight: var(--komz-text-title-weight);
-    color: var(--komz-color-text-primary);
-  }
-
-  /* Active recording screen */
-  .recording-screen {
+  .idle-copy {
     display: flex;
     flex-direction: column;
-    gap: var(--komz-space-4);
-    flex: 1;
-  }
-
-  .recording-header {
-    display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: var(--komz-space-3);
+    gap: 6px;
   }
 
-  .recording-pill {
-    background: var(--komz-color-recording-subtle);
-    color: var(--komz-color-text-on-recording-subtle);
-    padding: var(--komz-space-1) var(--komz-space-3);
-    gap: var(--komz-space-2);
-    font-weight: var(--komz-text-headline-weight);
+  .desktop-shortcut {
+    display: none;
   }
 
-  .rec-dot {
-    width: var(--komz-space-2);
-    height: var(--komz-space-2);
+  @media (min-width: 720px) {
+    .desktop-shortcut {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+  }
+
+  .import-pill {
+    margin-top: 6px;
+  }
+
+  /* Recording screen */
+  .recording-screen {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rec-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 6px 0 20px;
+  }
+
+  @media (min-width: 720px) {
+    .rec-header {
+      justify-content: flex-start;
+      padding: 0 0 28px;
+    }
+  }
+
+  .live-dot {
+    width: 9px;
+    height: 9px;
     border-radius: var(--komz-radius-full);
-    background: var(--komz-color-recording);
+    background: var(--komz-color-recording-dot);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--komz-color-recording-dot) 18%, transparent);
+    flex-shrink: 0;
   }
 
-  .timer {
-    font-family: var(--komz-font-mono);
-    font-size: var(--komz-text-title-size);
-    line-height: var(--komz-text-title-line-height);
-    font-weight: var(--komz-text-title-weight);
+  .timer-display {
+    font-size: 28px;
+    line-height: 32px;
+    font-weight: 560;
+    letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
   }
 
-  .live-transcript-card {
-    min-height: 156px;
-    font-size: var(--komz-text-body-size);
-    line-height: var(--komz-text-body-line-height);
-    white-space: pre-wrap;
-    word-break: break-word;
-    user-select: text;
-    -webkit-user-select: text;
+  .live-transcript-area {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
   }
 
   .live-cursor {
     display: inline-block;
-    width: 2px;
-    height: 1.15em;
-    background: var(--komz-color-accent);
-    vertical-align: text-bottom;
-    margin-left: 2px;
+    width: 2.5px;
+    height: 1.05em;
+    border-radius: 2px;
+    background: var(--komz-color-signature);
+    vertical-align: -0.14em;
+    margin-left: 4px;
+    animation: cursor-blink 1100ms step-end infinite;
   }
 
-  .center-text {
-    text-align: center;
+  @keyframes cursor-blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.25;
+    }
   }
 
-  .recording-controls {
-    margin-top: auto;
+  .rec-controls {
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--komz-space-4);
-    padding: var(--komz-space-2) var(--komz-space-0);
+    gap: 20px;
+    padding: 16px 0 4px;
   }
 
-  .level-meter {
+  .waveform {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -700,142 +594,222 @@
     height: var(--komz-size-level-meter-height);
   }
 
-  .meter-bar {
+  .wave-bar {
     width: var(--komz-size-level-meter-bar-width);
     border-radius: var(--komz-radius-full);
-    background: var(--komz-color-meter-active);
-    transition: height var(--komz-duration-fast) var(--komz-easing-decelerate);
-  }
-
-  .meter-bar.inactive {
     background: var(--komz-color-meter-inactive);
+    transition: height 90ms linear;
   }
 
-  .meter-bar.peak {
-    background: var(--komz-color-meter-peak);
+  .wave-bar.live {
+    background: linear-gradient(
+      180deg,
+      var(--komz-brand-300) 0%,
+      var(--komz-brand-600) 100%
+    );
+  }
+
+  :global([data-theme="dark"]) .wave-bar.live {
+    background: linear-gradient(
+      180deg,
+      var(--komz-brand-200) 0%,
+      var(--komz-brand-500) 100%
+    );
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .wave-bar.live {
+      background: linear-gradient(
+        180deg,
+        var(--komz-brand-200) 0%,
+        var(--komz-brand-500) 100%
+      );
+    }
+  }
+
+  .sea-halo {
+    position: relative;
+    width: var(--komz-size-record-button-ring);
+    height: var(--komz-size-record-button-ring);
+    border-radius: var(--komz-radius-full);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sea-halo-layer {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--komz-radius-full);
+    overflow: hidden;
+    pointer-events: none;
+    transition: transform var(--komz-duration-fast) var(--komz-easing-standard);
+  }
+
+  .stop-btn {
+    position: relative;
+    z-index: 2;
+    width: var(--komz-size-record-button);
+    height: var(--komz-size-record-button);
+    border-radius: var(--komz-radius-full);
+    border: none;
+    background: var(--komz-color-signature);
+    color: var(--komz-color-text-on-signature);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 14px 36px -8px color-mix(in srgb, var(--komz-color-signature) 42%, transparent);
+    transition:
+      background-color var(--komz-duration-fast) var(--komz-easing-standard),
+      transform var(--komz-duration-fast) var(--komz-easing-standard);
+  }
+
+  .stop-btn:hover:not(:disabled) {
+    background: var(--komz-color-recording-hover);
+  }
+
+  .stop-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .stop-square {
+    width: var(--komz-size-record-button-stop);
+    height: var(--komz-size-record-button-stop);
+    border-radius: 7px;
+    background: currentColor;
+  }
+
+  .stop-spinner {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--komz-radius-full);
+    border: 3px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+    animation: spin 800ms linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   /* Result screen */
   .result-screen {
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--komz-space-4);
   }
 
-  .result-head {
+  .result-topbar {
     display: flex;
-    flex-direction: column;
-    gap: var(--komz-space-1);
-  }
-
-  .result-head h1 {
-    margin: var(--komz-space-0);
-    font-size: var(--komz-text-title-size);
-    line-height: var(--komz-text-title-line-height);
-    font-weight: var(--komz-text-title-weight);
-  }
-
-  .result-meta {
-    margin: var(--komz-space-0);
-    font-size: var(--komz-text-callout-size);
-    color: var(--komz-color-text-secondary);
-  }
-
-  .transcript-surface {
-    font-size: var(--komz-text-body-size);
-    line-height: var(--komz-text-body-line-height);
-    white-space: pre-wrap;
-    word-break: break-word;
-    user-select: text;
-    -webkit-user-select: text;
-    min-height: 96px;
-  }
-
-  .result-primary-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--komz-space-3);
+    margin-bottom: var(--komz-space-6);
   }
 
-  .new-rec-btn {
-    width: 100%;
+  .new-btn {
+    padding-right: 0;
+  }
+
+  .result-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: var(--komz-space-6);
+  }
+
+  .result-footer {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .result-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .copy-pill {
+    flex: 1;
+  }
+
+  @media (min-width: 720px) {
+    .copy-pill {
+      flex: 0 0 auto;
+      min-width: 168px;
+    }
+  }
+
+  .feedback-inline {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--komz-space-3);
+    padding: 8px 10px 8px 18px;
+    border-radius: var(--komz-radius-md);
     background: var(--komz-color-surface-variant);
-  }
-
-  .feedback-bar {
-    display: flex;
-    flex-direction: column;
-    gap: var(--komz-space-3);
-    padding-top: var(--komz-space-4);
-    border-top: 1px solid var(--komz-color-border);
-  }
-
-  .feedback-prompt {
-    font-size: var(--komz-text-headline-size);
-    line-height: var(--komz-text-headline-line-height);
-    font-weight: var(--komz-text-headline-weight);
-    color: var(--komz-color-text-primary);
   }
 
   .feedback-buttons {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--komz-space-3);
+    display: flex;
+    align-items: center;
+    gap: var(--komz-space-2);
   }
 
-  .feedback-status {
-    margin: var(--komz-space-0);
-    font-size: var(--komz-text-caption-size);
-    color: var(--komz-color-text-secondary);
+  .feedback-buttons .rated {
+    background: var(--komz-color-accent);
+    color: var(--komz-color-text-on-accent);
   }
 
-  /* Import screen */
-  .import-screen {
+  /* Centered cards (no-model, errors, importing) */
+  .center-card {
+    width: 100%;
+    max-width: 460px;
+    margin: auto;
     display: flex;
     flex-direction: column;
-    gap: var(--komz-space-3);
+    gap: var(--komz-space-5);
+    text-align: center;
   }
 
-  .import-screen h2 {
-    margin: var(--komz-space-0);
-    font-size: var(--komz-text-headline-size);
+  .stack-sm {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
 
-  .status-label {
-    margin: var(--komz-space-0);
-    font-size: var(--komz-text-callout-size);
-    font-weight: var(--komz-text-callout-weight);
+  .center-actions {
+    display: flex;
+    justify-content: center;
   }
 
-  .hint-sub {
-    margin: var(--komz-space-0);
-    font-size: var(--komz-text-caption-size);
-    line-height: var(--komz-text-caption-line-height);
-    color: var(--komz-color-text-secondary);
+  .import-preview {
+    text-align: left;
+    max-height: 160px;
+    overflow-y: auto;
   }
 
-  .empty-note {
-    color: var(--komz-color-text-secondary);
-    font-style: italic;
-  }
+  @media (prefers-reduced-motion: reduce) {
+    .live-cursor,
+    .stop-spinner {
+      animation: none;
+    }
 
-  .progress-track {
-    height: var(--komz-size-progress-bar-height);
-    border-radius: var(--komz-radius-full);
-    background: var(--komz-color-surface-variant);
-    overflow: hidden;
-  }
+    .wave-bar,
+    .sea-halo-layer,
+    .record-btn-idle,
+    .stop-btn {
+      transition: none;
+    }
 
-  .progress-fill {
-    height: 100%;
-    background: var(--komz-color-accent);
-    border-radius: var(--komz-radius-full);
-    transition: width var(--komz-duration-fast) var(--komz-easing-standard);
-  }
-
-  @media (max-width: 520px) {
-    .result-primary-row {
-      grid-template-columns: 1fr;
+    .record-btn-idle:active:not(:disabled),
+    .stop-btn:active:not(:disabled) {
+      transform: none;
     }
   }
 </style>

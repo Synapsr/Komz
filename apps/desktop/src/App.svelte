@@ -1,13 +1,14 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import type { UnlistenFn } from "@tauri-apps/api/event";
-  import FeedbackSheet from "./components/FeedbackSheet.svelte";
+  import brandIconUrl from "@design-icon/tauri/128x128@2x.png";
+  import FeedbackSheet, { type FeedbackOutcome } from "./components/FeedbackSheet.svelte";
   import HistoryView from "./components/HistoryView.svelte";
+  import Icon from "./components/Icon.svelte";
   import Onboarding from "./components/Onboarding.svelte";
   import PrivacyModal from "./components/PrivacyModal.svelte";
   import SettingsView from "./components/SettingsView.svelte";
   import TranscribeView from "./components/TranscribeView.svelte";
-  import { formatNumber } from "./lib/format";
   import {
     cancelDownload,
     checkDiskSpace,
@@ -40,7 +41,7 @@
     submitFeedback,
     updateSettings,
   } from "./lib/api";
-  import { createTranslator, getLocaleCode, localizedPackName } from "./lib/i18n";
+  import { createTranslator, getLocaleCode } from "./lib/i18n";
   import type {
     AppBootstrapState,
     AppSettings,
@@ -135,6 +136,8 @@
   let downloadProgress = $state<DownloadProgress | null>(null);
   let switchingPackId = $state<string | null>(null);
   let feedbackSheetRating = $state<FeedbackRating | null>(null);
+  let feedbackTargetItem = $state<HistoryItem | null>(null);
+  let feedbackOutcome = $state<FeedbackOutcome | null>(null);
   let submittingFeedback = $state(false);
   let showPrivacyModal = $state(false);
 
@@ -145,19 +148,22 @@
   const unlisteners: UnlistenFn[] = [];
 
   let i18n = $derived(createTranslator(settings.uiLanguage));
+  let skyTheme = $derived<"light" | "dark" | "auto">(
+    settings.theme === "system" ? "auto" : settings.theme,
+  );
   let activePack = $derived(
     installedPacks.find((p) => p.id === settings.activePackId) ??
       installedPacks[0] ??
       null,
   );
-  let showOnboarding = $derived(!settings.onboardingCompleted && installedPacks.length === 0);
+  let showOnboarding = $derived(!settings.onboardingCompleted);
 
   function showToast(msg: string) {
     toastMessage = msg;
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toastMessage = null;
-    }, 3200);
+    }, 2500);
   }
 
   function applyTheme(mode: ThemeMode) {
@@ -370,40 +376,56 @@
     errorMessage = null;
   }
 
+  function openFeedbackFor(item: HistoryItem, rating: FeedbackRating) {
+    feedbackTargetItem = item;
+    feedbackSheetRating = rating;
+    feedbackOutcome = null;
+  }
+
+  function closeFeedbackSheet() {
+    feedbackSheetRating = null;
+    feedbackTargetItem = null;
+    feedbackOutcome = null;
+  }
+
   async function handleSubmitFeedback(payload: {
     rating: FeedbackRating;
     correctedText: string;
     consentAccepted: boolean;
   }) {
-    if (!currentResult) return;
+    const target = feedbackTargetItem ?? currentResult;
+    if (!target) return;
     submittingFeedback = true;
     errorMessage = null;
     try {
       const res = await submitFeedback({
-        historyId: currentResult.id,
+        historyId: target.id,
         rating: payload.rating,
         correctedText: payload.correctedText,
         consentAccepted: payload.consentAccepted,
         locale: getLocaleCode(settings.uiLanguage),
       });
-      currentResult = res.historyItem;
+      if (currentResult?.id === res.historyItem.id) {
+        currentResult = res.historyItem;
+      }
+      feedbackTargetItem = res.historyItem;
       pendingFeedbackCount = res.pendingCount;
       history = history.map((h) => (h.id === res.historyItem.id ? res.historyItem : h));
-      feedbackSheetRating = null;
 
       if (!payload.consentAccepted) {
-        showToast(i18n.t("feedback.status.local_saved_title"));
+        feedbackOutcome = "local_saved";
       } else if (res.historyItem.feedbackStatus === "sent") {
-        showToast(i18n.t("feedback.status.sent_title"));
+        feedbackOutcome = "sent";
       } else if (res.serverUnconfigured) {
-        showToast(i18n.t("feedback.status.unconfigured_title"));
+        feedbackOutcome = "unconfigured";
       } else if (res.historyItem.feedbackStatus === "queued") {
-        showToast(i18n.t("feedback.status.queued_title"));
+        feedbackOutcome = "queued";
       } else {
-        showToast(i18n.t("errors.feedback_too_large.title"));
+        feedbackOutcome = "too_large";
       }
     } catch (err) {
       errorMessage = String(err);
+      closeFeedbackSheet();
     } finally {
       submittingFeedback = false;
     }
@@ -568,133 +590,41 @@
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
-<div class="app-shell" class:has-sidebar={!showOnboarding} class:onboarding-shell={showOnboarding}>
+<div class="app-shell" class:with-nav={!showOnboarding} class:onboarding-mode={showOnboarding}>
   {#if !showOnboarding}
-    <aside class="sidebar-or-topbar">
-      <div class="brand">
-        <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
-          <rect width="32" height="32" rx="8" fill="var(--komz-color-accent)" />
-          <rect
-            x="7"
-            y="13"
-            width="2.8"
-            height="6"
-            rx="1.4"
-            fill="var(--komz-color-text-on-accent)"
-          />
-          <rect
-            x="11.2"
-            y="9.5"
-            width="2.8"
-            height="13"
-            rx="1.4"
-            fill="var(--komz-color-text-on-accent)"
-          />
-          <rect
-            x="15.4"
-            y="6"
-            width="2.8"
-            height="20"
-            rx="1.4"
-            fill="var(--komz-color-text-on-accent)"
-          />
-          <rect
-            x="19.6"
-            y="9.5"
-            width="2.8"
-            height="13"
-            rx="1.4"
-            fill="var(--komz-color-text-on-accent)"
-          />
-          <rect
-            x="23.8"
-            y="13"
-            width="2.8"
-            height="6"
-            rx="1.4"
-            fill="var(--komz-color-text-on-accent)"
-          />
-        </svg>
-        <div class="brand-text">
-          <span class="brand-name">{i18n.t("main.app_name")}</span>
-          <span class="badge badge-success offline-inline">
-            <svg
-              viewBox="0 0 24 24"
-              width="14"
-              height="14"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-            </svg>
-            {i18n.t("main.offline_badge")}
-          </span>
-        </div>
+    <aside class="desktop-sidebar" aria-label="Navigation">
+      <div class="brand-lockup">
+        <img class="brand-icon" src={brandIconUrl} alt="" width="26" height="26" />
+        <span class="brand-name">{i18n.t("main.app_name")}</span>
       </div>
 
-      <nav class="nav-tabs" aria-label="Navigation">
+      <nav class="nav-tabs sidebar-nav" aria-label="Navigation">
         <button
           type="button"
-          class="nav-btn"
+          class="sidebar-item"
           class:active={tab === "transcribe"}
           aria-current={tab === "transcribe" ? "page" : undefined}
           onclick={() => (tab = "transcribe")}
         >
-          <span class="nav-label">
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="9" y="2" width="6" height="12" rx="3" />
-              <path d="M5 10a7 7 0 0 0 14 0" />
-              <line x1="12" y1="17" x2="12" y2="21" />
-              <line x1="8" y1="21" x2="16" y2="21" />
-            </svg>
-            <span>{i18n.t("main.nav.record")}</span>
-          </span>
+          <Icon name={tab === "transcribe" ? "microphone-fill" : "microphone"} size={22} />
+          <span>{i18n.t("main.nav.record")}</span>
         </button>
         <button
           type="button"
-          class="nav-btn"
+          class="sidebar-item"
           class:active={tab === "history"}
           aria-current={tab === "history" ? "page" : undefined}
           onclick={() => (tab = "history")}
         >
-          <span class="nav-label">
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <polyline points="12 7 12 12 15.5 14" />
-            </svg>
-            <span>{i18n.t("main.nav.history")}</span>
-          </span>
-          {#if history.length > 0}
-            <span class="count-pill">{formatNumber(history.length, i18n.lang)}</span>
-          {/if}
+          <Icon
+            name={tab === "history" ? "clock-counter-clockwise-fill" : "clock-counter-clockwise"}
+            size={22}
+          />
+          <span>{i18n.t("main.nav.history")}</span>
         </button>
         <button
           type="button"
-          class="nav-btn"
+          class="sidebar-item"
           class:active={tab === "settings"}
           aria-current={tab === "settings" ? "page" : undefined}
           onclick={() => {
@@ -702,165 +632,182 @@
             void handleRefreshDevices();
           }}
         >
-          <span class="nav-label">
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="3" />
-              <path
-                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
-              />
-            </svg>
-            <span>{i18n.t("main.nav.settings")}</span>
-          </span>
+          <Icon name={tab === "settings" ? "gear-six-fill" : "gear-six"} size={22} />
+          <span>{i18n.t("main.nav.settings")}</span>
         </button>
       </nav>
-
-      <div class="sidebar-footer">
-        <span class="badge badge-success offline-pill">
-          <svg
-            viewBox="0 0 24 24"
-            width="16"
-            height="16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-          </svg>
-          <span>{i18n.t("main.offline_badge")}</span>
-        </span>
-        {#if activePack}
-          {@const activeLabel = localizedPackName(activePack, i18n.lang)}
-          <span class="active-model-pill" title={activeLabel}>
-            {i18n.t("main.active_pack", { packName: activeLabel })}
-          </span>
-        {/if}
-      </div>
     </aside>
   {/if}
 
-  <main class="main-content">
-    {#if loading}
-      <div class="loading-center" role="status">{i18n.t("common.loading")}</div>
-    {:else if showOnboarding}
-      <Onboarding
-        {i18n}
-        {catalog}
-        {installedPacks}
-        {availableDiskBytes}
-        {downloadProgress}
-        {downloadingPackId}
-        {errorMessage}
-        onDownload={handleDownloadPack}
-        onCancelDownload={handleCancelDownload}
-        onImportFolder={handleImportModelFolder}
-        onContinue={handleContinueOnboarding}
-      />
-    {:else if tab === "transcribe"}
-      <TranscribeView
-        {i18n}
-        {activePack}
-        {isStarting}
-        {isRecording}
-        {isFinalizing}
-        {isImporting}
-        {importFilename}
-        {importProgress}
-        {audioLevel}
-        {elapsedMs}
-        {speechDetected}
-        {liveText}
-        {currentResult}
-        canSubmitFeedbackAudio={currentResult !== null && latestAudioHistoryId === currentResult.id}
-        {errorMessage}
-        onToggleRecord={handleToggleRecord}
-        onImportAudio={handlePickAudioFile}
-        onCopy={handleCopy}
-        onExportTxt={handleExportTxt}
-        onNewRecording={handleNewRecording}
-        onOpenFeedback={(rating) => (feedbackSheetRating = rating)}
-        onOpenSettings={() => (tab = "settings")}
-      />
-    {:else if tab === "history"}
-      <HistoryView
-        {i18n}
-        {history}
-        onCopy={handleCopy}
-        onExportTxt={handleExportTxt}
-        onDeleteItem={handleDeleteHistoryItem}
-        onClearAll={handleClearHistory}
-        onGoRecord={() => (tab = "transcribe")}
-      />
-    {:else}
-      <SettingsView
-        {i18n}
-        {settings}
-        {catalog}
-        {installedPacks}
-        {devices}
-        {pendingFeedbackCount}
-        {availableDiskBytes}
-        {appVersion}
-        {downloadProgress}
-        {downloadingPackId}
-        {switchingPackId}
-        onDownloadPack={handleDownloadPack}
-        onCancelDownload={handleCancelDownload}
-        onDeletePack={handleDeletePack}
-        onSetActivePack={handleSetActivePack}
-        onImportModelFolder={handleImportModelFolder}
-        onRefreshCatalog={handleRefreshCatalog}
-        onRefreshDevices={handleRefreshDevices}
-        onChangeLanguage={handleChangeLanguage}
-        onChangeTheme={handleChangeTheme}
-        onChangeInputDevice={handleChangeInputDevice}
-        onSaveAdvanced={handleSaveAdvanced}
-        onTestFeedbackUrl={checkFeedbackHealth}
-        onRetryFeedbackQueue={handleRetryFeedbackQueue}
-        onOpenPrivacy={() => (showPrivacyModal = true)}
-      />
+  <div class="shell-body">
+    {#if !showOnboarding}
+      <header class="mobile-topbar">
+        <div class="brand-lockup">
+          <img class="brand-icon" src={brandIconUrl} alt="" width="26" height="26" />
+          <span class="brand-name">{i18n.t("main.app_name")}</span>
+        </div>
+      </header>
     {/if}
-  </main>
+
+    <main class="main-content">
+      {#if loading}
+        <div class="loading-center" role="status">{i18n.t("common.loading")}</div>
+      {:else if showOnboarding}
+        <Onboarding
+          {i18n}
+          {skyTheme}
+          {catalog}
+          {installedPacks}
+          {availableDiskBytes}
+          {downloadProgress}
+          {downloadingPackId}
+          {errorMessage}
+          onDownload={handleDownloadPack}
+          onCancelDownload={handleCancelDownload}
+          onImportFolder={handleImportModelFolder}
+          onContinue={handleContinueOnboarding}
+          onClearError={() => (errorMessage = null)}
+        />
+      {:else if tab === "transcribe"}
+        <TranscribeView
+          {i18n}
+          {skyTheme}
+          {activePack}
+          {isStarting}
+          {isRecording}
+          {isFinalizing}
+          {isImporting}
+          {importFilename}
+          {importProgress}
+          {audioLevel}
+          {elapsedMs}
+          {speechDetected}
+          {liveText}
+          {currentResult}
+          canSubmitFeedbackAudio={currentResult !== null && latestAudioHistoryId === currentResult.id}
+          {errorMessage}
+          onToggleRecord={handleToggleRecord}
+          onImportAudio={handlePickAudioFile}
+          onCopy={handleCopy}
+          onExportTxt={handleExportTxt}
+          onNewRecording={handleNewRecording}
+          onOpenFeedback={(rating) => {
+            if (currentResult) openFeedbackFor(currentResult, rating);
+          }}
+          onOpenSettings={() => (tab = "settings")}
+          onClearError={() => (errorMessage = null)}
+        />
+      {:else if tab === "history"}
+        <HistoryView
+          {i18n}
+          {history}
+          onCopy={handleCopy}
+          onExportTxt={handleExportTxt}
+          onDeleteItem={handleDeleteHistoryItem}
+          onClearAll={handleClearHistory}
+          onGoRecord={() => (tab = "transcribe")}
+          onOpenFeedback={(item, rating) => openFeedbackFor(item, rating)}
+        />
+      {:else}
+        <SettingsView
+          {i18n}
+          {settings}
+          {catalog}
+          {installedPacks}
+          {devices}
+          {pendingFeedbackCount}
+          {availableDiskBytes}
+          {appVersion}
+          {downloadProgress}
+          {downloadingPackId}
+          {switchingPackId}
+          onDownloadPack={handleDownloadPack}
+          onCancelDownload={handleCancelDownload}
+          onDeletePack={handleDeletePack}
+          onSetActivePack={handleSetActivePack}
+          onImportModelFolder={handleImportModelFolder}
+          onRefreshCatalog={handleRefreshCatalog}
+          onRefreshDevices={handleRefreshDevices}
+          onChangeLanguage={handleChangeLanguage}
+          onChangeTheme={handleChangeTheme}
+          onChangeInputDevice={handleChangeInputDevice}
+          onSaveAdvanced={handleSaveAdvanced}
+          onTestFeedbackUrl={checkFeedbackHealth}
+          onRetryFeedbackQueue={handleRetryFeedbackQueue}
+        />
+      {/if}
+    </main>
+
+    {#if !showOnboarding}
+      <nav class="mobile-tabbar" aria-label="Navigation">
+        <button
+          type="button"
+          class="tab-item"
+          class:active={tab === "transcribe"}
+          aria-current={tab === "transcribe" ? "page" : undefined}
+          onclick={() => (tab = "transcribe")}
+        >
+          <Icon name={tab === "transcribe" ? "microphone-fill" : "microphone"} size={22} />
+          <span>{i18n.t("main.nav.record")}</span>
+        </button>
+        <button
+          type="button"
+          class="tab-item"
+          class:active={tab === "history"}
+          aria-current={tab === "history" ? "page" : undefined}
+          onclick={() => (tab = "history")}
+        >
+          <Icon
+            name={tab === "history" ? "clock-counter-clockwise-fill" : "clock-counter-clockwise"}
+            size={22}
+          />
+          <span>{i18n.t("main.nav.history")}</span>
+        </button>
+        <button
+          type="button"
+          class="tab-item"
+          class:active={tab === "settings"}
+          aria-current={tab === "settings" ? "page" : undefined}
+          onclick={() => {
+            tab = "settings";
+            void handleRefreshDevices();
+          }}
+        >
+          <Icon name={tab === "settings" ? "gear-six-fill" : "gear-six"} size={22} />
+          <span>{i18n.t("main.nav.settings")}</span>
+        </button>
+      </nav>
+    {/if}
+  </div>
 
   {#if isDragOver}
     <div class="drop-overlay" aria-live="polite">
       <div class="drop-card">
-        <strong>{i18n.t("import.drop_overlay")}</strong>
-        <span>{i18n.t("import.supported_formats")}</span>
+        <div class="icon-circle sea">
+          <Icon name="file-arrow-up" size={26} />
+        </div>
+        <strong class="t-headline">{i18n.t("import.drop_overlay")}</strong>
+        <span class="t-caption text-secondary">{i18n.t("import.supported_formats")}</span>
       </div>
     </div>
   {/if}
 
-  {#if feedbackSheetRating && currentResult}
+  {#if feedbackSheetRating && (feedbackTargetItem || currentResult)}
+    {@const activeFeedbackItem = feedbackTargetItem ?? currentResult!}
     <FeedbackSheet
       {i18n}
       rating={feedbackSheetRating}
-      transcript={currentResult.transcript}
+      transcript={activeFeedbackItem.transcript}
       submitting={submittingFeedback}
+      outcome={feedbackOutcome}
       onSubmit={handleSubmitFeedback}
       onOpenPrivacy={() => (showPrivacyModal = true)}
-      onClose={() => (feedbackSheetRating = null)}
+      onClose={closeFeedbackSheet}
     />
   {/if}
 
   {#if showPrivacyModal}
-    <PrivacyModal
-      {i18n}
-      {appVersion}
-      onClose={() => (showPrivacyModal = false)}
-    />
+    <PrivacyModal {i18n} onClose={() => (showPrivacyModal = false)} />
   {/if}
 
   {#if toastMessage}
@@ -872,172 +819,160 @@
 
 <style>
   .app-shell {
-    min-height: 100vh;
     display: flex;
     flex-direction: column;
-  }
-
-  .app-shell.onboarding-shell {
     height: 100vh;
-    overflow: hidden;
+    min-height: 100vh;
+    background: var(--komz-color-background);
+    position: relative;
   }
 
-  .app-shell.onboarding-shell .main-content {
-    min-height: 0;
-    padding: var(--komz-space-0);
-    overflow: hidden;
-  }
-
-  .sidebar-or-topbar {
-    position: sticky;
-    top: var(--komz-space-0);
-    z-index: 20;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--komz-space-2) var(--komz-space-4);
-    padding: var(--komz-space-3) var(--komz-space-4);
-    background: var(--komz-color-surface);
-    border-bottom: 1px solid var(--komz-color-border);
-  }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: var(--komz-space-3);
-    min-width: 0;
-  }
-
-  .brand-text {
-    display: flex;
-    align-items: center;
-    gap: var(--komz-space-2);
-    min-width: 0;
-  }
-
-  .brand-name {
-    font-weight: var(--komz-text-title-weight);
-    font-size: var(--komz-text-title-size);
-    line-height: 1.2;
-  }
-
-  .nav-label {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--komz-space-3);
-  }
-
-  .sidebar-footer {
+  .desktop-sidebar {
     display: none;
   }
 
-  .offline-pill {
-    width: 100%;
-    justify-content: flex-start;
-    padding: var(--komz-space-2) var(--komz-space-3);
-    gap: var(--komz-space-2);
-  }
-
-  .active-model-pill {
-    font-size: var(--komz-text-caption-size);
-    color: var(--komz-color-text-secondary);
-    line-height: var(--komz-text-caption-line-height);
-    word-break: break-word;
-  }
-
-  .nav-tabs {
+  .mobile-topbar {
     display: flex;
     align-items: center;
-    gap: var(--komz-space-1);
+    justify-content: space-between;
+    padding: 20px 24px 8px;
+    background: var(--komz-color-background);
+    flex-shrink: 0;
   }
 
-  .nav-btn {
+  .brand-lockup {
     display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--komz-space-2);
-    min-height: var(--komz-size-min-touch-target);
-    padding: var(--komz-space-2) var(--komz-space-3);
-    border-radius: var(--komz-radius-md);
-    border: none;
-    background: transparent;
-    color: var(--komz-color-text-secondary);
-    font-weight: var(--komz-text-headline-weight);
-    font-size: var(--komz-text-callout-size);
+    gap: 10px;
+    padding: 0 6px;
   }
 
-  .nav-btn:hover {
-    background: var(--komz-color-surface-variant);
+  .brand-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .brand-name {
+    font-size: 22px;
+    line-height: 26px;
+    font-weight: 640;
+    letter-spacing: -0.035em;
     color: var(--komz-color-text-primary);
   }
 
-  .nav-btn.active {
-    background: var(--komz-color-accent-subtle);
-    color: var(--komz-color-text-on-accent-subtle);
-  }
-
-  .count-pill {
-    font-size: var(--komz-text-caption-size);
-    padding: var(--komz-space-0) var(--komz-space-2);
-    border-radius: var(--komz-radius-full);
-    background: var(--komz-color-surface-variant);
-    color: var(--komz-color-text-secondary);
+  .shell-body {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
 
   .main-content {
     flex: 1;
-    min-width: 0;
-    padding: var(--komz-space-5) var(--komz-space-4) var(--komz-space-8);
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 24px 24px;
     display: flex;
     flex-direction: column;
   }
 
+  .app-shell.onboarding-mode .main-content {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .mobile-tabbar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--komz-color-background);
+    border-top: 1px solid var(--komz-color-border);
+    padding: 8px 16px 14px;
+    flex-shrink: 0;
+  }
+
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: var(--komz-size-min-touch-target);
+    border: none;
+    background: transparent;
+    color: var(--komz-color-text-secondary);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+  }
+
+  .tab-item.active {
+    color: var(--komz-color-text-primary);
+    font-weight: 600;
+  }
+
   @media (min-width: 720px) {
-    .app-shell.has-sidebar {
+    .app-shell.with-nav {
       flex-direction: row;
     }
 
-    .app-shell.has-sidebar .sidebar-or-topbar {
-      width: 224px;
-      flex-shrink: 0;
-      height: 100vh;
-      flex-direction: column;
-      flex-wrap: nowrap;
-      align-items: stretch;
-      justify-content: flex-start;
-      gap: var(--komz-space-5);
-      padding: var(--komz-space-5) var(--komz-space-4);
-      border-bottom: none;
-      border-right: 1px solid var(--komz-color-border);
-    }
-
-    .app-shell.has-sidebar .offline-inline {
+    .mobile-topbar,
+    .mobile-tabbar {
       display: none;
     }
 
-    .app-shell.has-sidebar .nav-tabs {
-      flex-direction: column;
-      align-items: stretch;
-      gap: var(--komz-space-1);
-    }
-
-    .app-shell.has-sidebar .nav-btn {
-      width: 100%;
-    }
-
-    .app-shell.has-sidebar .sidebar-footer {
-      margin-top: auto;
+    .desktop-sidebar {
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
-      gap: var(--komz-space-2);
-      padding-top: var(--komz-space-4);
-      border-top: 1px solid var(--komz-color-border);
+      width: 212px;
+      flex-shrink: 0;
+      background: var(--komz-color-surface);
+      padding: 28px 16px 24px;
+      gap: 28px;
     }
 
-    .app-shell.has-sidebar .main-content {
-      padding: var(--komz-space-8) var(--komz-space-8) var(--komz-space-10);
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 44px;
+      padding: 0 14px;
+      border: none;
+      border-radius: var(--komz-radius-sm);
+      background: transparent;
+      color: var(--komz-color-text-secondary);
+      font-size: var(--komz-text-callout-size);
+      line-height: var(--komz-text-callout-line-height);
+      font-weight: 500;
+      text-align: left;
+      transition:
+        background-color var(--komz-duration-fast) var(--komz-easing-standard),
+        color var(--komz-duration-fast) var(--komz-easing-standard);
+    }
+
+    .sidebar-item:hover {
+      background: var(--komz-color-surface-variant);
+      color: var(--komz-color-text-primary);
+    }
+
+    .sidebar-item.active {
+      background: var(--komz-color-surface-variant);
+      color: var(--komz-color-text-primary);
+      font-weight: 600;
+    }
+
+    .main-content {
+      padding: 36px 48px 36px;
     }
   }
 
@@ -1052,7 +987,6 @@
     inset: var(--komz-space-0);
     z-index: 40;
     background: var(--komz-color-scrim);
-    backdrop-filter: blur(3px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1062,39 +996,28 @@
 
   .drop-card {
     background: var(--komz-color-surface);
-    border: 2px dashed var(--komz-color-accent);
-    border-radius: var(--komz-radius-xl);
+    border-radius: var(--komz-radius-lg);
     padding: var(--komz-space-8) var(--komz-space-10);
     text-align: center;
     display: flex;
     flex-direction: column;
-    gap: var(--komz-space-2);
+    gap: 10px;
     box-shadow: var(--komz-shadow-lg);
-  }
-
-  .drop-card strong {
-    font-size: var(--komz-text-headline-size);
-    color: var(--komz-color-accent);
-  }
-
-  .drop-card span {
-    font-size: var(--komz-text-callout-size);
-    color: var(--komz-color-text-secondary);
   }
 
   .toast {
     position: fixed;
-    bottom: var(--komz-space-5);
+    bottom: var(--komz-space-6);
     left: 50%;
     transform: translateX(-50%);
     z-index: 70;
-    background: var(--komz-color-text-primary);
-    color: var(--komz-color-surface);
-    padding: var(--komz-space-3) var(--komz-space-5);
+    background: var(--komz-color-accent);
+    color: var(--komz-color-text-on-accent);
+    padding: 10px 20px;
     border-radius: var(--komz-radius-full);
     font-size: var(--komz-text-callout-size);
-    font-weight: var(--komz-text-headline-weight);
-    box-shadow: var(--komz-shadow-lg);
+    font-weight: 600;
+    box-shadow: var(--komz-shadow-md);
     max-width: calc(100vw - var(--komz-space-8));
     text-align: center;
   }

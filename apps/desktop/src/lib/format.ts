@@ -71,3 +71,38 @@ export function formatDateTime(iso: string, lang: UiLanguage): string {
     timeStyle: "short",
   }).format(d);
 }
+
+function capitalize(str: string): string {
+  return str.length > 0 ? str[0].toUpperCase() + str.slice(1) : str;
+}
+
+export function formatRelativeDay(iso: string, lang: UiLanguage, now = new Date()): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const startOf = (dt: Date) => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
+  const diffDays = Math.round((startOf(d) - startOf(now)) / 86_400_000);
+  const locale = getLocaleCode(lang);
+  if (diffDays === 0 || diffDays === -1) {
+    const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+    return capitalize(rtf.format(diffDays, "day"));
+  }
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+  }).format(d);
+}
+
+export function formatRelativeDateTime(
+  iso: string,
+  lang: UiLanguage,
+  now = new Date(),
+): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const day = formatRelativeDay(iso, lang, now);
+  const time = new Intl.DateTimeFormat(getLocaleCode(lang), {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(d);
+  return `${day} · ${time}`;
+}

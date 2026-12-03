@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, formatDuration, formatNumber, formatPercent } from "./format";
+import {
+  formatBytes,
+  formatDuration,
+  formatNumber,
+  formatPercent,
+  formatRelativeDay,
+} from "./format";
 
 describe("format helpers", () => {
   it("formats decimal byte sizes using active UI locale in English and French", () => {
@@ -43,5 +49,15 @@ describe("format helpers", () => {
     expect(formatDuration(125_000, "fr")).toBe("02:05");
     expect(formatDuration(3_661_000, "en")).toBe("1:01:01");
     expect(formatDuration(3_661_000, "fr")).toBe("1:01:01");
+  });
+
+  it("formats relative days cleanly in French and English", () => {
+    const now = new Date(2026, 11, 3, 12, 0, 0);
+    const todayIso = new Date(2026, 11, 3, 9, 30, 0).toISOString();
+    const yesterdayIso = new Date(2026, 11, 2, 16, 15, 0).toISOString();
+    expect(formatRelativeDay(todayIso, "fr", now)).toBe("Aujourd’hui");
+    expect(formatRelativeDay(yesterdayIso, "fr", now)).toBe("Hier");
+    expect(formatRelativeDay(todayIso, "en", now)).toBe("Today");
+    expect(formatRelativeDay(yesterdayIso, "en", now)).toBe("Yesterday");
   });
 });

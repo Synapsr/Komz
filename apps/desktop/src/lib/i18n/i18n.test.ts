@@ -22,6 +22,15 @@ describe("shared design i18n integration", () => {
     const en = createTranslator("en");
 
     expect(fr.t("main.app_name")).toBe("Komz");
+    expect(fr.t("onboarding.welcome.title")).toBe("Parlez, c’est écrit.");
+    expect(en.t("onboarding.welcome.title")).toBe("Speak, it’s written.");
+    expect(fr.t("onboarding.choose_pack.download_cta", { packName: "Pro", size: "671 Mo" })).toBe(
+      "Installer le pack Pro · 671 Mo",
+    );
+    expect(fr.t("main.idle.hint")).toBe("Appuyez pour parler");
+    expect(fr.t("main.import_button")).toBe("Importer un fichier");
+    expect(fr.t("feedback.prompt")).toBe("Bonne transcription ?");
+    expect(fr.t("onboarding.choose_pack.other_model")).toBe("Choisir un autre modèle");
     expect(fr.t("main.active_pack", { packName: "Léger" })).toBe("Pack actif : Léger");
     expect(en.t("main.active_pack", { packName: "Light" })).toBe("Active pack: Light");
 

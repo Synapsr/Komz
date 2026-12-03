@@ -1,12 +1,18 @@
+<script module lang="ts">
+  export type FeedbackOutcome = "sent" | "local_saved" | "queued" | "unconfigured" | "too_large";
+</script>
+
 <script lang="ts">
   import type { Translator } from "../lib/i18n";
   import type { FeedbackRating } from "../lib/types";
+  import Icon from "./Icon.svelte";
 
   interface Props {
     i18n: Translator;
     rating: FeedbackRating;
     transcript: string;
     submitting: boolean;
+    outcome?: FeedbackOutcome | null;
     onSubmit: (payload: {
       rating: FeedbackRating;
       correctedText: string;
@@ -21,6 +27,7 @@
     rating,
     transcript,
     submitting,
+    outcome = null,
     onSubmit,
     onOpenPrivacy,
     onClose,
@@ -56,283 +63,286 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div
-  class="backdrop"
+  class="sheet-backdrop"
   role="presentation"
   onclick={(e) => {
     if (e.target === e.currentTarget && !submitting) onClose();
   }}
 >
   <div
-    class="sheet card"
+    class="sheet-panel"
     role="dialog"
     aria-modal="true"
     aria-labelledby="feedback-sheet-title"
   >
-    <form class="sheet-form" onsubmit={handleSubmit}>
-      <div class="sheet-head">
-        <h2 id="feedback-sheet-title">
-          {selectedRating === "good"
-            ? i18n.t("feedback.sheet.title_good")
-            : i18n.t("feedback.sheet.title_bad")}
+    <div class="sheet-handle" aria-hidden="true"></div>
+
+    {#if submitting}
+      <div class="status-view" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <h2 id="feedback-sheet-title" class="t-title">
+          {i18n.t("feedback.status.sending")}
         </h2>
-        <button
-          type="button"
-          class="rating-chip"
-          aria-label={selectedRating === "good"
-            ? i18n.t("a11y.feedback_good")
-            : i18n.t("a11y.feedback_bad")}
-          onclick={() => (selectedRating = selectedRating === "good" ? "bad" : "good")}
-        >
-          {#if selectedRating === "good"}
-            <svg
-              viewBox="0 0 24 24"
-              width="16"
-              height="16"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path
-                d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"
-              />
-            </svg>
-            <span>{i18n.t("feedback.thumb_up")}</span>
-          {:else}
-            <svg
-              viewBox="0 0 24 24"
-              width="16"
-              height="16"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path
-                d="M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"
-              />
-            </svg>
-            <span>{i18n.t("feedback.thumb_down")}</span>
-          {/if}
+      </div>
+    {:else if outcome}
+      <div class="status-view" role="status" aria-live="polite">
+        {#if outcome === "sent"}
+          <div class="icon-circle success">
+            <Icon name="check" size={26} />
+          </div>
+          <h2 id="feedback-sheet-title" class="t-title">
+            {i18n.t("feedback.status.sent_title")}
+          </h2>
+          <p class="t-body text-secondary">{i18n.t("feedback.status.sent_body")}</p>
+        {:else if outcome === "queued"}
+          <div class="icon-circle warning">
+            <Icon name="cloud-slash" size={26} />
+          </div>
+          <h2 id="feedback-sheet-title" class="t-title">
+            {i18n.t("feedback.status.queued_title")}
+          </h2>
+          <p class="t-body text-secondary">{i18n.t("feedback.status.queued_body")}</p>
+        {:else if outcome === "unconfigured"}
+          <div class="icon-circle neutral">
+            <Icon name="info" size={26} />
+          </div>
+          <h2 id="feedback-sheet-title" class="t-title">
+            {i18n.t("feedback.status.unconfigured_title")}
+          </h2>
+          <p class="t-body text-secondary">{i18n.t("feedback.status.unconfigured_body")}</p>
+        {:else if outcome === "too_large"}
+          <div class="icon-circle danger">
+            <Icon name="warning-circle" size={26} />
+          </div>
+          <h2 id="feedback-sheet-title" class="t-title">
+            {i18n.t("errors.feedback_too_large.title")}
+          </h2>
+          <p class="t-body text-secondary">{i18n.t("errors.feedback_too_large.body")}</p>
+        {:else}
+          <div class="icon-circle success">
+            <Icon name="check" size={26} />
+          </div>
+          <h2 id="feedback-sheet-title" class="t-title">
+            {i18n.t("feedback.status.local_saved_title")}
+          </h2>
+          <p class="t-body text-secondary">{i18n.t("feedback.status.local_saved_body")}</p>
+        {/if}
+
+        <button type="button" class="btn btn-primary btn-full" onclick={onClose}>
+          {i18n.t("feedback.done")}
         </button>
       </div>
+    {:else}
+      <form class="sheet-form" onsubmit={handleSubmit}>
+        <div class="sheet-head">
+          <h2 id="feedback-sheet-title" class="t-title">
+            {selectedRating === "good"
+              ? i18n.t("feedback.sheet.title_good")
+              : i18n.t("feedback.sheet.title_bad")}
+          </h2>
+          <button
+            type="button"
+            class="icon-btn-sm"
+            aria-label={i18n.t("a11y.close_sheet")}
+            onclick={onClose}
+          >
+            <Icon name="x" size={19} />
+          </button>
+        </div>
 
-      <p class="sheet-sub">{i18n.t("feedback.sheet.subtitle")}</p>
+        <div class="field">
+          <label class="field-label" for="feedback-corrected-text">
+            {i18n.t("feedback.correct_text.label")}
+          </label>
+          <textarea
+            id="feedback-corrected-text"
+            class="text-area"
+            rows="3"
+            bind:value={correctedText}
+            placeholder={i18n.t("feedback.correct_text.placeholder")}
+          ></textarea>
+        </div>
 
-      <div class="field">
-        <label for="corrected-text">{i18n.t("feedback.correct_text.label")}</label>
-        <textarea
-          id="corrected-text"
-          rows="3"
-          placeholder={i18n.t("feedback.correct_text.placeholder")}
-          bind:value={correctedText}
-          disabled={submitting}
-        ></textarea>
-      </div>
+        <div class="consent-box">
+          <label class="consent-label">
+            <input
+              type="checkbox"
+              class="consent-input"
+              bind:checked={consentAccepted}
+              aria-label={i18n.t("a11y.consent_checkbox")}
+            />
+            <span class="consent-copy">
+              <span>{i18n.t("feedback.consent.label")}</span>
+              <button
+                type="button"
+                class="privacy-link"
+                onclick={(e) => {
+                  e.preventDefault();
+                  onOpenPrivacy();
+                }}
+              >
+                {i18n.t("feedback.consent.privacy_link")}
+              </button>
+            </span>
+          </label>
+        </div>
 
-      <div class="consent-box" class:consent-checked={consentAccepted}>
-        <label class="consent-label">
-          <input
-            type="checkbox"
-            aria-label={i18n.t("a11y.consent_checkbox")}
-            bind:checked={consentAccepted}
-            disabled={submitting}
-          />
-          <span class="consent-text">
-            <span>{i18n.t("feedback.consent.label")}</span>
-            <button type="button" class="privacy-link" onclick={onOpenPrivacy}>
-              {i18n.t("feedback.consent.privacy_link")}
-            </button>
-          </span>
-        </label>
-      </div>
+        <p class="t-caption text-secondary local-note">
+          {i18n.t("feedback.consent.local_note")}
+        </p>
 
-      {#if !consentAccepted}
-        <p class="local-note">{i18n.t("feedback.consent.local_note")}</p>
-      {/if}
-
-      <div class="sheet-foot">
-        <button
-          type="button"
-          class="btn btn-secondary btn-lg"
-          disabled={submitting}
-          onclick={onClose}
-        >
-          {i18n.t("feedback.cancel")}
-        </button>
-        <button type="submit" class="btn btn-primary btn-lg" disabled={submitting}>
-          {#if submitting}
-            {i18n.t("feedback.status.sending")}
-          {:else if consentAccepted}
-            {i18n.t("feedback.send")}
-          {:else}
-            {i18n.t("feedback.save_local")}
-          {/if}
-        </button>
-      </div>
-    </form>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" onclick={onClose}>
+            {i18n.t("feedback.cancel")}
+          </button>
+          <button type="submit" class="btn btn-primary">
+            {consentAccepted ? i18n.t("feedback.send") : i18n.t("feedback.save_local")}
+          </button>
+        </div>
+      </form>
+    {/if}
   </div>
 </div>
 
 <style>
-  .backdrop {
-    position: fixed;
-    inset: var(--komz-space-0);
-    background: var(--komz-color-scrim);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--komz-space-4);
-    z-index: 50;
-  }
-
-  .sheet {
-    width: 100%;
-    max-width: var(--komz-size-sheet-max-width);
-    max-height: 92vh;
-    overflow-y: auto;
-    border-radius: var(--komz-radius-xl);
-    box-shadow: var(--komz-shadow-lg);
-  }
-
   .sheet-form {
     display: flex;
     flex-direction: column;
-    gap: var(--komz-space-3);
+    gap: var(--komz-space-4);
   }
 
   .sheet-head {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: var(--komz-space-3);
-  }
-
-  .sheet-head h2 {
-    margin: var(--komz-space-0);
-    font-size: var(--komz-text-title-size);
-    line-height: var(--komz-text-title-line-height);
-    font-weight: var(--komz-text-title-weight);
-  }
-
-  .rating-chip {
-    display: inline-flex;
     align-items: center;
-    gap: var(--komz-space-2);
-    flex-shrink: 0;
-    padding: var(--komz-space-1) var(--komz-space-3);
-    border-radius: var(--komz-radius-full);
-    border: none;
-    background: var(--komz-color-surface-variant);
-    color: var(--komz-color-text-secondary);
-    font-size: var(--komz-text-caption-size);
-    font-weight: var(--komz-text-headline-weight);
-  }
-
-  .sheet-sub {
-    margin: var(--komz-space-0);
-    font-size: var(--komz-text-callout-size);
-    color: var(--komz-color-text-secondary);
+    justify-content: space-between;
+    gap: var(--komz-space-3);
   }
 
   .field {
     display: flex;
     flex-direction: column;
-    gap: var(--komz-space-2);
   }
 
-  .field label {
-    font-weight: var(--komz-text-headline-weight);
-    font-size: var(--komz-text-callout-size);
+  .field-label {
+    display: block;
+    font-size: var(--komz-text-caption-size);
+    line-height: var(--komz-text-caption-line-height);
+    font-weight: 600;
+    color: var(--komz-color-text-secondary);
+    margin-bottom: var(--komz-space-2);
   }
 
-  .field textarea {
+  .text-area {
     width: 100%;
-    padding: var(--komz-space-3) var(--komz-space-4);
-    border-radius: var(--komz-radius-md);
+    min-height: 92px;
+    background: var(--komz-color-surface-variant);
+    color: var(--komz-color-text-primary);
     border: 1.5px solid var(--komz-color-control-border);
-    background: var(--komz-color-background);
+    border-radius: var(--komz-radius-md);
+    padding: 14px 16px;
+    font-family: var(--komz-font-sans);
+    font-size: var(--komz-text-body-size);
+    line-height: var(--komz-text-body-line-height);
     resize: vertical;
-    font-size: var(--komz-text-callout-size);
-    line-height: var(--komz-text-callout-line-height);
   }
 
   .consent-box {
-    padding: var(--komz-space-3) var(--komz-space-4);
-    border-radius: var(--komz-radius-md);
     background: var(--komz-color-surface-variant);
-    border: 1.5px solid var(--komz-color-control-border);
-    transition:
-      background-color var(--komz-duration-fast) var(--komz-easing-standard),
-      border-color var(--komz-duration-fast) var(--komz-easing-standard);
-  }
-
-  .consent-box.consent-checked {
-    background: var(--komz-color-accent-subtle);
-    border-color: var(--komz-color-accent);
+    border-radius: var(--komz-radius-md);
+    padding: var(--komz-space-4);
   }
 
   .consent-label {
     display: flex;
     align-items: flex-start;
-    gap: var(--komz-space-3);
+    gap: 14px;
+    cursor: pointer;
     font-size: var(--komz-text-callout-size);
     line-height: var(--komz-text-callout-line-height);
+  }
+
+  .consent-input {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    margin: 2px 0 0;
+    border-radius: 7px;
+    border: 2px solid var(--komz-color-control-border);
+    background: var(--komz-color-background);
     cursor: pointer;
-  }
-
-  .consent-label input[type="checkbox"] {
-    width: var(--komz-size-icon-md);
-    height: var(--komz-size-icon-md);
-    margin-top: var(--komz-space-0);
+    display: inline-grid;
+    place-content: center;
     flex-shrink: 0;
-    accent-color: var(--komz-color-accent);
+    transition:
+      background-color var(--komz-duration-fast) var(--komz-easing-standard),
+      border-color var(--komz-duration-fast) var(--komz-easing-standard);
   }
 
-  .consent-text {
+  .consent-input:checked {
+    background: var(--komz-color-accent);
+    border-color: var(--komz-color-accent);
+  }
+
+  .consent-input:checked::after {
+    content: "";
+    width: 11px;
+    height: 6px;
+    border-left: 2.2px solid var(--komz-color-text-on-accent);
+    border-bottom: 2.2px solid var(--komz-color-text-on-accent);
+    transform: rotate(-45deg) translate(1px, -1px);
+  }
+
+  .consent-copy {
     display: flex;
     flex-direction: column;
-    gap: var(--komz-space-1);
+    align-items: flex-start;
+    gap: 8px;
   }
 
   .privacy-link {
-    align-self: flex-start;
-    background: none;
     border: none;
-    padding: var(--komz-space-0);
-    color: var(--komz-color-accent);
-    text-decoration: underline;
+    background: transparent;
+    padding: 0;
+    color: var(--komz-color-text-primary);
     font-size: var(--komz-text-callout-size);
-    font-weight: var(--komz-text-headline-weight);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .local-note {
-    margin: var(--komz-space-0);
-    font-size: var(--komz-text-caption-size);
-    line-height: var(--komz-text-caption-line-height);
-    color: var(--komz-color-text-secondary);
+    margin: 0;
   }
 
-  .sheet-foot {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--komz-space-3);
-    padding-top: var(--komz-space-2);
+  .status-view {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--komz-space-4);
+    padding: var(--komz-space-3) 0;
   }
 
-  /* On narrow viewports (< 720px), stack action pairs full-width with primary on top */
-  @media (max-width: 719px) {
-    .sheet-foot {
-      display: flex;
-      flex-direction: column-reverse;
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--komz-radius-full);
+    border: 3.5px solid var(--komz-color-surface-variant);
+    border-top-color: var(--komz-color-accent);
+    animation: spin 900ms linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
     }
+  }
 
-    .sheet-foot > .btn {
-      width: 100%;
+  @media (prefers-reduced-motion: reduce) {
+    .spinner {
+      animation: none;
     }
   }
 </style>

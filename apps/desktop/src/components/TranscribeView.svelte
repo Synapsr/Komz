@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { onMount, tick } from "svelte";
   import { formatDuration, formatPercent, formatRelativeDay } from "../lib/format";
   import type { Translator } from "../lib/i18n";
+  import { computeWaveBars, formatLiveDisplayParts } from "../lib/liveTranscript";
   import type { FeedbackRating, HistoryItem, InstalledPack } from "../lib/types";
   import Icon from "./Icon.svelte";
   import KomzSky from "./KomzSky.svelte";
@@ -18,7 +20,9 @@
     audioLevel: number;
     elapsedMs: number;
     speechDetected: boolean;
-    liveText: string;
+    committedText: string;
+    provisionalText: string;
+    importLiveText: string;
     currentResult: HistoryItem | null;
     canSubmitFeedbackAudio: boolean;
     errorMessage: string | null;
@@ -46,7 +50,9 @@
     audioLevel,
     elapsedMs,
     speechDetected,
-    liveText,
+    committedText,
+    provisionalText,
+    importLiveText,
     currentResult,
     canSubmitFeedbackAudio,
     errorMessage,
@@ -61,10 +67,65 @@
     onClearError,
   }: Props = $props();
 
+  let reducedMotion = $state(false);
+  let transcriptScrollEl = $state<HTMLDivElement | null>(null);
+  let stickToBottom = $state(true);
+
+  onMount(() => {
+    const mq =
+      typeof window !== "undefined" && typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-reduced-motion: reduce)")
+        : null;
+    if (!mq) return;
+    reducedMotion = mq.matches;
+    const onChange = (e: MediaQueryListEvent) => {
+      reducedMotion = e.matches;
+    };
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  });
+
   let busy = $derived(isStarting || isFinalizing || isImporting);
   let showResultView = $derived(
     currentResult !== null && !isRecording && !isFinalizing && !isImporting && !isStarting,
   );
+  let displayParts = $derived(formatLiveDisplayParts(committedText, provisionalText));
+
+  // Re-arm auto-scroll whenever a fresh recording starts
+  $effect(() => {
+    if (isRecording) {
+      stickToBottom = true;
+    }
+  });
+
+  // Smoothly auto-scroll to bottom as committed or provisional live text grows
+  $effect(() => {
+    const _committed = committedText;
+    const _provisional = provisionalText;
+    const el = transcriptScrollEl;
+    if ((!isRecording && !isFinalizing) || !el || !stickToBottom) return;
+    void _committed;
+    void _provisional;
+
+    void tick().then(() => {
+      if (!transcriptScrollEl || !stickToBottom) return;
+      if (typeof transcriptScrollEl.scrollTo === "function") {
+        transcriptScrollEl.scrollTo({
+          top: transcriptScrollEl.scrollHeight,
+          behavior: reducedMotion ? "auto" : "smooth",
+        });
+      } else {
+        transcriptScrollEl.scrollTop = transcriptScrollEl.scrollHeight;
+      }
+    });
+  });
+
+  function handleTranscriptScroll() {
+    const el = transcriptScrollEl;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    stickToBottom = distanceFromBottom <= 48;
+  }
 
   // Split "Espace ou déposez un fichier audio" / "Space or drop an audio file" so the keycap renders cleanly
   let shortcutParts = $derived.by(() => {
@@ -74,24 +135,24 @@
     return { keycap: raw.slice(0, spaceIdx), rest: raw.slice(spaceIdx + 1) };
   });
 
-  // 19-bar symmetric sea-glass waveform matching Komz v2 recording mockup
-  const WAVE_PROFILE = [
-    0.18, 0.22, 0.36, 0.62, 0.48, 0.74, 0.88, 0.66, 0.96, 0.72, 0.92, 0.64, 0.82, 0.56, 0.68,
-    0.42, 0.32, 0.22, 0.18,
-  ];
   let waveBars = $derived(
-    WAVE_PROFILE.map((shape, i) => {
-      const isEdge = i < 2 || i >= WAVE_PROFILE.length - 2;
-      const pulse = Math.max(0.14, Math.min(1, audioLevel * 1.15 + (speechDetected ? 0.14 : 0)));
-      const heightPx = isEdge
-        ? Math.max(6, Math.round(shape * 42))
-        : Math.max(8, Math.round(shape * (0.35 + pulse * 0.65) * 44));
-      return {
-        heightPx,
-        live: !isEdge && (audioLevel > 0.04 || speechDetected),
-      };
+    computeWaveBars({
+      audioLevel,
+      speechDetected,
+      isRecording,
+      isFinalizing,
+      elapsedMs,
+      reducedMotion,
     }),
   );
+
+  let recordingStatusLabel = $derived.by(() => {
+    if (isFinalizing) return i18n.t("recording.status.finalizing");
+    if (speechDetected || provisionalText.length > 0) {
+      return i18n.t("recording.status.transcribing");
+    }
+    return i18n.t("recording.status.listening");
+  });
 
   let errorKind = $derived.by(() => {
     if (!errorMessage) return null;
@@ -197,30 +258,51 @@
       </div>
     </div>
   {:else if isRecording || isFinalizing}
-    <!-- Active Recording Screen (v2: live dot + tabular timer, borderless editorial text, 19-bar sea-glass waveform, Komz Sky halo + Stop orb) -->
+    <!-- Active Recording Screen (v2: pulsing live dot + tabular timer + status pill, two-tier borderless editorial text, 19-bar sea-glass waveform, Komz Sky halo + Stop orb) -->
     <div class="recording-screen">
       <div class="rec-header">
-        <span class="live-dot" aria-hidden="true"></span>
-        <div
-          class="timer-display"
-          aria-label={i18n.t("a11y.recording_timer", {
-            duration: formatDuration(elapsedMs, i18n.lang),
-          })}
-        >
-          {formatDuration(elapsedMs, i18n.lang)}
+        <div class="rec-header-main">
+          <span
+            class="live-dot"
+            class:pulsing={isRecording && !isFinalizing}
+            aria-hidden="true"
+          ></span>
+          <div
+            class="timer-display"
+            aria-label={i18n.t("a11y.recording_timer", {
+              duration: formatDuration(elapsedMs, i18n.lang),
+            })}
+          >
+            {formatDuration(elapsedMs, i18n.lang)}
+          </div>
         </div>
+        <span
+          class="rec-status-pill"
+          class:is-active={isRecording && !isFinalizing && (speechDetected || provisionalText.length > 0)}
+          role="status"
+          aria-live="off"
+        >
+          {recordingStatusLabel}
+        </span>
       </div>
 
-      <div class="live-transcript-area" aria-live="polite">
-        {#if liveText}
+      <div
+        class="live-transcript-area"
+        bind:this={transcriptScrollEl}
+        onscroll={handleTranscriptScroll}
+        aria-live="polite"
+      >
+        {#if displayParts.hasText}
           <p class="t-transcript">
-            {liveText}<span class="live-cursor" aria-hidden="true"></span>
+            {#if displayParts.committed}<span class="committed-text">{displayParts.committed}</span>{/if}{#if displayParts.separator}{displayParts.separator}{/if}{#if displayParts.provisional}<span class="provisional-text">{displayParts.provisional}</span>{/if}{#if !isFinalizing}<span class="live-cursor" aria-hidden="true"></span>{/if}
+          </p>
+        {:else if isFinalizing}
+          <p class="t-transcript text-secondary">
+            {i18n.t("recording.status.finalizing")}
           </p>
         {:else}
           <p class="t-transcript text-secondary">
-            {isFinalizing
-              ? i18n.t("recording.status.finalizing")
-              : i18n.t("recording.live_placeholder")}
+            {i18n.t("recording.live_placeholder")}<span class="live-cursor" aria-hidden="true"></span>
           </p>
         {/if}
       </div>
@@ -292,8 +374,8 @@
           style:width={`${Math.max(4, Math.min(100, importProgress * 100))}%`}
         ></div>
       </div>
-      {#if liveText}
-        <p class="t-body text-secondary import-preview">{liveText}</p>
+      {#if importLiveText}
+        <p class="t-body text-secondary import-preview">{importLiveText}</p>
       {/if}
       {#if onCancelImport}
         <div class="center-actions">
@@ -394,7 +476,11 @@
             : i18n.t("a11y.record_button_start")}
           onclick={onToggleRecord}
         >
-          <Icon name="microphone-fill" size={34} />
+          {#if isStarting}
+            <span class="stop-spinner" aria-hidden="true"></span>
+          {:else}
+            <Icon name="microphone-fill" size={34} />
+          {/if}
         </button>
       </div>
 
@@ -522,15 +608,42 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 12px;
     padding: 6px 0 20px;
+  }
+
+  .rec-header-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
   }
 
   @media (min-width: 720px) {
     .rec-header {
-      justify-content: flex-start;
+      justify-content: space-between;
       padding: 0 0 28px;
     }
+  }
+
+  .rec-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: var(--komz-radius-full);
+    background: var(--komz-color-surface-variant);
+    color: var(--komz-color-text-secondary);
+    font-size: var(--komz-text-caption-size);
+    line-height: var(--komz-text-caption-line-height);
+    font-weight: 500;
+    transition:
+      background-color var(--komz-duration-fast) var(--komz-easing-standard),
+      color var(--komz-duration-fast) var(--komz-easing-standard);
+  }
+
+  .rec-status-pill.is-active {
+    background: var(--komz-color-recording-subtle);
+    color: var(--komz-color-text-on-recording-subtle);
   }
 
   .live-dot {
@@ -540,6 +653,22 @@
     background: var(--komz-color-recording-dot);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--komz-color-recording-dot) 18%, transparent);
     flex-shrink: 0;
+  }
+
+  .live-dot.pulsing {
+    animation: live-dot-pulse var(--komz-duration-pulse) ease-in-out infinite;
+  }
+
+  @keyframes live-dot-pulse {
+    0%,
+    100% {
+      opacity: 1;
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--komz-color-recording-dot) 20%, transparent);
+    }
+    50% {
+      opacity: 0.72;
+      box-shadow: 0 0 0 7px color-mix(in srgb, var(--komz-color-recording-dot) 8%, transparent);
+    }
   }
 
   .timer-display {
@@ -554,6 +683,17 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    padding-bottom: var(--komz-space-4);
+    scroll-behavior: smooth;
+  }
+
+  .committed-text {
+    color: var(--komz-color-text-primary);
+  }
+
+  .provisional-text {
+    color: var(--komz-color-text-secondary);
+    transition: color var(--komz-duration-fast) var(--komz-easing-standard);
   }
 
   .live-cursor {
@@ -564,16 +704,16 @@
     background: var(--komz-color-signature);
     vertical-align: -0.14em;
     margin-left: 4px;
-    animation: cursor-blink 1100ms step-end infinite;
+    animation: cursor-pulse var(--komz-duration-pulse) ease-in-out infinite;
   }
 
-  @keyframes cursor-blink {
+  @keyframes cursor-pulse {
     0%,
     100% {
       opacity: 1;
     }
     50% {
-      opacity: 0.25;
+      opacity: 0.22;
     }
   }
 
@@ -598,7 +738,9 @@
     width: var(--komz-size-level-meter-bar-width);
     border-radius: var(--komz-radius-full);
     background: var(--komz-color-meter-inactive);
-    transition: height 90ms linear;
+    transition:
+      height 80ms linear,
+      background-color 160ms ease;
   }
 
   .wave-bar.live {
@@ -796,11 +938,18 @@
 
   @media (prefers-reduced-motion: reduce) {
     .live-cursor,
+    .live-dot.pulsing,
     .stop-spinner {
       animation: none;
     }
 
+    .live-transcript-area {
+      scroll-behavior: auto;
+    }
+
     .wave-bar,
+    .provisional-text,
+    .rec-status-pill,
     .sea-halo-layer,
     .record-btn-idle,
     .stop-btn {

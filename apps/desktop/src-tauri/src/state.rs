@@ -3,12 +3,12 @@ use komz_core::asr::AsrEngine;
 use komz_core::audio::write_wav_16k_mono_pcm16;
 use komz_core::feedback::FeedbackQueue;
 use komz_core::installer::{list_installed_packs, pack_dir_for};
+use komz_core::live::LiveAsrPipeline;
 use komz_core::storage::{HistoryItem, LocalStore};
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use std::thread::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
 pub struct RecordingOutcome {
@@ -18,7 +18,8 @@ pub struct RecordingOutcome {
 
 pub struct ActiveRecording {
     pub mic: MicCaptureHandle,
-    pub worker: Option<JoinHandle<Result<RecordingOutcome, String>>>,
+    pub pipeline: Option<LiveAsrPipeline>,
+    pub engine: Arc<AsrEngine>,
 }
 
 pub enum RecordingState {

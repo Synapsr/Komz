@@ -15,6 +15,7 @@ import type {
   HistoryItem,
   ImportProgressEvent,
   InstalledPack,
+  LiveTranscriptEvent,
   QueueFlushReport,
   SegmentEvent,
   SettingsPatch,
@@ -155,6 +156,12 @@ export async function onTranscriptSegment(
   cb: (event: SegmentEvent) => void,
 ): Promise<UnlistenFn> {
   return listen<SegmentEvent>("transcription:segment", (e) => cb(e.payload));
+}
+
+export async function onLiveTranscript(
+  cb: (event: LiveTranscriptEvent) => void,
+): Promise<UnlistenFn> {
+  return listen<LiveTranscriptEvent>("transcription:live", (e) => cb(e.payload));
 }
 
 export async function onImportProgress(

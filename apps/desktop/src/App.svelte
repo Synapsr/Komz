@@ -567,7 +567,7 @@
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
-<div class="app-shell" class:has-sidebar={!showOnboarding}>
+<div class="app-shell" class:has-sidebar={!showOnboarding} class:onboarding-shell={showOnboarding}>
   <aside class="sidebar-or-topbar">
     <div class="brand">
       <svg viewBox="0 0 32 32" width="28" height="28" fill="none" aria-hidden="true">
@@ -760,6 +760,17 @@
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+  }
+
+  .app-shell.onboarding-shell {
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .app-shell.onboarding-shell .main-content {
+    min-height: 0;
+    padding: var(--komz-space-0);
+    overflow: hidden;
   }
 
   .sidebar-or-topbar {

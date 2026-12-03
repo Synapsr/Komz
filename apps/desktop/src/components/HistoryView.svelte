@@ -51,23 +51,25 @@
       {#if confirmingClear}
         <div class="confirm-row">
           <span class="confirm-text">{i18n.t("history.delete_all.confirm_title")}</span>
-          <button
-            type="button"
-            class="btn btn-secondary"
-            onclick={() => (confirmingClear = false)}
-          >
-            {i18n.t("history.delete_all.cancel")}
-          </button>
-          <button
-            type="button"
-            class="btn btn-danger"
-            onclick={() => {
-              confirmingClear = false;
-              onClearAll();
-            }}
-          >
-            {i18n.t("history.delete_all.confirm_cta")}
-          </button>
+          <div class="confirm-actions">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onclick={() => (confirmingClear = false)}
+            >
+              {i18n.t("history.delete_all.cancel")}
+            </button>
+            <button
+              type="button"
+              class="btn btn-danger"
+              onclick={() => {
+                confirmingClear = false;
+                onClearAll();
+              }}
+            >
+              {i18n.t("history.delete_all.confirm_cta")}
+            </button>
+          </div>
         </div>
       {:else}
         <button
@@ -256,6 +258,28 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--komz-space-2);
+  }
+
+  .confirm-actions {
+    display: flex;
+    gap: var(--komz-space-2);
+  }
+
+  @media (max-width: 719px) {
+    .confirm-row {
+      width: 100%;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .confirm-actions {
+      flex-direction: column-reverse;
+      width: 100%;
+    }
+
+    .confirm-actions > .btn {
+      width: 100%;
+    }
   }
 
   .confirm-text {

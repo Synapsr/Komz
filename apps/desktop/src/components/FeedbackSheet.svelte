@@ -144,10 +144,15 @@
       </div>
 
       <div class="sheet-foot">
-        <button type="button" class="btn btn-secondary" disabled={submitting} onclick={onClose}>
+        <button
+          type="button"
+          class="btn btn-secondary btn-lg"
+          disabled={submitting}
+          onclick={onClose}
+        >
           {i18n.t("feedback.cancel")}
         </button>
-        <button type="submit" class="btn btn-primary" disabled={submitting}>
+        <button type="submit" class="btn btn-primary btn-lg" disabled={submitting}>
           {#if submitting}
             {i18n.t("feedback.status.sending")}
           {:else if consentAccepted}
@@ -294,5 +299,16 @@
     gap: var(--komz-space-3);
     padding-top: var(--komz-space-3);
     border-top: 1px solid var(--komz-color-border);
+  }
+
+  /* On narrow viewports (< 720px), stack action pairs full-width with primary on top */
+  @media (max-width: 719px) {
+    .sheet-foot {
+      flex-direction: column-reverse;
+    }
+
+    .sheet-foot > .btn {
+      width: 100%;
+    }
   }
 </style>

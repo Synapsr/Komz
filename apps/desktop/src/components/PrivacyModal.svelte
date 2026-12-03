@@ -183,4 +183,10 @@
     padding-top: var(--komz-space-3);
     border-top: 1px solid var(--komz-color-border);
   }
+
+  @media (max-width: 719px) {
+    .modal-foot > .btn {
+      width: 100%;
+    }
+  }
 </style>

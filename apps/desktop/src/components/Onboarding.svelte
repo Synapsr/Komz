@@ -31,8 +31,19 @@
     onContinue,
   }: Props = $props();
 
+  let selectedPackId = $state<string>("");
+
+  $effect(() => {
+    if (!selectedPackId || !catalog.packs.some((p) => p.id === selectedPackId)) {
+      const desktopDefault = catalog.packs.find((p) => p.recommendedFor.includes("desktop"));
+      selectedPackId = desktopDefault?.id ?? catalog.packs[0]?.id ?? "";
+    }
+  });
+
+  let selectedPack = $derived(
+    catalog.packs.find((p) => p.id === selectedPackId) ?? catalog.packs[0] ?? null,
+  );
   let hasInstalled = $derived(installedPacks.length > 0);
-  let activeInstalled = $derived(installedPacks[0] ?? null);
 
   function phaseLabel(phase: DownloadProgress["phase"]): string {
     switch (phase) {
@@ -71,157 +82,246 @@
   }
 </script>
 
-<section class="onboarding" aria-labelledby="onboarding-title">
-  <div class="hero">
-    <div class="logo-mark" aria-hidden="true">
-      <svg viewBox="0 0 48 48" width="48" height="48" fill="none">
-        <rect width="48" height="48" rx="12" fill="var(--komz-color-accent)" />
-        <rect x="11" y="19" width="4" height="10" rx="2" fill="var(--komz-color-text-on-accent)" />
-        <rect x="17" y="14" width="4" height="20" rx="2" fill="var(--komz-color-text-on-accent)" />
-        <rect x="23" y="9" width="4" height="30" rx="2" fill="var(--komz-color-text-on-accent)" />
-        <rect x="29" y="14" width="4" height="20" rx="2" fill="var(--komz-color-text-on-accent)" />
-        <rect x="35" y="19" width="4" height="10" rx="2" fill="var(--komz-color-text-on-accent)" />
-      </svg>
+<section class="onboarding-layout" aria-labelledby="onboarding-title">
+  <div class="onboarding-scroll">
+    <div class="onboarding-content">
+      <div class="hero">
+        <div class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="48" height="48" fill="none">
+            <rect width="48" height="48" rx="12" fill="var(--komz-color-accent)" />
+            <rect
+              x="11"
+              y="19"
+              width="4"
+              height="10"
+              rx="2"
+              fill="var(--komz-color-text-on-accent)"
+            />
+            <rect
+              x="17"
+              y="14"
+              width="4"
+              height="20"
+              rx="2"
+              fill="var(--komz-color-text-on-accent)"
+            />
+            <rect
+              x="23"
+              y="9"
+              width="4"
+              height="30"
+              rx="2"
+              fill="var(--komz-color-text-on-accent)"
+            />
+            <rect
+              x="29"
+              y="14"
+              width="4"
+              height="20"
+              rx="2"
+              fill="var(--komz-color-text-on-accent)"
+            />
+            <rect
+              x="35"
+              y="19"
+              width="4"
+              height="10"
+              rx="2"
+              fill="var(--komz-color-text-on-accent)"
+            />
+          </svg>
+        </div>
+        <h1 id="onboarding-title">{i18n.t("onboarding.welcome.title")}</h1>
+        <p class="lead">{i18n.t("onboarding.welcome.subtitle")}</p>
+        <span class="badge badge-accent">{i18n.t("main.offline_badge")}</span>
+      </div>
+
+      <div class="card packs-card">
+        <div class="card-head">
+          <div>
+            <h2>{i18n.t("onboarding.choose_pack.title")}</h2>
+            <p class="muted">{i18n.t("onboarding.choose_pack.subtitle")}</p>
+          </div>
+          {#if availableDiskBytes > 0}
+            <span class="badge">
+              {i18n.t("packs.free_space", { space: formatBytes(availableDiskBytes) })}
+            </span>
+          {/if}
+        </div>
+
+        <p class="temp-notice">{i18n.t("onboarding.welcome.temp_model_note")}</p>
+
+        {#if errorMessage}
+          <div class="alert-error" role="alert">{errorMessage}</div>
+        {/if}
+
+        <div
+          class="pack-list"
+          role="radiogroup"
+          aria-label={i18n.t("onboarding.choose_pack.title")}
+        >
+          {#each catalog.packs as pack (pack.id)}
+            {@const installed = installedPacks.some((p) => p.id === pack.id)}
+            {@const isDownloading = downloadingPackId === pack.id}
+            {@const isSelected = selectedPackId === pack.id}
+            {@const recommended = pack.recommendedFor.includes("desktop")}
+            {@const badge = packBadge(pack)}
+            {@const neededBytes = lowDiskNeeded(pack)}
+            {@const displayName = localizedPackName(pack, i18n.lang)}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              class="pack-row"
+              class:pack-selected={isSelected}
+              disabled={downloadingPackId !== null}
+              onclick={() => (selectedPackId = pack.id)}
+            >
+              <span class="radio-dot" class:checked={isSelected} aria-hidden="true"></span>
+              <div class="pack-info">
+                <div class="pack-title-line">
+                  <strong>{displayName}</strong>
+                  {#if badge}
+                    <span class="badge" class:badge-accent={recommended}>{badge}</span>
+                  {/if}
+                  {#if installed}
+                    <span class="badge badge-success">{i18n.t("packs.status.installed")}</span>
+                  {/if}
+                </div>
+                <p class="pack-desc">{packDescription(pack)}</p>
+                <div class="pack-meta">
+                  <span>{formatBytes(pack.downloadSize)}</span>
+                  <span>·</span>
+                  <span>{pack.language.toUpperCase()}</span>
+                </div>
+                {#if neededBytes !== null && !installed}
+                  <p class="low-disk">
+                    {i18n.t("errors.storage_full.body", {
+                      needed: formatBytes(neededBytes),
+                      available: formatBytes(availableDiskBytes),
+                    })}
+                  </p>
+                {/if}
+              </div>
+
+              {#if isDownloading && downloadProgress && downloadProgress.packId === pack.id}
+                {@const pct = Math.round(downloadProgress.percent)}
+                <div
+                  class="progress-wrap"
+                  aria-live="polite"
+                  aria-label={i18n.t("a11y.download_progress", { percent: pct })}
+                >
+                  <div class="progress-text">
+                    <span>{phaseLabel(downloadProgress.phase)}</span>
+                    <span>
+                      {i18n.t("onboarding.downloading.progress", {
+                        downloaded: formatBytes(downloadProgress.downloadedBytes),
+                        total: formatBytes(downloadProgress.totalBytes),
+                        percent: pct,
+                      })}
+                    </span>
+                  </div>
+                  <div class="progress-track">
+                    <div
+                      class="progress-fill"
+                      style:width={`${Math.max(2, Math.min(100, downloadProgress.percent))}%`}
+                    ></div>
+                  </div>
+                </div>
+              {/if}
+            </button>
+          {/each}
+        </div>
+
+        <div class="import-row">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            disabled={downloadingPackId !== null}
+            onclick={onImportFolder}
+          >
+            {i18n.t("packs.import_folder.title")}
+          </button>
+        </div>
+      </div>
     </div>
-    <h1 id="onboarding-title">{i18n.t("onboarding.welcome.title")}</h1>
-    <p class="lead">{i18n.t("onboarding.welcome.subtitle")}</p>
-    <span class="badge badge-accent">{i18n.t("main.offline_badge")}</span>
   </div>
 
-  <div class="card packs-card">
-    <div class="card-head">
-      <div>
-        <h2>{i18n.t("onboarding.choose_pack.title")}</h2>
-        <p class="muted">{i18n.t("onboarding.choose_pack.subtitle")}</p>
-      </div>
-      {#if availableDiskBytes > 0}
-        <span class="badge">
-          {i18n.t("packs.free_space", { space: formatBytes(availableDiskBytes) })}
-        </span>
+  <!-- Sticky bottom primary progression CTA outside the scroll region -->
+  <footer class="sticky-footer">
+    <div class="sticky-footer-inner">
+      {#if !hasInstalled}
+        <p class="wifi-hint">
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+            <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+            <line x1="12" y1="20" x2="12.01" y2="20" />
+          </svg>
+          <span>{i18n.t("onboarding.choose_pack.wifi_hint")}</span>
+        </p>
       {/if}
-    </div>
 
-    <p class="temp-notice">{i18n.t("onboarding.welcome.temp_model_note")}</p>
-
-    {#if errorMessage}
-      <div class="alert-error" role="alert">{errorMessage}</div>
-    {/if}
-
-    <div class="pack-list">
-      {#each catalog.packs as pack (pack.id)}
-        {@const installed = installedPacks.some((p) => p.id === pack.id)}
-        {@const isDownloading = downloadingPackId === pack.id}
-        {@const recommended = pack.recommendedFor.includes("desktop")}
-        {@const badge = packBadge(pack)}
-        {@const neededBytes = lowDiskNeeded(pack)}
-        {@const displayName = localizedPackName(pack, i18n.lang)}
-        <article class="pack-row" class:pack-recommended={recommended}>
-          <div class="pack-info">
-            <div class="pack-title-line">
-              <strong>{displayName}</strong>
-              {#if badge}
-                <span class="badge" class:badge-accent={recommended}>{badge}</span>
-              {/if}
-              {#if installed}
-                <span class="badge badge-success">{i18n.t("packs.status.installed")}</span>
-              {/if}
-            </div>
-            <p class="pack-desc">{packDescription(pack)}</p>
-            <div class="pack-meta">
-              <span>{formatBytes(pack.downloadSize)}</span>
-              <span>·</span>
-              <span>{pack.language.toUpperCase()}</span>
-            </div>
-            {#if neededBytes !== null && !installed}
-              <p class="low-disk">
-                {i18n.t("errors.storage_full.body", {
-                  needed: formatBytes(neededBytes),
-                  available: formatBytes(availableDiskBytes),
-                })}
-              </p>
-            {/if}
-          </div>
-
-          <div class="pack-actions">
-            {#if isDownloading}
-              <button
-                type="button"
-                class="btn btn-secondary"
-                onclick={() => onCancelDownload(pack.id)}
-              >
-                {i18n.t("onboarding.downloading.cancel")}
-              </button>
-            {:else if !installed}
-              <button
-                type="button"
-                class="btn"
-                class:btn-primary={recommended}
-                class:btn-secondary={!recommended}
-                disabled={downloadingPackId !== null}
-                onclick={() => onDownload(pack.id)}
-              >
-                {i18n.t("packs.action.download", { size: formatBytes(pack.downloadSize) })}
-              </button>
-            {/if}
-          </div>
-
-          {#if isDownloading && downloadProgress && downloadProgress.packId === pack.id}
-            {@const pct = Math.round(downloadProgress.percent)}
-            <div
-              class="progress-wrap"
-              aria-live="polite"
-              aria-label={i18n.t("a11y.download_progress", { percent: pct })}
-            >
-              <div class="progress-text">
-                <span>{phaseLabel(downloadProgress.phase)}</span>
-                <span>
-                  {i18n.t("onboarding.downloading.progress", {
-                    downloaded: formatBytes(downloadProgress.downloadedBytes),
-                    total: formatBytes(downloadProgress.totalBytes),
-                    percent: pct,
-                  })}
-                </span>
-              </div>
-              <div class="progress-track">
-                <div
-                  class="progress-fill"
-                  style:width={`${Math.max(2, Math.min(100, downloadProgress.percent))}%`}
-                ></div>
-              </div>
-            </div>
-          {/if}
-        </article>
-      {/each}
-    </div>
-
-    <div class="footer-actions">
-      <button
-        type="button"
-        class="btn btn-ghost"
-        disabled={downloadingPackId !== null}
-        onclick={onImportFolder}
-      >
-        {i18n.t("packs.import_folder.title")}
-      </button>
-
-      {#if hasInstalled && activeInstalled}
-        <button type="button" class="btn btn-primary btn-lg" onclick={onContinue}>
+      {#if hasInstalled}
+        <button type="button" class="btn btn-primary btn-lg sticky-cta" onclick={onContinue}>
           {i18n.t("onboarding.done.start_cta")}
+        </button>
+      {:else if downloadingPackId !== null}
+        <button
+          type="button"
+          class="btn btn-secondary btn-lg sticky-cta"
+          onclick={() => downloadingPackId && onCancelDownload(downloadingPackId)}
+        >
+          {i18n.t("onboarding.downloading.cancel")}
+        </button>
+      {:else if selectedPack}
+        <button
+          type="button"
+          class="btn btn-primary btn-lg sticky-cta"
+          onclick={() => onDownload(selectedPack.id)}
+        >
+          {i18n.t("onboarding.choose_pack.download_cta", {
+            packName: localizedPackName(selectedPack, i18n.lang),
+            size: formatBytes(selectedPack.downloadSize),
+          })}
         </button>
       {/if}
     </div>
-  </div>
+  </footer>
 </section>
 
 <style>
-  .onboarding {
+  .onboarding-layout {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .onboarding-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--komz-space-4) var(--komz-space-5) var(--komz-space-6);
+  }
+
+  .onboarding-content {
     display: flex;
     flex-direction: column;
     gap: var(--komz-space-5);
     max-width: var(--komz-size-max-content-width-desktop);
     width: 100%;
     margin: 0 auto;
-    padding: var(--komz-space-3) var(--komz-space-0) var(--komz-space-6);
   }
 
   .hero {
@@ -301,18 +401,46 @@
   }
 
   .pack-row {
+    width: 100%;
+    text-align: left;
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: auto 1fr;
     gap: var(--komz-space-3) var(--komz-space-4);
-    align-items: center;
+    align-items: start;
     padding: var(--komz-space-4);
     border-radius: var(--komz-radius-md);
-    border: 1px solid var(--komz-color-border);
+    border: 1.5px solid var(--komz-color-control-border);
     background: var(--komz-color-background);
+    transition:
+      border-color var(--komz-duration-fast) var(--komz-easing-standard),
+      background-color var(--komz-duration-fast) var(--komz-easing-standard);
   }
 
-  .pack-recommended {
+  .pack-row:hover:not(:disabled) {
+    background: var(--komz-color-surface-variant);
+  }
+
+  .pack-selected {
+    border: 2px solid var(--komz-color-accent);
+    background: var(--komz-color-surface);
+  }
+
+  .radio-dot {
+    width: var(--komz-size-icon-md);
+    height: var(--komz-size-icon-md);
+    border-radius: var(--komz-radius-full);
+    border: 2px solid var(--komz-color-control-border);
+    margin-top: var(--komz-space-1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .radio-dot.checked {
     border-color: var(--komz-color-accent);
+    background: var(--komz-color-accent);
+    box-shadow: inset 0 0 0 4px var(--komz-color-surface);
   }
 
   .pack-title-line {
@@ -372,27 +500,57 @@
     transition: width var(--komz-duration-fast) var(--komz-easing-standard);
   }
 
-  .footer-actions {
+  .import-row {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--komz-space-3);
-    padding-top: var(--komz-space-3);
+    justify-content: flex-start;
+    padding-top: var(--komz-space-2);
     border-top: 1px solid var(--komz-color-border);
   }
 
-  @media (max-width: 520px) {
-    .pack-row {
-      grid-template-columns: 1fr;
+  .sticky-footer {
+    flex-shrink: 0;
+    background: var(--komz-color-surface);
+    border-top: 1px solid var(--komz-color-border);
+    padding: var(--komz-space-3) var(--komz-space-5) var(--komz-space-5);
+    box-shadow: var(--komz-shadow-sm);
+  }
+
+  .sticky-footer-inner {
+    width: 100%;
+    max-width: var(--komz-size-max-content-width-desktop);
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--komz-space-3);
+  }
+
+  .wifi-hint {
+    margin: var(--komz-space-0);
+    display: flex;
+    align-items: center;
+    gap: var(--komz-space-2);
+    font-size: var(--komz-text-caption-size);
+    line-height: var(--komz-text-caption-line-height);
+    color: var(--komz-color-text-secondary);
+  }
+
+  .wifi-hint svg {
+    flex-shrink: 0;
+  }
+
+  .sticky-cta {
+    width: 100%;
+  }
+
+  @media (min-width: 720px) {
+    .onboarding-scroll {
+      padding: var(--komz-space-5) var(--komz-space-8) var(--komz-space-6);
     }
 
-    .pack-actions {
-      justify-self: stretch;
-    }
-
-    .pack-actions .btn {
-      width: 100%;
+    .sticky-footer {
+      background: var(--komz-color-background);
+      padding: var(--komz-space-3) var(--komz-space-8) var(--komz-space-4);
+      box-shadow: var(--komz-shadow-none);
     }
   }
 </style>

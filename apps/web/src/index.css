@@ -1,0 +1,298 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Allo";
+  src: url("/fonts/AlloRound0.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --font-sans: "Allo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Komz v2 Design Tokens (Light) */
+  --bg: #ffffff;
+  --surface: #fbfbfb;
+  --surface-variant: #f4f4f4;
+  --surface-pressed: #e7e7e7;
+  --border: #ececee;
+  --control-border: #76767c;
+  --text-primary: #0a0a0b;
+  --text-secondary: #5c5c63;
+  --accent: #0a0a0b;
+  --accent-hover: #262629;
+  --text-on-accent: #ffffff;
+  --signature: #0f766e;
+  --signature-mid: #14b8a6;
+  --signature-mist: #99e6d8;
+  --signature-sand: #f0d5b8;
+  --signature-subtle: #e6f6f3;
+  --text-on-signature-subtle: #0b534d;
+  --recording-dot: #d9383e;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 24px 64px -16px rgba(0, 0, 0, 0.18);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141416;
+  --surface: #1b1b1e;
+  --surface-variant: #232326;
+  --surface-pressed: #2c2c30;
+  --border: #27272b;
+  --control-border: #7a7a82;
+  --text-primary: #ffffff;
+  --text-secondary: #a1a1a6;
+  --accent: #ffffff;
+  --accent-hover: #e5e5ea;
+  --text-on-accent: #141416;
+  --signature: #2dd4bf;
+  --signature-mid: #14b8a6;
+  --signature-mist: #5eead4;
+  --signature-sand: #e7caa6;
+  --signature-subtle: #0e3330;
+  --text-on-signature-subtle: #b5f5eb;
+  --recording-dot: #ff6b6b;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 24px 64px -16px rgba(0, 0, 0, 0.65);
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: var(--font-sans);
+  background-color: var(--bg);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  overflow-x: clip;
+  background-color: var(--bg);
+  color: var(--text-primary);
+  transition:
+    background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Immediate CSS fallback for SkySurface (before WebGL2 init or without WebGL2) */
+.sky-surface-fallback {
+  background-color: #0b2a3e;
+  background-image:
+    radial-gradient(ellipse 72% 68% at 86% 84%, rgba(236, 185, 122, 0.78) 0%, rgba(130, 210, 211, 0.35) 45%, transparent 74%),
+    radial-gradient(ellipse 68% 60% at 14% 16%, rgba(11, 42, 62, 0.92) 0%, rgba(14, 83, 88, 0.55) 54%, transparent 82%),
+    linear-gradient(135deg, #0b2a3e 0%, #0e5358 46%, #1d9b94 78%, #82d2d3 100%);
+}
+
+[data-theme="dark"] .sky-surface-fallback {
+  background-color: #0c1015;
+  background-image:
+    radial-gradient(ellipse 70% 62% at 84% 80%, rgba(33, 170, 158, 0.52) 0%, rgba(12, 88, 89, 0.35) 46%, transparent 74%),
+    radial-gradient(ellipse 60% 56% at 92% 92%, rgba(228, 176, 116, 0.22) 0%, transparent 58%),
+    linear-gradient(135deg, #0c1015 0%, #092531 44%, #0c5859 78%, #1a8f86 100%);
+}
+
+/* Luminous coastal gradient text fallback for SkyWord */
+.sky-word-text {
+  background-image: linear-gradient(
+    112deg,
+    #b4f7eb 0%,
+    #5eead4 32%,
+    #afddf7 56%,
+    #fce2b8 80%,
+    #f5be6f 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-inline: 0.02em;
+}
+
+/* Translucent frosted glass secondary button */
+.glass-btn {
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-btn:hover {
+  background: rgba(255, 255, 255, 0.21);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.glass-btn:active {
+  transform: scale(0.98);
+}
+
+/* Primary CTA blurred conic-gradient halo on hover */
+@keyframes skyGlowSpin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.sky-glow {
+  position: relative;
+  display: inline-flex;
+  isolation: isolate;
+}
+
+.sky-glow::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  overflow: hidden;
+  z-index: -1;
+  opacity: 0;
+  filter: blur(14px);
+  transition: opacity 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  background: conic-gradient(
+    from 0deg,
+    #2dd4bf,
+    #99e6d8,
+    #f2cb8d,
+    #e99b4e,
+    #14b8a6,
+    #2dd4bf
+  );
+  pointer-events: none;
+}
+
+.sky-glow-ring {
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+  overflow: hidden;
+  z-index: -1;
+  opacity: 0;
+  filter: blur(13px);
+  transition: opacity 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.sky-glow-ring::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240%;
+  aspect-ratio: 1;
+  background: conic-gradient(
+    from 0deg,
+    #2dd4bf,
+    #b4f7eb,
+    #f7c980,
+    #eb9b4f,
+    #14b8a6,
+    #2dd4bf
+  );
+  transform: translate(-50%, -50%) rotate(0deg);
+  animation: skyGlowSpin 6s linear infinite;
+  animation-play-state: paused;
+}
+
+.sky-glow:hover .sky-glow-ring,
+.sky-glow:focus-within .sky-glow-ring {
+  opacity: 0.92;
+}
+
+.sky-glow:hover .sky-glow-ring::after,
+.sky-glow:focus-within .sky-glow-ring::after {
+  animation-play-state: running;
+}
+
+/* Open-source GitHub button golden star micro-interaction */
+.star-pop-icon {
+  color: rgba(255, 255, 255, 0.78);
+  transition:
+    color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.star-pop:hover .star-pop-icon,
+.star-pop:focus-visible .star-pop-icon {
+  color: #f6c86e;
+  transform: scale(1.22) rotate(-12deg) translateY(-1px);
+  filter: drop-shadow(0 0 6px rgba(246, 200, 110, 0.65));
+}
+
+/* Gentle breathing sound-wave bars inside AppPreview */
+@keyframes komzWaveBreath {
+  0%,
+  100% {
+    transform: scaleY(0.55);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.komz-wave-bar {
+  transform-origin: center;
+  animation: komzWaveBreath 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes komzCaretPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.komz-caret {
+  animation: komzCaretPulse 1.15s ease-in-out infinite;
+}
+
+/* Focus ring accessibility */
+:focus-visible {
+  outline: 2px solid var(--signature);
+  outline-offset: 2px;
+}
+
+/* Reduced motion: freeze continuous motion cleanly */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .sky-glow-ring::after {
+    animation: none !important;
+  }
+
+  .star-pop:hover .star-pop-icon,
+  .star-pop:focus-visible .star-pop-icon {
+    transform: none;
+    filter: none;
+  }
+
+  .komz-wave-bar,
+  .komz-caret {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

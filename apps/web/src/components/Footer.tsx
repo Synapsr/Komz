@@ -1,0 +1,163 @@
+import { LINKS, t, type Locale } from '../i18n/translations';
+import type { ThemeMode } from '../lib/theme';
+import { DownloadIcon, GitHubIcon, MoonIcon, StarIcon, SunIcon } from './Icons';
+import { KomzMark } from './KomzLogo';
+import { SkySurface } from './SkySurface';
+import { SkyWord } from './SkyWord';
+
+export interface FooterProps {
+  locale: Locale;
+  setLocale: (next: Locale) => void;
+  theme: ThemeMode;
+  toggleTheme: () => void;
+}
+
+export function Footer({ locale, setLocale, theme, toggleTheme }: FooterProps) {
+  return (
+    <footer className="px-3 pt-6 pb-3 sm:px-5 sm:pt-10 sm:pb-5 lg:px-7 lg:pb-6">
+      <div className="mx-auto max-w-[1280px]">
+        <SkySurface
+          theme={theme}
+          maxFps={15}
+          initialTime={7.4}
+          className="rounded-[28px] shadow-[var(--shadow-lg)] sm:rounded-[35px]"
+        >
+          {/* Closing CTA band */}
+          <div className="mx-auto max-w-[740px] px-6 pt-16 pb-14 text-center sm:px-8 sm:pt-20 sm:pb-16">
+            <h2 className="text-[32px] leading-[1.12] font-semibold tracking-[-0.034em] text-white sm:text-[46px]">
+              {t(locale, 'footer.titleBefore')}
+              <SkyWord theme={theme}>{t(locale, 'footer.titleHighlight')}</SkyWord>
+              {t(locale, 'footer.titleAfter')}
+            </h2>
+
+            <p className="mx-auto mt-4 max-w-[540px] text-[16px] leading-[1.6] text-white/88 sm:text-[18px]">
+              {t(locale, 'footer.subtitle')}
+            </p>
+
+            <div className="mt-8 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
+              <span className="sky-glow w-full sm:w-auto">
+                <span aria-hidden="true" className="sky-glow-ring" />
+                <a
+                  href="#download"
+                  className="inline-flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full bg-white px-7 text-[15px] font-semibold tracking-[-0.01em] text-[#0A0A0B] shadow-[var(--shadow-md)] transition-transform hover:bg-[#F5F5F7] active:scale-[0.98] sm:w-auto"
+                >
+                  <DownloadIcon className="h-[18px] w-[18px]" />
+                  <span>{t(locale, 'footer.ctaDownload')}</span>
+                </a>
+              </span>
+
+              <a
+                href={LINKS.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="glass-btn star-pop inline-flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full px-6 text-[15px] font-medium tracking-[-0.01em] sm:w-auto"
+              >
+                <GitHubIcon className="h-[18px] w-[18px]" />
+                <span>{t(locale, 'footer.ctaGithub')}</span>
+                <StarIcon className="star-pop-icon h-3.5 w-3.5" />
+              </a>
+            </div>
+          </div>
+
+          {/* Clean bottom bar */}
+          <div className="mx-auto max-w-[1100px] border-t border-white/15 px-6 py-6 sm:px-8">
+            <div className="flex flex-col items-center justify-between gap-5 md:flex-row">
+              <a
+                href="#top"
+                className="inline-flex items-center gap-2.5 text-white transition-opacity hover:opacity-90"
+              >
+                <KomzMark size={26} />
+                <span className="text-[17px] font-semibold tracking-[-0.025em]">Komz</span>
+              </a>
+
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[14px] font-medium text-white/85">
+                <a
+                  href={LINKS.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-white"
+                >
+                  {t(locale, 'footer.linkGithub')}
+                </a>
+                <a
+                  href={LINKS.privacy}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-white"
+                >
+                  {t(locale, 'footer.linkPrivacy')}
+                </a>
+                <a
+                  href={LINKS.contributing}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-white"
+                >
+                  {t(locale, 'footer.linkContributing')}
+                </a>
+                <a
+                  href={LINKS.synapsr}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-white"
+                >
+                  {t(locale, 'footer.madeBy')}
+                </a>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div
+                  role="group"
+                  aria-label={t(locale, 'nav.switchLang')}
+                  className="inline-flex items-center rounded-full border border-white/20 bg-black/15 p-0.5 text-[12px] font-semibold backdrop-blur-md"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setLocale('fr')}
+                    aria-pressed={locale === 'fr'}
+                    className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
+                      locale === 'fr'
+                        ? 'bg-white text-[#0A0A0B]'
+                        : 'text-white/85 hover:text-white'
+                    }`}
+                  >
+                    FR
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLocale('en')}
+                    aria-pressed={locale === 'en'}
+                    className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
+                      locale === 'en'
+                        ? 'bg-white text-[#0A0A0B]'
+                        : 'text-white/85 hover:text-white'
+                    }`}
+                  >
+                    EN
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={
+                    theme === 'dark'
+                      ? t(locale, 'nav.toggleThemeToLight')
+                      : t(locale, 'nav.toggleThemeToDark')
+                  }
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/15 text-white backdrop-blur-md transition-colors hover:bg-white/20"
+                >
+                  {theme === 'dark' ? (
+                    <SunIcon className="h-[17px] w-[17px]" />
+                  ) : (
+                    <MoonIcon className="h-[17px] w-[17px]" />
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </SkySurface>
+      </div>
+    </footer>
+  );
+}

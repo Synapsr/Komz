@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Komz — Enregistrement en cours</title>
+  <link rel="stylesheet" href="../generated/web/tokens.css">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      const p = new URLSearchParams(window.location.search).get('theme');
+      if (p === 'light' || p === 'dark') document.documentElement.dataset.theme = p;
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell with-nav">
+    <aside class="desktop-sidebar" aria-label="Navigation principale">
+        <div class="brand-lockup">
+    <img class="brand-icon" src="../icon/komz-icon.svg" alt="" width="32" height="32">
+    <span class="brand-name">Komz</span>
+  </div>
+        <nav class="sidebar-nav">
+          <a class="sidebar-item active" href="main-idle.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg><span>Enregistrer</span></a>
+          <a class="sidebar-item" href="history-list.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg><span>Historique</span></a>
+          <a class="sidebar-item" href="settings-packs.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Réglages</span></a>
+        </nav>
+        <div class="sidebar-footer">
+          <span class="pill pill-success"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Hors ligne</span>
+          <span class="t-caption text-secondary">Pack actif : Léger</span>
+        </div>
+      </aside>
+    <div style="flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;">
+      <header class="mobile-topbar">
+        <div class="brand-lockup">
+    <img class="brand-icon" src="../icon/komz-icon.svg" alt="" width="32" height="32">
+    <span class="brand-name">Komz</span>
+  </div>
+        <span class="pill pill-success"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Hors ligne</span>
+      </header>
+      <main class="main-area">
+        <div class="content-column">
+          
+          <div class="flex-between">
+            <span class="pill pill-recording">● Enregistrement en cours</span>
+            <span class="timer-display" aria-label="Durée de l’enregistrement : 00:24">00:24</span>
+          </div>
+          <section class="transcript-card" style="min-height:160px;">
+            <p class="transcript-text">Bonjour, je viens d’arriver au port de Brest. Le temps est calme ce matin<span class="transcript-cursor" aria-hidden="true"></span></p>
+          </section>
+          <p class="t-caption text-secondary text-center">Les silences sont ignorés automatiquement.</p>
+          <div class="record-stage" style="padding:12px 0;">
+            <div class="level-meter" role="meter" aria-label="Niveau sonore du micro">
+              <span class="meter-bar " style="height:12px"></span><span class="meter-bar " style="height:18px"></span><span class="meter-bar active" style="height:28px"></span><span class="meter-bar active" style="height:36px"></span><span class="meter-bar active" style="height:44px"></span><span class="meter-bar active" style="height:38px"></span><span class="meter-bar peak" style="height:48px"></span><span class="meter-bar active" style="height:34px"></span><span class="meter-bar active" style="height:42px"></span><span class="meter-bar peak" style="height:46px"></span><span class="meter-bar active" style="height:30px"></span><span class="meter-bar active" style="height:22px"></span><span class="meter-bar active" style="height:34px"></span><span class="meter-bar " style="height:24px"></span><span class="meter-bar " style="height:16px"></span><span class="meter-bar " style="height:12px"></span>
+            </div>
+            <div class="record-btn-wrap">
+              <span class="record-pulse-ring" aria-hidden="true"></span>
+              <button class="record-btn recording" type="button" aria-label="Arrêter l’enregistrement vocal">
+                <span class="stop-glyph"></span>
+              </button>
+            </div>
+            <span class="t-headline">Arrêter</span>
+          </div>
+        
+        </div>
+      </main>
+      
+      <nav class="mobile-tabbar" aria-label="Navigation principale">
+        <a class="tab-item active" href="main-idle.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg><span>Enregistrer</span></a>
+        <a class="tab-item" href="history-list.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg><span>Historique</span></a>
+        <a class="tab-item" href="settings-packs.html"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Réglages</span></a>
+      </nav>
+    </div>
+    
+  </div>
+</body>
+</html>

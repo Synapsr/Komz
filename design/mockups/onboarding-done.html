@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Komz — Tout est prêt</title>
+  <link rel="stylesheet" href="../generated/web/tokens.css">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      const p = new URLSearchParams(window.location.search).get('theme');
+      if (p === 'light' || p === 'dark') document.documentElement.dataset.theme = p;
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    
+    <div style="flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;">
+      
+      <main class="main-area centered">
+        <div class="content-column">
+          
+          <div class="card stack-lg text-center" style="padding:36px 24px;">
+            <div class="icon-circle success"><svg class="svg-icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></div>
+            <div class="stack-sm">
+              <h1 class="t-display">Tout est prêt</h1>
+              <p class="t-body text-secondary">Votre pack Léger — modèle français temporaire est installé. Komz fonctionne maintenant entièrement hors ligne.</p>
+            </div>
+            <div style="display:flex;justify-content:center;">
+              <span class="pill pill-success"><svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Hors ligne</span>
+            </div>
+            <button class="btn btn-primary btn-full" type="button">Commencer à transcrire</button>
+          </div>
+          <div class="step-dots" aria-hidden="true">
+            <span class="step-dot"></span><span class="step-dot"></span><span class="step-dot active"></span>
+          </div>
+        
+        </div>
+      </main>
+      
+      
+    </div>
+    
+  </div>
+</body>
+</html>

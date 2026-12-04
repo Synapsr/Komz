@@ -85,6 +85,12 @@ interface FeedbackQueueDao {
     @Query("SELECT audioFilePath FROM feedback_queue WHERE status = 'PENDING'")
     suspend fun getPendingAudioPaths(): List<String>
 
+    @Query("SELECT * FROM feedback_queue WHERE transcriptionId = :transcriptionId AND status = 'PENDING' ORDER BY createdAtEpochMs DESC LIMIT 1")
+    suspend fun findPendingByTranscriptionId(transcriptionId: String): FeedbackQueueEntity?
+
+    @Query("UPDATE feedback_queue SET metadataJson = :metadataJson WHERE idempotencyKey = :idempotencyKey")
+    suspend fun updateMetadata(idempotencyKey: String, metadataJson: String)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: FeedbackQueueEntity)
 

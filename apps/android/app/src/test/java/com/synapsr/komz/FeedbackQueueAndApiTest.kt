@@ -63,13 +63,74 @@ class FeedbackQueueAndApiTest {
     }
 
     @Test
+    fun buildConfigFeedbackUrlDefaultsToKomzProductionEndpoint() {
+        assertEquals("https://feedback.komz.synapsr.io", BuildConfig.FEEDBACK_URL)
+    }
+
+    @Test
+    fun unreachableFeedbackServerKeepsItemQueuedWithBackoff() = runTest {
+        // Point to a closed local port so OkHttp fails locally with IOException (zero external traffic).
+        val closedServer = MockWebServer()
+        closedServer.start()
+        val deadUrl = closedServer.url("/").toString().trimEnd('/')
+        closedServer.shutdown()
+
+        configProvider.effectiveFeedbackServerUrl = deadUrl
+        val wavFile = File(tempFolder.root, "offline_clip.wav")
+        AudioResampler.writeWav16kMono(FloatArray(3200) { 0.1f }, wavFile)
+
+        val saved = historyRepo.saveTranscription(
+            text = "Kenavo",
+            durationMs = 200L,
+            modelId = "komz-mini-v3",
+            modelVersion = "3.0",
+            source = "mic",
+            audioFilePath = wavFile.absolutePath
+        )
+
+        val fbAudioDir = tempFolder.newFolder("fb_offline_audio")
+        val feedbackRepo = FeedbackRepository(
+            context = null,
+            feedbackQueueDao = feedbackQueueDao,
+            historyRepository = historyRepo,
+            preferences = configProvider,
+            apiClient = FeedbackApiClient(OkHttpClient()),
+            feedbackAudioDir = fbAudioDir,
+            appVersion = "0.1.0"
+        )
+
+        val submitResult = feedbackRepo.submitFeedback(
+            transcriptionId = saved.id,
+            rating = FeedbackMetadata.RATING_GOOD,
+            transcript = saved.text,
+            correctedText = null,
+            modelId = saved.modelId,
+            modelVersion = saved.modelVersion,
+            source = saved.source,
+            durationMs = saved.durationMs,
+            sourceAudioFilePath = saved.audioFilePath,
+            consentAccepted = true
+        )
+        assertTrue(submitResult is FeedbackSubmissionResult.QueuedForUpload)
+        assertEquals(1, feedbackRepo.getPendingCount())
+
+        val now = 2_000_000L
+        assertTrue(feedbackRepo.processQueueOnce(nowEpochMs = now))
+        val pending = feedbackQueueDao.getPending()
+        assertEquals(1, pending.size)
+        assertEquals(1, pending.first().attemptCount)
+        assertTrue(pending.first().nextRetryAtEpochMs >= now + 30_000L)
+        assertTrue(File(pending.first().audioFilePath).isFile)
+    }
+
+    @Test
     fun metadataSerializationMatchesFeedbackApiContract() {
         val meta = FeedbackMetadata(
             clientId = "11111111-2222-3333-4444-555555555555",
             rating = FeedbackMetadata.RATING_BAD,
-            transcript = "Bonjour Brest",
-            correctedText = "Bonjour Brest !",
-            modelId = "fr-fastconformer-115m-int8",
+            transcript = "Demat Brest",
+            correctedText = "Demat Brest !",
+            modelId = "komz-mini-v3",
             modelVersion = null,
             source = FeedbackMetadata.SOURCE_MIC,
             durationMs = 4321L,
@@ -99,8 +160,8 @@ class FeedbackQueueAndApiTest {
         val saved = historyRepo.saveTranscription(
             text = "Bonjour",
             durationMs = 100L,
-            modelId = "fr-fastconformer-115m-int8",
-            modelVersion = null,
+            modelId = "komz-mini-v3",
+            modelVersion = "3.0",
             source = "mic",
             audioFilePath = wavFile.absolutePath
         )
@@ -146,8 +207,8 @@ class FeedbackQueueAndApiTest {
         val saved = historyRepo.saveTranscription(
             text = "Demat Brest",
             durationMs = 500L,
-            modelId = "fr-fastconformer-115m-int8",
-            modelVersion = "1.0",
+            modelId = "komz-mini-v3",
+            modelVersion = "3.0",
             source = "mic",
             audioFilePath = wavFile.absolutePath
         )
@@ -208,6 +269,83 @@ class FeedbackQueueAndApiTest {
 
         // Queued temp audio file must be cleaned up after successful upload
         assertTrue(fbAudioDir.listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun oneTapNegativeFeedbackSendsImmediatelyAndOptionalCorrectionFollowsUp() = runTest {
+        configProvider.effectiveFeedbackServerUrl = server.url("/").toString().trimEnd('/')
+        val wavFile = File(tempFolder.root, "breton_clip.wav")
+        AudioResampler.writeWav16kMono(FloatArray(4000) { 0.12f }, wavFile)
+
+        val saved = historyRepo.saveTranscription(
+            text = "Demat deoc'h",
+            durationMs = 250L,
+            modelId = "komz-mini-v3",
+            modelVersion = "3.0",
+            source = "mic",
+            audioFilePath = wavFile.absolutePath
+        )
+
+        val fbAudioDir = tempFolder.newFolder("fb_negative_followup")
+        val feedbackRepo = FeedbackRepository(
+            context = null,
+            feedbackQueueDao = feedbackQueueDao,
+            historyRepository = historyRepo,
+            preferences = configProvider,
+            apiClient = FeedbackApiClient(OkHttpClient()),
+            feedbackAudioDir = fbAudioDir,
+            appVersion = "0.1.0"
+        )
+
+        val persistedConsentTimestamp = "2026-12-04T15:00:00Z"
+
+        // Step 1: Immediate 1-tap negative feedback (without waiting for text correction)
+        val firstResult = feedbackRepo.submitFeedback(
+            transcriptionId = saved.id,
+            rating = FeedbackMetadata.RATING_BAD,
+            transcript = saved.text,
+            correctedText = null,
+            modelId = saved.modelId,
+            modelVersion = saved.modelVersion,
+            source = saved.source,
+            durationMs = saved.durationMs,
+            sourceAudioFilePath = saved.audioFilePath,
+            consentAccepted = true,
+            consentAcceptedAt = persistedConsentTimestamp
+        )
+        assertTrue(firstResult is FeedbackSubmissionResult.QueuedForUpload)
+        assertEquals(1, feedbackRepo.getPendingCount())
+
+        // Step 2: Optional follow-up text correction updates the pending item in-place (no duplicate!)
+        val correctionResult = feedbackRepo.submitFeedback(
+            transcriptionId = saved.id,
+            rating = FeedbackMetadata.RATING_BAD,
+            transcript = saved.text,
+            correctedText = "Demat deoc'h holl !",
+            modelId = saved.modelId,
+            modelVersion = saved.modelVersion,
+            source = saved.source,
+            durationMs = saved.durationMs,
+            sourceAudioFilePath = saved.audioFilePath,
+            consentAccepted = true,
+            consentAcceptedAt = persistedConsentTimestamp
+        )
+        assertTrue(correctionResult is FeedbackSubmissionResult.QueuedForUpload)
+        assertEquals(
+            (firstResult as FeedbackSubmissionResult.QueuedForUpload).idempotencyKey,
+            (correctionResult as FeedbackSubmissionResult.QueuedForUpload).idempotencyKey
+        )
+        assertEquals(1, feedbackRepo.getPendingCount())
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"id":"fb-neg-merged"}"""))
+        assertFalse(feedbackRepo.processQueueOnce())
+        assertEquals(0, feedbackRepo.getPendingCount())
+        assertEquals(1, server.requestCount)
+
+        val reqBody = server.takeRequest().body.readUtf8()
+        assertTrue(reqBody.contains("\"rating\":\"bad\""))
+        assertTrue(reqBody.contains("\"correctedText\":\"Demat deoc'h holl !\""))
+        assertTrue(reqBody.contains("\"acceptedAt\":\"$persistedConsentTimestamp\""))
     }
 
     @Test
@@ -326,6 +464,16 @@ class FeedbackQueueAndApiTest {
 
         override suspend fun getPendingAudioPaths(): List<String> =
             getPending().map { it.audioFilePath }
+
+        override suspend fun findPendingByTranscriptionId(transcriptionId: String): FeedbackQueueEntity? =
+            items.value.values
+                .filter { it.transcriptionId == transcriptionId && it.status == FeedbackQueueEntity.STATUS_PENDING }
+                .maxByOrNull { it.createdAtEpochMs }
+
+        override suspend fun updateMetadata(idempotencyKey: String, metadataJson: String) {
+            val current = items.value[idempotencyKey] ?: return
+            items.value = items.value + (idempotencyKey to current.copy(metadataJson = metadataJson))
+        }
 
         override suspend fun insert(entity: FeedbackQueueEntity) {
             items.value = items.value + (entity.idempotencyKey to entity)

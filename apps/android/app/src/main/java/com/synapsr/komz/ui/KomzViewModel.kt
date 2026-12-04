@@ -67,6 +67,7 @@ data class ModelsUiState(
     val catalog: ModelCatalog = ModelCatalogRepository.embeddedCatalog(),
     val installedPacks: List<InstalledModelPack> = emptyList(),
     val activePack: InstalledModelPack? = null,
+    val availableUpdate: ModelPack? = null,
     val downloads: Map<String, ModelDownloadProgress> = emptyMap(),
     val availableDiskBytes: Long = 0L,
     val isMeteredNetwork: Boolean = false,
@@ -113,11 +114,25 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
             ModelDownloadTracker.downloads.collect { map ->
                 val prev = _modelsState.value.downloads
                 _modelsState.update { it.copy(downloads = map) }
-                val newlyCompleted = map.any { (id, prog) ->
+                val newlyCompletedIds = map.filter { (id, prog) ->
                     prog.phase == DownloadPhase.COMPLETED && prev[id]?.phase != DownloadPhase.COMPLETED
-                }
-                if (newlyCompleted) {
+                }.keys
+                if (newlyCompletedIds.isNotEmpty()) {
                     refreshInstalledPacks()
+                    val activePack = _modelsState.value.activePack
+                    if (activePack != null && activePack.id in newlyCompletedIds) {
+                        if (_captureState.value.phase != CapturePhase.IDLE) {
+                            pendingSwitchPackId = activePack.id
+                        } else {
+                            pendingSwitchPackId = null
+                            viewModelScope.launch {
+                                runCatching {
+                                    container.recognizerEngine.unload()
+                                    container.recognizerEngine.ensureLoaded(activePack.directory)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -136,20 +151,29 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshInstalledPacks() {
-        val catalogIds = _modelsState.value.catalog.packs.map { it.id }.toSet()
+        val catalog = _modelsState.value.catalog
+        val catalogIds = catalog.packs.map { it.id }.toSet()
         val installed = container.modelPackManager.listInstalledPacks(catalogIds)
         val savedActiveId = container.preferences.activeModelPackId
-        val active = installed.firstOrNull { it.id == savedActiveId }
-            ?: installed.firstOrNull().also { fallback ->
-                if (fallback != null && fallback.id != savedActiveId) {
-                    container.preferences.activeModelPackId = fallback.id
-                }
-            }
+        val active = ModelCatalogRepository.resolvePreferredActivePack(
+            installedPacks = installed,
+            savedActiveId = savedActiveId,
+            catalog = catalog
+        )
+        if (active != null && active.id != savedActiveId) {
+            container.preferences.activeModelPackId = active.id
+        }
+        val availableUpdate = ModelCatalogRepository.findAvailableUpdate(
+            catalog = catalog,
+            installedPacks = installed,
+            activePack = active
+        )
 
         _modelsState.update {
             it.copy(
                 installedPacks = installed,
                 activePack = active,
+                availableUpdate = availableUpdate,
                 availableDiskBytes = container.modelPackManager.availableDiskBytes(),
                 isMeteredNetwork = container.isOnMeteredNetwork()
             )
@@ -162,7 +186,8 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
             val remoteUrl = container.preferences.effectiveRemoteCatalogUrl
             val (catalog, loadedRemote) = ModelCatalogRepository.loadCatalog(
                 remoteUrl = remoteUrl,
-                httpClient = container.httpClient
+                httpClient = container.httpClient,
+                fallbackUrl = ModelCatalogRepository.FALLBACK_CATALOG_URL
             )
             _modelsState.update {
                 it.copy(
@@ -205,7 +230,12 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
     fun setActivePack(packId: String) {
         val pack = _modelsState.value.installedPacks.firstOrNull { it.id == packId } ?: return
         container.preferences.activeModelPackId = pack.id
-        _modelsState.update { it.copy(activePack = pack) }
+        val availableUpdate = ModelCatalogRepository.findAvailableUpdate(
+            catalog = _modelsState.value.catalog,
+            installedPacks = _modelsState.value.installedPacks,
+            activePack = pack
+        )
+        _modelsState.update { it.copy(activePack = pack, availableUpdate = availableUpdate) }
         // Defer recognizer reload if a transcription session is currently active so an in-flight
         // recording or import finishes consistently with the pack that started it.
         if (_captureState.value.phase != CapturePhase.IDLE) {
@@ -242,31 +272,9 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
         pendingSwitchPackId = null
         val pack = _modelsState.value.installedPacks.firstOrNull { it.id == targetId } ?: return
         viewModelScope.launch {
-            runCatching { container.recognizerEngine.ensureLoaded(pack.directory) }
-        }
-    }
-
-    fun importCustomModelFolder(treeUri: Uri) {
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    container.modelPackManager.importFromDocumentTree(getApplication(), treeUri)
-                }
-            }
-            result.onSuccess { imported ->
-                container.preferences.activeModelPackId = imported.id
-                container.preferences.onboardingCompleted = true
-                refreshInstalledPacks()
-                emitMessage(
-                    getApplication<Application>().getString(
-                        R.string.packs_import_success,
-                        imported.config.localizedName()
-                    )
-                )
-            }.onFailure {
-                emitMessage(
-                    getApplication<Application>().getString(R.string.errors_invalid_model_folder_body)
-                )
+            runCatching {
+                container.recognizerEngine.unload()
+                container.recognizerEngine.ensureLoaded(pack.directory)
             }
         }
     }
@@ -570,6 +578,10 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
         _captureState.value = CaptureUiState()
     }
 
+    fun setFeedbackConsent(granted: Boolean) {
+        container.preferences.feedbackConsentGranted = granted
+    }
+
     fun submitFeedback(
         item: TranscriptionEntity,
         rating: String,
@@ -587,7 +599,8 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
                 source = item.source,
                 durationMs = item.durationMs,
                 sourceAudioFilePath = item.audioFilePath,
-                consentAccepted = consentAccepted
+                consentAccepted = consentAccepted,
+                consentAcceptedAt = container.preferences.feedbackConsentAcceptedAt
             )
 
             // Keep activeResult in sync with updated rating/submitted flags
@@ -598,16 +611,15 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
 
             val ctx = getApplication<Application>()
             when (result) {
-                is FeedbackSubmissionResult.SavedLocallyOnly -> {
-                    emitMessage(ctx.getString(R.string.feedback_status_local_saved_title))
-                }
+                is FeedbackSubmissionResult.SavedLocallyOnly -> Unit
                 is FeedbackSubmissionResult.QueuedForUpload -> {
-                    val resId = if (result.serverConfigured) {
-                        R.string.feedback_status_queued_title
-                    } else {
-                        R.string.feedback_status_unconfigured_title
-                    }
-                    emitMessage(ctx.getString(resId))
+                    val isCorrection = !correctedText.isNullOrBlank() && correctedText != item.text
+                    emitMessage(
+                        ctx.getString(
+                            if (isCorrection) R.string.feedback_correction_sent_toast
+                            else R.string.feedback_thanks_toast
+                        )
+                    )
                 }
                 is FeedbackSubmissionResult.Error -> {
                     emitMessage(ctx.getString(R.string.errors_generic, result.message))
@@ -629,18 +641,6 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             container.historyRepository.deleteAll()
             _captureState.update { it.copy(activeResult = null) }
-        }
-    }
-
-    fun saveAdvancedUrls(feedbackUrl: String, catalogUrl: String) {
-        container.preferences.feedbackServerUrlOverride = feedbackUrl
-        container.preferences.remoteCatalogUrlOverride = catalogUrl
-        emitMessage(getApplication<Application>().getString(R.string.settings_saved_toast))
-        if (container.preferences.effectiveFeedbackServerUrl.isNotBlank()) {
-            container.feedbackRepository.triggerUploadNow()
-        }
-        if (catalogUrl.isNotBlank()) {
-            refreshCatalog(silent = false)
         }
     }
 

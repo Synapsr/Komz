@@ -69,17 +69,20 @@ tasks.register("downloadSherpaOnnxAar") {
     }
 }
 
+val defaultKomzFeedbackUrl = "https://feedback.komz.synapsr.io"
+val defaultKomzCatalogUrl = "https://komz.synapsr.io/catalog.json"
+
 val komzFeedbackUrl = (
     project.findProperty("KOMZ_FEEDBACK_URL")?.toString()
         ?: System.getenv("KOMZ_FEEDBACK_URL")
         ?: ""
-).trim()
+).trim().ifEmpty { defaultKomzFeedbackUrl }
 
 val komzCatalogUrl = (
     project.findProperty("KOMZ_CATALOG_URL")?.toString()
         ?: System.getenv("KOMZ_CATALOG_URL")
         ?: ""
-).trim()
+).trim().ifEmpty { defaultKomzCatalogUrl }
 
 val komzVersionCode = System.getenv("KOMZ_VERSION_CODE")
     ?.trim()

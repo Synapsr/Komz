@@ -1,8 +1,5 @@
 package com.synapsr.komz.ui.screens
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,44 +18,52 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.synapsr.komz.R
 import com.synapsr.komz.data.model.InstalledModelPack
+import com.synapsr.komz.data.model.ModelCatalogRepository
 import com.synapsr.komz.data.model.ModelPack
 import com.synapsr.komz.data.settings.AppPreferences
 import com.synapsr.komz.data.settings.SettingsSnapshot
 import com.synapsr.komz.ui.ModelsUiState
 import io.synapsr.komz.design.Dimens
 import io.synapsr.komz.design.KomzThemeTokens
+import kotlinx.coroutines.launch
 
 /**
- * Komz Design v2 Settings (`settings-packs`, `settings-packs-manager`, `settings-packs-downloading`,
- * `settings-privacy`, `settings-about`): plain grouped borderless `surfaceVariant` blocks (`radius: 18dp`),
- * dedicated Packs Manager sub-view, pill segmented controls for Appearance & Language, and clean
- * borderless Privacy/About sheets.
+ * Clean, grand-public Settings screen:
+ * 1. Voix bretonne (Mini / Pro, 1-tap download or OTA update, discrete `ⓘ` details)
+ * 2. Partage des retours vocaux (clear consent toggle + discrete anonymous GDPR ID)
+ * 3. Préférences (Appearance & Language)
+ * 4. Confidentialité & À propos (Komz, open source by Synapsr & Lumy)
+ *
+ * Zero technical URLs, zero custom model folder import, zero jargon.
  */
 @Composable
 fun SettingsScreen(
@@ -69,10 +74,7 @@ fun SettingsScreen(
     onCancelDownload: (String) -> Unit,
     onSetActivePack: (String) -> Unit,
     onDeletePack: (String) -> Unit,
-    onImportModelFolder: (Uri) -> Unit,
-    onRefreshCatalog: () -> Unit,
-    onSaveCatalogUrl: (String) -> Unit,
-    onSaveFeedbackUrl: (String) -> Unit,
+    onSetFeedbackConsent: (Boolean) -> Unit,
     onRetryFeedbackUploads: () -> Unit,
     onSelectLanguage: (String) -> Unit,
     onSelectAppearance: (String) -> Unit,
@@ -81,27 +83,16 @@ fun SettingsScreen(
     initialShowPacksManager: Boolean = false
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val extraColors = KomzThemeTokens.colors
     val uiLanguage = UiFormatters.currentLanguage(context)
+    val gdprCopiedToast = stringResource(R.string.settings_gdpr_id_copied)
+    val copyGdprA11y = stringResource(R.string.a11y_copy_gdpr_id)
 
     var showPacksManager by rememberSaveable { mutableStateOf(initialShowPacksManager) }
-    var feedbackUrlInput by rememberSaveable(settingsState.feedbackServerUrlOverride) {
-        mutableStateOf(settingsState.feedbackServerUrlOverride)
-    }
-    var catalogUrlInput by rememberSaveable(settingsState.remoteCatalogUrlOverride) {
-        mutableStateOf(settingsState.remoteCatalogUrlOverride)
-    }
     var showPrivacy by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     var packPendingDelete by rememberSaveable { mutableStateOf<Triple<String, String, Long>?>(null) }
-
-    val folderPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
-        if (uri != null) {
-            onImportModelFolder(uri)
-        }
-    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -112,17 +103,12 @@ fun SettingsScreen(
         if (showPacksManager) {
             PacksManagerContent(
                 modelsState = modelsState,
-                catalogUrlInput = catalogUrlInput,
-                onCatalogUrlChange = { catalogUrlInput = it },
-                onSaveCatalogUrl = { onSaveCatalogUrl(catalogUrlInput) },
-                onRefreshCatalog = onRefreshCatalog,
                 onDownloadPack = onDownloadPack,
                 onCancelDownload = onCancelDownload,
                 onSetActivePack = onSetActivePack,
                 onRequestDeletePack = { id, name, bytes ->
                     packPendingDelete = Triple(id, name, bytes)
                 },
-                onImportFolder = { folderPickerLauncher.launch(null) },
                 onBack = { showPacksManager = false },
                 modifier = Modifier
                     .fillMaxSize()
@@ -151,17 +137,21 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
 
-                    // 1. Voice Models summary row -> dedicated Packs Manager
+                    // 1. Voix bretonne (Mini / Pro + 1-tap OTA update)
                     Column(verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
-                        SettingsSectionLabel(stringResource(R.string.settings_section_models))
+                        SettingsSectionLabel(stringResource(R.string.voice_section_title))
                         val activePack = modelsState.activePack
-                        val activePackTitle = activePack?.config?.localizedName(uiLanguage)
-                            ?: stringResource(R.string.packs_none_installed)
+                        val activePackTitle = if (activePack != null) {
+                            voiceDisplayName(activePack)
+                        } else {
+                            stringResource(R.string.packs_none_installed)
+                        }
                         val activePackSubtitle = if (activePack != null) {
-                            "${UiFormatters.formatBytes(context, activePack.diskSizeBytes)} · ${stringResource(R.string.main_offline_badge)}"
+                            "${UiFormatters.formatApproxBytes(context, activePack.diskSizeBytes)} · ${stringResource(R.string.main_offline_badge)}"
                         } else {
                             stringResource(R.string.packs_none_installed_cta)
                         }
+
                         Surface(
                             shape = RoundedCornerShape(Dimens.radiusMd),
                             color = MaterialTheme.colorScheme.surfaceVariant,
@@ -169,6 +159,7 @@ fun SettingsScreen(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(Dimens.radiusMd))
                                 .clickable(role = Role.Button) { showPacksManager = true }
+                                .testTag("settings_voice_row")
                         ) {
                             Row(
                                 modifier = Modifier
@@ -188,11 +179,16 @@ fun SettingsScreen(
                                     )
                                     Text(
                                         text = activePackSubtitle,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                                     )
                                 }
-                                if (activePack != null) {
+                                if (modelsState.availableUpdate != null) {
+                                    KomzStatusPill(
+                                        text = stringResource(R.string.voice_update_available_badge),
+                                        tone = KomzPillTone.Warning
+                                    )
+                                } else if (activePack != null) {
                                     KomzStatusPill(
                                         text = stringResource(R.string.packs_status_active),
                                         tone = KomzPillTone.Success
@@ -206,9 +202,168 @@ fun SettingsScreen(
                                 )
                             }
                         }
+
+                        val updatePack = modelsState.availableUpdate
+                        if (updatePack != null) {
+                            Surface(
+                                shape = RoundedCornerShape(Dimens.radiusMd),
+                                color = extraColors.warningSubtle,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(Dimens.cardPadding),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(Dimens.space3)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(Dimens.space1)
+                                    ) {
+                                        Text(
+                                            text = stringResource(
+                                                R.string.voice_update_banner_title,
+                                                updatePack.generationLabel
+                                            ),
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            color = extraColors.onWarningSubtle
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.voice_update_banner_body),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = extraColors.onWarningSubtle
+                                        )
+                                    }
+                                    KomzPrimaryPillButton(
+                                        text = stringResource(R.string.voice_update_cta),
+                                        onClick = { onDownloadPack(updatePack) },
+                                        modifier = Modifier.testTag("settings_update_voice_cta")
+                                    )
+                                }
+                            }
+                        }
                     }
 
-                    // 2. Preferences (Appearance & Language segmented pills)
+                    // 2. Partage des retours vocaux (consent toggle + discrete anonymous GDPR ID)
+                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
+                        SettingsSectionLabel(stringResource(R.string.settings_feedback_section_title))
+                        Surface(
+                            shape = RoundedCornerShape(Dimens.radiusMd),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(Dimens.cardPadding),
+                                verticalArrangement = Arrangement.spacedBy(Dimens.space3)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(Dimens.space3)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(Dimens.space1)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.settings_feedback_consent_title),
+                                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.settings_feedback_consent_body),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Switch(
+                                        checked = settingsState.feedbackConsentGranted,
+                                        onCheckedChange = onSetFeedbackConsent,
+                                        colors = SwitchDefaults.colors(
+                                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                            checkedTrackColor = MaterialTheme.colorScheme.primary
+                                        ),
+                                        modifier = Modifier.testTag("settings_feedback_consent_switch")
+                                    )
+                                }
+
+                                if (pendingFeedbackCount > 0) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        KomzStatusPill(
+                                            text = pluralStringResource(
+                                                R.plurals.feedback_queue_pending,
+                                                pendingFeedbackCount,
+                                                pendingFeedbackCount
+                                            ),
+                                            tone = KomzPillTone.Warning
+                                        )
+                                        KomzSecondaryPillButton(
+                                            text = stringResource(R.string.settings_feedback_retry_now),
+                                            onClick = onRetryFeedbackUploads,
+                                            containerColor = MaterialTheme.colorScheme.background
+                                        )
+                                    }
+                                }
+
+                                if (settingsState.clientId.isNotBlank()) {
+                                    HorizontalDivider(thickness = 1.dp, color = extraColors.border)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.settings_gdpr_id_label),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                text = settingsState.clientId,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = FontFamily.Monospace
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        KomzCircleIconButton(
+                                            iconRes = R.drawable.ic_ph_copy,
+                                            contentDescriptionText = copyGdprA11y,
+                                            onClick = {
+                                                UiFormatters.copyToClipboard(context, settingsState.clientId) {
+                                                    scope.launch {
+                                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                                        snackbarHostState.showSnackbar(
+                                                            message = gdprCopiedToast,
+                                                            duration = SnackbarDuration.Short
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                            size = 38.dp,
+                                            iconSize = 18.dp,
+                                            containerColor = MaterialTheme.colorScheme.background,
+                                            modifier = Modifier.testTag("settings_copy_gdpr_id")
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 3. Preferences (Appearance & Language segmented pills)
                     Column(verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
                         SettingsSectionLabel(stringResource(R.string.settings_section_preferences))
                         Surface(
@@ -264,81 +419,6 @@ fun SettingsScreen(
                         }
                     }
 
-                    // 3. Feedback server configuration
-                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
-                        SettingsSectionLabel(stringResource(R.string.settings_section_feedback))
-                        Surface(
-                            shape = RoundedCornerShape(Dimens.radiusMd),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(Dimens.cardPadding),
-                                verticalArrangement = Arrangement.spacedBy(Dimens.space3)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.settings_feedback_url_label),
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                OutlinedTextField(
-                                    value = feedbackUrlInput,
-                                    onValueChange = { feedbackUrlInput = it },
-                                    placeholder = {
-                                        Text(
-                                            text = stringResource(R.string.settings_feedback_url_placeholder),
-                                            style = MaterialTheme.typography.bodyLarge
-                                        )
-                                    },
-                                    singleLine = true,
-                                    textStyle = MaterialTheme.typography.bodyLarge,
-                                    shape = RoundedCornerShape(Dimens.radiusMd),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedContainerColor = MaterialTheme.colorScheme.background,
-                                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
-                                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                        unfocusedBorderColor = extraColors.controlBorder
-                                    ),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Text(
-                                    text = stringResource(R.string.settings_feedback_url_helper),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                if (feedbackUrlInput != settingsState.feedbackServerUrlOverride) {
-                                    KomzPrimaryPillButton(
-                                        text = stringResource(R.string.settings_feedback_url_save),
-                                        onClick = { onSaveFeedbackUrl(feedbackUrlInput) }
-                                    )
-                                }
-                                if (pendingFeedbackCount > 0) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        KomzStatusPill(
-                                            text = pluralStringResource(
-                                                R.plurals.feedback_queue_pending,
-                                                pendingFeedbackCount,
-                                                pendingFeedbackCount
-                                            ),
-                                            tone = KomzPillTone.Warning
-                                        )
-                                        KomzSecondaryPillButton(
-                                            text = stringResource(R.string.settings_feedback_retry_now),
-                                            onClick = onRetryFeedbackUploads,
-                                            containerColor = MaterialTheme.colorScheme.background
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
                     // 4. Privacy & About grouped block
                     Surface(
                         shape = RoundedCornerShape(Dimens.radiusMd),
@@ -378,7 +458,7 @@ fun SettingsScreen(
     if (pendingDelete != null) {
         val (packId, packName, sizeBytes) = pendingDelete
         KomzActionDialog(
-            title = stringResource(R.string.packs_delete_confirm_title, packName),
+            title = stringResource(R.string.voice_delete_confirm_title, packName),
             body = stringResource(
                 R.string.packs_delete_confirm_body,
                 UiFormatters.formatBytes(context, sizeBytes)
@@ -400,22 +480,15 @@ fun SettingsScreen(
 @Composable
 private fun PacksManagerContent(
     modelsState: ModelsUiState,
-    catalogUrlInput: String,
-    onCatalogUrlChange: (String) -> Unit,
-    onSaveCatalogUrl: () -> Unit,
-    onRefreshCatalog: () -> Unit,
     onDownloadPack: (ModelPack) -> Unit,
     onCancelDownload: (String) -> Unit,
     onSetActivePack: (String) -> Unit,
     onRequestDeletePack: (id: String, name: String, bytes: Long) -> Unit,
-    onImportFolder: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val uiLanguage = UiFormatters.currentLanguage(context)
-    val extraColors = KomzThemeTokens.colors
     val backA11y = stringResource(R.string.a11y_back)
+    var infoPackId by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(modifier = modifier) {
         KomzBrandTopBar(
@@ -442,12 +515,13 @@ private fun PacksManagerContent(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
                 Text(
-                    text = stringResource(R.string.packs_title),
+                    text = stringResource(R.string.voice_section_title),
                     style = komzTitleStyle(),
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.testTag("voice_manager_title")
                 )
                 Text(
-                    text = stringResource(R.string.packs_temp_banner),
+                    text = stringResource(R.string.voice_manager_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -455,10 +529,14 @@ private fun PacksManagerContent(
 
             for (pack in modelsState.catalog.packs) {
                 val installed = modelsState.installedPacks.firstOrNull { it.id == pack.id }
+                val hasUpdate = ModelCatalogRepository.hasUpdateForPack(pack, installed) ||
+                    modelsState.availableUpdate?.id == pack.id
+                val friendlyName = voiceDisplayName(pack)
                 ModelPackCard(
                     pack = pack,
                     installed = installed,
                     isActive = modelsState.activePack?.id == pack.id,
+                    hasUpdate = hasUpdate,
                     downloadProgress = modelsState.downloads[pack.id],
                     onDownload = { onDownloadPack(pack) },
                     onCancelDownload = { onCancelDownload(pack.id) },
@@ -467,111 +545,47 @@ private fun PacksManagerContent(
                         {
                             onRequestDeletePack(
                                 pack.id,
-                                pack.localizedName(uiLanguage),
+                                friendlyName,
                                 it.diskSizeBytes
                             )
                         }
-                    }
+                    },
+                    onShowInfo = { infoPackId = pack.id }
                 )
             }
 
-            // Custom / developer imported model packs
             val catalogIds = modelsState.catalog.packs.map { it.id }.toSet()
-            val customPacks = modelsState.installedPacks.filter { it.id !in catalogIds }
-            for (custom in customPacks) {
-                CustomInstalledPackCard(
-                    pack = custom,
-                    isActive = modelsState.activePack?.id == custom.id,
-                    onSetActive = { onSetActivePack(custom.id) },
+            val olderInstalledPacks = modelsState.installedPacks.filter { it.id !in catalogIds }
+            for (older in olderInstalledPacks) {
+                val friendlyName = voiceDisplayName(older)
+                OlderInstalledPackCard(
+                    pack = older,
+                    isActive = modelsState.activePack?.id == older.id,
+                    onSetActive = { onSetActivePack(older.id) },
                     onDelete = {
                         onRequestDeletePack(
-                            custom.id,
-                            custom.config.localizedName(uiLanguage),
-                            custom.diskSizeBytes
+                            older.id,
+                            friendlyName,
+                            older.diskSizeBytes
                         )
                     }
                 )
-            }
-
-            // Import custom model folder card
-            Surface(
-                shape = RoundedCornerShape(Dimens.radiusMd),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Dimens.cardPadding),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.space3)
-                ) {
-                    Text(
-                        text = stringResource(R.string.packs_import_folder_title),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.packs_import_folder_description),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    KomzSecondaryPillButton(
-                        text = stringResource(R.string.packs_import_folder_cta),
-                        leadingIconRes = R.drawable.ic_ph_folder_open,
-                        onClick = onImportFolder,
-                        containerColor = MaterialTheme.colorScheme.background
-                    )
-                }
-            }
-
-            // Optional remote catalog override for power users / future Breton swap
-            Surface(
-                shape = RoundedCornerShape(Dimens.radiusMd),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Dimens.cardPadding),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.space3)
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_catalog_url_label),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedTextField(
-                        value = catalogUrlInput,
-                        onValueChange = onCatalogUrlChange,
-                        placeholder = { Text(stringResource(R.string.settings_catalog_url_placeholder)) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(Dimens.radiusMd),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.background,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.background,
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = extraColors.controlBorder
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space2)) {
-                        KomzSecondaryPillButton(
-                            text = stringResource(R.string.settings_feedback_url_save),
-                            onClick = onSaveCatalogUrl,
-                            containerColor = MaterialTheme.colorScheme.background
-                        )
-                        KomzSecondaryPillButton(
-                            text = stringResource(R.string.settings_catalog_refresh),
-                            onClick = onRefreshCatalog,
-                            containerColor = MaterialTheme.colorScheme.background
-                        )
-                    }
-                }
             }
 
             Spacer(modifier = Modifier.height(Dimens.space2))
         }
+    }
+
+    val infoPack = infoPackId?.let { id ->
+        modelsState.catalog.packs.firstOrNull { it.id == id }
+    }
+    if (infoPack != null) {
+        val installedSize = modelsState.installedPacks.firstOrNull { it.id == infoPack.id }?.diskSizeBytes
+        ModelInfoDialog(
+            pack = infoPack,
+            installedSizeBytes = installedSize,
+            onDismiss = { infoPackId = null }
+        )
     }
 }
 
@@ -616,27 +630,29 @@ private fun SettingsLinkRow(
 }
 
 @Composable
-private fun CustomInstalledPackCard(
+private fun OlderInstalledPackCard(
     pack: InstalledModelPack,
     isActive: Boolean,
     onSetActive: () -> Unit,
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
-    val uiLanguage = UiFormatters.currentLanguage(context)
-    val sizeLabel = UiFormatters.formatBytes(context, pack.diskSizeBytes)
+    val friendlyName = voiceDisplayName(pack)
+    val approxSize = UiFormatters.formatApproxBytes(context, pack.diskSizeBytes)
 
     Surface(
         shape = RoundedCornerShape(Dimens.radiusMd),
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = if (isActive) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("older_installed_pack_card_${pack.id}")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(Dimens.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(Dimens.space3)
+            verticalArrangement = Arrangement.spacedBy(Dimens.space2)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -644,7 +660,7 @@ private fun CustomInstalledPackCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${pack.config.localizedName(uiLanguage)} · $sizeLabel",
+                    text = friendlyName,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
@@ -657,26 +673,34 @@ private fun CustomInstalledPackCard(
                     )
                 } else {
                     KomzStatusPill(
-                        text = stringResource(R.string.packs_status_installed),
+                        text = stringResource(R.string.voice_older_version_badge),
                         tone = KomzPillTone.Surface
                     )
                 }
             }
 
-            if (!isActive) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            Text(
+                text = approxSize,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+            )
+
+            Spacer(modifier = Modifier.height(Dimens.space1))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (!isActive) {
                     KomzPrimaryPillButton(
                         text = stringResource(R.string.packs_action_set_active),
                         onClick = onSetActive
                     )
-                    KomzSoftDangerPillButton(
-                        text = stringResource(R.string.packs_action_delete),
-                        onClick = onDelete
-                    )
                 }
+                KomzSoftDangerPillButton(
+                    text = stringResource(R.string.packs_action_delete),
+                    onClick = onDelete
+                )
             }
         }
     }

@@ -245,8 +245,15 @@ class ModelDownloadWorker(
                 for (fileSpec in files) {
                     val destFile = File(workDir, fileSpec.name)
                     if (destFile.isFile && fileSpec.size > 0L && destFile.length() == fileSpec.size) {
-                        completedPreviousFilesBytes += fileSpec.size
-                        continue
+                        val shaOk = fileSpec.sha256.isNullOrBlank() ||
+                            ModelPackManager.computeSha256Hex(destFile)
+                                .equals(fileSpec.sha256.trim(), ignoreCase = true)
+                        if (shaOk) {
+                            completedPreviousFilesBytes += fileSpec.size
+                            continue
+                        } else {
+                            destFile.delete()
+                        }
                     }
                     ResumableFileDownloader.downloadFileResumable(
                         httpClient = httpClient,
@@ -294,8 +301,15 @@ class ModelDownloadWorker(
                 throw IOException("Unsupported model pack format for ${pack.id}")
             }
 
-            // If no active pack is set yet, activate the newly installed pack automatically.
-            if (container.preferences.activeModelPackId.isNullOrBlank()) {
+            // Activate automatically if no active pack is set yet, if migrating from a legacy pack,
+            // or if this pack upgrades the active pack's tier (e.g. komz-mini-v3 -> komz-mini-v4).
+            val currentActiveId = container.preferences.activeModelPackId
+            val currentTier = currentActiveId?.let { ModelCatalogRepository.inferTier(null, it) }
+            val downloadedTier = ModelCatalogRepository.inferTier(pack.tier, pack.id)
+            val shouldAutoActivate = currentActiveId.isNullOrBlank() ||
+                currentActiveId in ModelCatalogRepository.LEGACY_PACK_IDS ||
+                (currentTier != null && currentTier == downloadedTier)
+            if (shouldAutoActivate) {
                 container.preferences.activeModelPackId = pack.id
             }
             container.preferences.onboardingCompleted = true
@@ -321,6 +335,17 @@ class ModelDownloadWorker(
             val req = android.text.format.Formatter.formatShortFileSize(applicationContext, e.requiredBytes)
             val avail = android.text.format.Formatter.formatShortFileSize(applicationContext, e.availableBytes)
             val msg = applicationContext.getString(R.string.errors_storage_full_body, req, avail)
+            ModelDownloadTracker.update(
+                ModelDownloadProgress(
+                    packId = pack.id,
+                    phase = DownloadPhase.FAILED,
+                    errorMessage = msg
+                )
+            )
+            Result.failure(Data.Builder().putString(KEY_ERROR, msg).build())
+        } catch (e: ModelVerificationException) {
+            workDir.deleteRecursively()
+            val msg = e.message ?: applicationContext.getString(R.string.errors_download_failed_body)
             ModelDownloadTracker.update(
                 ModelDownloadProgress(
                     packId = pack.id,

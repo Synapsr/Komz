@@ -35,10 +35,11 @@ class ModelPackConfigTest {
     @Test
     fun fullConfigJsonRoundTrip() {
         val original = ModelPackConfig(
-            id = "fr-parakeet-tdt-0.6b-v3-int8",
-            name = "Pro — temporary French model",
-            language = "fr",
-            version = "v3",
+            id = "komz-pro-v3",
+            name = "Komz Pro v3 — Breton (Parakeet-TDT)",
+            language = "br",
+            tier = "pro",
+            version = "3.0",
             featureDim = 128,
             sampleRate = 16_000,
             modelType = "nemo_transducer",

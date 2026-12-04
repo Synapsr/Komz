@@ -123,28 +123,24 @@ jobs:
           name: komz-android-test-apks
           path: /tmp/komz-apks
 
-      - name: Cache Light French model pack
+      - name: Cache Komz Mini v3 model pack
         id: cache-light-model
         uses: actions/cache@v4
         with:
           path: /tmp/komz-light-model
-          key: komz-light-model-fr-fastconformer-115m-int8-v1
+          key: komz-light-model-komz-mini-v3-v1
 
-      - name: Download and extract Light model pack for instrumented ASR test
+      - name: Download Komz Mini v3 model pack for instrumented ASR test
         if: steps.cache-light-model.outputs.cache-hit != 'true'
         run: |
           mkdir -p /tmp/komz-light-model
-          curl -fL --retry 3 -o /tmp/light.tar.bz2 \
-            "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8.tar.bz2"
-          tar -xjf /tmp/light.tar.bz2 --strip-components=2 -C /tmp/komz-light-model \
-            ./sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8/encoder.int8.onnx \
-            ./sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8/decoder.int8.onnx \
-            ./sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8/joiner.int8.onnx \
-            ./sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8/tokens.txt
+          for f in encoder.int8.onnx decoder.int8.onnx joiner.int8.onnx tokens.txt; do
+            curl -fL --retry 3 -o "/tmp/komz-light-model/${f}" \
+              "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/${f}"
+          done
           cat > /tmp/komz-light-model/config.json <<'EOF'
-          {"id":"fr-fastconformer-115m-int8","name":"Light — temporary French model","names":{"fr":"Léger — modèle français temporaire","en":"Light — temporary French model"},"language":"fr","featureDim":80,"sampleRate":16000,"modelType":"nemo_transducer"}
+          {"id":"komz-mini-v3","name":"Komz Mini v3 — Breton (Recommended)","names":{"fr":"Komz Mini v3 — Breton (Recommandé)","en":"Komz Mini v3 — Breton (Recommended)","br":"Komz Mini v3 — Brezhoneg (Erbedet)"},"language":"br","tier":"mini","version":"3.0","featureDim":80,"sampleRate":16000,"modelType":"nemo_transducer"}
           EOF
-          rm -f /tmp/light.tar.bz2
 
       - name: Run instrumented tests on Android emulator (debug E2E + release R8 smoke)
         uses: reactivecircus/android-emulator-runner@v2

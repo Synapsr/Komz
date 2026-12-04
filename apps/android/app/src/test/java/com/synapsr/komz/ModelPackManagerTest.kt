@@ -102,37 +102,106 @@ class ModelPackManagerTest {
     }
 
     @Test
-    fun installPerFilePackVerifiesSizeAndCreatesConfigWithFeatureDim128() {
+    fun installPerFilePackVerifiesSha256AndCreatesConfigForMiniAndProV3() {
         val modelsRoot = tempFolder.newFolder("models_per_file")
-        val dlDir = tempFolder.newFolder("dl_pro")
-        val filesContent = mapOf(
+        val manager = ModelPackManager(modelsRoot) { 10L * 1024L * 1024L * 1024L }
+
+        // 1. Komz Mini v3 (featureDim = 80) with SHA-256 verification
+        val dlMiniDir = tempFolder.newFolder("dl_mini")
+        val miniFiles = mapOf(
+            "encoder.int8.onnx" to ByteArray(128) { 4 },
+            "decoder.int8.onnx" to ByteArray(32) { 5 },
+            "joiner.int8.onnx" to ByteArray(16) { 6 },
+            "tokens.txt" to "<blk> 0\ndemat 1\n".toByteArray()
+        )
+        miniFiles.forEach { (name, bytes) -> File(dlMiniDir, name).writeBytes(bytes) }
+        val miniPack = ModelPack(
+            id = "komz-mini-v3",
+            name = "Komz Mini v3 — Breton (Recommended)",
+            language = "br",
+            tier = "mini",
+            version = "3.0",
+            featureDim = 80,
+            downloadSize = miniFiles.values.sumOf { it.size.toLong() },
+            files = miniFiles.map { (name, bytes) ->
+                val f = File(dlMiniDir, name)
+                PackFile(
+                    name = name,
+                    size = bytes.size.toLong(),
+                    url = "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/$name",
+                    sha256 = ModelPackManager.computeSha256Hex(f)
+                )
+            }
+        )
+        val installedMini = manager.installFromPerFileDirectory(miniPack, dlMiniDir)
+        assertEquals("komz-mini-v3", installedMini.id)
+        assertEquals(80, installedMini.config.featureDim)
+        assertEquals(16_000, installedMini.config.sampleRate)
+        assertEquals("nemo_transducer", installedMini.config.modelType)
+        assertEquals("mini", installedMini.config.tier)
+        assertEquals("3.0", installedMini.config.version)
+        assertTrue(manager.isPackInstalled("komz-mini-v3"))
+
+        // 2. Komz Pro v3 (featureDim = 128) with SHA-256 verification
+        val dlProDir = tempFolder.newFolder("dl_pro")
+        val proFiles = mapOf(
             "encoder.int8.onnx" to ByteArray(256) { 1 },
             "decoder.int8.onnx" to ByteArray(64) { 2 },
             "joiner.int8.onnx" to ByteArray(32) { 3 },
             "tokens.txt" to "<blk> 0\nc'h 1\n".toByteArray()
         )
-        filesContent.forEach { (name, bytes) -> File(dlDir, name).writeBytes(bytes) }
-
-        val pack = ModelPack(
-            id = "fr-parakeet-tdt-0.6b-v3-int8",
-            name = "Pro — temporary French model",
-            language = "fr",
+        proFiles.forEach { (name, bytes) -> File(dlProDir, name).writeBytes(bytes) }
+        val proPack = ModelPack(
+            id = "komz-pro-v3",
+            name = "Komz Pro v3 — Breton (Parakeet-TDT)",
+            language = "br",
+            tier = "pro",
+            version = "3.0",
             featureDim = 128,
-            downloadSize = filesContent.values.sumOf { it.size.toLong() },
-            files = filesContent.map { (name, bytes) ->
-                PackFile(name = name, size = bytes.size.toLong(), url = "https://example.org/$name")
+            downloadSize = proFiles.values.sumOf { it.size.toLong() },
+            files = proFiles.map { (name, bytes) ->
+                val f = File(dlProDir, name)
+                PackFile(
+                    name = name,
+                    size = bytes.size.toLong(),
+                    url = "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/$name",
+                    sha256 = ModelPackManager.computeSha256Hex(f)
+                )
             }
         )
+        val installedPro = manager.installFromPerFileDirectory(proPack, dlProDir)
+        assertEquals(128, installedPro.config.featureDim)
+        assertEquals("pro", installedPro.config.tier)
+        assertEquals("3.0", installedPro.config.version)
+        assertTrue(manager.isPackInstalled("komz-pro-v3"))
 
-        val manager = ModelPackManager(modelsRoot) { 10L * 1024L * 1024L * 1024L }
-        val installed = manager.installFromPerFileDirectory(pack, dlDir)
-
-        assertEquals(128, installed.config.featureDim)
-        assertTrue(manager.isPackInstalled(pack.id))
-
-        val loadedCfg = ModelPackConfig.loadFromDirectory(installed.directory)
+        val loadedCfg = ModelPackConfig.loadFromDirectory(installedPro.directory)
         assertEquals(128, loadedCfg.featureDim)
-        assertEquals("fr-parakeet-tdt-0.6b-v3-int8", loadedCfg.id)
+        assertEquals("komz-pro-v3", loadedCfg.id)
+        assertEquals("pro", loadedCfg.tier)
+
+        // 3. Per-file SHA-256 mismatch rejects installation atomically
+        val dlCorruptDir = tempFolder.newFolder("dl_corrupt")
+        File(dlCorruptDir, "encoder.int8.onnx").writeBytes(byteArrayOf(9, 9, 9))
+        val corruptPack = ModelPack(
+            id = "komz-corrupt-v3",
+            name = "Corrupt",
+            files = listOf(
+                PackFile(
+                    name = "encoder.int8.onnx",
+                    size = 3L,
+                    url = "https://example.org/encoder.int8.onnx",
+                    sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+                )
+            )
+        )
+        try {
+            manager.installFromPerFileDirectory(corruptPack, dlCorruptDir)
+            fail("Expected ModelVerificationException on per-file SHA-256 mismatch")
+        } catch (_: ModelVerificationException) {
+            // Expected
+        }
+        assertFalse(manager.isPackInstalled("komz-corrupt-v3"))
     }
 
     @Test

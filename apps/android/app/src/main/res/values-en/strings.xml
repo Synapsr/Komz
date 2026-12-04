@@ -1,33 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Local Android-only English overrides for keys not yet present in design/strings/*.json.
-    All shared UI copy comes directly from design/generated/android/res/.
+    Local Android-only English resources for keys not present in design/strings/*.json.
+    All shared UI copy comes from design/generated/android/res/.
 -->
 <resources>
     <string name="onboarding_skip">Set up later</string>
 
     <string name="packs_disk_available">Available storage: %1$s</string>
-    <string name="packs_none_installed">No voice pack installed</string>
-    <string name="packs_none_installed_cta">Install a pack in Settings</string>
-    <string name="packs_loading">Loading model…</string>
-    <string name="packs_custom_badge">Custom</string>
-    <string name="packs_import_success">Model imported: %1$s</string>
-    <string name="packs_download_channel_name">Model downloads</string>
+    <string name="packs_none_installed">No voice installed</string>
+    <string name="packs_none_installed_cta">Install a voice in Settings</string>
+    <string name="packs_loading">Loading voice…</string>
+    <string name="packs_download_channel_name">Voice downloads</string>
     <string name="packs_download_notification_title">Downloading %1$s</string>
     <string name="packs_download_notification_installing">Installing %1$s…</string>
 
+    <!-- Breton v3 voice selector (plain language, zero jargon) -->
+    <string name="voice_mini_name">Komz Mini</string>
+    <string name="voice_mini_badge">Recommended</string>
+    <string name="voice_mini_description">Fast and light, ideal for everyday use</string>
+    <string name="voice_pro_name">Komz Pro</string>
+    <string name="voice_pro_description">Advanced version, Breton + 25 languages</string>
+    <string name="voice_onboarding_badge" formatted="false">Breton · 100% offline</string>
+    <string name="voice_onboarding_install_cta">Install %1$s</string>
+    <string name="voice_onboarding_choose_other">Choose another voice</string>
+    <string name="voice_onboarding_wifi_hint">~%1$s · One-time download · Wi-Fi recommended</string>
+    <string name="voice_chooser_title">Choose a voice</string>
+    <string name="voice_section_title">Breton voice</string>
+    <string name="voice_manager_subtitle">Downloaded once, the voice then works offline.</string>
+    <string name="voice_update_available_badge">Update available</string>
+    <string name="voice_update_cta">Update</string>
+    <string name="voice_update_banner_title">New version available (%1$s)</string>
+    <string name="voice_update_banner_body">Download the latest Breton voice in one tap.</string>
+    <string name="voice_older_version_badge">Older version</string>
+    <string name="voice_install_simple">Install</string>
+    <string name="voice_delete_confirm_title">Delete %1$s?</string>
+    <string name="voice_done_subtitle">%1$s is ready. Komz now works offline.</string>
+    <string name="voice_downloading_subtitle">Setting up %1$s on your device…</string>
+
+    <!-- Discrete technical info dialog (ⓘ) -->
+    <string name="a11y_model_info">Information about %1$s</string>
+    <string name="model_info_generation">Generation</string>
+    <string name="model_info_id">Identifier</string>
+    <string name="model_info_size">Exact size</string>
+    <string name="model_info_language">Languages</string>
+    <string name="model_info_language_br">Breton (br)</string>
+    <string name="model_info_language_pro">Breton (br) + 25 languages</string>
+    <string name="model_info_open_card">View model card</string>
+
+    <!-- Permissions -->
     <string name="permissions_mic_rationale_title">Microphone access</string>
     <string name="permissions_mic_rationale_body">Komz needs microphone access to hear your voice and transcribe it locally on your device. Nothing leaves your phone without your explicit consent.</string>
     <string name="permissions_mic_allow">Allow microphone</string>
 
-    <string name="feedback_audio_unavailable">Audio for this item is no longer kept on the device — only a local rating can be saved.</string>
+    <!-- Frictionless 1-tap feedback & one-time consent -->
+    <string name="feedback_audio_unavailable">Audio for this item is no longer kept on the device.</string>
+    <string name="feedback_consent_sheet_title">Help improve Breton?</string>
+    <string name="feedback_consent_sheet_body">Your voice clip and rating help improve the open Breton Komz model. No account, no tracking — you can change your mind anytime in Settings.</string>
+    <string name="feedback_consent_accept_cta">Accept &amp; send</string>
+    <string name="feedback_consent_later_cta">Not now</string>
+    <string name="feedback_thanks_toast">Thanks!</string>
+    <string name="feedback_thanks_inline">Thanks!</string>
+    <string name="feedback_correction_sent_toast">Correction sent, thanks!</string>
+    <string name="feedback_negative_followup_prompt">Thanks! Would you like to fix the text to help us even more? (optional)</string>
+    <string name="feedback_negative_followup_fix_cta">Fix the text</string>
+    <string name="feedback_negative_followup_dismiss_cta">No thanks</string>
+    <string name="feedback_correction_sheet_title">Fix the text</string>
+    <string name="feedback_correction_send_cta">Send correction</string>
 
-    <string name="settings_catalog_url_label">Remote model catalog URL (optional)</string>
-    <string name="settings_catalog_url_placeholder">https://models.komz.example/catalog.json</string>
-    <string name="settings_catalog_refresh">Refresh catalog</string>
+    <!-- Clean Settings -->
+    <string name="settings_feedback_section_title">Voice feedback sharing</string>
+    <string name="settings_feedback_consent_title">Share my voice feedback</string>
+    <string name="settings_feedback_consent_body">Sends your voice clip and rating when you tap 👍 or 👎 to improve open Breton. No account or tracking.</string>
+    <string name="settings_gdpr_id_label">Anonymous ID (GDPR)</string>
+    <string name="settings_gdpr_id_copied">ID copied</string>
+    <string name="a11y_copy_gdpr_id">Copy anonymous ID</string>
     <string name="settings_feedback_retry_now">Retry sending now</string>
     <string name="settings_language_system">System</string>
     <string name="settings_saved_toast">Settings saved</string>
+    <string name="settings_about_komz_body">Komz is open-source software (Apache-2.0) created by Synapsr &amp; Lumy to make offline Breton speech-to-text accessible to everyone.</string>
     <string name="settings_licenses_body">Open-source libraries &amp; assets:\n• Allo (Round 0) — SIL OFL-1.1\n• Phosphor Icons — MIT\n• Komz Sky Shader — Apache-2.0\n• sherpa-onnx (v2.0.3) — Apache-2.0\n• ONNX Runtime — MIT\n• Silero VAD — MIT\n• AndroidX &amp; Jetpack Compose — Apache-2.0\n• OkHttp — Apache-2.0\n• Apache Commons Compress — Apache-2.0\n• Kotlin &amp; kotlinx.serialization — Apache-2.0</string>
 
     <string name="errors_generic">Error: %1$s</string>

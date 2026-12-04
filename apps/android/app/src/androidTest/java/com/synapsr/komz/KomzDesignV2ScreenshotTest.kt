@@ -86,25 +86,17 @@ class KomzDesignV2ScreenshotTest {
             directory = app.filesDir,
             config = ModelPackConfig(
                 id = ModelCatalogRepository.LIGHT_PACK_ID,
-                name = "Light — temporary French model",
+                name = "Komz Mini v3 — Breton (Recommended)",
                 names = mapOf(
-                    "fr" to "Léger — modèle français temporaire",
-                    "en" to "Light — temporary French model"
-                )
+                    "fr" to "Komz Mini v3 — Breton (Recommandé)",
+                    "en" to "Komz Mini v3 — Breton (Recommended)",
+                    "br" to "Komz Mini v3 — Brezhoneg (Erbedet)"
+                ),
+                language = "br",
+                tier = "mini",
+                version = "3.0"
             ),
-            diskSizeBytes = 106_902_947L
-        )
-
-        val customPreviewInstalled = InstalledModelPack(
-            id = "br-dev-preview",
-            directory = app.filesDir,
-            config = ModelPackConfig(
-                id = "br-dev-preview",
-                name = "br-dev-preview",
-                names = mapOf("fr" to "br-dev-preview", "en" to "br-dev-preview"),
-                language = "br"
-            ),
-            diskSizeBytes = 118_000_000L
+            diskSizeBytes = 136_487_451L
         )
 
         val modelsIdle = ModelsUiState(
@@ -123,7 +115,7 @@ class KomzDesignV2ScreenshotTest {
 
         val modelsManager = ModelsUiState(
             catalog = catalog,
-            installedPacks = listOf(lightInstalled, customPreviewInstalled),
+            installedPacks = listOf(lightInstalled),
             activePack = lightInstalled,
             availableDiskBytes = 5_300_000_000L
         )
@@ -183,9 +175,11 @@ class KomzDesignV2ScreenshotTest {
             activeModelPackId = ModelCatalogRepository.LIGHT_PACK_ID,
             onboardingCompleted = true,
             feedbackServerUrlOverride = "",
-            effectiveFeedbackServerUrl = "",
+            effectiveFeedbackServerUrl = BuildConfig.FEEDBACK_URL,
             remoteCatalogUrlOverride = "",
-            effectiveRemoteCatalogUrl = "",
+            effectiveRemoteCatalogUrl = ModelCatalogRepository.DEFAULT_CATALOG_URL,
+            feedbackConsentGranted = false,
+            clientId = "8a3f1c2e-9b4d-4e7a-a1c5-2f8d6e4b9012",
             appLanguage = langTag,
             appearanceMode = AppPreferences.APPEARANCE_SYSTEM
         )
@@ -228,7 +222,7 @@ class KomzDesignV2ScreenshotTest {
                         captureState = CaptureUiState(phase = CapturePhase.IDLE),
                         modelsState = modelsIdle,
                         darkTheme = isDark,
-                        feedbackServerConfigured = false,
+                        feedbackConsentGranted = false,
                         snackbarHostState = SnackbarHostState(),
                         onStartRecording = {},
                         onStopRecording = {},
@@ -254,7 +248,7 @@ class KomzDesignV2ScreenshotTest {
                         ),
                         modelsState = modelsIdle,
                         darkTheme = isDark,
-                        feedbackServerConfigured = false,
+                        feedbackConsentGranted = false,
                         snackbarHostState = SnackbarHostState(),
                         onStartRecording = {},
                         onStopRecording = {},
@@ -276,7 +270,7 @@ class KomzDesignV2ScreenshotTest {
                         ),
                         modelsState = modelsIdle,
                         darkTheme = isDark,
-                        feedbackServerConfigured = false,
+                        feedbackConsentGranted = false,
                         snackbarHostState = SnackbarHostState(),
                         onStartRecording = {},
                         onStopRecording = {},
@@ -298,7 +292,7 @@ class KomzDesignV2ScreenshotTest {
                         ),
                         modelsState = modelsIdle,
                         darkTheme = isDark,
-                        feedbackServerConfigured = false,
+                        feedbackConsentGranted = false,
                         snackbarHostState = SnackbarHostState(),
                         onStartRecording = {},
                         onStopRecording = {},
@@ -328,10 +322,7 @@ class KomzDesignV2ScreenshotTest {
                         onCancelDownload = {},
                         onSetActivePack = {},
                         onDeletePack = {},
-                        onImportModelFolder = {},
-                        onRefreshCatalog = {},
-                        onSaveCatalogUrl = {},
-                        onSaveFeedbackUrl = {},
+                        onSetFeedbackConsent = {},
                         onRetryFeedbackUploads = {},
                         onSelectLanguage = {},
                         onSelectAppearance = {},
@@ -347,10 +338,7 @@ class KomzDesignV2ScreenshotTest {
                         onCancelDownload = {},
                         onSetActivePack = {},
                         onDeletePack = {},
-                        onImportModelFolder = {},
-                        onRefreshCatalog = {},
-                        onSaveCatalogUrl = {},
-                        onSaveFeedbackUrl = {},
+                        onSetFeedbackConsent = {},
                         onRetryFeedbackUploads = {},
                         onSelectLanguage = {},
                         onSelectAppearance = {},
@@ -415,13 +403,10 @@ class KomzDesignV2ScreenshotTest {
                         composeRule.onAllNodesWithTag("copy_transcript_button").fetchSemanticsNodes().isNotEmpty()
                     }
                     ScreenCase.FEEDBACK_UNCHECKED -> composeRule.waitUntil(timeoutMillis = 5_000L) {
-                        composeRule.onAllNodesWithTag("feedback_submit_button").fetchSemanticsNodes().isNotEmpty()
+                        composeRule.onAllNodesWithTag("feedback_consent_accept").fetchSemanticsNodes().isNotEmpty()
                     }
                     ScreenCase.SETTINGS_PACKS_MANAGER -> composeRule.waitUntil(timeoutMillis = 5_000L) {
-                        composeRule.onAllNodesWithText(
-                            composeRule.activity.getString(R.string.packs_import_folder_title),
-                            useUnmergedTree = true
-                        ).fetchSemanticsNodes().isNotEmpty()
+                        composeRule.onAllNodesWithTag("voice_manager_title").fetchSemanticsNodes().isNotEmpty()
                     }
                     else -> Unit
                 }

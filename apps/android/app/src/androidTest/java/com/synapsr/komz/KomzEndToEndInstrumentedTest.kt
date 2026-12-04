@@ -2,10 +2,11 @@ package com.synapsr.komz
 
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -55,9 +56,9 @@ class KomzEndToEndInstrumentedTest {
 
     /**
      * Real on-device / emulator integration test using sherpa-onnx v2.0.3 + bundled Silero VAD
-     * + the Light model pack (`fr-fastconformer-115m-int8`) transcribing `fr-french.wav`.
+     * + the Komz Mini v3 Breton model pack (`komz-mini-v3`) transcribing `fr-french.wav`.
      *
-     * Skips gracefully via [assumeTrue] if the Light model pack is not installed on the device.
+     * Skips gracefully via [assumeTrue] if the model pack is not installed on the device.
      */
     @Test
     fun transcribesFrenchTestWavProgressivelyWithSherpaOnnxAndSileroVad() = runBlocking {
@@ -165,7 +166,7 @@ class KomzEndToEndInstrumentedTest {
                 text = transcriptText,
                 durationMs = 500L,
                 modelId = ModelCatalogRepository.LIGHT_PACK_ID,
-                modelVersion = "1.0",
+                modelVersion = "3.0",
                 source = FeedbackMetadata.SOURCE_MIC,
                 audioFilePath = wavFile.absolutePath
             )
@@ -175,14 +176,16 @@ class KomzEndToEndInstrumentedTest {
                 directory = app.filesDir,
                 config = ModelPackConfig(
                     id = ModelCatalogRepository.LIGHT_PACK_ID,
-                    name = "Light — temporary French model"
+                    name = "Komz Mini v3 — Breton (Recommended)",
+                    language = "br",
+                    tier = "mini",
+                    version = "3.0"
                 ),
-                diskSizeBytes = 107_000_000L
+                diskSizeBytes = 136_487_451L
             )
 
-            var submittedRating: String? = null
-            var submittedCorrection: String? = null
-            var submittedConsent: Boolean? = null
+            var consentGranted by mutableStateOf(false)
+            val submissions = mutableListOf<Triple<String, String?, Boolean>>()
             var activityContext: Context? = null
 
             composeRule.setContent {
@@ -199,7 +202,8 @@ class KomzEndToEndInstrumentedTest {
                             activePack = fakeInstalledPack
                         ),
                         darkTheme = false,
-                        feedbackServerConfigured = true,
+                        feedbackConsentGranted = consentGranted,
+                        onSetFeedbackConsent = { granted -> consentGranted = granted },
                         snackbarHostState = androidx.compose.material3.SnackbarHostState(),
                         onStartRecording = {},
                         onStopRecording = {},
@@ -207,9 +211,7 @@ class KomzEndToEndInstrumentedTest {
                         onCancelImport = {},
                         onResetForNewRecording = {},
                         onSubmitFeedback = { item, rating, corrected, consent ->
-                            submittedRating = rating
-                            submittedCorrection = corrected
-                            submittedConsent = consent
+                            submissions.add(Triple(rating, corrected, consent))
                             runBlocking {
                                 feedbackRepository.submitFeedback(
                                     transcriptionId = item.id,
@@ -253,33 +255,50 @@ class KomzEndToEndInstrumentedTest {
             }
             assertEquals(transcriptText, copied)
 
-            // 2. Tap thumbs-down in inline feedback strip -> FeedbackSheet opens with consent UNCHECKED
+            // 2. First tap on thumbs-down opens one-time consent sheet; tapping "Not now" sends NOTHING
             composeRule.onNodeWithTag("feedback_thumb_down").assertIsDisplayed().performClick()
             composeRule.waitForIdle()
+            composeRule.onNodeWithTag("feedback_consent_later").performScrollTo().performClick()
+            composeRule.waitForIdle()
+            assertFalse(consentGranted)
+            assertTrue(submissions.isEmpty())
 
-            composeRule.onNodeWithTag("feedback_consent_checkbox").performScrollTo().assertIsOff()
+            // 3. Tap thumbs-down again and accept one-time consent -> negative feedback sends IMMEDIATELY
+            composeRule.onNodeWithTag("feedback_thumb_down").assertIsDisplayed().performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("feedback_consent_accept").performScrollTo().performClick()
+            composeRule.waitForIdle()
 
-            // 3. Edit corrected text, check consent, tap Send
+            assertTrue(consentGranted)
+            assertEquals(1, submissions.size)
+            assertEquals(FeedbackMetadata.RATING_BAD, submissions[0].first)
+            assertEquals(null, submissions[0].second)
+            assertEquals(true, submissions[0].third)
+
+            // 4. Optional non-blocking correction prompt appears -> open, edit, send correction
+            composeRule.onNodeWithTag("feedback_negative_followup_card").assertIsDisplayed()
+            composeRule.onNodeWithTag("feedback_open_correction_button").assertIsDisplayed().performClick()
+            composeRule.waitForIdle()
             composeRule.onNodeWithTag("feedback_corrected_field").performScrollTo().performTextClearance()
             composeRule.onNodeWithTag("feedback_corrected_field")
                 .performTextInput("Bonjour de Brest, c'hwi a zo mat.")
-            composeRule.onNodeWithTag("feedback_consent_checkbox").performScrollTo().performClick()
-            composeRule.onNodeWithTag("feedback_consent_checkbox").assertIsOn()
-            composeRule.onNodeWithTag("feedback_submit_button").performScrollTo().performClick()
+            composeRule.onNodeWithTag("feedback_correction_submit").performScrollTo().performClick()
             composeRule.waitForIdle()
 
-            assertEquals(FeedbackMetadata.RATING_BAD, submittedRating)
-            assertEquals("Bonjour de Brest, c'hwi a zo mat.", submittedCorrection)
-            assertEquals(true, submittedConsent)
+            assertEquals(2, submissions.size)
+            assertEquals(FeedbackMetadata.RATING_BAD, submissions[1].first)
+            assertEquals("Bonjour de Brest, c'hwi a zo mat.", submissions[1].second)
+            assertEquals(true, submissions[1].third)
 
-            // 4. Verify queued feedback uploads to MockWebServer per the API contract
-            mockServer.enqueue(MockResponse().setResponseCode(201).setBody("""{"id":"fb-e2e-1"}"""))
+            // 5. Verify the correction updated the pending feedback in-place -> 1 clean upload!
+            mockServer.enqueue(MockResponse().setResponseCode(201).setBody("""{"id":"fb-e2e-merged"}"""))
             val stillNeedsRetry = feedbackRepository.processQueueOnce()
             val pendingAfter = container.database.feedbackQueueDao().getPending()
             assertFalse(
                 "Expected feedback queue to drain cleanly, remaining=${pendingAfter.map { "${it.status}:${it.lastError}" }}",
                 stillNeedsRetry
             )
+            assertEquals(1, mockServer.requestCount)
 
             val recordedRequest = mockServer.takeRequest(5, TimeUnit.SECONDS)
             assertNotNull("Expected POST /v1/feedback request on MockWebServer", recordedRequest)

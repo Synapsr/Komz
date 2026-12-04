@@ -29,13 +29,15 @@ data class ModelPack(
     val id: String,
     val name: String,
     val names: Map<String, String>? = null,
-    val language: String = "fr",
+    val language: String = "br",
+    val tier: String? = null,
     val version: String? = null,
     val featureDim: Int = 80,
     val sampleRate: Int = 16_000,
     val modelType: String = "nemo_transducer",
     val downloadSize: Long = 0L,
     val recommendedFor: List<String> = emptyList(),
+    val huggingfaceUrl: String? = null,
     val archive: PackArchive? = null,
     val files: List<PackFile>? = null
 ) {
@@ -47,6 +49,31 @@ data class ModelPack(
 
     val isPerFilePack: Boolean
         get() = !files.isNullOrEmpty()
+
+    val isMiniTier: Boolean
+        get() = tier.equals("mini", ignoreCase = true) || id.contains("mini", ignoreCase = true)
+
+    val isProTier: Boolean
+        get() = tier.equals("pro", ignoreCase = true) || id.contains("pro", ignoreCase = true)
+
+    val effectiveInfoUrl: String
+        get() = huggingfaceUrl?.takeIf { it.isNotBlank() } ?: ModelCatalogRepository.MODELS_PAGE_URL
+
+    /**
+     * Human-friendly generation label for the discrete info sheet (e.g. "v3" or "v3.1").
+     */
+    val generationLabel: String
+        get() {
+            val rawVersion = version?.trim()?.removePrefix("v")?.removePrefix("V")
+            if (!rawVersion.isNullOrBlank()) {
+                val parts = rawVersion.split('.')
+                val major = parts.getOrNull(0)
+                val minor = parts.getOrNull(1)
+                return if (minor == null || minor == "0") "v$major" else "v$rawVersion"
+            }
+            val match = Regex("-v(\\d+(?:\\.\\d+)?)").find(id)
+            return match?.let { "v${it.groupValues[1]}" } ?: "v3"
+        }
 
     /**
      * Returns the pack name in the requested UI language (`names[uiLanguage] ?? name`).
@@ -79,8 +106,18 @@ data class PackFile(
 )
 
 object ModelCatalogRepository {
-    const val LIGHT_PACK_ID = "fr-fastconformer-115m-int8"
-    const val PRO_PACK_ID = "fr-parakeet-tdt-0.6b-v3-int8"
+    const val DEFAULT_CATALOG_URL = "https://komz.synapsr.io/catalog.json"
+    const val FALLBACK_CATALOG_URL =
+        "https://raw.githubusercontent.com/Synapsr/Komz/main/models/catalog.json"
+    const val MODELS_PAGE_URL = "https://komz.synapsr.io/models"
+
+    const val LIGHT_PACK_ID = "komz-mini-v3"
+    const val PRO_PACK_ID = "komz-pro-v3"
+
+    val LEGACY_PACK_IDS: Set<String> = setOf(
+        "fr-fastconformer-115m-int8",
+        "fr-parakeet-tdt-0.6b-v3-int8"
+    )
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -88,8 +125,8 @@ object ModelCatalogRepository {
     }
 
     /**
-     * Embedded default catalog matching the Komz shared specification.
-     * Works completely standalone with zero server dependency.
+     * Embedded default catalog matching `models/catalog.json` (Breton Komz v3).
+     * Works completely standalone with zero server dependency when offline.
      */
     val DEFAULT_CATALOG_JSON: String = """
         {
@@ -101,52 +138,91 @@ object ModelCatalogRepository {
           },
           "packs": [
             {
-              "id": "fr-fastconformer-115m-int8",
-              "name": "Light — temporary French model",
+              "id": "komz-mini-v3",
+              "name": "Komz Mini v3 — Breton (Recommended)",
               "names": {
-                "fr": "Léger — modèle français temporaire",
-                "en": "Light — temporary French model"
+                "fr": "Komz Mini v3 — Breton (Recommandé)",
+                "en": "Komz Mini v3 — Breton (Recommended)",
+                "br": "Komz Mini v3 — Brezhoneg (Erbedet)"
               },
-              "language": "fr",
+              "language": "br",
+              "tier": "mini",
+              "version": "3.0",
               "featureDim": 80,
-              "downloadSize": 106902947,
-              "recommendedFor": ["mobile"],
-              "archive": {
-                "format": "tar.bz2",
-                "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8.tar.bz2"
-              }
-            },
-            {
-              "id": "fr-parakeet-tdt-0.6b-v3-int8",
-              "name": "Pro — temporary French model",
-              "names": {
-                "fr": "Pro — modèle français temporaire",
-                "en": "Pro — temporary French model"
-              },
-              "language": "fr",
-              "featureDim": 128,
-              "downloadSize": 670576784,
-              "recommendedFor": ["desktop"],
+              "downloadSize": 136487451,
+              "recommendedFor": [
+                "mobile",
+                "desktop"
+              ],
+              "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-mini-v3",
               "files": [
                 {
                   "name": "encoder.int8.onnx",
-                  "size": 652282294,
-                  "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/encoder.int8.onnx"
+                  "size": 131113622,
+                  "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/encoder.int8.onnx",
+                  "sha256": "db2fe49d91228b1b2fbc74cd83b9890f552f6b5b760d28c87aacef43636a834e"
+                },
+                {
+                  "name": "decoder.int8.onnx",
+                  "size": 3955864,
+                  "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/decoder.int8.onnx",
+                  "sha256": "7bf0da2796888dcc1d1d0b394be0c3833067e1c1c5f1f9e14d9935226ca63989"
+                },
+                {
+                  "name": "joiner.int8.onnx",
+                  "size": 1408182,
+                  "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/joiner.int8.onnx",
+                  "sha256": "38ed712a8a2d10bf7447853f13c09a3e2e1b1a6e82c5bbfcf739dff2f1491c56"
+                },
+                {
+                  "name": "tokens.txt",
+                  "size": 9783,
+                  "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/tokens.txt",
+                  "sha256": "0af0c111721518680ba2318aab533544958b99f5b951e58dcfd85230a51149ad"
+                }
+              ]
+            },
+            {
+              "id": "komz-pro-v3",
+              "name": "Komz Pro v3 — Breton (Parakeet-TDT)",
+              "names": {
+                "fr": "Komz Pro v3 — Breton (Parakeet-TDT)",
+                "en": "Komz Pro v3 — Breton (Parakeet-TDT)",
+                "br": "Komz Pro v3 — Brezhoneg (Parakeet-TDT)"
+              },
+              "language": "br",
+              "tier": "pro",
+              "version": "3.0",
+              "featureDim": 128,
+              "downloadSize": 670576822,
+              "recommendedFor": [
+                "desktop"
+              ],
+              "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-pro-v3",
+              "files": [
+                {
+                  "name": "encoder.int8.onnx",
+                  "size": 652282332,
+                  "url": "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/encoder.int8.onnx",
+                  "sha256": "9d1d4f8489a5a0833f44ac836139ed807cc17b7c91fd817ec0fcf16078781fba"
                 },
                 {
                   "name": "decoder.int8.onnx",
                   "size": 11845274,
-                  "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/decoder.int8.onnx"
+                  "url": "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/decoder.int8.onnx",
+                  "sha256": "1f2b4634ff79c5f03a77a53061500bbe2f2e6ba2f96e594bd12c52736210476f"
                 },
                 {
                   "name": "joiner.int8.onnx",
                   "size": 6355277,
-                  "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/joiner.int8.onnx"
+                  "url": "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/joiner.int8.onnx",
+                  "sha256": "5fddd2c048474dfd30ce39ea5743d0f682249815bc00f01b3f20b4a08b8b4814"
                 },
                 {
                   "name": "tokens.txt",
                   "size": 93939,
-                  "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/tokens.txt"
+                  "url": "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/tokens.txt",
+                  "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"
                 }
               ]
             }
@@ -163,28 +239,143 @@ object ModelCatalogRepository {
     fun embeddedCatalog(): ModelCatalog = parseCatalog(DEFAULT_CATALOG_JSON)
 
     /**
-     * Fetches a remote catalog JSON when [remoteUrl] is non-blank, falling back to the embedded
-     * catalog if [remoteUrl] is blank or unreachable.
+     * Fetches the remote catalog from [remoteUrl], silently falling back to [fallbackUrl]
+     * (raw GitHub mirror) and finally to the embedded Breton v3 catalog when offline.
      */
     suspend fun loadCatalog(
         remoteUrl: String?,
-        httpClient: OkHttpClient
+        httpClient: OkHttpClient,
+        fallbackUrl: String? = FALLBACK_CATALOG_URL
     ): Pair<ModelCatalog, Boolean> = withContext(Dispatchers.IO) {
-        val trimmed = remoteUrl?.trim().orEmpty()
-        if (trimmed.isEmpty()) {
-            return@withContext embeddedCatalog() to false
+        val candidates = buildList {
+            remoteUrl?.trim()?.takeIf { it.isNotEmpty() }?.let { add(it) }
+            fallbackUrl?.trim()?.takeIf { it.isNotEmpty() && it !in this }?.let { add(it) }
         }
-        try {
-            val request = Request.Builder().url(trimmed).get().build()
-            httpClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    throw IOException("HTTP ${response.code}")
+        for (url in candidates) {
+            val parsed = runCatching {
+                val request = Request.Builder().url(url).get().build()
+                httpClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        throw IOException("HTTP ${response.code}")
+                    }
+                    val body = response.body?.string() ?: throw IOException("Empty catalog response")
+                    parseCatalog(body)
                 }
-                val body = response.body?.string() ?: throw IOException("Empty catalog response")
-                parseCatalog(body) to true
+            }.getOrNull()
+            if (parsed != null) {
+                return@withContext parsed to true
             }
-        } catch (_: Exception) {
-            embeddedCatalog() to false
         }
+        embeddedCatalog() to false
+    }
+
+    /**
+     * Resolves which installed pack should be active, gently migrating away from legacy temporary
+     * French packs when a Breton v3 (or newer) pack is already present.
+     */
+    fun resolvePreferredActivePack(
+        installedPacks: List<InstalledModelPack>,
+        savedActiveId: String?,
+        catalog: ModelCatalog
+    ): InstalledModelPack? {
+        if (installedPacks.isEmpty()) return null
+        val savedPack = savedActiveId?.let { id -> installedPacks.firstOrNull { it.id == id } }
+        if (savedPack != null && savedPack.id !in LEGACY_PACK_IDS) {
+            return savedPack
+        }
+        val nonLegacy = installedPacks.filter { it.id !in LEGACY_PACK_IDS }
+        if (nonLegacy.isNotEmpty()) {
+            val recommendedIds = catalog.packs
+                .filter { it.isRecommendedForMobile }
+                .map { it.id }
+                .toSet()
+            return nonLegacy.firstOrNull { it.id == LIGHT_PACK_ID }
+                ?: nonLegacy.firstOrNull { it.id in recommendedIds }
+                ?: nonLegacy.first()
+        }
+        return savedPack ?: installedPacks.first()
+    }
+
+    /**
+     * Detects whether the current [catalog] offers a newer model update for [activePack]
+     * (either a future version like v4 for the same tier, a newer version of the same pack id,
+     * or a migration from a legacy temporary French pack to Breton v3).
+     */
+    fun findAvailableUpdate(
+        catalog: ModelCatalog,
+        installedPacks: List<InstalledModelPack>,
+        activePack: InstalledModelPack?
+    ): ModelPack? {
+        if (activePack == null || catalog.packs.isEmpty()) return null
+        val installedIds = installedPacks.map { it.id }.toSet()
+
+        if (activePack.id in LEGACY_PACK_IDS) {
+            val preferPro = activePack.id.contains("parakeet", ignoreCase = true) ||
+                activePack.id.contains("pro", ignoreCase = true)
+            val target = if (preferPro) {
+                catalog.packs.firstOrNull { it.isProTier }
+            } else {
+                catalog.packs.firstOrNull { it.isRecommendedForMobile }
+                    ?: catalog.packs.firstOrNull { it.isMiniTier }
+            } ?: catalog.packs.firstOrNull()
+            return target?.takeIf { it.id !in installedIds }
+        }
+
+        val sameIdPack = catalog.packs.firstOrNull { it.id == activePack.id }
+        if (sameIdPack != null && isNewerVersion(sameIdPack.version, activePack.config.version)) {
+            return sameIdPack
+        }
+
+        val activeTier = inferTier(activePack.config.tier, activePack.id)
+        if (activeTier != null) {
+            val newerTierPack = catalog.packs.firstOrNull { candidate ->
+                val candidateTier = inferTier(candidate.tier, candidate.id)
+                candidateTier == activeTier &&
+                    candidate.id != activePack.id &&
+                    candidate.id !in installedIds &&
+                    (activePack.config.version.isNullOrBlank() ||
+                        isNewerVersion(candidate.version, activePack.config.version) ||
+                        extractMajorFromId(candidate.id) > extractMajorFromId(activePack.id))
+            }
+            if (newerTierPack != null) {
+                return newerTierPack
+            }
+        }
+        return null
+    }
+
+    fun hasUpdateForPack(catalogPack: ModelPack, installedPack: InstalledModelPack?): Boolean {
+        if (installedPack == null) return false
+        return isNewerVersion(catalogPack.version, installedPack.config.version)
+    }
+
+    fun isNewerVersion(candidate: String?, current: String?): Boolean {
+        val candParts = parseVersionParts(candidate) ?: return false
+        val currParts = parseVersionParts(current) ?: return true
+        val maxLen = maxOf(candParts.size, currParts.size)
+        for (i in 0 until maxLen) {
+            val c = candParts.getOrElse(i) { 0 }
+            val cur = currParts.getOrElse(i) { 0 }
+            if (c != cur) return c > cur
+        }
+        return false
+    }
+
+    internal fun inferTier(tier: String?, id: String): String? = when {
+        tier.equals("mini", ignoreCase = true) -> "mini"
+        tier.equals("pro", ignoreCase = true) -> "pro"
+        id.contains("mini", ignoreCase = true) -> "mini"
+        id.contains("pro", ignoreCase = true) -> "pro"
+        else -> null
+    }
+
+    private fun extractMajorFromId(id: String): Int =
+        Regex("-v(\\d+)").find(id)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+
+    private fun parseVersionParts(raw: String?): List<Int>? {
+        val cleaned = raw?.trim()?.removePrefix("v")?.removePrefix("V") ?: return null
+        if (cleaned.isEmpty()) return null
+        val parts = cleaned.split('.').map { it.toIntOrNull() ?: return null }
+        return parts.takeIf { it.isNotEmpty() }
     }
 }

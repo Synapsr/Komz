@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import com.synapsr.komz.R
 import com.synapsr.komz.data.model.DownloadPhase
 import com.synapsr.komz.data.model.InstalledModelPack
-import com.synapsr.komz.data.model.ModelCatalogRepository
 import com.synapsr.komz.data.model.ModelDownloadProgress
 import com.synapsr.komz.data.model.ModelPack
 import com.synapsr.komz.ui.ModelsUiState
@@ -64,13 +63,13 @@ import io.synapsr.komz.design.Dimens
 import io.synapsr.komz.design.KomzThemeTokens
 
 /**
- * Komz Design v2 Onboarding following `design/DIRECTION.md` and `design/mockups/png/onboarding-*.png`:
- * - Default state: Komz Sky grainy hero (`256dp`, `radius: 28dp`) + white 5-bar waveform,
- *   `Parlez, c’est écrit.`, 1-line subtitle, compact temp-model pill, sticky bottom bar with
- *   ONE primary monochrome pill (`Installer le pack Léger · 107 Mo`), quiet `Choisir un autre modèle`
- *   link opening the borderless model chooser sheet, and phone-only Wi-Fi hint.
- * - Active download / paused / completed states: calm centered layout with `60dp` tinted icon circle,
- *   thin `6dp` sea-glass progress bar, and monochrome pill actions.
+ * Komz Design v2 Onboarding for Breton Komz v3:
+ * - Default state: Komz Sky grainy hero + white 5-bar waveform, `Parlez, c’est écrit.`,
+ *   1-line subtitle, clean `Breton · 100 % hors ligne` pill, sticky bottom bar with
+ *   ONE primary monochrome pill (`Installer Komz Mini`), quiet `Choisir une autre voix` link,
+ *   and discrete size + Wi-Fi hint.
+ * - Voice chooser sheet: `Komz Mini` (Recommandé) & `Komz Pro`, plain-language copy, discrete size,
+ *   discrete `ⓘ` info button, zero catalog URLs, zero custom folder import.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,12 +86,12 @@ fun OnboardingScreen(
     staticSkyOverride: Boolean = false
 ) {
     val context = LocalContext.current
-    val uiLanguage = UiFormatters.currentLanguage(context)
     val packs = modelsState.catalog.packs
     val defaultPackId = packs.firstOrNull { it.isRecommendedForMobile }?.id
         ?: packs.firstOrNull()?.id.orEmpty()
     var selectedPackId by rememberSaveable(defaultPackId) { mutableStateOf(defaultPackId) }
     var showOtherModelSheet by rememberSaveable { mutableStateOf(initialShowOtherModelSheet) }
+    var infoPackId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val selectedPack = packs.firstOrNull { it.id == selectedPackId } ?: packs.firstOrNull()
     val hasInstalled = modelsState.installedPacks.isNotEmpty()
@@ -107,23 +106,13 @@ fun OnboardingScreen(
     } ?: selectedPack
     val activeDownload = activeDownloadEntry?.value
 
-    val lightShortName = stringResource(R.string.packs_light_name)
-    val proShortName = stringResource(R.string.packs_pro_name)
-    val shortPackName: (ModelPack?) -> String = { pack ->
-        when (pack?.id) {
-            ModelCatalogRepository.LIGHT_PACK_ID -> lightShortName
-            ModelCatalogRepository.PRO_PACK_ID -> proShortName
-            else -> pack?.localizedName(uiLanguage).orEmpty()
-        }
-    }
-
     when {
         activeDownload != null && (
             activeDownload.phase == DownloadPhase.DOWNLOADING ||
                 activeDownload.phase == DownloadPhase.EXTRACTING
             ) -> {
             OnboardingDownloadingView(
-                packName = shortPackName(activeDownloadPack),
+                packName = voiceDisplayName(activeDownloadPack),
                 progress = activeDownload,
                 paused = false,
                 onPauseOrResume = { activeDownloadPack?.let { onCancelDownload(it.id) } },
@@ -136,7 +125,7 @@ fun OnboardingScreen(
                 activeDownload.phase == DownloadPhase.FAILED
             ) -> {
             OnboardingDownloadingView(
-                packName = shortPackName(activeDownloadPack),
+                packName = voiceDisplayName(activeDownloadPack),
                 progress = activeDownload,
                 paused = activeDownload.phase == DownloadPhase.CANCELLED,
                 errorMessage = if (activeDownload.phase == DownloadPhase.FAILED) {
@@ -152,7 +141,7 @@ fun OnboardingScreen(
                 packs.firstOrNull { it.id == id }
             } ?: selectedPack
             OnboardingDoneView(
-                packName = shortPackName(readyPack),
+                packName = voiceDisplayName(readyPack),
                 onStart = onFinishOnboarding
             )
             return
@@ -176,9 +165,8 @@ fun OnboardingScreen(
                 if (selectedPack != null) {
                     KomzPrimaryPillButton(
                         text = stringResource(
-                            R.string.onboarding_choose_pack_download_cta,
-                            shortPackName(selectedPack),
-                            UiFormatters.formatBytes(context, selectedPack.downloadSize)
+                            R.string.voice_onboarding_install_cta,
+                            voiceDisplayName(selectedPack)
                         ),
                         leadingIconRes = R.drawable.ic_ph_download_simple,
                         onClick = { onDownloadPack(selectedPack) },
@@ -193,19 +181,22 @@ fun OnboardingScreen(
                     modifier = Modifier.testTag("onboarding_other_model_button")
                 ) {
                     Text(
-                        text = stringResource(R.string.onboarding_choose_pack_other_model),
+                        text = stringResource(R.string.voice_onboarding_choose_other),
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
-                // Phone-only Wi-Fi hint (never shown on desktop per design/DIRECTION.md)
-                Text(
-                    text = stringResource(R.string.onboarding_choose_pack_wifi_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
+                if (selectedPack != null) {
+                    val approxNum = UiFormatters.formatApproxBytes(context, selectedPack.downloadSize)
+                        .removePrefix("~")
+                    Text(
+                        text = stringResource(R.string.voice_onboarding_wifi_hint, approxNum),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     ) { innerPadding ->
@@ -257,7 +248,7 @@ fun OnboardingScreen(
                 )
 
                 KomzStatusPill(
-                    text = stringResource(R.string.onboarding_welcome_temp_model_note),
+                    text = stringResource(R.string.voice_onboarding_badge),
                     tone = KomzPillTone.Neutral,
                     modifier = Modifier.padding(top = Dimens.space1)
                 )
@@ -295,6 +286,7 @@ fun OnboardingScreen(
                         onSetActivePack(id)
                     }
                 },
+                onShowInfo = { pack -> infoPackId = pack.id },
                 onInstallSelected = {
                     val chosen = packs.firstOrNull { it.id == selectedPackId } ?: selectedPack
                     showOtherModelSheet = false
@@ -315,6 +307,16 @@ fun OnboardingScreen(
             )
         }
     }
+
+    val infoPack = infoPackId?.let { id -> packs.firstOrNull { it.id == id } }
+    if (infoPack != null) {
+        val installedSize = modelsState.installedPacks.firstOrNull { it.id == infoPack.id }?.diskSizeBytes
+        ModelInfoDialog(
+            pack = infoPack,
+            installedSizeBytes = installedSize,
+            onDismiss = { infoPackId = null }
+        )
+    }
 }
 
 @Composable
@@ -323,24 +325,14 @@ internal fun OnboardingOtherModelSheetContent(
     selectedPackId: String,
     installedPacks: List<InstalledModelPack>,
     onSelectPack: (String) -> Unit,
+    onShowInfo: (ModelPack) -> Unit,
     onInstallSelected: () -> Unit,
     onSkipForNow: () -> Unit,
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
-    val uiLanguage = UiFormatters.currentLanguage(context)
     val selectedPack = packs.firstOrNull { it.id == selectedPackId } ?: packs.firstOrNull()
     val closeA11y = stringResource(R.string.a11y_close_sheet)
-
-    val lightShortName = stringResource(R.string.packs_light_name)
-    val proShortName = stringResource(R.string.packs_pro_name)
-    val shortPackName: (ModelPack) -> String = { pack ->
-        when (pack.id) {
-            ModelCatalogRepository.LIGHT_PACK_ID -> lightShortName
-            ModelCatalogRepository.PRO_PACK_ID -> proShortName
-            else -> pack.localizedName(uiLanguage)
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -357,7 +349,7 @@ internal fun OnboardingOtherModelSheetContent(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = stringResource(R.string.onboarding_choose_pack_title),
+                text = stringResource(R.string.voice_chooser_title),
                 style = komzTitleStyle(),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
@@ -380,11 +372,7 @@ internal fun OnboardingOtherModelSheetContent(
         for (pack in packs) {
             val isSelected = pack.id == selectedPack?.id
             val isInstalled = installedPacks.any { it.id == pack.id }
-            val description = when (pack.id) {
-                ModelCatalogRepository.LIGHT_PACK_ID -> stringResource(R.string.packs_light_description)
-                ModelCatalogRepository.PRO_PACK_ID -> stringResource(R.string.packs_pro_description)
-                else -> "${pack.language.uppercase()} · ${UiFormatters.formatBytes(context, pack.downloadSize)}"
-            }
+            val approxSize = UiFormatters.formatApproxBytes(context, pack.downloadSize)
 
             Surface(
                 shape = RoundedCornerShape(Dimens.radiusMd),
@@ -399,6 +387,7 @@ internal fun OnboardingOtherModelSheetContent(
                     .clip(RoundedCornerShape(Dimens.radiusMd))
                     .clickable(role = Role.RadioButton) { onSelectPack(pack.id) }
                     .semantics { selected = isSelected }
+                    .testTag("onboarding_voice_option_${pack.id}")
             ) {
                 Column(
                     modifier = Modifier
@@ -411,36 +400,50 @@ internal fun OnboardingOtherModelSheetContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "${shortPackName(pack)} · ${UiFormatters.formatBytes(context, pack.downloadSize)}",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
                             modifier = Modifier.weight(1f)
-                        )
-                        KomzMonochromeRadioDot(selected = isSelected)
-                    }
-
-                    if (pack.isRecommendedForMobile) {
-                        KomzStatusPill(
-                            text = stringResource(R.string.packs_light_badge),
-                            tone = KomzPillTone.Accent
-                        )
-                    } else if (pack.recommendedFor.any { it.equals("desktop", ignoreCase = true) }) {
-                        KomzStatusPill(
-                            text = stringResource(R.string.packs_pro_badge),
-                            tone = KomzPillTone.Surface
-                        )
-                    } else if (isInstalled) {
-                        KomzStatusPill(
-                            text = stringResource(R.string.packs_status_installed),
-                            tone = KomzPillTone.Success
-                        )
+                        ) {
+                            Text(
+                                text = voiceDisplayName(pack),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            if (pack.isRecommendedForMobile) {
+                                KomzStatusPill(
+                                    text = stringResource(R.string.voice_mini_badge),
+                                    tone = KomzPillTone.Accent
+                                )
+                            } else if (isInstalled) {
+                                KomzStatusPill(
+                                    text = stringResource(R.string.packs_status_installed),
+                                    tone = KomzPillTone.Success
+                                )
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.space1)
+                        ) {
+                            ModelInfoIconButton(
+                                pack = pack,
+                                onClick = { onShowInfo(pack) }
+                            )
+                            KomzMonochromeRadioDot(selected = isSelected)
+                        }
                     }
 
                     Text(
-                        text = description,
+                        text = voiceDescription(pack),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Text(
+                        text = approxSize,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                     )
                 }
             }
@@ -449,9 +452,8 @@ internal fun OnboardingOtherModelSheetContent(
         if (selectedPack != null) {
             KomzPrimaryPillButton(
                 text = stringResource(
-                    R.string.onboarding_choose_pack_download_cta,
-                    shortPackName(selectedPack),
-                    UiFormatters.formatBytes(context, selectedPack.downloadSize)
+                    R.string.voice_onboarding_install_cta,
+                    voiceDisplayName(selectedPack)
                 ),
                 leadingIconRes = R.drawable.ic_ph_download_simple,
                 onClick = onInstallSelected,
@@ -483,9 +485,6 @@ private fun KomzMonochromeRadioDot(selected: Boolean) {
             .size(22.dp)
             .clip(CircleShape)
             .background(Color.Transparent)
-            .let { mod ->
-                mod
-            }
     ) {
         Surface(
             shape = CircleShape,
@@ -575,7 +574,7 @@ private fun OnboardingDownloadingView(
         Spacer(modifier = Modifier.height(Dimens.space2))
 
         Text(
-            text = errorMessage ?: stringResource(R.string.onboarding_downloading_subtitle, packName),
+            text = errorMessage ?: stringResource(R.string.voice_downloading_subtitle, packName),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -672,7 +671,7 @@ private fun OnboardingDoneView(
         Spacer(modifier = Modifier.height(Dimens.space3))
 
         Text(
-            text = stringResource(R.string.onboarding_done_subtitle, packName),
+            text = stringResource(R.string.voice_done_subtitle, packName),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

@@ -63,7 +63,7 @@
       </div>
       <div class="surface-block pledge-item">
         <h3 class="t-headline">{i18n.t("privacy.point_network.title")}</h3>
-        <p class="t-callout text-secondary">{i18n.t("privacy.point_network.body")}</p>
+        <p class="t-callout text-secondary">{i18n.t("privacy.point_network_v3")}</p>
       </div>
       <div class="surface-block pledge-item">
         <h3 class="t-headline">{i18n.t("privacy.point_dataset.title")}</h3>

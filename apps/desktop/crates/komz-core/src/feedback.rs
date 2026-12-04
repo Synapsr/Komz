@@ -181,6 +181,8 @@ impl FeedbackQueue {
     }
 
     /// Enqueue using a pre-written 16 kHz mono 16-bit PCM WAV file on disk.
+    /// If an unsent entry for the same `history_id` is already queued (e.g. an optional
+    /// text correction added right after an instant 👎), updates it in-place to avoid duplicates.
     pub fn enqueue_wav_file(
         &self,
         history_id: String,
@@ -192,6 +194,20 @@ impl FeedbackQueue {
                 "consent must be explicitly accepted before queueing feedback".into(),
             ));
         }
+
+        let now = Utc::now().to_rfc3339();
+        {
+            let _guard = self.io_lock.lock().unwrap();
+            let mut items = self.list_unlocked()?;
+            if let Some(existing) = items.iter_mut().find(|item| item.history_id == history_id) {
+                existing.metadata = metadata;
+                existing.next_retry_at = now;
+                let updated = existing.clone();
+                self.save_unlocked(&items)?;
+                return Ok(updated);
+            }
+        }
+
         let wav_bytes = fs::read(source_wav_path)?;
         if wav_bytes.len() > MAX_FEEDBACK_WAV_BYTES {
             return Err(KomzError::Feedback(format!(
@@ -206,7 +222,6 @@ impl FeedbackQueue {
         let audio_path = self.audio_dir().join(format!("{id}.wav"));
         fs::write(&audio_path, wav_bytes)?;
 
-        let now = Utc::now().to_rfc3339();
         let entry = QueuedFeedback {
             id,
             history_id,
@@ -513,10 +528,10 @@ mod tests {
         build_feedback_metadata(
             "11111111-2222-3333-4444-555555555555".into(),
             FeedbackRating::Bad,
-            "Bonjour tout le monde".into(),
-            Some("Bonjour tout le monde !".into()),
-            "fr-fastconformer-115m-int8".into(),
-            Some("1.0.0".into()),
+            "Demat d'an holl".into(),
+            Some("Demat d'an holl !".into()),
+            "komz-mini-v3".into(),
+            Some("3.0".into()),
             AudioSource::Mic,
             1500,
             "fr-FR".into(),
@@ -530,10 +545,10 @@ mod tests {
         let v: serde_json::Value = serde_json::to_value(&meta).unwrap();
         assert_eq!(v["clientId"], "11111111-2222-3333-4444-555555555555");
         assert_eq!(v["rating"], "bad");
-        assert_eq!(v["transcript"], "Bonjour tout le monde");
-        assert_eq!(v["correctedText"], "Bonjour tout le monde !");
-        assert_eq!(v["modelId"], "fr-fastconformer-115m-int8");
-        assert_eq!(v["modelVersion"], "1.0.0");
+        assert_eq!(v["transcript"], "Demat d'an holl");
+        assert_eq!(v["correctedText"], "Demat d'an holl !");
+        assert_eq!(v["modelId"], "komz-mini-v3");
+        assert_eq!(v["modelVersion"], "3.0");
         assert_eq!(v["source"], "mic");
         assert_eq!(v["durationMs"], 1500);
         assert_eq!(v["locale"], "fr-FR");
@@ -544,6 +559,56 @@ mod tests {
         assert_eq!(v["consent"]["accepted"], true);
         assert_eq!(v["consent"]["version"], DEFAULT_CONSENT_VERSION);
         assert!(v["consent"]["acceptedAt"].as_str().unwrap().contains('T'));
+    }
+
+    #[test]
+    fn enqueue_wav_file_updates_existing_queued_item_with_optional_correction() {
+        let tmp = tempdir().unwrap();
+        let queue = FeedbackQueue::new(tmp.path().join("queue")).unwrap();
+        let wav = tmp.path().join("sample.wav");
+        crate::audio::write_wav_16k_mono_pcm16(&wav, &[0.05f32; 1600]).unwrap();
+
+        let initial = build_feedback_metadata(
+            "client-1".into(),
+            FeedbackRating::Bad,
+            "Demat d'an hol".into(),
+            None,
+            "komz-mini-v3".into(),
+            Some("3.0".into()),
+            AudioSource::Mic,
+            1000,
+            "fr-FR".into(),
+            true,
+        );
+        let q1 = queue
+            .enqueue_wav_file("hist-42".into(), &wav, initial)
+            .unwrap();
+        assert_eq!(queue.list().unwrap().len(), 1);
+        assert!(q1.metadata.corrected_text.is_none());
+
+        // Optional follow-up correction updates the queued entry without duplicating it.
+        let corrected = build_feedback_metadata(
+            "client-1".into(),
+            FeedbackRating::Bad,
+            "Demat d'an hol".into(),
+            Some("Demat d'an holl !".into()),
+            "komz-mini-v3".into(),
+            Some("3.0".into()),
+            AudioSource::Mic,
+            1000,
+            "fr-FR".into(),
+            true,
+        );
+        let q2 = queue
+            .enqueue_wav_file("hist-42".into(), &wav, corrected)
+            .unwrap();
+        let list = queue.list().unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(q2.id, q1.id);
+        assert_eq!(
+            list[0].metadata.corrected_text.as_deref(),
+            Some("Demat d'an holl !")
+        );
     }
 
     #[test]

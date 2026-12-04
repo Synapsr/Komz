@@ -2,28 +2,41 @@
   import { formatDuration, formatRelativeDateTime } from "../lib/format";
   import type { Translator } from "../lib/i18n";
   import type { FeedbackRating, HistoryItem } from "../lib/types";
+  import FeedbackBar from "./FeedbackBar.svelte";
   import Icon from "./Icon.svelte";
 
   interface Props {
     i18n: Translator;
     history: HistoryItem[];
+    latestAudioHistoryId: string | null;
+    submittingFeedback: boolean;
+    badFollowupItemId: string | null;
+    correctionSentItemId: string | null;
     onCopy: (text: string) => void;
     onExportTxt: (text: string) => void;
     onDeleteItem: (id: string) => void;
     onClearAll: () => void;
     onGoRecord: () => void;
-    onOpenFeedback?: (item: HistoryItem, rating: FeedbackRating) => void;
+    onRateFeedback: (item: HistoryItem, rating: FeedbackRating) => void;
+    onSubmitCorrection: (item: HistoryItem, correctedText: string) => void;
+    onDismissFollowup: () => void;
   }
 
   let {
     i18n,
     history,
+    latestAudioHistoryId,
+    submittingFeedback,
+    badFollowupItemId,
+    correctionSentItemId,
     onCopy,
     onExportTxt,
     onDeleteItem,
     onClearAll,
     onGoRecord,
-    onOpenFeedback,
+    onRateFeedback,
+    onSubmitCorrection,
+    onDismissFollowup,
   }: Props = $props();
 
   let selectedId = $state<string | null>(null);
@@ -121,31 +134,17 @@
           </button>
         </div>
 
-        {#if selectedItem.transcript && onOpenFeedback}
-          <div class="feedback-inline">
-            <span class="t-callout text-secondary">{i18n.t("feedback.prompt")}</span>
-            <div class="feedback-buttons">
-              <button
-                type="button"
-                class="icon-btn-sm"
-                class:rated={selectedItem.rating === "good"}
-                aria-label={i18n.t("a11y.feedback_good")}
-                onclick={() => onOpenFeedback(selectedItem, "good")}
-              >
-                <Icon name="thumbs-up" size={20} />
-              </button>
-              <button
-                type="button"
-                class="icon-btn-sm"
-                class:rated={selectedItem.rating === "bad"}
-                aria-label={i18n.t("a11y.feedback_bad")}
-                onclick={() => onOpenFeedback(selectedItem, "bad")}
-              >
-                <Icon name="thumbs-down" size={20} />
-              </button>
-            </div>
-          </div>
-        {/if}
+        <FeedbackBar
+          {i18n}
+          item={selectedItem}
+          canSubmitAudio={latestAudioHistoryId === selectedItem.id}
+          submitting={submittingFeedback}
+          showBadFollowup={badFollowupItemId === selectedItem.id}
+          correctionSent={correctionSentItemId === selectedItem.id}
+          onRate={(rating) => onRateFeedback(selectedItem, rating)}
+          onSubmitCorrection={(text) => onSubmitCorrection(selectedItem, text)}
+          {onDismissFollowup}
+        />
       </div>
     </div>
   {:else if history.length === 0}
@@ -454,28 +453,6 @@
       flex: 0 0 auto;
       min-width: 168px;
     }
-  }
-
-  .feedback-inline {
-    margin-top: 18px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--komz-space-3);
-    padding: 8px 10px 8px 18px;
-    border-radius: var(--komz-radius-md);
-    background: var(--komz-color-surface-variant);
-  }
-
-  .feedback-buttons {
-    display: flex;
-    align-items: center;
-    gap: var(--komz-space-2);
-  }
-
-  .feedback-buttons .rated {
-    background: var(--komz-color-accent);
-    color: var(--komz-color-text-on-accent);
   }
 
   /* Empty state & confirmation */

@@ -2,7 +2,7 @@
   import { onDestroy, onMount } from "svelte";
   import type { UnlistenFn } from "@tauri-apps/api/event";
   import brandIconUrl from "@design-icon/tauri/128x128@2x.png";
-  import FeedbackSheet, { type FeedbackOutcome } from "./components/FeedbackSheet.svelte";
+  import FeedbackConsentModal from "./components/FeedbackConsentModal.svelte";
   import HistoryView from "./components/HistoryView.svelte";
   import Icon from "./components/Icon.svelte";
   import Onboarding from "./components/Onboarding.svelte";
@@ -12,7 +12,6 @@
   import {
     cancelDownload,
     checkDiskSpace,
-    checkFeedbackHealth,
     clearHistory,
     deleteHistoryItem,
     deletePack,
@@ -21,7 +20,6 @@
     getAppState,
     getHistory,
     importAudioFile,
-    importModelFolder,
     isTauriRuntime,
     listInputDevices,
     onAudioLevel,
@@ -32,7 +30,6 @@
     onTranscriptSegment,
     onWindowFileDrop,
     pickAudioFileDialog,
-    pickModelFolderDialog,
     pickSaveTextDialog,
     refreshCatalog,
     retryFeedbackQueue,
@@ -48,6 +45,7 @@
     EMPTY_LIVE_TRANSCRIPT,
     type LiveTranscriptState,
   } from "./lib/liveTranscript";
+  import { FALLBACK_CATALOG, findAvailableVoiceUpdate } from "./lib/models";
   import type {
     AppBootstrapState,
     AppSettings,
@@ -63,45 +61,6 @@
 
   type Tab = "transcribe" | "history" | "settings";
 
-  const FALLBACK_CATALOG: Catalog = {
-    version: 1,
-    vad: {
-      name: "silero_vad.onnx",
-      url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
-      size: 643854,
-    },
-    packs: [
-      {
-        id: "fr-fastconformer-115m-int8",
-        name: "Light — temporary French model",
-        names: {
-          fr: "Léger — modèle français temporaire",
-          en: "Light — temporary French model",
-        },
-        language: "fr",
-        featureDim: 80,
-        sampleRate: 16000,
-        modelType: "nemo_transducer",
-        downloadSize: 106902947,
-        recommendedFor: ["mobile"],
-      },
-      {
-        id: "fr-parakeet-tdt-0.6b-v3-int8",
-        name: "Pro — temporary French model",
-        names: {
-          fr: "Pro — modèle français temporaire",
-          en: "Pro — temporary French model",
-        },
-        language: "fr",
-        featureDim: 128,
-        sampleRate: 16000,
-        modelType: "nemo_transducer",
-        downloadSize: 670576784,
-        recommendedFor: ["desktop"],
-      },
-    ],
-  };
-
   let loading = $state(true);
   let tab = $state<Tab>("transcribe");
   let settings = $state<AppSettings>({
@@ -112,6 +71,8 @@
     feedbackUrl: "",
     catalogUrl: "",
     onboardingCompleted: false,
+    feedbackConsentAccepted: false,
+    feedbackConsentAcceptedAt: null,
     clientId: "",
   });
   let catalog = $state<Catalog>(FALLBACK_CATALOG);
@@ -138,14 +99,15 @@
   let latestAudioHistoryId = $state<string | null>(null);
   let isDragOver = $state(false);
 
-  // Downloads & modals
+  // Downloads, OTA updates & feedback state
   let downloadingPackId = $state<string | null>(null);
   let downloadProgress = $state<DownloadProgress | null>(null);
   let switchingPackId = $state<string | null>(null);
-  let feedbackSheetRating = $state<FeedbackRating | null>(null);
-  let feedbackTargetItem = $state<HistoryItem | null>(null);
-  let feedbackOutcome = $state<FeedbackOutcome | null>(null);
+  let dismissedUpdatePackId = $state<string | null>(null);
+  let pendingConsentAction = $state<{ item: HistoryItem; rating: FeedbackRating } | null>(null);
   let submittingFeedback = $state(false);
+  let badFollowupItemId = $state<string | null>(null);
+  let correctionSentItemId = $state<string | null>(null);
   let showPrivacyModal = $state(false);
 
   let errorMessage = $state<string | null>(null);
@@ -162,6 +124,12 @@
     installedPacks.find((p) => p.id === settings.activePackId) ??
       installedPacks[0] ??
       null,
+  );
+  let availableUpdate = $derived(findAvailableVoiceUpdate(catalog, installedPacks, activePack));
+  let visibleBannerUpdate = $derived(
+    availableUpdate && dismissedUpdatePackId !== availableUpdate.targetPack.id
+      ? availableUpdate
+      : null,
   );
   let showOnboarding = $derived(!settings.onboardingCompleted);
 
@@ -203,6 +171,15 @@
     const data = await getAppState();
     applyBootstrap(data);
     devices = await listInputDevices();
+  }
+
+  async function silentRefreshCatalog() {
+    if (!isTauriRuntime()) return;
+    try {
+      catalog = await refreshCatalog();
+    } catch {
+      // Offline or unreachable catalog: keep cached/embedded catalog silently.
+    }
   }
 
   onMount(async () => {
@@ -268,6 +245,8 @@
     }
 
     loading = false;
+    // Silently check remote OTA catalog after startup without blocking UI.
+    void silentRefreshCatalog();
   });
 
   onDestroy(() => {
@@ -277,7 +256,7 @@
 
   function handleWindowKeydown(event: KeyboardEvent) {
     if (event.code !== "Space" || event.repeat) return;
-    if (showOnboarding || tab !== "transcribe" || feedbackSheetRating || showPrivacyModal) {
+    if (showOnboarding || tab !== "transcribe" || pendingConsentAction || showPrivacyModal) {
       return;
     }
     const target = event.target as HTMLElement | null;
@@ -307,6 +286,8 @@
         currentResult = item;
         liveTranscript = { committedText: item.transcript, provisionalText: "" };
         latestAudioHistoryId = item.id;
+        badFollowupItemId = null;
+        correctionSentItemId = null;
         history = [item, ...history.filter((h) => h.id !== item.id)];
       } catch (err) {
         errorMessage = String(err);
@@ -318,6 +299,8 @@
     } else {
       isStarting = true;
       currentResult = null;
+      badFollowupItemId = null;
+      correctionSentItemId = null;
       liveTranscript = { ...EMPTY_LIVE_TRANSCRIPT };
       elapsedMs = 0;
       audioLevel = 0;
@@ -350,6 +333,8 @@
     importFilename = filePath.split(/[/\\]/).pop() ?? filePath;
     importLiveText = "";
     currentResult = null;
+    badFollowupItemId = null;
+    correctionSentItemId = null;
     try {
       const item = await importAudioFile(filePath);
       currentResult = item;
@@ -388,64 +373,94 @@
 
   function handleNewRecording() {
     currentResult = null;
+    badFollowupItemId = null;
+    correctionSentItemId = null;
     liveTranscript = { ...EMPTY_LIVE_TRANSCRIPT };
     importLiveText = "";
     errorMessage = null;
   }
 
-  function openFeedbackFor(item: HistoryItem, rating: FeedbackRating) {
-    feedbackTargetItem = item;
-    feedbackSheetRating = rating;
-    feedbackOutcome = null;
-  }
-
-  function closeFeedbackSheet() {
-    feedbackSheetRating = null;
-    feedbackTargetItem = null;
-    feedbackOutcome = null;
-  }
-
-  async function handleSubmitFeedback(payload: {
-    rating: FeedbackRating;
-    correctedText: string;
-    consentAccepted: boolean;
-  }) {
-    const target = feedbackTargetItem ?? currentResult;
-    if (!target) return;
+  async function sendFeedbackNow(
+    item: HistoryItem,
+    rating: FeedbackRating,
+    correctedText: string | null,
+  ) {
+    if (!settings.feedbackConsentAccepted) return;
     submittingFeedback = true;
     errorMessage = null;
     try {
       const res = await submitFeedback({
-        historyId: target.id,
-        rating: payload.rating,
-        correctedText: payload.correctedText,
-        consentAccepted: payload.consentAccepted,
+        historyId: item.id,
+        rating,
+        correctedText,
+        consentAccepted: true,
         locale: getLocaleCode(settings.uiLanguage),
       });
       if (currentResult?.id === res.historyItem.id) {
         currentResult = res.historyItem;
       }
-      feedbackTargetItem = res.historyItem;
       pendingFeedbackCount = res.pendingCount;
       history = history.map((h) => (h.id === res.historyItem.id ? res.historyItem : h));
 
-      if (!payload.consentAccepted) {
-        feedbackOutcome = "local_saved";
-      } else if (res.historyItem.feedbackStatus === "sent") {
-        feedbackOutcome = "sent";
-      } else if (res.serverUnconfigured) {
-        feedbackOutcome = "unconfigured";
-      } else if (res.historyItem.feedbackStatus === "queued") {
-        feedbackOutcome = "queued";
+      if (correctedText !== null) {
+        badFollowupItemId = null;
+        correctionSentItemId = item.id;
+        showToast(i18n.t("feedback.correction_sent"));
+      } else if (rating === "good") {
+        badFollowupItemId = null;
+        correctionSentItemId = null;
+        showToast(i18n.t("feedback.thanks"));
       } else {
-        feedbackOutcome = "too_large";
+        // Negative feedback is already sent; show non-blocking optional correction prompt.
+        badFollowupItemId = item.id;
+        correctionSentItemId = null;
       }
     } catch (err) {
       errorMessage = String(err);
-      closeFeedbackSheet();
     } finally {
       submittingFeedback = false;
     }
+  }
+
+  function handleRateFeedback(item: HistoryItem, rating: FeedbackRating) {
+    if (submittingFeedback) return;
+    if (!settings.feedbackConsentAccepted) {
+      pendingConsentAction = { item, rating };
+      return;
+    }
+    void sendFeedbackNow(item, rating, null);
+  }
+
+  async function handleAcceptConsentAndSend() {
+    const action = pendingConsentAction;
+    if (!action) return;
+    submittingFeedback = true;
+    try {
+      if (isTauriRuntime()) {
+        settings = await updateSettings({ feedbackConsentAccepted: true });
+      } else {
+        settings = {
+          ...settings,
+          feedbackConsentAccepted: true,
+          feedbackConsentAcceptedAt: new Date().toISOString(),
+        };
+      }
+      pendingConsentAction = null;
+    } catch (err) {
+      submittingFeedback = false;
+      errorMessage = String(err);
+      return;
+    }
+    await sendFeedbackNow(action.item, action.rating, null);
+  }
+
+  function handleDeclineConsent() {
+    pendingConsentAction = null;
+  }
+
+  function handleSubmitCorrection(item: HistoryItem, correctedText: string) {
+    if (!settings.feedbackConsentAccepted || submittingFeedback) return;
+    void sendFeedbackNow(item, "bad", correctedText);
   }
 
   async function handleDownloadPack(packId: string) {
@@ -463,6 +478,7 @@
       await downloadPack(packId);
       await refreshState();
       availableDiskBytes = await checkDiskSpace();
+      dismissedUpdatePackId = null;
     } catch (err) {
       const msg = String(err);
       if (msg.toLowerCase().includes("cancel")) {
@@ -504,20 +520,6 @@
     }
   }
 
-  async function handleImportModelFolder() {
-    errorMessage = null;
-    if (!isTauriRuntime()) return;
-    const dir = await pickModelFolderDialog();
-    if (!dir) return;
-    try {
-      await importModelFolder(dir);
-      await refreshState();
-      showToast(i18n.t("settings.saved_toast"));
-    } catch (err) {
-      errorMessage = String(err);
-    }
-  }
-
   async function handleRefreshDiskSpace(): Promise<number> {
     if (!isTauriRuntime()) return availableDiskBytes;
     const fresh = await checkDiskSpace();
@@ -536,7 +538,12 @@
   async function handleRefreshCatalog() {
     if (!isTauriRuntime()) return;
     catalog = await refreshCatalog();
-    showToast(i18n.t("settings.saved_toast"));
+    dismissedUpdatePackId = null;
+    if (findAvailableVoiceUpdate(catalog, installedPacks, activePack)) {
+      showToast(i18n.t("models.update_available_badge"));
+    } else {
+      showToast(i18n.t("models.up_to_date_toast"));
+    }
   }
 
   async function handleRefreshDevices() {
@@ -568,12 +575,15 @@
     }
   }
 
-  async function handleSaveAdvanced(feedbackUrl: string, catalogUrl: string) {
+  async function handleToggleFeedbackConsent(accepted: boolean) {
     if (isTauriRuntime()) {
-      settings = await updateSettings({ feedbackUrl, catalogUrl });
-      catalog = await refreshCatalog();
+      settings = await updateSettings({ feedbackConsentAccepted: accepted });
     } else {
-      settings = { ...settings, feedbackUrl, catalogUrl };
+      settings = {
+        ...settings,
+        feedbackConsentAccepted: accepted,
+        feedbackConsentAcceptedAt: accepted ? new Date().toISOString() : null,
+      };
     }
     showToast(i18n.t("settings.saved_toast"));
   }
@@ -598,6 +608,8 @@
     }
     if (currentResult?.id === id) {
       currentResult = null;
+      badFollowupItemId = null;
+      correctionSentItemId = null;
       liveTranscript = { ...EMPTY_LIVE_TRANSCRIPT };
       importLiveText = "";
     }
@@ -609,6 +621,8 @@
     }
     history = [];
     currentResult = null;
+    badFollowupItemId = null;
+    correctionSentItemId = null;
     liveTranscript = { ...EMPTY_LIVE_TRANSCRIPT };
     importLiveText = "";
   }
@@ -690,7 +704,6 @@
           {errorMessage}
           onDownload={handleDownloadPack}
           onCancelDownload={handleCancelDownload}
-          onImportFolder={handleImportModelFolder}
           onContinue={handleContinueOnboarding}
           onRefreshDiskSpace={handleRefreshDiskSpace}
           onClearError={() => (errorMessage = null)}
@@ -700,6 +713,9 @@
           {i18n}
           {skyTheme}
           {activePack}
+          availableUpdate={visibleBannerUpdate}
+          {downloadingPackId}
+          {downloadProgress}
           {isStarting}
           {isRecording}
           {isFinalizing}
@@ -714,14 +730,25 @@
           {importLiveText}
           {currentResult}
           canSubmitFeedbackAudio={currentResult !== null && latestAudioHistoryId === currentResult.id}
+          {submittingFeedback}
+          showBadFollowup={currentResult !== null && badFollowupItemId === currentResult.id}
+          correctionSent={currentResult !== null && correctionSentItemId === currentResult.id}
           {errorMessage}
           onToggleRecord={handleToggleRecord}
           onImportAudio={handlePickAudioFile}
           onCopy={handleCopy}
           onExportTxt={handleExportTxt}
           onNewRecording={handleNewRecording}
-          onOpenFeedback={(rating) => {
-            if (currentResult) openFeedbackFor(currentResult, rating);
+          onRateFeedback={(rating) => {
+            if (currentResult) handleRateFeedback(currentResult, rating);
+          }}
+          onSubmitCorrection={(text) => {
+            if (currentResult) handleSubmitCorrection(currentResult, text);
+          }}
+          onDismissFollowup={() => (badFollowupItemId = null)}
+          onUpdateVoice={handleDownloadPack}
+          onDismissUpdate={() => {
+            if (availableUpdate) dismissedUpdatePackId = availableUpdate.targetPack.id;
           }}
           onOpenSettings={() => (tab = "settings")}
           onClearError={() => (errorMessage = null)}
@@ -730,12 +757,18 @@
         <HistoryView
           {i18n}
           {history}
+          {latestAudioHistoryId}
+          {submittingFeedback}
+          {badFollowupItemId}
+          {correctionSentItemId}
           onCopy={handleCopy}
           onExportTxt={handleExportTxt}
           onDeleteItem={handleDeleteHistoryItem}
           onClearAll={handleClearHistory}
           onGoRecord={() => (tab = "transcribe")}
-          onOpenFeedback={(item, rating) => openFeedbackFor(item, rating)}
+          onRateFeedback={handleRateFeedback}
+          onSubmitCorrection={handleSubmitCorrection}
+          onDismissFollowup={() => (badFollowupItemId = null)}
         />
       {:else}
         <SettingsView
@@ -743,6 +776,7 @@
           {settings}
           {catalog}
           {installedPacks}
+          {availableUpdate}
           {devices}
           {pendingFeedbackCount}
           {availableDiskBytes}
@@ -754,14 +788,13 @@
           onCancelDownload={handleCancelDownload}
           onDeletePack={handleDeletePack}
           onSetActivePack={handleSetActivePack}
-          onImportModelFolder={handleImportModelFolder}
           onRefreshCatalog={handleRefreshCatalog}
           onRefreshDevices={handleRefreshDevices}
           onChangeLanguage={handleChangeLanguage}
           onChangeTheme={handleChangeTheme}
           onChangeInputDevice={handleChangeInputDevice}
-          onSaveAdvanced={handleSaveAdvanced}
-          onTestFeedbackUrl={checkFeedbackHealth}
+          onToggleFeedbackConsent={handleToggleFeedbackConsent}
+          onCopyClientId={handleCopy}
           onRetryFeedbackQueue={handleRetryFeedbackQueue}
         />
       {/if}
@@ -821,18 +854,13 @@
     </div>
   {/if}
 
-  {#if feedbackSheetRating && (feedbackTargetItem || currentResult)}
-    {@const activeFeedbackItem = feedbackTargetItem ?? currentResult!}
-    <FeedbackSheet
+  {#if pendingConsentAction}
+    <FeedbackConsentModal
       {i18n}
-      rating={feedbackSheetRating}
-      transcript={activeFeedbackItem.transcript}
-      submitting={submittingFeedback}
-      canUploadAudio={latestAudioHistoryId === activeFeedbackItem.id}
-      outcome={feedbackOutcome}
-      onSubmit={handleSubmitFeedback}
+      busy={submittingFeedback}
+      onAccept={handleAcceptConsentAndSend}
+      onDecline={handleDeclineConsent}
       onOpenPrivacy={() => (showPrivacyModal = true)}
-      onClose={closeFeedbackSheet}
     />
   {/if}
 

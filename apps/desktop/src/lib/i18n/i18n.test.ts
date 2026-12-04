@@ -48,14 +48,27 @@ describe("shared design i18n integration", () => {
 
   it("resolves localized pack names with fallback to English name", () => {
     const pack = {
-      name: "Light — temporary French model",
+      name: "Komz Mini v3 — Breton (Recommended)",
       names: {
-        fr: "Léger — modèle français temporaire",
-        en: "Light — temporary French model",
+        fr: "Komz Mini v3 — Breton (Recommandé)",
+        en: "Komz Mini v3 — Breton (Recommended)",
       },
     };
-    expect(localizedPackName(pack, "fr")).toBe("Léger — modèle français temporaire");
-    expect(localizedPackName(pack, "en")).toBe("Light — temporary French model");
+    expect(localizedPackName(pack, "fr")).toBe("Komz Mini v3 — Breton (Recommandé)");
+    expect(localizedPackName(pack, "en")).toBe("Komz Mini v3 — Breton (Recommended)");
     expect(localizedPackName({ name: "Custom Pack" }, "fr")).toBe("Custom Pack");
+  });
+
+  it("provides Breton v3 UX and 1-tap feedback copy without technical jargon", () => {
+    const fr = createTranslator("fr");
+    const en = createTranslator("en");
+
+    expect(fr.t("models.mini.badge")).toBe("Recommandé");
+    expect(en.t("models.mini.badge")).toBe("Recommended");
+    expect(fr.t("feedback.consent_once.accept")).toBe("Accepter et envoyer");
+    expect(fr.t("feedback.consent_once.later")).toBe("Pas maintenant");
+    expect(fr.t("feedback.bad_followup")).toContain("corriger le texte");
+    expect(fr.t("settings.about.team_body")).toContain("Synapsr & Lumy");
+    expect(en.t("settings.about.team_body")).toContain("Synapsr & Lumy");
   });
 });

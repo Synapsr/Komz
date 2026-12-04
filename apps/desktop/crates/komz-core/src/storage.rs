@@ -1,3 +1,4 @@
+use crate::catalog::Catalog;
 use crate::error::KomzResult;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -52,6 +53,10 @@ pub struct AppSettings {
     pub catalog_url: String,
     #[serde(default)]
     pub onboarding_completed: bool,
+    #[serde(default)]
+    pub feedback_consent_accepted: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feedback_consent_accepted_at: Option<String>,
     #[serde(default = "generate_client_id")]
     pub client_id: String,
 }
@@ -86,6 +91,8 @@ impl Default for AppSettings {
             feedback_url: default_feedback_url(),
             catalog_url: String::new(),
             onboarding_completed: false,
+            feedback_consent_accepted: false,
+            feedback_consent_accepted_at: None,
             client_id: generate_client_id(),
         }
     }
@@ -177,6 +184,22 @@ impl LocalStore {
 
     fn history_path(&self) -> PathBuf {
         self.root.join("history.json")
+    }
+
+    fn catalog_cache_path(&self) -> PathBuf {
+        self.root.join("catalog_cache.json")
+    }
+
+    /// Return the last cached remote catalog if valid, otherwise `None`.
+    pub fn load_cached_catalog(&self) -> Option<Catalog> {
+        let p = self.catalog_cache_path();
+        let raw = fs::read_to_string(&p).ok()?;
+        Catalog::parse_str(&raw).ok()
+    }
+
+    /// Persist a validated remote catalog so subsequent startups are instant offline.
+    pub fn save_cached_catalog(&self, catalog: &Catalog) -> KomzResult<()> {
+        write_json_atomic(&self.catalog_cache_path(), catalog)
     }
 
     pub fn load_settings(&self) -> KomzResult<AppSettings> {
@@ -311,15 +334,54 @@ mod tests {
     use tempfile::tempdir;
 
     #[test]
-    fn settings_persists_anonymous_client_id() {
+    fn settings_persists_anonymous_client_id_and_feedback_consent() {
         let tmp = tempdir().unwrap();
         let store = LocalStore::new(tmp.path().to_path_buf()).unwrap();
-        let s1 = store.load_settings().unwrap();
+        let mut s1 = store.load_settings().unwrap();
         assert!(!s1.client_id.is_empty());
         assert_eq!(s1.ui_language, "fr");
+        assert!(!s1.feedback_consent_accepted);
+        assert!(s1.feedback_consent_accepted_at.is_none());
+
+        s1.feedback_consent_accepted = true;
+        s1.feedback_consent_accepted_at = Some("2026-12-04T12:00:00Z".into());
+        store.save_settings(&s1).unwrap();
 
         let s2 = store.load_settings().unwrap();
         assert_eq!(s1.client_id, s2.client_id);
+        assert!(s2.feedback_consent_accepted);
+        assert_eq!(
+            s2.feedback_consent_accepted_at.as_deref(),
+            Some("2026-12-04T12:00:00Z")
+        );
+    }
+
+    #[test]
+    fn legacy_settings_json_defaults_feedback_consent_to_false() {
+        let tmp = tempdir().unwrap();
+        let legacy_json = r#"{
+          "activePackId": "fr-fastconformer-115m-int8",
+          "uiLanguage": "fr",
+          "theme": "system",
+          "onboardingCompleted": true,
+          "clientId": "legacy-id"
+        }"#;
+        fs::write(tmp.path().join("settings.json"), legacy_json).unwrap();
+        let store = LocalStore::new(tmp.path().to_path_buf()).unwrap();
+        let loaded = store.load_settings().unwrap();
+        assert_eq!(loaded.client_id, "legacy-id");
+        assert!(!loaded.feedback_consent_accepted);
+        assert!(loaded.feedback_consent_accepted_at.is_none());
+    }
+
+    #[test]
+    fn catalog_cache_round_trips() {
+        let tmp = tempdir().unwrap();
+        let store = LocalStore::new(tmp.path().to_path_buf()).unwrap();
+        assert!(store.load_cached_catalog().is_none());
+        let embedded = Catalog::embedded();
+        store.save_cached_catalog(&embedded).unwrap();
+        assert_eq!(store.load_cached_catalog().unwrap(), embedded);
     }
 
     #[test]
@@ -328,8 +390,8 @@ mod tests {
         let store = LocalStore::new(tmp.path().to_path_buf()).unwrap();
         let item = HistoryItem::new(
             "Demat d'an holl".into(),
-            "fr-fastconformer-115m-int8".into(),
-            None,
+            "komz-mini-v3".into(),
+            Some("3.0".into()),
             AudioSource::Mic,
             2400,
             None,

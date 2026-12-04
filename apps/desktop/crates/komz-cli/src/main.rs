@@ -4,7 +4,7 @@ use komz_core::asr::{
     transcribe_samples_with_vad, AsrEngine, TranscriptionResult, VadSettings,
 };
 use komz_core::audio::decode_audio_file_to_16k;
-use komz_core::catalog::Catalog;
+use komz_core::catalog::{Catalog, DEFAULT_PACK_ID};
 use komz_core::installer::install_pack;
 use std::path::{Path, PathBuf};
 use tokio_util::sync::CancellationToken;
@@ -57,14 +57,15 @@ enum Commands {
 
     /// Download, verify, and install a model pack into a local directory.
     InstallPack {
-        /// Catalog pack id (e.g. fr-fastconformer-115m-int8).
+        /// Catalog pack id (defaults to komz-mini-v3).
+        #[arg(default_value = DEFAULT_PACK_ID)]
         pack_id: String,
 
         /// Destination root folder where `<pack_id>/` will be installed.
         #[arg(long = "dest")]
         dest: PathBuf,
 
-        /// Optional remote catalog URL overriding the embedded catalog.
+        /// Optional remote catalog URL overriding the default OTA catalog.
         #[arg(long = "catalog-url")]
         catalog_url: Option<String>,
     },

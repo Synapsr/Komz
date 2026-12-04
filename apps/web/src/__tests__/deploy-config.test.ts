@@ -1,17 +1,8 @@
 /// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
-import caddyfile from '../../Caddyfile?raw';
 import nixpacksToml from '../../nixpacks.toml?raw';
 
-function hasBalancedBraces(content: string): boolean {
-  let depth = 0;
-  for (const ch of content) {
-    if (ch === '{') depth += 1;
-    if (ch === '}') depth -= 1;
-    if (depth < 0) return false;
-  }
-  return depth === 0;
-}
+const caddyfiles = import.meta.glob('/[Cc]addyfile*', { query: '?raw' });
 
 function getTomlSection(content: string, header: string): string {
   const escaped = header.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -35,69 +26,67 @@ describe('deployment configuration', () => {
       const start = getTomlSection(nixpacksToml, 'start');
 
       expect(variables).toContain('CI = "true"');
+      expect(variables).toContain('NPM_CONFIG_PREFIX = "/usr/local"');
 
       expect(setup).toContain('nixpkgsArchive = "e6f23dc08d3624daab7094b701aa3954923c6bbb"');
-      expect(setup).toContain('nixPkgs');
-      expect(setup).toContain('"nodejs_22"');
-      expect(setup).toContain('"caddy"');
+      expect(setup).toContain('nixPkgs = ["nodejs_22"]');
+      expect(setup).toContain('paths = ["/usr/local/bin"]');
+      expect(setup).not.toContain('"caddy"');
       expect(setup).not.toContain('"pnpm"');
 
-      expect(install).toContain('dependsOn');
-      expect(install).toContain('"setup"');
-      expect(install).toContain('npm install -g pnpm@12.23.0');
-      expect(install).toContain('pnpm install --frozen-lockfile');
-      expect(install.indexOf('npm install -g pnpm@12.23.0')).toBeLessThan(
-        install.indexOf('pnpm install --frozen-lockfile')
+      expect(install).toContain('dependsOn = ["setup"]');
+      expect(install).toContain('"npm install -g pnpm@12.23.0 serve"');
+      expect(install).toContain('"/usr/local/bin/pnpm install --frozen-lockfile"');
+      expect(install.indexOf('npm install -g pnpm@12.23.0 serve')).toBeLessThan(
+        install.indexOf('/usr/local/bin/pnpm install --frozen-lockfile')
       );
 
-      expect(build).toContain('dependsOn');
-      expect(build).toContain('"install"');
-      expect(build).toContain('pnpm run build');
+      expect(build).toContain('dependsOn = ["install"]');
+      expect(build).toContain('"/usr/local/bin/pnpm run build"');
 
-      expect(start).toContain('caddy run --config Caddyfile --adapter caddyfile');
+      expect(start).toContain(
+        'cmd = "/usr/local/bin/serve -s dist -l tcp://0.0.0.0:${PORT:-80}"'
+      );
+      expect(start.toLowerCase()).not.toContain('caddy');
     });
 
-    it('has valid section headers and balanced brackets/quotes', () => {
+    it('has valid section headers, balanced brackets, and balanced quotes', () => {
       const lines = nixpacksToml
         .split('\n')
         .map((line) => line.trim())
         .filter((line) => line.length > 0 && !line.startsWith('#'));
 
+      let arrayDepth = 0;
+
       for (const line of lines) {
+        const doubleQuotes = (line.match(/"/g) ?? []).length;
+        expect(doubleQuotes % 2, `unbalanced quotes in: ${line}`).toBe(0);
+
+        if (arrayDepth > 0) {
+          if (line === ']') {
+            arrayDepth -= 1;
+          } else {
+            expect(line, `expected quoted array item: ${line}`).toMatch(/^"[^"]+",?$/);
+          }
+          continue;
+        }
+
         if (line.startsWith('[')) {
           expect(line, `invalid TOML header: ${line}`).toMatch(/^\[[a-zA-Z0-9_.-]+\]$/);
         } else {
           expect(line, `expected key = value: ${line}`).toMatch(/^[a-zA-Z0-9_-]+\s*=\s*.+$/);
-          const doubleQuotes = (line.match(/"/g) ?? []).length;
-          expect(doubleQuotes % 2, `unbalanced quotes in: ${line}`).toBe(0);
+          const opens = (line.match(/\[/g) ?? []).length;
+          const closes = (line.match(/\]/g) ?? []).length;
+          arrayDepth += opens - closes;
+          expect(arrayDepth, `negative bracket depth at: ${line}`).toBeGreaterThanOrEqual(0);
         }
       }
+
+      expect(arrayDepth).toBe(0);
     });
   });
 
-  describe('Caddyfile', () => {
-    it('has balanced braces and container-safe global options', () => {
-      expect(caddyfile.trim().length).toBeGreaterThan(0);
-      expect(hasBalancedBraces(caddyfile)).toBe(true);
-      expect(caddyfile).toContain('admin off');
-      expect(caddyfile).toContain('persist_config off');
-      expect(caddyfile).toContain('auto_https off');
-    });
-
-    it('listens on dynamic PORT with fallback to 80 and serves dist/', () => {
-      expect(caddyfile).toContain(':{$PORT:80} {');
-      expect(caddyfile).toContain('root * dist');
-      expect(caddyfile).toContain('encode zstd gzip');
-      expect(caddyfile).toContain('try_files {path} /index.html');
-      expect(caddyfile).toContain('file_server');
-    });
-
-    it('sets security headers and immutable caching for assets and fonts', () => {
-      expect(caddyfile).toContain('X-Content-Type-Options "nosniff"');
-      expect(caddyfile).toContain('Referrer-Policy "strict-origin-when-cross-origin"');
-      expect(caddyfile).toContain('/assets/*');
-      expect(caddyfile).toContain('/fonts/*');
-      expect(caddyfile).toContain('Cache-Control "public, max-age=31536000, immutable"');
-    });
+  it('does not include a Caddyfile', () => {
+    expect(Object.keys(caddyfiles)).toHaveLength(0);
   });
 });

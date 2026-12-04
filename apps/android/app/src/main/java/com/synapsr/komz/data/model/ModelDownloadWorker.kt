@@ -1,15 +1,16 @@
 package com.synapsr.komz.data.model
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
-import android.content.pm.ServiceInfo
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
-import androidx.work.ForegroundInfo
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -136,8 +137,8 @@ object ResumableFileDownloader {
 }
 
 /**
- * WorkManager foreground worker that downloads and atomically installs a model pack
- * with HTTP Range resumption and progress notifications.
+ * Standard WorkManager worker that downloads and atomically installs a model pack
+ * with HTTP Range resumption and optional progress notifications (without a foreground service).
  */
 class ModelDownloadWorker(
     appContext: Context,
@@ -163,14 +164,9 @@ class ModelDownloadWorker(
         }
 
         val displayName = pack.localizedName()
+        val notifId = notificationId(pack.id)
 
         ensureNotificationChannel()
-        setForegroundSafe(
-            pack = pack,
-            title = applicationContext.getString(R.string.packs_download_notification_title, displayName),
-            percent = 0,
-            indeterminate = totalSize <= 0L
-        )
 
         ModelDownloadTracker.update(
             ModelDownloadProgress(
@@ -186,6 +182,13 @@ class ModelDownloadWorker(
         }
 
         return try {
+            updateNotificationSafe(
+                notifId = notifId,
+                title = applicationContext.getString(R.string.packs_download_notification_title, displayName),
+                percent = 0,
+                indeterminate = totalSize <= 0L
+            )
+
             packManager.checkDiskSpace(pack)
 
             if (pack.isArchivePack) {
@@ -210,8 +213,8 @@ class ModelDownloadWorker(
                     val pct = if (denom > 0L) ((downloaded * 100L) / denom).toInt().coerceIn(0, 100) else 0
                     if (pct != lastNotifiedPercent) {
                         lastNotifiedPercent = pct
-                        setForegroundSafe(
-                            pack = pack,
+                        updateNotificationSafe(
+                            notifId = notifId,
                             title = applicationContext.getString(R.string.packs_download_notification_title, displayName),
                             percent = pct,
                             indeterminate = denom <= 0L
@@ -227,8 +230,8 @@ class ModelDownloadWorker(
                         totalBytes = totalSize
                     )
                 )
-                setForegroundSafe(
-                    pack = pack,
+                updateNotificationSafe(
+                    notifId = notifId,
                     title = applicationContext.getString(R.string.packs_download_notification_installing, displayName),
                     percent = 100,
                     indeterminate = true
@@ -276,8 +279,8 @@ class ModelDownloadWorker(
                         }
                         if (pct != lastNotifiedPercent) {
                             lastNotifiedPercent = pct
-                            setForegroundSafe(
-                                pack = pack,
+                            updateNotificationSafe(
+                                notifId = notifId,
                                 title = applicationContext.getString(R.string.packs_download_notification_title, displayName),
                                 percent = pct,
                                 indeterminate = totalSize <= 0L
@@ -294,6 +297,12 @@ class ModelDownloadWorker(
                         downloadedBytes = totalSize,
                         totalBytes = totalSize
                     )
+                )
+                updateNotificationSafe(
+                    notifId = notifId,
+                    title = applicationContext.getString(R.string.packs_download_notification_installing, displayName),
+                    percent = 100,
+                    indeterminate = true
                 )
                 packManager.installFromPerFileDirectory(pack, workDir)
                 workDir.deleteRecursively()
@@ -367,15 +376,26 @@ class ModelDownloadWorker(
                 )
             )
             Result.failure(Data.Builder().putString(KEY_ERROR, msg).build())
+        } finally {
+            cancelNotificationSafe(notifId)
         }
     }
 
-    private suspend fun setForegroundSafe(
-        pack: ModelPack,
+    private fun updateNotificationSafe(
+        notifId: Int,
         title: String,
         percent: Int,
         indeterminate: Boolean
     ) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                applicationContext,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val manager = applicationContext.getSystemService(NotificationManager::class.java) ?: return
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(title)
@@ -384,18 +404,12 @@ class ModelDownloadWorker(
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .build()
+        runCatching { manager.notify(notifId, notification) }
+    }
 
-        val notifId = NOTIFICATION_ID_BASE + (pack.id.hashCode() and 0x0FFF)
-        val foregroundInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ForegroundInfo(
-                notifId,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-            )
-        } else {
-            ForegroundInfo(notifId, notification)
-        }
-        runCatching { setForeground(foregroundInfo) }
+    private fun cancelNotificationSafe(notifId: Int) {
+        val manager = applicationContext.getSystemService(NotificationManager::class.java) ?: return
+        runCatching { manager.cancel(notifId) }
     }
 
     private fun ensureNotificationChannel() {
@@ -416,6 +430,9 @@ class ModelDownloadWorker(
 
         private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
+        private fun notificationId(packId: String): Int =
+            NOTIFICATION_ID_BASE + (packId.hashCode() and 0x0FFF)
+
         fun workName(packId: String): String = "model_download_$packId"
 
         fun enqueue(context: Context, pack: ModelPack) {
@@ -434,6 +451,10 @@ class ModelDownloadWorker(
 
         fun cancel(context: Context, packId: String) {
             WorkManager.getInstance(context).cancelUniqueWork(workName(packId))
+            runCatching {
+                context.getSystemService(NotificationManager::class.java)
+                    ?.cancel(notificationId(packId))
+            }
             ModelDownloadTracker.update(
                 ModelDownloadProgress(packId = packId, phase = DownloadPhase.CANCELLED)
             )

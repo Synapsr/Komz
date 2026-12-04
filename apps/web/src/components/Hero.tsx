@@ -1,4 +1,5 @@
 import { LINKS, t, type Locale } from '../i18n/translations';
+import { getDirectDesktopDownload } from '../lib/downloads';
 import type { DetectedPlatform } from '../lib/platform';
 import type { AppRoute } from '../lib/router';
 import type { ThemeMode } from '../lib/theme';
@@ -27,6 +28,8 @@ export function Hero({
   route,
   onNavigate,
 }: HeroProps) {
+  const directDownload = getDirectDesktopDownload(platform);
+
   const downloadLabel =
     platform === 'unknown'
       ? t(locale, 'hero.ctaDownloadDefault')
@@ -68,7 +71,9 @@ export function Hero({
               <span className="sky-glow w-full sm:w-auto">
                 <span aria-hidden="true" className="sky-glow-ring" />
                 <a
-                  href="#download"
+                  href={directDownload ? directDownload.url : '#download'}
+                  download={directDownload ? directDownload.filename : undefined}
+                  data-hero-download-cta
                   className="inline-flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full bg-white px-7 text-[15px] font-semibold tracking-[-0.01em] text-[#0A0A0B] shadow-[var(--shadow-md)] transition-transform hover:bg-[#F5F5F7] active:scale-[0.98] sm:w-auto"
                 >
                   <DownloadIcon className="h-[18px] w-[18px]" />

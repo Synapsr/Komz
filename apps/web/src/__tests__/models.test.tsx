@@ -14,6 +14,7 @@ const allSourceFiles = import.meta.glob('/src/**/*.{ts,tsx,css}', {
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.localStorage.setItem('komz-web-locale', 'fr');
   window.history.replaceState(null, '', '/');
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
@@ -165,6 +166,56 @@ describe('routing and ModelsPage', () => {
     expect(container.textContent).toContain('25.2× RT');
     expect(container.textContent).toContain('13.0%');
     expect(container.textContent).toContain('46.00%');
+  });
+
+  it('switches / and /models cleanly to Breton (BR) via the 3-language selector and updates <html lang>', async () => {
+    window.history.replaceState(null, '', '/');
+    const { container, getAllByRole } = render(<App />);
+
+    // Both header and footer expose FR, BR, EN switcher buttons
+    const brButtons = getAllByRole('button', { name: 'BR' });
+    const frButtons = getAllByRole('button', { name: 'FR' });
+    const enButtons = getAllByRole('button', { name: 'EN' });
+    expect(brButtons.length).toBeGreaterThanOrEqual(2);
+    expect(frButtons.length).toBeGreaterThanOrEqual(2);
+    expect(enButtons.length).toBeGreaterThanOrEqual(2);
+
+    fireEvent.click(brButtons[0]);
+
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe('br');
+      expect(document.title).toBe(t('br', 'meta.title'));
+    });
+
+    expect(brButtons[0].getAttribute('aria-pressed')).toBe('true');
+    expect(container.textContent).toContain('Komzit. Ho testenn a zeu war wel, ezlinenn.');
+    expect(container.textContent).toContain('Douget gant Synapsr ha Lumy, e Brest.');
+
+    // Navigate to /models in Breton
+    const modelsLink = container.querySelector('header a[href="/models"]');
+    expect(modelsLink).not.toBeNull();
+    fireEvent.click(modelsLink!);
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/models');
+      expect(document.title).toBe(t('br', 'models.meta.title'));
+    });
+
+    const modelsText = container.textContent ?? '';
+    expect(modelsText).toContain('Tri fatrom digor, soñjet evit ar brezhoneg.');
+    expect(modelsText).toContain('4 c’halon');
+    expect(modelsText).toContain('e-keñver Whisper');
+    expect(modelsText).toContain('(gwellañ)');
+    for (const dialect of [
+      'Leon',
+      'Kernev',
+      'Treger',
+      'Gwened',
+      'Kreiz-Breizh',
+      'Bro-Naoned',
+    ]) {
+      expect(modelsText).toContain(dialect);
+    }
   });
 
   it('reflects available Breton v3 models on the home page without outdated temporary-French copy', () => {

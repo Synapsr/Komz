@@ -1,11 +1,15 @@
 import type { MouseEvent } from 'react';
-import { LINKS, t, type Locale } from '../i18n/translations';
+import { t, type Locale } from '../i18n/translations';
+import {
+  DESKTOP_DOWNLOAD_OPTIONS,
+  DOWNLOAD_URLS,
+  getDefaultDesktopDownload,
+} from '../lib/downloads';
 import { platformToDownloadGroup, type DetectedPlatform } from '../lib/platform';
 import {
   AndroidIcon,
   AppleIcon,
   ArrowRightIcon,
-  ArrowUpRightIcon,
   DesktopIcon,
   DownloadIcon,
 } from './Icons';
@@ -18,6 +22,7 @@ export interface DownloadSectionProps {
 
 export function DownloadSection({ locale, platform, onNavigate }: DownloadSectionProps) {
   const detectedGroup = platformToDownloadGroup(platform);
+  const defaultDesktop = getDefaultDesktopDownload(platform);
 
   const handleModelsClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (
@@ -34,53 +39,9 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
     onNavigate('/models');
   };
 
-  const cards = [
-    {
-      id: 'ios' as const,
-      icon: AppleIcon,
-      name: t(locale, 'download.ios.name'),
-      subtitle: t(locale, 'download.ios.subtitle'),
-      status: t(locale, 'download.ios.status'),
-      description: t(locale, 'download.ios.description'),
-      primary: {
-        label: t(locale, 'download.ios.primaryCta'),
-        href: LINKS.ios,
-      },
-      secondary: null,
-    },
-    {
-      id: 'android' as const,
-      icon: AndroidIcon,
-      name: t(locale, 'download.android.name'),
-      subtitle: t(locale, 'download.android.subtitle'),
-      status: t(locale, 'download.android.status'),
-      description: t(locale, 'download.android.description'),
-      primary: {
-        label: t(locale, 'download.android.primaryCta'),
-        href: LINKS.androidPlayTest,
-      },
-      secondary: {
-        label: t(locale, 'download.android.secondaryCta'),
-        href: LINKS.releases,
-      },
-    },
-    {
-      id: 'desktop' as const,
-      icon: DesktopIcon,
-      name: t(locale, 'download.desktop.name'),
-      subtitle: t(locale, 'download.desktop.subtitle'),
-      status: t(locale, 'download.desktop.status'),
-      description: t(locale, 'download.desktop.description'),
-      primary: {
-        label: t(locale, 'download.desktop.primaryCta'),
-        href: LINKS.releases,
-      },
-      secondary: {
-        label: t(locale, 'download.desktop.secondaryCta'),
-        href: LINKS.buildGuide,
-      },
-    },
-  ];
+  const desktopPrimaryLabel = t(locale, 'hero.ctaDownloadPlatform', {
+    platform: t(locale, `platform.${defaultDesktop.platform}`),
+  });
 
   return (
     <section
@@ -104,75 +65,176 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
       </div>
 
       <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-3 lg:gap-6">
-        {cards.map((card) => {
-          const Icon = card.icon;
-          const isDetected = detectedGroup === card.id;
+        {/* iPhone card — TestFlight / App Store status, no raw GitHub link */}
+        <article
+          data-platform-card="ios"
+          data-detected={detectedGroup === 'ios' ? 'true' : 'false'}
+          className={`flex flex-col justify-between rounded-[26px] p-7 transition-shadow ${
+            detectedGroup === 'ios'
+              ? 'bg-[var(--surface)] shadow-[var(--shadow-md)] ring-2 ring-[var(--signature)]'
+              : 'bg-[var(--surface-variant)]'
+          }`}
+        >
+          <div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]">
+                <AppleIcon className="h-5 w-5" />
+              </div>
+              {detectedGroup === 'ios' && (
+                <span className="rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)]">
+                  {t(locale, 'download.detectedBadge')}
+                </span>
+              )}
+            </div>
 
-          return (
-            <article
-              key={card.id}
-              data-platform-card={card.id}
-              data-detected={isDetected ? 'true' : 'false'}
-              className={`flex flex-col justify-between rounded-[26px] p-7 transition-shadow ${
-                isDetected
-                  ? 'bg-[var(--surface)] shadow-[var(--shadow-md)] ring-2 ring-[var(--signature)]'
-                  : 'bg-[var(--surface-variant)]'
-              }`}
+            <h3 className="mt-5 text-[21px] leading-[1.24] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
+              {t(locale, 'download.ios.name')}
+            </h3>
+            <p className="mt-1 text-[13px] font-medium text-[var(--text-secondary)]">
+              {t(locale, 'download.ios.subtitle')}
+            </p>
+
+            <p className="mt-3 inline-flex rounded-full bg-[var(--bg)] px-3 py-1 text-[12px] font-medium text-[var(--text-secondary)]">
+              {t(locale, 'download.ios.status')}
+            </p>
+
+            <p className="mt-4 text-[15px] leading-[1.58] text-[var(--text-secondary)]">
+              {t(locale, 'download.ios.description')}
+            </p>
+          </div>
+
+          <div className="mt-7">
+            <span className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[var(--bg)] px-5 py-2.5 text-center text-[13.5px] font-semibold text-[var(--text-secondary)] ring-1 ring-[var(--border)]">
+              {t(locale, 'download.ios.comingSoonCta')}
+            </span>
+          </div>
+        </article>
+
+        {/* Android card — direct Google Play Store CTA */}
+        <article
+          data-platform-card="android"
+          data-detected={detectedGroup === 'android' ? 'true' : 'false'}
+          className={`flex flex-col justify-between rounded-[26px] p-7 transition-shadow ${
+            detectedGroup === 'android'
+              ? 'bg-[var(--surface)] shadow-[var(--shadow-md)] ring-2 ring-[var(--signature)]'
+              : 'bg-[var(--surface-variant)]'
+          }`}
+        >
+          <div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]">
+                <AndroidIcon className="h-5 w-5" />
+              </div>
+              {detectedGroup === 'android' && (
+                <span className="rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)]">
+                  {t(locale, 'download.detectedBadge')}
+                </span>
+              )}
+            </div>
+
+            <h3 className="mt-5 text-[21px] leading-[1.24] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
+              {t(locale, 'download.android.name')}
+            </h3>
+            <p className="mt-1 text-[13px] font-medium text-[var(--text-secondary)]">
+              {t(locale, 'download.android.subtitle')}
+            </p>
+
+            <p className="mt-3 inline-flex rounded-full bg-[var(--bg)] px-3 py-1 text-[12px] font-medium text-[var(--text-secondary)]">
+              {t(locale, 'download.android.status')}
+            </p>
+
+            <p className="mt-4 text-[15px] leading-[1.58] text-[var(--text-secondary)]">
+              {t(locale, 'download.android.description')}
+            </p>
+          </div>
+
+          <div className="mt-7 flex flex-col gap-2.5">
+            <a
+              href={DOWNLOAD_URLS.androidGooglePlay}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-center text-[14px] font-semibold text-[var(--text-on-accent)] transition-all hover:bg-[var(--accent-hover)] active:scale-[0.98]"
             >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  {isDetected && (
-                    <span className="rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)]">
-                      {t(locale, 'download.detectedBadge')}
-                    </span>
-                  )}
-                </div>
+              <DownloadIcon className="h-4 w-4 shrink-0" />
+              <span>{t(locale, 'download.android.primaryCta')}</span>
+            </a>
+          </div>
+        </article>
 
-                <h3 className="mt-5 text-[21px] leading-[1.24] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
-                  {card.name}
-                </h3>
-                <p className="mt-1 text-[13px] font-medium text-[var(--text-secondary)]">
-                  {card.subtitle}
-                </p>
-
-                <p className="mt-3 inline-flex rounded-full bg-[var(--bg)] px-3 py-1 text-[12px] font-medium text-[var(--text-secondary)]">
-                  {card.status}
-                </p>
-
-                <p className="mt-4 text-[15px] leading-[1.58] text-[var(--text-secondary)]">
-                  {card.description}
-                </p>
+        {/* Desktop card — 1-click direct binary download for detected OS + all 4 installer pills */}
+        <article
+          data-platform-card="desktop"
+          data-detected={detectedGroup === 'desktop' ? 'true' : 'false'}
+          className={`flex flex-col justify-between rounded-[26px] p-7 transition-shadow ${
+            detectedGroup === 'desktop'
+              ? 'bg-[var(--surface)] shadow-[var(--shadow-md)] ring-2 ring-[var(--signature)]'
+              : 'bg-[var(--surface-variant)]'
+          }`}
+        >
+          <div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]">
+                <DesktopIcon className="h-5 w-5" />
               </div>
+              {detectedGroup === 'desktop' && (
+                <span className="rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)]">
+                  {t(locale, 'download.detectedBadge')}
+                </span>
+              )}
+            </div>
 
-              <div className="mt-7 flex flex-col gap-2.5">
-                <a
-                  href={card.primary.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-center text-[14px] font-semibold text-[var(--text-on-accent)] transition-all hover:bg-[var(--accent-hover)] active:scale-[0.98]"
-                >
-                  <DownloadIcon className="h-4 w-4 shrink-0" />
-                  <span>{card.primary.label}</span>
-                </a>
+            <h3 className="mt-5 text-[21px] leading-[1.24] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
+              {t(locale, 'download.desktop.name')}
+            </h3>
+            <p className="mt-1 text-[13px] font-medium text-[var(--text-secondary)]">
+              {t(locale, 'download.desktop.subtitle')}
+            </p>
 
-                {card.secondary && (
+            <p className="mt-3 inline-flex rounded-full bg-[var(--bg)] px-3 py-1 text-[12px] font-medium text-[var(--text-secondary)]">
+              {t(locale, 'download.desktop.status')}
+            </p>
+
+            <p className="mt-4 text-[15px] leading-[1.58] text-[var(--text-secondary)]">
+              {t(locale, 'download.desktop.description')}
+            </p>
+          </div>
+
+          <div className="mt-7 flex flex-col gap-3">
+            <a
+              href={defaultDesktop.url}
+              download={defaultDesktop.filename}
+              data-desktop-primary-download
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-center text-[14px] font-semibold text-[var(--text-on-accent)] transition-all hover:bg-[var(--accent-hover)] active:scale-[0.98]"
+            >
+              <DownloadIcon className="h-4 w-4 shrink-0" />
+              <span>{desktopPrimaryLabel}</span>
+            </a>
+
+            <div>
+              <p className="text-[11px] font-semibold tracking-[0.03em] text-[var(--text-secondary)] uppercase">
+                {t(locale, 'download.desktop.directLinksLabel')}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {DESKTOP_DOWNLOAD_OPTIONS.map((option) => (
                   <a
-                    href={card.secondary.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[var(--bg)] px-4 py-2 text-[14px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-pressed)]"
+                    key={option.id}
+                    href={option.url}
+                    download={option.filename}
+                    data-direct-download={option.id}
+                    className={`inline-flex min-h-[34px] items-center justify-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors ${
+                      option.id === defaultDesktop.id
+                        ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)] ring-1 ring-[var(--signature)]/30 hover:opacity-90'
+                        : 'bg-[var(--bg)] text-[var(--text-primary)] ring-1 ring-[var(--border)] hover:bg-[var(--surface-pressed)]'
+                    }`}
                   >
-                    <span>{card.secondary.label}</span>
-                    <ArrowUpRightIcon className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+                    <DownloadIcon className="h-3 w-3 shrink-0 opacity-75" />
+                    <span>{t(locale, option.labelKey)}</span>
                   </a>
-                )}
+                ))}
               </div>
-            </article>
-          );
-        })}
+            </div>
+          </div>
+        </article>
       </div>
 
       {/* Public Breton v3 models highlight with discreet link to /models */}

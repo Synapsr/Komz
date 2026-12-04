@@ -68,7 +68,7 @@ pub fn run() {
                 tokio::time::sleep(Duration::from_secs(5)).await;
                 loop {
                     if let Ok(settings) = bg_state.store.load_settings() {
-                        if !settings.feedback_url.is_empty() {
+                        if settings.feedback_consent_accepted && !settings.feedback_url.is_empty() {
                             if let Ok(report) =
                                 bg_state.feedback_queue.flush(&settings.feedback_url, false).await
                             {

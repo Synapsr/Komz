@@ -468,7 +468,7 @@
           </button>
         </div>
 
-        {#if pendingFeedbackCount > 0}
+        {#if settings.feedbackConsentAccepted && pendingFeedbackCount > 0}
           <div class="feedback-actions">
             <span class="pill pill-warning">
               {i18n.tp("feedback.queue.pending", pendingFeedbackCount)}

@@ -137,8 +137,11 @@ pub async fn refresh_catalog(state: State<'_, Arc<AppState>>) -> Result<Catalog,
     .await;
     if from_remote {
         let _ = state.store.save_cached_catalog(&catalog);
+        Ok(catalog)
+    } else {
+        // Preserve any previously cached newer OTA catalog when offline/unreachable.
+        Ok(state.latest_known_catalog())
     }
-    Ok(catalog)
 }
 
 #[tauri::command]
@@ -659,6 +662,15 @@ pub async fn retry_feedback_queue(
     state: State<'_, Arc<AppState>>,
 ) -> Result<QueueFlushReport, String> {
     let settings = state.store.load_settings().map_err(|e| e.to_string())?;
+    if !settings.feedback_consent_accepted {
+        let remaining = state.feedback_queue.list().map(|q| q.len()).unwrap_or(0);
+        return Ok(QueueFlushReport {
+            sent: Vec::new(),
+            failed_permanently: Vec::new(),
+            remaining,
+            unconfigured: false,
+        });
+    }
     let report = state
         .feedback_queue
         .flush(&settings.feedback_url, true)
@@ -710,6 +722,7 @@ pub fn clear_history(state: State<'_, Arc<AppState>>) -> Result<(), String> {
 
 #[tauri::command]
 pub fn update_settings(
+    app: AppHandle,
     state: State<'_, Arc<AppState>>,
     patch: SettingsPatch,
 ) -> Result<AppSettings, String> {
@@ -736,15 +749,34 @@ pub fn update_settings(
     if let Some(done) = patch.onboarding_completed {
         settings.onboarding_completed = done;
     }
+    let mut consent_revoked = false;
     if let Some(accepted) = patch.feedback_consent_accepted {
         if accepted && !settings.feedback_consent_accepted {
             settings.feedback_consent_accepted_at = Some(chrono::Utc::now().to_rfc3339());
         } else if !accepted {
             settings.feedback_consent_accepted_at = None;
+            consent_revoked = true;
         }
         settings.feedback_consent_accepted = accepted;
     }
     state.store.save_settings(&settings).map_err(|e| e.to_string())?;
+
+    // Strictly honor consent revocation: purge any pending queued recordings immediately
+    // so nothing can ever leave the device after sharing is turned off.
+    if consent_revoked {
+        if let Ok(cleared_ids) = state.feedback_queue.clear() {
+            for id in cleared_ids {
+                let _ = state
+                    .store
+                    .update_history_feedback_status(&id, FeedbackStatus::LocalOnly);
+            }
+            let _ = app.emit(
+                "feedback:queue_updated",
+                FeedbackQueueEvent { pending_count: 0 },
+            );
+        }
+    }
+
     Ok(settings)
 }
 

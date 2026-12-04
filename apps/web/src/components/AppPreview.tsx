@@ -120,12 +120,16 @@ export function AppPreview({ locale }: AppPreviewProps) {
   const copyTimerRef = useRef<number | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
 
-  // Sync client-only media preferences after mount so SSR and initial hydration match cleanly
+  // Sync initial device once on mount (never overwrite manual tab selection on sample change)
   useEffect(() => {
     const initialDev = getInitialDevice();
     if (initialDev !== 'desktop') {
       setDevice(initialDev);
     }
+  }, []);
+
+  // Sync reduced-motion preference after mount so SSR and initial hydration match cleanly
+  useEffect(() => {
     const reduced = getReducedMotionPreference();
     if (reduced) {
       setReducedMotion(true);

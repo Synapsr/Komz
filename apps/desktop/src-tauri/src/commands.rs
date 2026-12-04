@@ -4,13 +4,12 @@ use komz_core::asr::{
     transcribe_samples_with_vad, TranscriptSegment, VadSegmenter, VadSettings,
 };
 use komz_core::audio::decode_audio_file_to_16k;
-use komz_core::catalog::{available_disk_space, Catalog};
+use komz_core::catalog::{available_disk_space, is_legacy_french_pack_id, Catalog};
 use komz_core::feedback::{
-    build_feedback_metadata, check_health, initial_status_after_flush, QueueFlushReport,
+    build_feedback_metadata, initial_status_after_flush, QueueFlushReport,
 };
 use komz_core::installer::{
-    delete_pack as core_delete_pack, import_local_model_folder, install_pack, list_installed_packs,
-    InstalledPack,
+    delete_pack as core_delete_pack, install_pack, list_installed_packs, InstalledPack,
 };
 use komz_core::live::{LiveAsrPipeline, LivePreviewConfig};
 use komz_core::storage::{
@@ -84,6 +83,7 @@ pub struct SettingsPatch {
     pub feedback_url: Option<String>,
     pub catalog_url: Option<String>,
     pub onboarding_completed: Option<bool>,
+    pub feedback_consent_accepted: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -96,21 +96,15 @@ pub struct FeedbackSubmitResponse {
 
 #[tauri::command]
 pub async fn get_app_state(state: State<'_, Arc<AppState>>) -> Result<AppBootstrapState, String> {
-    let settings = state.store.load_settings().map_err(|e| e.to_string())?;
-    let installed_packs =
-        list_installed_packs(&state.store.models_dir()).map_err(|e| e.to_string())?;
+    let (settings, installed_packs) = state.load_migrated_settings()?;
     let history = state.store.load_history().map_err(|e| e.to_string())?;
     let pending_feedback_count = state.feedback_queue.list().map(|q| q.len()).unwrap_or(0);
-    let available_disk_bytes =
-        available_disk_space(state.store.root()).unwrap_or(0);
+    let available_disk_bytes = available_disk_space(state.store.root()).unwrap_or(0);
     let is_recording = state.recording_state.lock().unwrap().is_active();
 
-    let (catalog, _) = Catalog::load_or_embedded(if settings.catalog_url.is_empty() {
-        None
-    } else {
-        Some(settings.catalog_url.as_str())
-    })
-    .await;
+    // Return cached/embedded catalog immediately so startup never blocks offline;
+    // the frontend runs a silent OTA refresh right after mount.
+    let catalog = state.latest_known_catalog();
 
     let platform = match std::env::consts::OS {
         "macos" => "macos",
@@ -135,13 +129,19 @@ pub async fn get_app_state(state: State<'_, Arc<AppState>>) -> Result<AppBootstr
 #[tauri::command]
 pub async fn refresh_catalog(state: State<'_, Arc<AppState>>) -> Result<Catalog, String> {
     let settings = state.store.load_settings().map_err(|e| e.to_string())?;
-    let (catalog, _) = Catalog::load_or_embedded(if settings.catalog_url.is_empty() {
+    let (catalog, from_remote) = Catalog::load_or_embedded(if settings.catalog_url.is_empty() {
         None
     } else {
         Some(settings.catalog_url.as_str())
     })
     .await;
-    Ok(catalog)
+    if from_remote {
+        let _ = state.store.save_cached_catalog(&catalog);
+        Ok(catalog)
+    } else {
+        // Preserve any previously cached newer OTA catalog when offline/unreachable.
+        Ok(state.latest_known_catalog())
+    }
 }
 
 #[tauri::command]
@@ -161,17 +161,25 @@ pub async fn download_pack(
     pack_id: String,
 ) -> Result<InstalledPack, String> {
     let settings = state.store.load_settings().map_err(|e| e.to_string())?;
-    let (catalog, _) = Catalog::load_or_embedded(if settings.catalog_url.is_empty() {
-        None
+    let cached_catalog = state.latest_known_catalog();
+    let pack = if let Some(found) = cached_catalog.find_pack(&pack_id).cloned() {
+        found
     } else {
-        Some(settings.catalog_url.as_str())
-    })
-    .await;
-
-    let pack = catalog
-        .find_pack(&pack_id)
-        .cloned()
-        .ok_or_else(|| format!("Model pack '{pack_id}' not found in catalog"))?;
+        let (remote_catalog, from_remote) =
+            Catalog::load_or_embedded(if settings.catalog_url.is_empty() {
+                None
+            } else {
+                Some(settings.catalog_url.as_str())
+            })
+            .await;
+        if from_remote {
+            let _ = state.store.save_cached_catalog(&remote_catalog);
+        }
+        remote_catalog
+            .find_pack(&pack_id)
+            .cloned()
+            .ok_or_else(|| format!("Model pack '{pack_id}' not found in catalog"))?
+    };
 
     let token = CancellationToken::new();
     {
@@ -195,10 +203,37 @@ pub async fn download_pack(
 
     let installed = res.map_err(|e| e.to_string())?;
 
-    // Set as active pack if none is active yet, and mark onboarding completed.
+    // Activate automatically on first install, migration from legacy French pack,
+    // or 1-click update of the active pack / tier.
+    let installed_all = list_installed_packs(&models_dir).unwrap_or_default();
     let mut updated_settings = state.store.load_settings().map_err(|e| e.to_string())?;
-    if updated_settings.active_pack_id.is_none() {
+    let current_active = updated_settings.active_pack_id.clone();
+    let current_active_tier = current_active.as_deref().and_then(|aid| {
+        installed_all
+            .iter()
+            .find(|p| p.id == aid)
+            .and_then(|p| p.tier.clone())
+    });
+
+    let should_activate = match current_active.as_deref() {
+        None => true,
+        Some(active_id) if active_id == installed.id => true,
+        Some(active_id) if is_legacy_french_pack_id(active_id) && installed.language == "br" => {
+            true
+        }
+        Some(_)
+            if installed.tier.is_some()
+                && current_active_tier.is_some()
+                && installed.tier == current_active_tier =>
+        {
+            true
+        }
+        _ => false,
+    };
+
+    if should_activate {
         updated_settings.active_pack_id = Some(installed.id.clone());
+        state.invalidate_engine();
     }
     updated_settings.onboarding_completed = true;
     state
@@ -261,27 +296,6 @@ pub async fn set_active_pack(
         .map_err(|e| e.to_string())??;
 
     Ok(settings)
-}
-
-#[tauri::command]
-pub async fn import_model_folder(
-    state: State<'_, Arc<AppState>>,
-    folder_path: String,
-) -> Result<InstalledPack, String> {
-    let models_dir = state.store.models_dir();
-    let src = PathBuf::from(&folder_path);
-    let installed = tokio::task::spawn_blocking(move || import_local_model_folder(&models_dir, &src))
-        .await
-        .map_err(|e| e.to_string())?
-        .map_err(|e| e.to_string())?;
-
-    let mut settings = state.store.load_settings().map_err(|e| e.to_string())?;
-    settings.active_pack_id = Some(installed.id.clone());
-    settings.onboarding_completed = true;
-    state.store.save_settings(&settings).map_err(|e| e.to_string())?;
-    state.invalidate_engine();
-
-    Ok(installed)
 }
 
 struct StartingGuard<'a> {
@@ -648,6 +662,15 @@ pub async fn retry_feedback_queue(
     state: State<'_, Arc<AppState>>,
 ) -> Result<QueueFlushReport, String> {
     let settings = state.store.load_settings().map_err(|e| e.to_string())?;
+    if !settings.feedback_consent_accepted {
+        let remaining = state.feedback_queue.list().map(|q| q.len()).unwrap_or(0);
+        return Ok(QueueFlushReport {
+            sent: Vec::new(),
+            failed_permanently: Vec::new(),
+            remaining,
+            unconfigured: false,
+        });
+    }
     let report = state
         .feedback_queue
         .flush(&settings.feedback_url, true)
@@ -676,11 +699,6 @@ pub async fn retry_feedback_queue(
 }
 
 #[tauri::command]
-pub async fn check_feedback_health(url: String) -> Result<bool, String> {
-    check_health(&url).await.map_err(|e| e.to_string())
-}
-
-#[tauri::command]
 pub fn get_history(state: State<'_, Arc<AppState>>) -> Result<Vec<HistoryItem>, String> {
     state.store.load_history().map_err(|e| e.to_string())
 }
@@ -704,6 +722,7 @@ pub fn clear_history(state: State<'_, Arc<AppState>>) -> Result<(), String> {
 
 #[tauri::command]
 pub fn update_settings(
+    app: AppHandle,
     state: State<'_, Arc<AppState>>,
     patch: SettingsPatch,
 ) -> Result<AppSettings, String> {
@@ -730,7 +749,34 @@ pub fn update_settings(
     if let Some(done) = patch.onboarding_completed {
         settings.onboarding_completed = done;
     }
+    let mut consent_revoked = false;
+    if let Some(accepted) = patch.feedback_consent_accepted {
+        if accepted && !settings.feedback_consent_accepted {
+            settings.feedback_consent_accepted_at = Some(chrono::Utc::now().to_rfc3339());
+        } else if !accepted {
+            settings.feedback_consent_accepted_at = None;
+            consent_revoked = true;
+        }
+        settings.feedback_consent_accepted = accepted;
+    }
     state.store.save_settings(&settings).map_err(|e| e.to_string())?;
+
+    // Strictly honor consent revocation: purge any pending queued recordings immediately
+    // so nothing can ever leave the device after sharing is turned off.
+    if consent_revoked {
+        if let Ok(cleared_ids) = state.feedback_queue.clear() {
+            for id in cleared_ids {
+                let _ = state
+                    .store
+                    .update_history_feedback_status(&id, FeedbackStatus::LocalOnly);
+            }
+            let _ = app.emit(
+                "feedback:queue_updated",
+                FeedbackQueueEvent { pending_count: 0 },
+            );
+        }
+    }
+
     Ok(settings)
 }
 
@@ -748,11 +794,15 @@ mod tests {
     fn settings_patch_distinguishes_omitted_and_explicit_null_input_device() {
         let omitted: SettingsPatch = serde_json::from_str(r#"{"theme":"dark"}"#).unwrap();
         assert_eq!(omitted.input_device, None);
+        assert_eq!(omitted.feedback_consent_accepted, None);
 
         let reset: SettingsPatch = serde_json::from_str(r#"{"inputDevice":null}"#).unwrap();
         assert_eq!(reset.input_device, Some(None));
 
-        let chosen: SettingsPatch = serde_json::from_str(r#"{"inputDevice":"USB Mic"}"#).unwrap();
+        let chosen: SettingsPatch =
+            serde_json::from_str(r#"{"inputDevice":"USB Mic","feedbackConsentAccepted":true}"#)
+                .unwrap();
         assert_eq!(chosen.input_device, Some(Some("USB Mic".to_string())));
+        assert_eq!(chosen.feedback_consent_accepted, Some(true));
     }
 }

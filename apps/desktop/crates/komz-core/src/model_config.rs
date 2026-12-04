@@ -35,6 +35,8 @@ pub struct ModelConfig {
     #[serde(default = "default_language")]
     pub language: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tier: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
     #[serde(default = "default_feature_dim")]
     pub feature_dim: i32,
@@ -55,7 +57,7 @@ fn default_name() -> String {
 }
 
 fn default_language() -> String {
-    "fr".to_string()
+    "br".to_string()
 }
 
 fn default_feature_dim() -> i32 {
@@ -77,6 +79,7 @@ impl Default for ModelConfig {
             name: default_name(),
             names: None,
             language: default_language(),
+            tier: None,
             version: None,
             feature_dim: DEFAULT_FEATURE_DIM,
             sample_rate: DEFAULT_SAMPLE_RATE,
@@ -93,6 +96,7 @@ impl ModelConfig {
             name: pack.name.clone(),
             names: pack.names.clone(),
             language: pack.language.clone(),
+            tier: pack.tier.clone(),
             version: pack.version.clone(),
             feature_dim: pack.feature_dim,
             sample_rate: pack.sample_rate,

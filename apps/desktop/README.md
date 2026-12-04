@@ -2,7 +2,7 @@
 
 Offline speech-to-text desktop app for **macOS**, **Windows**, and **Linux**, built with **Tauri 2**, **Rust**, **sherpa-onnx v2.0.3**, and **Svelte 5**.
 
-Everything runs locally on your computer: no analytics, no telemetry, no user accounts. Network access is used strictly to download model packs and to upload voluntary feedback when the user explicitly checks the consent box.
+Everything runs locally on your computer: no analytics, no telemetry, no user accounts. Network access is used strictly to download Breton voice models (and silent OTA catalog updates from `https://komz.synapsr.io/catalog.json` with a GitHub mirror fallback) and to upload voluntary feedback once the user explicitly accepts one-time consent (revocable anytime in Settings).
 
 ---
 
@@ -121,8 +121,8 @@ cargo test -p komz-core -p komz-cli
 cargo test --workspace
 
 # Optional real ASR integration test (transcribes a local WAV with a local model dir)
-KOMZ_TEST_MODEL_DIR=/path/to/model_dir \
-KOMZ_TEST_WAV=/path/to/french.wav \
+KOMZ_TEST_MODEL_DIR=/path/to/komz-mini-v3 \
+KOMZ_TEST_WAV=/path/to/breton.wav \
 cargo test -p komz-core optional_integration_transcribe_local_model -- --nocapture
 
 # Frontend typecheck, unit tests, and production bundle check
@@ -140,17 +140,20 @@ pnpm build
 ```bash
 cd apps/desktop
 
-# List packs in the embedded (or remote) catalog
+# List packs in the OTA catalog (falls back to mirror then embedded v3 catalog)
 cargo run -p komz-cli -- list-packs
 
-# Download, verify, and install a pack locally
-cargo run -p komz-cli -- install-pack fr-fastconformer-115m-int8 --dest ./models-local
+# Download, verify (SHA-256), and install Komz Mini v3 locally (default pack)
+cargo run -p komz-cli -- install-pack komz-mini-v3 --dest ./models-local
+
+# Or install Komz Pro v3 (Breton + 25 languages, featureDim=128)
+cargo run -p komz-cli -- install-pack komz-pro-v3 --dest ./models-local
 
 # Transcribe any supported audio file (wav, mp3, m4a/aac, flac, ogg)
-cargo run -p komz-cli -- transcribe ./sample.wav --model-dir ./models-local/fr-fastconformer-115m-int8
+cargo run -p komz-cli -- transcribe ./sample.wav --model-dir ./models-local/komz-mini-v3
 
 # Output JSON with per-segment timestamps
-cargo run -p komz-cli -- transcribe ./sample.wav --model-dir ./models-local/fr-fastconformer-115m-int8 --json
+cargo run -p komz-cli -- transcribe ./sample.wav --model-dir ./models-local/komz-mini-v3 --json
 ```
 
 ---

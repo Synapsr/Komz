@@ -3,7 +3,9 @@
   import { formatDuration, formatPercent, formatRelativeDay } from "../lib/format";
   import type { Translator } from "../lib/i18n";
   import { computeWaveBars, formatLiveDisplayParts } from "../lib/liveTranscript";
-  import type { FeedbackRating, HistoryItem, InstalledPack } from "../lib/types";
+  import { packDisplayName, type AvailableVoiceUpdate } from "../lib/models";
+  import type { DownloadProgress, FeedbackRating, HistoryItem, InstalledPack } from "../lib/types";
+  import FeedbackBar from "./FeedbackBar.svelte";
   import Icon from "./Icon.svelte";
   import KomzSky from "./KomzSky.svelte";
 
@@ -11,6 +13,9 @@
     i18n: Translator;
     skyTheme: "light" | "dark" | "auto";
     activePack: InstalledPack | null;
+    availableUpdate: AvailableVoiceUpdate | null;
+    downloadingPackId: string | null;
+    downloadProgress: DownloadProgress | null;
     isStarting: boolean;
     isRecording: boolean;
     isFinalizing: boolean;
@@ -25,6 +30,9 @@
     importLiveText: string;
     currentResult: HistoryItem | null;
     canSubmitFeedbackAudio: boolean;
+    submittingFeedback: boolean;
+    showBadFollowup: boolean;
+    correctionSent: boolean;
     errorMessage: string | null;
     onToggleRecord: () => void;
     onImportAudio: () => void;
@@ -32,7 +40,11 @@
     onCopy: (text: string) => void;
     onExportTxt: (text: string) => void;
     onNewRecording: () => void;
-    onOpenFeedback: (rating: FeedbackRating) => void;
+    onRateFeedback: (rating: FeedbackRating) => void;
+    onSubmitCorrection: (correctedText: string) => void;
+    onDismissFollowup: () => void;
+    onUpdateVoice: (packId: string) => void;
+    onDismissUpdate: () => void;
     onOpenSettings: () => void;
     onClearError?: () => void;
   }
@@ -41,6 +53,9 @@
     i18n,
     skyTheme,
     activePack,
+    availableUpdate,
+    downloadingPackId,
+    downloadProgress,
     isStarting,
     isRecording,
     isFinalizing,
@@ -55,6 +70,9 @@
     importLiveText,
     currentResult,
     canSubmitFeedbackAudio,
+    submittingFeedback,
+    showBadFollowup,
+    correctionSent,
     errorMessage,
     onToggleRecord,
     onImportAudio,
@@ -62,7 +80,11 @@
     onCopy,
     onExportTxt,
     onNewRecording,
-    onOpenFeedback,
+    onRateFeedback,
+    onSubmitCorrection,
+    onDismissFollowup,
+    onUpdateVoice,
+    onDismissUpdate,
     onOpenSettings,
     onClearError,
   }: Props = $props();
@@ -433,37 +455,67 @@
           </button>
         </div>
 
-        {#if currentResult.transcript}
-          <div class="feedback-inline">
-            <span class="t-callout text-secondary">{i18n.t("feedback.prompt")}</span>
-            <div class="feedback-buttons">
-              <button
-                type="button"
-                class="icon-btn-sm"
-                class:rated={currentResult.rating === "good"}
-                disabled={!canSubmitFeedbackAudio && currentResult.feedbackStatus === "none"}
-                aria-label={i18n.t("a11y.feedback_good")}
-                onclick={() => onOpenFeedback("good")}
-              >
-                <Icon name="thumbs-up" size={20} />
-              </button>
-              <button
-                type="button"
-                class="icon-btn-sm"
-                class:rated={currentResult.rating === "bad"}
-                disabled={!canSubmitFeedbackAudio && currentResult.feedbackStatus === "none"}
-                aria-label={i18n.t("a11y.feedback_bad")}
-                onclick={() => onOpenFeedback("bad")}
-              >
-                <Icon name="thumbs-down" size={20} />
-              </button>
-            </div>
-          </div>
-        {/if}
+        <FeedbackBar
+          {i18n}
+          item={currentResult}
+          canSubmitAudio={canSubmitFeedbackAudio}
+          submitting={submittingFeedback}
+          {showBadFollowup}
+          {correctionSent}
+          onRate={onRateFeedback}
+          {onSubmitCorrection}
+          {onDismissFollowup}
+        />
       </div>
     </div>
   {:else}
     <!-- Main Idle Screen (v2: 104px monochrome Record button in subtle 144px ring + Appuyez pour parler + desktop Espace hint + Importer un fichier) -->
+    {#if availableUpdate}
+      {@const targetName = packDisplayName(availableUpdate.targetPack, i18n.lang)}
+      {@const updating = downloadingPackId === availableUpdate.targetPack.id}
+      <div class="update-banner surface-block" role="status">
+        <div class="update-banner-copy">
+          <span class="t-callout strong">
+            {availableUpdate.isLegacyMigration
+              ? i18n.t("models.update_banner_legacy", { packName: targetName })
+              : i18n.t("models.update_banner_title", { packName: targetName })}
+          </span>
+          {#if updating && downloadProgress}
+            <span class="t-caption text-secondary">
+              {i18n.t("packs.status.downloading", {
+                percent: formatPercent(downloadProgress.percent, i18n.lang),
+              })}
+            </span>
+          {/if}
+        </div>
+        <div class="update-banner-actions">
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            disabled={downloadingPackId !== null}
+            onclick={() => onUpdateVoice(availableUpdate.targetPack.id)}
+          >
+            <Icon name="download-simple" size={16} />
+            <span>
+              {availableUpdate.isLegacyMigration
+                ? i18n.t("models.install_short")
+                : i18n.t("models.update_cta")}
+            </span>
+          </button>
+          {#if !updating}
+            <button
+              type="button"
+              class="update-dismiss-btn"
+              aria-label={i18n.t("errors.dismiss")}
+              onclick={onDismissUpdate}
+            >
+              <Icon name="x" size={16} />
+            </button>
+          {/if}
+        </div>
+      </div>
+    {/if}
+
     <div class="idle-stage">
       <div class="record-ring-idle">
         <button
@@ -886,26 +938,50 @@
     }
   }
 
-  .feedback-inline {
-    margin-top: 18px;
+  .update-banner {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--komz-space-3);
-    padding: 8px 10px 8px 18px;
-    border-radius: var(--komz-radius-md);
-    background: var(--komz-color-surface-variant);
+    gap: 12px;
+    padding: 12px 14px 12px 16px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
   }
 
-  .feedback-buttons {
+  .update-banner-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .update-banner-actions {
     display: flex;
     align-items: center;
-    gap: var(--komz-space-2);
+    gap: 6px;
+    flex-shrink: 0;
   }
 
-  .feedback-buttons .rated {
-    background: var(--komz-color-accent);
-    color: var(--komz-color-text-on-accent);
+  .update-dismiss-btn {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    border-radius: var(--komz-radius-full);
+    border: none;
+    background: transparent;
+    color: var(--komz-color-text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .update-dismiss-btn:hover {
+    background: var(--komz-color-surface-pressed);
+    color: var(--komz-color-text-primary);
+  }
+
+  .strong {
+    font-weight: 600;
   }
 
   /* Centered cards (no-model, errors, importing) */

@@ -18,6 +18,8 @@ export interface AppSettings {
   feedbackUrl: string;
   catalogUrl: string;
   onboardingCompleted: boolean;
+  feedbackConsentAccepted: boolean;
+  feedbackConsentAcceptedAt?: string | null;
   clientId: string;
 }
 
@@ -46,12 +48,14 @@ export interface ModelPack {
   name: string;
   names?: Record<string, string> | null;
   language: string;
+  tier?: string | null;
   version?: string | null;
   featureDim: number;
   sampleRate: number;
   modelType: string;
   downloadSize: number;
   recommendedFor: string[];
+  huggingfaceUrl?: string | null;
   archive?: ArchiveSource | null;
   files?: FileSource[] | null;
 }
@@ -67,6 +71,7 @@ export interface InstalledPack {
   name: string;
   names?: Record<string, string> | null;
   language: string;
+  tier?: string | null;
   version?: string | null;
   featureDim: number;
   sampleRate: number;
@@ -173,4 +178,5 @@ export interface SettingsPatch {
   feedbackUrl?: string;
   catalogUrl?: string;
   onboardingCompleted?: boolean;
+  feedbackConsentAccepted?: boolean;
 }

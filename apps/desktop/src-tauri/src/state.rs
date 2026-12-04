@@ -1,10 +1,11 @@
 use crate::audio_capture::MicCaptureHandle;
 use komz_core::asr::AsrEngine;
 use komz_core::audio::write_wav_16k_mono_pcm16;
+use komz_core::catalog::{is_legacy_french_pack_id, Catalog, DEFAULT_PACK_ID};
 use komz_core::feedback::FeedbackQueue;
-use komz_core::installer::{list_installed_packs, pack_dir_for};
+use komz_core::installer::{list_installed_packs, pack_dir_for, InstalledPack};
 use komz_core::live::LiveAsrPipeline;
-use komz_core::storage::{HistoryItem, LocalStore};
+use komz_core::storage::{AppSettings, HistoryItem, LocalStore};
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
@@ -72,23 +73,72 @@ impl AppState {
         })
     }
 
-    /// Resolve active pack ID from settings (or fall back to the first installed pack).
-    pub fn resolve_active_pack_id(&self) -> Result<String, String> {
+    /// Pick the best installed pack ID, preferring `komz-mini-v3`, then any Breton pack.
+    fn preferred_installed_pack_id(installed: &[InstalledPack]) -> Option<String> {
+        installed
+            .iter()
+            .find(|p| p.id == DEFAULT_PACK_ID)
+            .or_else(|| installed.iter().find(|p| p.language == "br"))
+            .or_else(|| installed.first())
+            .map(|p| p.id.clone())
+    }
+
+    /// Gently migrate settings from legacy temporary French packs when appropriate.
+    pub fn load_migrated_settings(&self) -> Result<(AppSettings, Vec<InstalledPack>), String> {
         let mut settings = self.store.load_settings().map_err(|e| e.to_string())?;
         let installed =
             list_installed_packs(&self.store.models_dir()).map_err(|e| e.to_string())?;
+        let mut changed = false;
+
+        if let Some(active) = settings.active_pack_id.clone() {
+            let active_installed = installed.iter().any(|p| p.id == active);
+            if !active_installed {
+                settings.active_pack_id = Self::preferred_installed_pack_id(&installed);
+                changed = true;
+            } else if is_legacy_french_pack_id(&active) {
+                // If a Breton pack is already installed alongside a legacy French pack, migrate automatically.
+                if let Some(breton) = installed
+                    .iter()
+                    .find(|p| p.id == DEFAULT_PACK_ID)
+                    .or_else(|| installed.iter().find(|p| p.language == "br"))
+                {
+                    settings.active_pack_id = Some(breton.id.clone());
+                    changed = true;
+                }
+            }
+        } else if !installed.is_empty() {
+            settings.active_pack_id = Self::preferred_installed_pack_id(&installed);
+            changed = true;
+        }
+
+        if changed {
+            let _ = self.store.save_settings(&settings);
+        }
+
+        Ok((settings, installed))
+    }
+
+    /// Return the latest locally cached OTA catalog if valid and non-legacy, else embedded.
+    pub fn latest_known_catalog(&self) -> Catalog {
+        self.store
+            .load_cached_catalog()
+            .filter(|cat| cat.packs.iter().any(|p| !is_legacy_french_pack_id(&p.id)))
+            .unwrap_or_else(Catalog::embedded)
+    }
+
+    /// Resolve active pack ID from settings (or fall back to preferred installed pack).
+    pub fn resolve_active_pack_id(&self) -> Result<String, String> {
+        let (settings, installed) = self.load_migrated_settings()?;
         if installed.is_empty() {
             return Err("No model pack is installed yet.".to_string());
         }
-        if let Some(active) = &settings.active_pack_id {
-            if installed.iter().any(|p| &p.id == active) {
-                return Ok(active.clone());
+        if let Some(active) = settings.active_pack_id {
+            if installed.iter().any(|p| p.id == active) {
+                return Ok(active);
             }
         }
-        let first_id = installed[0].id.clone();
-        settings.active_pack_id = Some(first_id.clone());
-        let _ = self.store.save_settings(&settings);
-        Ok(first_id)
+        Self::preferred_installed_pack_id(&installed)
+            .ok_or_else(|| "No model pack is installed yet.".to_string())
     }
 
     /// Return cached `AsrEngine` for the active pack, or load it off the UI thread.
@@ -149,5 +199,69 @@ impl AppState {
         if let Some((_, old_path)) = guard.take() {
             let _ = fs::remove_file(old_path);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use komz_core::model_config::{ModelConfig, REQUIRED_MODEL_FILES};
+    use std::path::Path;
+
+    fn write_dummy_pack(models_root: &Path, id: &str, language: &str, tier: Option<&str>) {
+        let dir = models_root.join(id);
+        fs::create_dir_all(&dir).unwrap();
+        for f in REQUIRED_MODEL_FILES {
+            fs::write(dir.join(f), b"dummy").unwrap();
+        }
+        let cfg = ModelConfig {
+            id: id.to_string(),
+            name: id.to_string(),
+            names: None,
+            language: language.to_string(),
+            tier: tier.map(String::from),
+            version: Some("3.0".to_string()),
+            feature_dim: 80,
+            sample_rate: 16000,
+            model_type: "nemo_transducer".to_string(),
+            num_threads: Some(4),
+        };
+        cfg.save_to_dir(&dir).unwrap();
+    }
+
+    #[test]
+    fn migrates_legacy_french_active_pack_to_komz_mini_v3_when_installed() {
+        let tmp = std::env::temp_dir().join(format!("komz-state-test-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&tmp).unwrap();
+        let state = AppState::new(tmp.clone(), tmp.join("silero_vad.onnx")).unwrap();
+
+        write_dummy_pack(&state.store.models_dir(), "fr-fastconformer-115m-int8", "fr", None);
+        write_dummy_pack(&state.store.models_dir(), "komz-mini-v3", "br", Some("mini"));
+
+        let mut settings = state.store.load_settings().unwrap();
+        settings.active_pack_id = Some("fr-fastconformer-115m-int8".to_string());
+        state.store.save_settings(&settings).unwrap();
+
+        let (migrated, _) = state.load_migrated_settings().unwrap();
+        assert_eq!(migrated.active_pack_id.as_deref(), Some("komz-mini-v3"));
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn clears_missing_legacy_french_pack_id_gently() {
+        let tmp = std::env::temp_dir().join(format!("komz-state-test-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&tmp).unwrap();
+        let state = AppState::new(tmp.clone(), tmp.join("silero_vad.onnx")).unwrap();
+
+        let mut settings = state.store.load_settings().unwrap();
+        settings.active_pack_id = Some("fr-parakeet-tdt-0.6b-v3-int8".to_string());
+        state.store.save_settings(&settings).unwrap();
+
+        let (migrated, installed) = state.load_migrated_settings().unwrap();
+        assert!(installed.is_empty());
+        assert_eq!(migrated.active_pack_id, None);
+
+        let _ = fs::remove_dir_all(&tmp);
     }
 }

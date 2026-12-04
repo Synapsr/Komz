@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open, save } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import type {
   AppBootstrapState,
   AppSettings,
@@ -67,10 +68,6 @@ export async function setActivePack(packId: string): Promise<AppSettings> {
   return invoke<AppSettings>("set_active_pack", { packId });
 }
 
-export async function importModelFolder(folderPath: string): Promise<InstalledPack> {
-  return invoke<InstalledPack>("import_model_folder", { folderPath });
-}
-
 export async function startRecording(): Promise<void> {
   return invoke<void>("start_recording");
 }
@@ -95,10 +92,6 @@ export async function submitFeedback(params: {
 
 export async function retryFeedbackQueue(): Promise<QueueFlushReport> {
   return invoke<QueueFlushReport>("retry_feedback_queue");
-}
-
-export async function checkFeedbackHealth(url: string): Promise<boolean> {
-  return invoke<boolean>("check_feedback_health", { url });
 }
 
 export async function getHistory(): Promise<HistoryItem[]> {
@@ -130,20 +123,20 @@ export async function pickAudioFileDialog(filterName: string): Promise<string | 
   return typeof selected === "string" ? selected : null;
 }
 
-export async function pickModelFolderDialog(): Promise<string | null> {
-  const selected = await open({
-    multiple: false,
-    directory: true,
-  });
-  return typeof selected === "string" ? selected : null;
-}
-
 export async function pickSaveTextDialog(defaultFilename: string): Promise<string | null> {
   const selected = await save({
     defaultPath: defaultFilename,
     filters: [{ name: "Text", extensions: ["txt"] }],
   });
   return typeof selected === "string" ? selected : null;
+}
+
+export async function openExternalUrl(url: string): Promise<void> {
+  if (isTauriRuntime()) {
+    await openUrl(url);
+  } else if (typeof window !== "undefined") {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
 }
 
 export async function onAudioLevel(

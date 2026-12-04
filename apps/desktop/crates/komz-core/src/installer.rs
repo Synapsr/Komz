@@ -46,6 +46,8 @@ pub struct InstalledPack {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub names: Option<BTreeMap<String, String>>,
     pub language: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tier: Option<String>,
     pub version: Option<String>,
     pub feature_dim: i32,
     pub sample_rate: i32,
@@ -86,6 +88,7 @@ pub fn list_installed_packs(models_root: &Path) -> KomzResult<Vec<InstalledPack>
                 name: files.config.name.clone(),
                 names: files.config.names.clone(),
                 language: files.config.language.clone(),
+                tier: files.config.tier.clone(),
                 version: files.config.version.clone(),
                 feature_dim: files.config.feature_dim,
                 sample_rate: files.config.sample_rate,
@@ -175,7 +178,10 @@ where
             current_file: format!("{}.tar.bz2", pack.id),
             percent: 100.0,
         });
-        verify_file(&archive_path, pack.download_size, archive.sha256.as_deref())?;
+        if let Err(err) = verify_file(&archive_path, pack.download_size, archive.sha256.as_deref()) {
+            let _ = fs::remove_file(&archive_path);
+            return Err(err);
+        }
 
         on_progress(DownloadProgress {
             pack_id: pack.id.clone(),
@@ -229,7 +235,10 @@ where
                 percent: ((completed_before + file.size) as f32 / total_bytes.max(1) as f32 * 100.0)
                     .min(100.0),
             });
-            verify_file(&part_path, file.size, file.sha256.as_deref())?;
+            if let Err(err) = verify_file(&part_path, file.size, file.sha256.as_deref()) {
+                let _ = fs::remove_file(&part_path);
+                return Err(err);
+            }
 
             let target_name = map_model_filename(&file.name).unwrap_or(file.name.as_str());
             let dest = final_staging.join(target_name);
@@ -268,6 +277,7 @@ where
         name: installed.config.name.clone(),
         names: installed.config.names.clone(),
         language: installed.config.language.clone(),
+        tier: installed.config.tier.clone(),
         version: installed.config.version.clone(),
         feature_dim: installed.config.feature_dim,
         sample_rate: installed.config.sample_rate,
@@ -311,6 +321,7 @@ pub fn import_local_model_folder(
         name: installed.config.name.clone(),
         names: installed.config.names.clone(),
         language: installed.config.language.clone(),
+        tier: installed.config.tier.clone(),
         version: installed.config.version.clone(),
         feature_dim: installed.config.feature_dim,
         sample_rate: installed.config.sample_rate,
@@ -641,6 +652,29 @@ mod tests {
         assert_eq!(fs::read(dest.join(JOINER_FILENAME)).unwrap(), b"JNR_BYTES");
         assert_eq!(fs::read(dest.join(TOKENS_FILENAME)).unwrap(), b"<blk> 0\na 1\n");
         assert!(!dest.join("fr.wav").exists());
+    }
+
+    #[test]
+    fn model_config_from_embedded_v3_packs_matches_asr_contract() {
+        let cat = crate::catalog::Catalog::embedded();
+
+        let mini = cat.find_pack("komz-mini-v3").unwrap();
+        let mini_cfg = ModelConfig::from_pack(mini);
+        assert_eq!(mini_cfg.model_type, "nemo_transducer");
+        assert_eq!(mini_cfg.sample_rate, 16000);
+        assert_eq!(mini_cfg.feature_dim, 80);
+        assert_eq!(mini_cfg.language, "br");
+        assert_eq!(mini_cfg.tier.as_deref(), Some("mini"));
+        assert_eq!(mini_cfg.version.as_deref(), Some("3.0"));
+
+        let pro = cat.find_pack("komz-pro-v3").unwrap();
+        let pro_cfg = ModelConfig::from_pack(pro);
+        assert_eq!(pro_cfg.model_type, "nemo_transducer");
+        assert_eq!(pro_cfg.sample_rate, 16000);
+        assert_eq!(pro_cfg.feature_dim, 128);
+        assert_eq!(pro_cfg.language, "br");
+        assert_eq!(pro_cfg.tier.as_deref(), Some("pro"));
+        assert_eq!(pro_cfg.version.as_deref(), Some("3.0"));
     }
 
     #[test]

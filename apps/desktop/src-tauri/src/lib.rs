@@ -68,7 +68,7 @@ pub fn run() {
                 tokio::time::sleep(Duration::from_secs(5)).await;
                 loop {
                     if let Ok(settings) = bg_state.store.load_settings() {
-                        if !settings.feedback_url.is_empty() {
+                        if settings.feedback_consent_accepted && !settings.feedback_url.is_empty() {
                             if let Ok(report) =
                                 bg_state.feedback_queue.flush(&settings.feedback_url, false).await
                             {
@@ -110,13 +110,11 @@ pub fn run() {
             commands::cancel_download,
             commands::delete_pack,
             commands::set_active_pack,
-            commands::import_model_folder,
             commands::start_recording,
             commands::stop_recording,
             commands::import_audio_file,
             commands::submit_feedback,
             commands::retry_feedback_queue,
-            commands::check_feedback_health,
             commands::get_history,
             commands::delete_history_item,
             commands::clear_history,

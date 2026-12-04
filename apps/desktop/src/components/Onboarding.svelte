@@ -1,9 +1,17 @@
 <script lang="ts">
   import { formatBytes, formatPercent } from "../lib/format";
-  import { localizedPackName, type Translator } from "../lib/i18n";
+  import type { Translator } from "../lib/i18n";
+  import {
+    isRecommendedPack,
+    packApproxSizeLabel,
+    packDescription,
+    packDisplayName,
+    selectDefaultPack,
+  } from "../lib/models";
   import type { Catalog, DownloadProgress, InstalledPack, ModelPack } from "../lib/types";
   import Icon from "./Icon.svelte";
   import KomzSky from "./KomzSky.svelte";
+  import ModelInfoModal from "./ModelInfoModal.svelte";
 
   interface Props {
     i18n: Translator;
@@ -16,7 +24,6 @@
     errorMessage: string | null;
     onDownload: (packId: string) => void;
     onCancelDownload: (packId: string) => void;
-    onImportFolder: () => void;
     onContinue: () => void;
     onRefreshDiskSpace?: () => Promise<number>;
     onClearError?: () => void;
@@ -33,7 +40,6 @@
     errorMessage,
     onDownload,
     onCancelDownload,
-    onImportFolder,
     onContinue,
     onRefreshDiskSpace,
     onClearError,
@@ -41,19 +47,19 @@
 
   let selectedPackId = $state<string>("");
   let showOtherModelSheet = $state(false);
+  let infoPack = $state<ModelPack | null>(null);
   let pausedPackId = $state<string | null>(null);
   let pausedProgress = $state<DownloadProgress | null>(null);
   let storageErrorPack = $state<ModelPack | null>(null);
 
   $effect(() => {
     if (!selectedPackId || !catalog.packs.some((p) => p.id === selectedPackId)) {
-      const desktopDefault = catalog.packs.find((p) => p.recommendedFor.includes("desktop"));
-      selectedPackId = desktopDefault?.id ?? catalog.packs[0]?.id ?? "";
+      selectedPackId = selectDefaultPack(catalog.packs)?.id ?? "";
     }
   });
 
   let selectedPack = $derived(
-    catalog.packs.find((p) => p.id === selectedPackId) ?? catalog.packs[0] ?? null,
+    catalog.packs.find((p) => p.id === selectedPackId) ?? selectDefaultPack(catalog.packs),
   );
   let installedPack = $derived(installedPacks[0] ?? null);
   let hasInstalled = $derived(installedPacks.length > 0);
@@ -71,29 +77,6 @@
       case "extracting":
         return i18n.t("onboarding.downloading.extracting");
     }
-  }
-
-  function packDescription(pack: ModelPack): string {
-    if (pack.id.includes("parakeet") || pack.recommendedFor.includes("desktop")) {
-      return i18n.t("packs.pro.description");
-    }
-    return i18n.t("packs.light.description");
-  }
-
-  function packShortName(pack: { id: string; name: string; names?: Record<string, string> | null }): string {
-    if (pack.id.includes("parakeet")) return i18n.t("packs.pro.name");
-    if (pack.id.includes("fastconformer")) return i18n.t("packs.light.name");
-    return localizedPackName(pack, i18n.lang);
-  }
-
-  function packBadge(pack: ModelPack): string | null {
-    if (pack.recommendedFor.includes("desktop")) {
-      return i18n.t("packs.pro.badge");
-    }
-    if (pack.recommendedFor.includes("mobile")) {
-      return i18n.t("packs.light.badge");
-    }
-    return null;
   }
 
   function lowDiskNeeded(pack: ModelPack, freeBytes = availableDiskBytes): number | null {
@@ -143,8 +126,12 @@
   }
 
   function handleKeydown(event: KeyboardEvent) {
-    if (event.key === "Escape" && showOtherModelSheet) {
-      showOtherModelSheet = false;
+    if (event.key === "Escape") {
+      if (infoPack) {
+        infoPack = null;
+      } else if (showOtherModelSheet) {
+        showOtherModelSheet = false;
+      }
     }
   }
 </script>
@@ -166,7 +153,7 @@
           </h1>
           <p class="t-body text-secondary">
             {i18n.t("onboarding.downloading.subtitle", {
-              packName: activeDownloadPack ? packShortName(activeDownloadPack) : "",
+              packName: activeDownloadPack ? packDisplayName(activeDownloadPack, i18n.lang) : "",
             })}
           </p>
         </div>
@@ -216,7 +203,7 @@
           </h1>
           <p class="t-body text-secondary">
             {i18n.t("onboarding.downloading.subtitle", {
-              packName: activeDownloadPack ? packShortName(activeDownloadPack) : "",
+              packName: activeDownloadPack ? packDisplayName(activeDownloadPack, i18n.lang) : "",
             })}
           </p>
         </div>
@@ -265,7 +252,7 @@
           </h1>
           <p class="t-body text-secondary">
             {i18n.t("onboarding.done.subtitle", {
-              packName: packShortName(installedPack),
+              packName: packDisplayName(installedPack, i18n.lang),
             })}
           </p>
         </div>
@@ -304,7 +291,7 @@
               showOtherModelSheet = true;
             }}
           >
-            {i18n.t("onboarding.choose_pack.other_model")}
+            {i18n.t("models.choose_voice")}
           </button>
           <button
             type="button"
@@ -350,7 +337,7 @@
       </div>
     </div>
   {:else}
-    <!-- Default v2 Onboarding screen -->
+    <!-- Default Breton v3 Onboarding screen -->
     <div class="onboarding-scroll centered">
       <div class="onboarding-layout">
         <div class="hero-card">
@@ -375,8 +362,8 @@
           </div>
 
           <div>
-            <span class="pill pill-neutral">
-              {i18n.t("onboarding.welcome.temp_model_note")}
+            <span class="pill pill-sea">
+              {i18n.t("models.breton_offline_pill")}
             </span>
           </div>
 
@@ -389,26 +376,31 @@
               >
                 <Icon name="download-simple" size={19} />
                 <span>
-                  {i18n.t("onboarding.choose_pack.download_cta", {
-                    packName: packShortName(selectedPack),
-                    size: formatBytes(selectedPack.downloadSize, i18n.lang),
+                  {i18n.t("models.install_cta", {
+                    packName: packDisplayName(selectedPack, i18n.lang),
                   })}
                 </span>
               </button>
-              <button
-                type="button"
-                class="btn btn-quiet other-model-btn"
-                onclick={() => (showOtherModelSheet = true)}
-              >
-                {i18n.t("onboarding.choose_pack.other_model")}
-              </button>
+              <div class="cta-subrow">
+                <span class="size-hint">
+                  {packApproxSizeLabel(selectedPack.downloadSize, i18n.lang)}
+                </span>
+                <span class="size-dot" aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  class="btn btn-quiet other-model-btn"
+                  onclick={() => (showOtherModelSheet = true)}
+                >
+                  {i18n.t("models.choose_voice")}
+                </button>
+              </div>
             </div>
           {/if}
         </div>
       </div>
     </div>
 
-    <!-- Phone-only sticky footer (Wi-Fi hint is phone-only, never shown on desktop) -->
+    <!-- Phone-only sticky footer -->
     {#if selectedPack}
       <footer class="sticky-footer phone-only">
         <div class="sticky-footer-inner">
@@ -419,9 +411,8 @@
           >
             <Icon name="download-simple" size={19} />
             <span>
-              {i18n.t("onboarding.choose_pack.download_cta", {
-                packName: packShortName(selectedPack),
-                size: formatBytes(selectedPack.downloadSize, i18n.lang),
+              {i18n.t("models.install_cta", {
+                packName: packDisplayName(selectedPack, i18n.lang),
               })}
             </span>
           </button>
@@ -430,10 +421,12 @@
             class="btn btn-quiet"
             onclick={() => (showOtherModelSheet = true)}
           >
-            {i18n.t("onboarding.choose_pack.other_model")}
+            {i18n.t("models.choose_voice")}
           </button>
-          <p class="t-caption text-secondary">
-            {i18n.t("onboarding.choose_pack.wifi_hint")}
+          <p class="size-hint">
+            {packApproxSizeLabel(selectedPack.downloadSize, i18n.lang)} · {i18n.t(
+              "onboarding.choose_pack.wifi_hint",
+            )}
           </p>
         </div>
       </footer>
@@ -457,7 +450,7 @@
         <div class="sheet-handle" aria-hidden="true"></div>
         <div class="sheet-header">
           <h2 id="other-model-title" class="t-title">
-            {i18n.t("onboarding.choose_pack.title")}
+            {i18n.t("models.choose_voice_title")}
           </h2>
           <button
             type="button"
@@ -476,30 +469,39 @@
         <div class="model-options" role="radiogroup" aria-labelledby="other-model-title">
           {#each catalog.packs as pack (pack.id)}
             {@const isSelected = selectedPackId === pack.id}
-            {@const badge = packBadge(pack)}
-            <button
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              class="model-option surface-block"
-              class:surface-selected={isSelected}
-              onclick={() => (selectedPackId = pack.id)}
-            >
-              <div class="model-option-main">
-                <div class="model-option-top">
-                  <span class="t-headline">
-                    {packShortName(pack)} · {formatBytes(pack.downloadSize, i18n.lang)}
-                  </span>
-                  {#if badge}
-                    <span class={isSelected ? "pill pill-ink" : "pill pill-surface"}>
-                      {badge}
-                    </span>
-                  {/if}
+            {@const recommended = isRecommendedPack(pack)}
+            {@const name = packDisplayName(pack, i18n.lang)}
+            <div class="model-option-card surface-block" class:surface-selected={isSelected}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                class="model-option-select"
+                onclick={() => (selectedPackId = pack.id)}
+              >
+                <div class="model-option-main">
+                  <div class="model-option-top">
+                    <span class="t-headline">{name}</span>
+                    {#if recommended}
+                      <span class={isSelected ? "pill pill-ink" : "pill pill-surface"}>
+                        {i18n.t("models.mini.badge")}
+                      </span>
+                    {/if}
+                  </div>
+                  <p class="t-callout text-secondary">{packDescription(pack, i18n)}</p>
+                  <span class="size-hint">{packApproxSizeLabel(pack.downloadSize, i18n.lang)}</span>
                 </div>
-                <p class="t-callout text-secondary">{packDescription(pack)}</p>
-              </div>
-              <span class="radio-dot" class:selected={isSelected} aria-hidden="true"></span>
-            </button>
+                <span class="radio-dot" class:selected={isSelected} aria-hidden="true"></span>
+              </button>
+              <button
+                type="button"
+                class="info-trigger"
+                aria-label={i18n.t("models.info.button_a11y", { packName: name })}
+                onclick={() => (infoPack = pack)}
+              >
+                <Icon name="info" size={17} />
+              </button>
+            </div>
           {/each}
         </div>
 
@@ -511,27 +513,18 @@
           >
             <Icon name="download-simple" size={19} />
             <span>
-              {i18n.t("onboarding.choose_pack.download_cta", {
-                packName: packShortName(selectedPack),
-                size: formatBytes(selectedPack.downloadSize, i18n.lang),
+              {i18n.t("models.install_cta", {
+                packName: packDisplayName(selectedPack, i18n.lang),
               })}
             </span>
           </button>
         {/if}
-
-        <button
-          type="button"
-          class="btn btn-quiet import-link"
-          onclick={() => {
-            showOtherModelSheet = false;
-            onImportFolder();
-          }}
-        >
-          <Icon name="folder-open" size={18} />
-          <span>{i18n.t("packs.import_folder.title")}</span>
-        </button>
       </div>
     </div>
+  {/if}
+
+  {#if infoPack}
+    <ModelInfoModal {i18n} pack={infoPack} onClose={() => (infoPack = null)} />
   {/if}
 </section>
 
@@ -620,6 +613,26 @@
     display: none;
   }
 
+  .cta-subrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .size-hint {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--komz-color-text-secondary);
+    opacity: 0.8;
+    margin: 0;
+  }
+
+  .size-dot {
+    font-size: 12px;
+    color: var(--komz-color-text-secondary);
+    opacity: 0.5;
+  }
+
   .sticky-footer {
     flex-shrink: 0;
     padding: var(--komz-space-3) var(--komz-space-6) var(--komz-space-6);
@@ -674,27 +687,38 @@
     gap: 10px;
   }
 
-  .model-option {
-    width: 100%;
-    border: none;
-    text-align: left;
+  .model-option-card {
+    position: relative;
+    padding: 0;
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--komz-space-3);
+    align-items: stretch;
     transition:
       background-color var(--komz-duration-fast) var(--komz-easing-standard),
       box-shadow var(--komz-duration-fast) var(--komz-easing-standard);
   }
 
-  .model-option:hover {
+  .model-option-card:hover {
     background: var(--komz-color-surface-pressed);
+  }
+
+  .model-option-select {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    padding: var(--komz-size-card-padding);
+    padding-right: 12px;
+    text-align: left;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--komz-space-3);
   }
 
   .model-option-main {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
     min-width: 0;
   }
 
@@ -705,8 +729,30 @@
     gap: var(--komz-space-2);
   }
 
-  .import-link {
-    align-self: center;
+  .info-trigger {
+    align-self: flex-start;
+    margin: 12px 12px 0 0;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    border-radius: var(--komz-radius-full);
+    border: none;
+    background: transparent;
+    color: var(--komz-color-text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.78;
+    transition:
+      background-color var(--komz-duration-fast) var(--komz-easing-standard),
+      color var(--komz-duration-fast) var(--komz-easing-standard),
+      opacity var(--komz-duration-fast) var(--komz-easing-standard);
+  }
+
+  .info-trigger:hover {
+    background: var(--komz-color-background);
+    color: var(--komz-color-text-primary);
+    opacity: 1;
   }
 
   @media (min-width: 720px) {
@@ -731,17 +777,18 @@
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: 10px;
+      gap: 8px;
       margin-top: var(--komz-space-2);
     }
 
     .cta-install {
-      min-width: 280px;
+      min-width: 260px;
     }
 
     .other-model-btn {
       padding-left: 0;
       padding-right: 0;
+      min-height: 36px;
     }
 
     .phone-only {

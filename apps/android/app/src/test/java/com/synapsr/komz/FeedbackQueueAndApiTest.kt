@@ -63,6 +63,67 @@ class FeedbackQueueAndApiTest {
     }
 
     @Test
+    fun buildConfigFeedbackUrlDefaultsToKomzProductionEndpoint() {
+        assertEquals("https://feedback.komz.synapsr.io", BuildConfig.FEEDBACK_URL)
+    }
+
+    @Test
+    fun unreachableFeedbackServerKeepsItemQueuedWithBackoff() = runTest {
+        // Point to a closed local port so OkHttp fails locally with IOException (zero external traffic).
+        val closedServer = MockWebServer()
+        closedServer.start()
+        val deadUrl = closedServer.url("/").toString().trimEnd('/')
+        closedServer.shutdown()
+
+        configProvider.effectiveFeedbackServerUrl = deadUrl
+        val wavFile = File(tempFolder.root, "offline_clip.wav")
+        AudioResampler.writeWav16kMono(FloatArray(3200) { 0.1f }, wavFile)
+
+        val saved = historyRepo.saveTranscription(
+            text = "Kenavo",
+            durationMs = 200L,
+            modelId = "komz-mini-v3",
+            modelVersion = "3.0",
+            source = "mic",
+            audioFilePath = wavFile.absolutePath
+        )
+
+        val fbAudioDir = tempFolder.newFolder("fb_offline_audio")
+        val feedbackRepo = FeedbackRepository(
+            context = null,
+            feedbackQueueDao = feedbackQueueDao,
+            historyRepository = historyRepo,
+            preferences = configProvider,
+            apiClient = FeedbackApiClient(OkHttpClient()),
+            feedbackAudioDir = fbAudioDir,
+            appVersion = "0.1.0"
+        )
+
+        val submitResult = feedbackRepo.submitFeedback(
+            transcriptionId = saved.id,
+            rating = FeedbackMetadata.RATING_GOOD,
+            transcript = saved.text,
+            correctedText = null,
+            modelId = saved.modelId,
+            modelVersion = saved.modelVersion,
+            source = saved.source,
+            durationMs = saved.durationMs,
+            sourceAudioFilePath = saved.audioFilePath,
+            consentAccepted = true
+        )
+        assertTrue(submitResult is FeedbackSubmissionResult.QueuedForUpload)
+        assertEquals(1, feedbackRepo.getPendingCount())
+
+        val now = 2_000_000L
+        assertTrue(feedbackRepo.processQueueOnce(nowEpochMs = now))
+        val pending = feedbackQueueDao.getPending()
+        assertEquals(1, pending.size)
+        assertEquals(1, pending.first().attemptCount)
+        assertTrue(pending.first().nextRetryAtEpochMs >= now + 30_000L)
+        assertTrue(File(pending.first().audioFilePath).isFile)
+    }
+
+    @Test
     fun metadataSerializationMatchesFeedbackApiContract() {
         val meta = FeedbackMetadata(
             clientId = "11111111-2222-3333-4444-555555555555",

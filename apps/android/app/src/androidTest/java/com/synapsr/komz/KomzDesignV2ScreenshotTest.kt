@@ -175,7 +175,7 @@ class KomzDesignV2ScreenshotTest {
             activeModelPackId = ModelCatalogRepository.LIGHT_PACK_ID,
             onboardingCompleted = true,
             feedbackServerUrlOverride = "",
-            effectiveFeedbackServerUrl = "",
+            effectiveFeedbackServerUrl = BuildConfig.FEEDBACK_URL,
             remoteCatalogUrlOverride = "",
             effectiveRemoteCatalogUrl = ModelCatalogRepository.DEFAULT_CATALOG_URL,
             feedbackConsentGranted = false,

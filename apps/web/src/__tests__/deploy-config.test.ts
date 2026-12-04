@@ -26,26 +26,31 @@ describe('deployment configuration', () => {
       const start = getTomlSection(nixpacksToml, 'start');
 
       expect(variables).toContain('CI = "true"');
-      expect(variables).toContain('NPM_CONFIG_PREFIX = "/usr/local"');
+      expect(variables).not.toContain('NPM_CONFIG_PREFIX');
 
       expect(setup).toContain('nixpkgsArchive = "e6f23dc08d3624daab7094b701aa3954923c6bbb"');
       expect(setup).toContain('nixPkgs = ["nodejs_22"]');
-      expect(setup).toContain('paths = ["/usr/local/bin"]');
+      expect(setup).not.toContain('paths');
       expect(setup).not.toContain('"caddy"');
       expect(setup).not.toContain('"pnpm"');
 
       expect(install).toContain('dependsOn = ["setup"]');
-      expect(install).toContain('"npm install -g pnpm@12.23.0 serve"');
-      expect(install).toContain('"/usr/local/bin/pnpm install --frozen-lockfile"');
-      expect(install.indexOf('npm install -g pnpm@12.23.0 serve')).toBeLessThan(
-        install.indexOf('/usr/local/bin/pnpm install --frozen-lockfile')
+      expect(install).toContain(
+        '"mkdir -p /opt/komz-tools && npm install --prefix /opt/komz-tools pnpm@12.23.0 serve"'
+      );
+      expect(install).toContain(
+        '"/opt/komz-tools/node_modules/.bin/pnpm install --frozen-lockfile"'
+      );
+      expect(install).not.toContain(' -g ');
+      expect(install.indexOf('npm install --prefix /opt/komz-tools pnpm@12.23.0 serve')).toBeLessThan(
+        install.indexOf('/opt/komz-tools/node_modules/.bin/pnpm install --frozen-lockfile')
       );
 
       expect(build).toContain('dependsOn = ["install"]');
-      expect(build).toContain('"/usr/local/bin/pnpm run build"');
+      expect(build).toContain('"/opt/komz-tools/node_modules/.bin/pnpm run build"');
 
       expect(start).toContain(
-        'cmd = "/usr/local/bin/serve -s dist -l tcp://0.0.0.0:${PORT:-80}"'
+        'cmd = "/opt/komz-tools/node_modules/.bin/serve -s dist -l tcp://0.0.0.0:${PORT:-80}"'
       );
       expect(start.toLowerCase()).not.toContain('caddy');
     });

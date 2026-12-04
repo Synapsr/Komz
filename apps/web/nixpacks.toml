@@ -5,23 +5,21 @@ providers = []
 
 [variables]
 CI = "true"
-NPM_CONFIG_PREFIX = "/usr/local"
 
 [phases.setup]
 nixpkgsArchive = "e6f23dc08d3624daab7094b701aa3954923c6bbb"
 nixPkgs = ["nodejs_22"]
-paths = ["/usr/local/bin"]
 
 [phases.install]
 dependsOn = ["setup"]
 cmds = [
-  "npm install -g pnpm@12.23.0 serve",
-  "/usr/local/bin/pnpm install --frozen-lockfile",
+  "mkdir -p /opt/komz-tools && npm install --prefix /opt/komz-tools pnpm@12.23.0 serve",
+  "/opt/komz-tools/node_modules/.bin/pnpm install --frozen-lockfile",
 ]
 
 [phases.build]
 dependsOn = ["install"]
-cmds = ["/usr/local/bin/pnpm run build"]
+cmds = ["/opt/komz-tools/node_modules/.bin/pnpm run build"]
 
 [start]
-cmd = "/usr/local/bin/serve -s dist -l tcp://0.0.0.0:${PORT:-80}"
+cmd = "/opt/komz-tools/node_modules/.bin/serve -s dist -l tcp://0.0.0.0:${PORT:-80}"

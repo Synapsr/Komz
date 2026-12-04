@@ -649,11 +649,12 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setAppLanguage(languageTag: String) {
-        container.preferences.appLanguage = languageTag
-        val locales = if (languageTag.isBlank()) {
+        val normalized = com.synapsr.komz.data.settings.AppLanguageResolver.normalizeLanguageTag(languageTag)
+        container.preferences.appLanguage = normalized
+        val locales = if (normalized.isBlank()) {
             LocaleListCompat.getEmptyLocaleList()
         } else {
-            LocaleListCompat.forLanguageTags(languageTag)
+            LocaleListCompat.forLanguageTags(normalized)
         }
         AppCompatDelegate.setApplicationLocales(locales)
     }

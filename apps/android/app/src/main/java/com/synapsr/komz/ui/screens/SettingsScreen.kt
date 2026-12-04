@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -49,6 +51,7 @@ import com.synapsr.komz.R
 import com.synapsr.komz.data.model.InstalledModelPack
 import com.synapsr.komz.data.model.ModelCatalogRepository
 import com.synapsr.komz.data.model.ModelPack
+import com.synapsr.komz.data.settings.AppLanguageResolver
 import com.synapsr.komz.data.settings.AppPreferences
 import com.synapsr.komz.data.settings.SettingsSnapshot
 import com.synapsr.komz.ui.ModelsUiState
@@ -175,20 +178,25 @@ fun SettingsScreen(
                                     Text(
                                         text = activePackTitle,
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = activePackSubtitle,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                                     )
+                                    if (modelsState.availableUpdate != null) {
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        KomzStatusPill(
+                                            text = stringResource(R.string.voice_update_available_badge),
+                                            tone = KomzPillTone.Warning
+                                        )
+                                    }
                                 }
-                                if (modelsState.availableUpdate != null) {
-                                    KomzStatusPill(
-                                        text = stringResource(R.string.voice_update_available_badge),
-                                        tone = KomzPillTone.Warning
-                                    )
-                                } else if (activePack != null) {
+                                if (modelsState.availableUpdate == null && activePack != null) {
                                     KomzStatusPill(
                                         text = stringResource(R.string.packs_status_active),
                                         tone = KomzPillTone.Success
@@ -210,15 +218,13 @@ fun SettingsScreen(
                                 color = extraColors.warningSubtle,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(Dimens.cardPadding),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(Dimens.space3)
+                                    verticalArrangement = Arrangement.spacedBy(Dimens.space3)
                                 ) {
                                     Column(
-                                        modifier = Modifier.weight(1f),
                                         verticalArrangement = Arrangement.spacedBy(Dimens.space1)
                                     ) {
                                         Text(
@@ -237,8 +243,11 @@ fun SettingsScreen(
                                     }
                                     KomzPrimaryPillButton(
                                         text = stringResource(R.string.voice_update_cta),
+                                        leadingIconRes = R.drawable.ic_ph_download_simple,
                                         onClick = { onDownloadPack(updatePack) },
-                                        modifier = Modifier.testTag("settings_update_voice_cta")
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("settings_update_voice_cta")
                                     )
                                 }
                             }
@@ -291,10 +300,9 @@ fun SettingsScreen(
                                 }
 
                                 if (pendingFeedbackCount > 0) {
-                                    Row(
+                                    Column(
                                         modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        verticalArrangement = Arrangement.spacedBy(Dimens.space2)
                                     ) {
                                         KomzStatusPill(
                                             text = pluralStringResource(
@@ -400,19 +408,19 @@ fun SettingsScreen(
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
-                                    val selectedLang = when {
-                                        settingsState.appLanguage == "en" -> "en"
-                                        settingsState.appLanguage == "fr" -> "fr"
-                                        uiLanguage.equals("en", ignoreCase = true) -> "en"
-                                        else -> "fr"
-                                    }
+                                    val selectedLang = AppLanguageResolver.resolveSelectedLanguage(
+                                        savedLanguage = settingsState.appLanguage,
+                                        currentUiLanguage = uiLanguage
+                                    )
                                     KomzSegmentedControl(
                                         options = listOf(
-                                            "fr" to stringResource(R.string.settings_language_fr),
-                                            "en" to stringResource(R.string.settings_language_en)
+                                            AppLanguageResolver.LANG_FR to stringResource(R.string.settings_language_fr),
+                                            AppLanguageResolver.LANG_BR to stringResource(R.string.settings_language_br),
+                                            AppLanguageResolver.LANG_EN to stringResource(R.string.settings_language_en)
                                         ),
                                         selected = selectedLang,
-                                        onSelect = onSelectLanguage
+                                        onSelect = onSelectLanguage,
+                                        modifier = Modifier.testTag("settings_language_selector")
                                     )
                                 }
                             }
@@ -629,6 +637,7 @@ private fun SettingsLinkRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OlderInstalledPackCard(
     pack: InstalledModelPack,
@@ -656,13 +665,16 @@ private fun OlderInstalledPackCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = friendlyName,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
                 if (isActive) {
@@ -687,9 +699,10 @@ private fun OlderInstalledPackCard(
 
             Spacer(modifier = Modifier.height(Dimens.space1))
 
-            Row(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(Dimens.space2),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 if (!isActive) {
                     KomzPrimaryPillButton(

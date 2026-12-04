@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -52,6 +54,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.synapsr.komz.R
 import com.synapsr.komz.data.model.DownloadPhase
@@ -319,6 +322,7 @@ fun OnboardingScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun OnboardingOtherModelSheetContent(
     packs: List<ModelPack>,
@@ -397,40 +401,43 @@ internal fun OnboardingOtherModelSheetContent(
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+                        Text(
+                            text = voiceDisplayName(pack),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
+                        )
+                        ModelInfoIconButton(
+                            pack = pack,
+                            onClick = { onShowInfo(pack) }
+                        )
+                        KomzMonochromeRadioDot(selected = isSelected)
+                    }
+
+                    if (pack.isRecommendedForMobile || isInstalled) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+                            verticalArrangement = Arrangement.spacedBy(Dimens.space1),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = voiceDisplayName(pack),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
                             if (pack.isRecommendedForMobile) {
                                 KomzStatusPill(
                                     text = stringResource(R.string.voice_mini_badge),
                                     tone = KomzPillTone.Accent
                                 )
-                            } else if (isInstalled) {
+                            }
+                            if (isInstalled) {
                                 KomzStatusPill(
                                     text = stringResource(R.string.packs_status_installed),
                                     tone = KomzPillTone.Success
                                 )
                             }
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Dimens.space1)
-                        ) {
-                            ModelInfoIconButton(
-                                pack = pack,
-                                onClick = { onShowInfo(pack) }
-                            )
-                            KomzMonochromeRadioDot(selected = isSelected)
                         }
                     }
 

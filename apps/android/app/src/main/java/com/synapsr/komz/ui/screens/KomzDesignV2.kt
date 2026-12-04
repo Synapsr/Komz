@@ -319,7 +319,7 @@ fun KomzPrimaryPillButton(
             defaultElevation = 0.dp,
             pressedElevation = 0.dp
         ),
-        contentPadding = PaddingValues(horizontal = Dimens.space6),
+        contentPadding = PaddingValues(horizontal = Dimens.space5),
         modifier = modifier
             .height(Dimens.buttonHeight)
             .scale(scale)
@@ -336,6 +336,7 @@ fun KomzPrimaryPillButton(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -378,7 +379,7 @@ fun KomzSecondaryPillButton(
             defaultElevation = 0.dp,
             pressedElevation = 0.dp
         ),
-        contentPadding = PaddingValues(horizontal = Dimens.space6),
+        contentPadding = PaddingValues(horizontal = Dimens.space5),
         modifier = modifier
             .height(Dimens.buttonHeight)
             .scale(scale)
@@ -395,6 +396,7 @@ fun KomzSecondaryPillButton(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -534,11 +536,12 @@ fun <T> KomzSegmentedControl(
                     )
                     .clickable(role = Role.RadioButton) { onSelect(value) }
                     .semantics { this.selected = isSelected }
-                    .padding(horizontal = Dimens.space2)
+                    .padding(horizontal = if (options.size >= 3) Dimens.space1 else Dimens.space2)
             ) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge.copy(
+                        fontSize = if (options.size >= 3) 13.sp else MaterialTheme.typography.labelLarge.fontSize,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
                     ),
                     color = if (isSelected) {
@@ -547,6 +550,7 @@ fun <T> KomzSegmentedControl(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -602,6 +606,7 @@ fun KomzStatusPill(
                 text = text,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis
             )
         }

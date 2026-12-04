@@ -115,5 +115,32 @@ describe('translations', () => {
         }
       }
     }
+
+    // Keep the visible home FAQ free of developer jargon across FR, BR, and EN
+    const faqDevJargon: Array<{ label: string; pattern: RegExp }> = [
+      { label: 'SwiftUI', pattern: /\bSwiftUI\b/i },
+      { label: 'Swift', pattern: /\bSwift\b/i },
+      { label: 'Kotlin', pattern: /\bKotlin\b/i },
+      { label: 'Tauri', pattern: /\bTauri\b/i },
+      { label: 'ONNX', pattern: /\bONNX\b/i },
+      { label: 'sherpa-onnx', pattern: /\bsherpa-onnx\b/i },
+      { label: 'Silero', pattern: /\bSilero\b/i },
+      { label: 'CLI', pattern: /\bCLI\b/i },
+      { label: 'iOS', pattern: /\biOS\b/ },
+    ];
+    const faqKeys = (Object.keys(translations.fr) as TranslationKey[]).filter((key) =>
+      key.startsWith('faq.')
+    );
+    expect(faqKeys.length).toBeGreaterThanOrEqual(14);
+    for (const locale of SUPPORTED_LOCALES) {
+      for (const key of faqKeys) {
+        for (const { label, pattern } of faqDevJargon) {
+          expect(
+            pattern.test(translations[locale][key]),
+            `forbidden dev jargon "${label}" found in ${locale}.${key}`
+          ).toBe(false);
+        }
+      }
+    }
   });
 });

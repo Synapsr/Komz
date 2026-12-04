@@ -1,4 +1,86 @@
 {
+  "rewrites": [
+    {
+      "source": "/fr",
+      "destination": "/fr/index.html"
+    },
+    {
+      "source": "/fr/",
+      "destination": "/fr/index.html"
+    },
+    {
+      "source": "/br",
+      "destination": "/br/index.html"
+    },
+    {
+      "source": "/br/",
+      "destination": "/br/index.html"
+    },
+    {
+      "source": "/en",
+      "destination": "/en/index.html"
+    },
+    {
+      "source": "/en/",
+      "destination": "/en/index.html"
+    },
+    {
+      "source": "/fr/models",
+      "destination": "/fr/models/index.html"
+    },
+    {
+      "source": "/fr/models/",
+      "destination": "/fr/models/index.html"
+    },
+    {
+      "source": "/fr/modeles",
+      "destination": "/fr/models/index.html"
+    },
+    {
+      "source": "/fr/modeles/",
+      "destination": "/fr/models/index.html"
+    },
+    {
+      "source": "/br/models",
+      "destination": "/br/models/index.html"
+    },
+    {
+      "source": "/br/models/",
+      "destination": "/br/models/index.html"
+    },
+    {
+      "source": "/br/patromou",
+      "destination": "/br/models/index.html"
+    },
+    {
+      "source": "/br/patromou/",
+      "destination": "/br/models/index.html"
+    },
+    {
+      "source": "/en/models",
+      "destination": "/en/models/index.html"
+    },
+    {
+      "source": "/en/models/",
+      "destination": "/en/models/index.html"
+    },
+    {
+      "source": "/models",
+      "destination": "/models/index.html"
+    },
+    {
+      "source": "/models/",
+      "destination": "/models/index.html"
+    },
+    {
+      "source": "/modeles",
+      "destination": "/modeles/index.html"
+    },
+    {
+      "source": "/modeles/",
+      "destination": "/modeles/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/*.json",
@@ -10,6 +92,67 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=300"
+        }
+      ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/markdown; charset=utf-8"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/llms-full.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/markdown; charset=utf-8"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/robots.txt",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/og-image.png",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
         }
       ]
     }

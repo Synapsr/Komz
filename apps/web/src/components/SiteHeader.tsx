@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
 import { SUPPORTED_LOCALES, t, type Locale } from '../i18n/translations';
-import type { AppRoute } from '../lib/router';
+import { getLocalizedPath, type AppRoute } from '../lib/router';
 import type { ThemeMode } from '../lib/theme';
 import { MoonIcon, SunIcon } from './Icons';
 import { KomzMark } from './KomzLogo';
@@ -42,13 +42,32 @@ export function SiteHeader({
     onNavigate(target);
   };
 
+  const handleLocaleClick = (next: Locale) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
+      return;
+    }
+    event.preventDefault();
+    setLocale(next);
+  };
+
   const isModels = route === 'models';
+  const homeHref = getLocalizedPath(locale, 'home');
+  const modelsHref = getLocalizedPath(locale, 'models');
+  const downloadHref = getLocalizedPath(locale, 'home', '#download');
+  const openSourceHref = getLocalizedPath(locale, 'home', '#open-source');
+  const aboutHref = getLocalizedPath(locale, 'home', '#about');
 
   return (
     <header className="mx-auto flex max-w-[1100px] items-center justify-between gap-1.5 px-3.5 pt-4 sm:gap-3 sm:px-8 sm:pt-6">
       <a
-        href="/"
-        onClick={handleLinkClick('/')}
+        href={homeHref}
+        onClick={handleLinkClick(homeHref)}
         className="inline-flex shrink-0 items-center gap-1.5 rounded-full py-1 pr-1 text-white transition-opacity hover:opacity-90 sm:gap-2.5 sm:pr-2"
       >
         <KomzMark size={28} className="shadow-sm sm:h-[30px] sm:w-[30px]" />
@@ -57,8 +76,8 @@ export function SiteHeader({
 
       <nav aria-label="Navigation" className="flex items-center gap-1 sm:gap-2">
         <a
-          href="/#download"
-          onClick={handleLinkClick('/#download')}
+          href={downloadHref}
+          onClick={handleLinkClick(downloadHref)}
           className="hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white md:inline-flex"
         >
           {t(locale, 'nav.download')}
@@ -66,8 +85,8 @@ export function SiteHeader({
 
         {/* Always-accessible Models link (compact pill on mobile, full label on sm+) */}
         <a
-          href="/models"
-          onClick={handleLinkClick('/models')}
+          href={modelsHref}
+          onClick={handleLinkClick(modelsHref)}
           aria-current={isModels ? 'page' : undefined}
           className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition-colors sm:px-3.5 sm:text-[14px] ${
             isModels
@@ -80,40 +99,46 @@ export function SiteHeader({
         </a>
 
         <a
-          href="/#open-source"
-          onClick={handleLinkClick('/#open-source')}
+          href={openSourceHref}
+          onClick={handleLinkClick(openSourceHref)}
           className="hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white lg:inline-flex"
         >
           {t(locale, 'nav.openSource')}
         </a>
         <a
-          href="/#about"
-          onClick={handleLinkClick('/#about')}
+          href={aboutHref}
+          onClick={handleLinkClick(aboutHref)}
           className="hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white lg:inline-flex"
         >
           {t(locale, 'nav.about')}
         </a>
 
-        {/* FR · BR · EN language switcher */}
+        {/* Crawlable FR · BR · EN language links with SPA navigation */}
         <div
           role="group"
           aria-label={t(locale, 'nav.switchLang')}
           className="ml-0.5 inline-flex shrink-0 items-center rounded-full border border-white/20 bg-black/15 p-0.5 text-[11px] font-semibold backdrop-blur-md sm:ml-1 sm:text-[12px]"
         >
-          {SUPPORTED_LOCALES.map((code) => (
-            <button
-              key={code}
-              type="button"
-              title={LOCALE_TITLES[code]}
-              onClick={() => setLocale(code)}
-              aria-pressed={locale === code}
-              className={`cursor-pointer rounded-full px-1.5 py-1 uppercase transition-colors sm:px-2.5 ${
-                locale === code ? 'bg-white text-[#0A0A0B]' : 'text-white/85 hover:text-white'
-              }`}
-            >
-              {code.toUpperCase()}
-            </button>
-          ))}
+          {SUPPORTED_LOCALES.map((code) => {
+            const targetHref = getLocalizedPath(code, route);
+            const active = locale === code;
+            return (
+              <a
+                key={code}
+                href={targetHref}
+                hrefLang={code}
+                title={LOCALE_TITLES[code]}
+                onClick={handleLocaleClick(code)}
+                aria-current={active ? 'page' : undefined}
+                data-lang-switch={code}
+                className={`rounded-full px-1.5 py-1 uppercase transition-colors sm:px-2.5 ${
+                  active ? 'bg-white text-[#0A0A0B]' : 'text-white/85 hover:text-white'
+                }`}
+              >
+                {code.toUpperCase()}
+              </a>
+            );
+          })}
         </div>
 
         {/* Light / Dark theme toggle */}

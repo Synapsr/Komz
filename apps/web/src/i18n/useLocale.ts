@@ -1,18 +1,19 @@
-import { useEffect, useState } from 'react';
-import type { AppRoute } from '../lib/router';
-import { isLocale, t, type Locale } from './translations';
+import { isLocale, type Locale } from './translations';
 
 const STORAGE_KEY = 'komz-web-locale';
-
-const OG_LOCALE: Record<Locale, string> = {
-  fr: 'fr_FR',
-  br: 'br_FR',
-  en: 'en_US',
-};
 
 export interface LocaleNavigatorLike {
   language?: string;
   languages?: readonly string[];
+  userAgent?: string;
+}
+
+const BOT_UA_PATTERN =
+  /bot|crawler|spider|slurp|bingpreview|googlebot|bingbot|duckduckbot|qwantify|yandex|baiduspider|facebookexternalhit|twitterbot|linkedinbot|slackbot|whatsapp|telegrambot|oai-searchbot|chatgpt-user|gptbot|claudebot|claude-web|perplexitybot|applebot|google-extended/i;
+
+export function isLikelyBot(userAgent?: string): boolean {
+  if (!userAgent) return false;
+  return BOT_UA_PATTERN.test(userAgent);
 }
 
 /**
@@ -68,14 +69,8 @@ export function getLocaleFromSearch(search: string): Locale | null {
   return null;
 }
 
-export function getInitialLocale(): Locale {
-  if (typeof window === 'undefined') return 'fr';
-
-  const fromQuery = getLocaleFromSearch(window.location.search);
-  if (fromQuery) {
-    return fromQuery;
-  }
-
+export function getSavedLocale(): Locale | null {
+  if (typeof window === 'undefined') return null;
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (saved && isLocale(saved)) {
@@ -84,53 +79,30 @@ export function getInitialLocale(): Locale {
   } catch {
     // Ignore restricted storage access
   }
-
-  return detectBrowserLocale(window.navigator);
+  return null;
 }
 
-export function useLocale(route: AppRoute = 'home') {
-  const [locale, setLocaleState] = useState<Locale>(getInitialLocale);
+export function saveLocale(next: Locale): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, next);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    document.documentElement.lang = locale;
+export function getInitialLocale(): Locale {
+  if (typeof window === 'undefined') return 'fr';
 
-    const title =
-      route === 'models' ? t(locale, 'models.meta.title') : t(locale, 'meta.title');
-    const description =
-      route === 'models' ? t(locale, 'models.meta.description') : t(locale, 'meta.description');
-    const ogTitleValue =
-      route === 'models'
-        ? t(locale, 'models.meta.title')
-        : `Komz — ${t(locale, 'hero.titleBefore')}${t(locale, 'hero.titleHighlight')}${t(locale, 'hero.titleAfter')}`;
+  const fromQuery = getLocaleFromSearch(window.location.search);
+  if (fromQuery) {
+    return fromQuery;
+  }
 
-    document.title = title;
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) {
-      metaDesc.setAttribute('content', description);
-    }
-    const ogTitle = document.querySelector('meta[property="og:title"]');
-    if (ogTitle) {
-      ogTitle.setAttribute('content', ogTitleValue);
-    }
-    const ogDesc = document.querySelector('meta[property="og:description"]');
-    if (ogDesc) {
-      ogDesc.setAttribute('content', description);
-    }
-    const ogLocale = document.querySelector('meta[property="og:locale"]');
-    if (ogLocale) {
-      ogLocale.setAttribute('content', OG_LOCALE[locale]);
-    }
-  }, [locale, route]);
+  const saved = getSavedLocale();
+  if (saved) {
+    return saved;
+  }
 
-  const setLocale = (next: Locale) => {
-    setLocaleState(next);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // Ignore storage errors
-    }
-  };
-
-  return { locale, setLocale };
+  return detectBrowserLocale(window.navigator);
 }

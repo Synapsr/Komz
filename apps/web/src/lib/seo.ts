@@ -1,0 +1,426 @@
+import { HUGGINGFACE_COLLECTION_URL, MODELS_CATALOG } from '../data/modelsData';
+import { LINKS, SUPPORTED_LOCALES, t, type Locale, type TranslationKey } from '../i18n/translations';
+import { DOWNLOAD_URLS } from './downloads';
+import { getLocalizedPath, type AppRoute } from './router';
+
+export const SITE_ORIGIN = 'https://komz.synapsr.io';
+export const OG_IMAGE_URL = `${SITE_ORIGIN}/og-image.png`;
+export const OG_IMAGE_WIDTH = 1200;
+export const OG_IMAGE_HEIGHT = 630;
+export const LLMS_TXT_URL = `${SITE_ORIGIN}/llms.txt`;
+export const ROBOTS_DIRECTIVE =
+  'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+
+export const OG_LOCALE_MAP: Record<Locale, string> = {
+  fr: 'fr_FR',
+  br: 'br_FR',
+  en: 'en_US',
+};
+
+export interface HreflangAlternate {
+  hreflang: Locale | 'x-default';
+  href: string;
+}
+
+export interface PageSeo {
+  locale: Locale;
+  route: AppRoute;
+  title: string;
+  description: string;
+  canonicalUrl: string;
+  alternates: readonly HreflangAlternate[];
+  robots: string;
+  ogType: 'website' | 'article';
+  ogLocale: string;
+  ogLocaleAlternates: readonly string[];
+  ogImage: string;
+  ogImageWidth: number;
+  ogImageHeight: number;
+  ogImageAlt: string;
+  twitterCard: 'summary_large_image';
+  llmsTxtUrl: string;
+  jsonLd: Record<string, unknown>;
+}
+
+const FAQ_KEYS: ReadonlyArray<{ q: TranslationKey; a: TranslationKey }> = [
+  { q: 'faq.q1', a: 'faq.a1' },
+  { q: 'faq.q2', a: 'faq.a2' },
+  { q: 'faq.q3', a: 'faq.a3' },
+  { q: 'faq.q4', a: 'faq.a4' },
+  { q: 'faq.q5', a: 'faq.a5' },
+  { q: 'faq.q6', a: 'faq.a6' },
+];
+
+const FEATURE_LIST: Record<Locale, readonly string[]> = {
+  fr: [
+    'Transcription vocale bretonne 100 % hors ligne sur l’appareil',
+    'Modèles bretons ouverts Komz Mini v3 (136,5 Mo, 86,3× RT CPU) et Komz Pro v3 (25 langues + breton)',
+    'Gratuit, open source Apache-2.0, sans compte ni cloud',
+    'Compatible iPhone, Android, macOS, Windows et Linux',
+    'Dictée en direct au microphone et import de fichiers audio',
+    'Couvre les 6 grands dialectes bretons et le code-switching breton-français',
+  ],
+  br: [
+    'Treuzskrivadur dre gomz e brezhoneg 100 % ezlinenn war ho trevnad',
+    'Patromoù brezhonek digor Komz Mini v3 (136,5 Mo, 86,3× RT CPU) ha Komz Pro v3 (25 yezh + brezhoneg)',
+    'Digoust, tarzh digor Apache-2.0, hep kont na kload',
+    'Hegerz war iPhone, Android, macOS, Windows ha Linux',
+    'Diktañ war-eeun er mikro hag enporzhiañ restroù son',
+    'Goleiñ a ra ar 6 rannyezh vrezhonek hag ar c’hode-switching brezhoneg-galleg',
+  ],
+  en: [
+    '100% offline on-device Breton speech-to-text',
+    'Open Breton models Komz Mini v3 (136.5 MB, 86.3× CPU RT) and Komz Pro v3 (25 languages + Breton)',
+    'Free, Apache-2.0 open source, no account and no cloud',
+    'Available for iPhone, Android, macOS, Windows, and Linux',
+    'Live microphone dictation and audio file import',
+    'Covers all 6 major Breton dialects and Breton-French code-switching',
+  ],
+};
+
+function buildOrganizationNode() {
+  return {
+    '@type': 'Organization',
+    '@id': `${SITE_ORIGIN}/#organization`,
+    name: 'Synapsr & Lumy',
+    url: LINKS.synapsrSite,
+    logo: `${SITE_ORIGIN}/apple-touch-icon.png`,
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Brest',
+      addressRegion: 'Bretagne',
+      addressCountry: 'FR',
+    },
+    sameAs: [
+      LINKS.github,
+      LINKS.synapsr,
+      LINKS.synapsrSite,
+      LINKS.lumySite,
+      LINKS.lumyRadio,
+      LINKS.lumyCloud,
+      LINKS.synapseBreton,
+      LINKS.selaou,
+      HUGGINGFACE_COLLECTION_URL,
+    ],
+  };
+}
+
+function buildWebsiteNode() {
+  return {
+    '@type': 'WebSite',
+    '@id': `${SITE_ORIGIN}/#website`,
+    name: 'Komz',
+    url: `${SITE_ORIGIN}/`,
+    inLanguage: ['fr', 'br', 'en'],
+    publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+  };
+}
+
+function buildHomeJsonLd(locale: Locale, canonicalUrl: string, description: string) {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      buildWebsiteNode(),
+      buildOrganizationNode(),
+      {
+        '@type': 'SoftwareApplication',
+        '@id': `${SITE_ORIGIN}/#app`,
+        name: 'Komz',
+        description,
+        url: canonicalUrl,
+        image: OG_IMAGE_URL,
+        applicationCategory: 'UtilitiesApplication',
+        operatingSystem: 'iOS, Android, macOS, Windows, Linux',
+        softwareVersion: '3.0',
+        isAccessibleForFree: true,
+        license: 'https://www.apache.org/licenses/LICENSE-2.0',
+        inLanguage: ['br', 'fr', 'en'],
+        downloadUrl: DOWNLOAD_URLS.macosDmg,
+        installUrl: DOWNLOAD_URLS.androidGooglePlay,
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'EUR',
+        },
+        featureList: FEATURE_LIST[locale],
+        author: { '@id': `${SITE_ORIGIN}/#organization` },
+        publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${canonicalUrl}#faq`,
+        url: `${canonicalUrl}#faq`,
+        inLanguage: locale,
+        mainEntity: FAQ_KEYS.map(({ q, a }) => ({
+          '@type': 'Question',
+          name: t(locale, q),
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: t(locale, a),
+          },
+        })),
+      },
+    ],
+  };
+}
+
+function buildModelsJsonLd(
+  locale: Locale,
+  canonicalUrl: string,
+  title: string,
+  description: string
+) {
+  const homeUrl = `${SITE_ORIGIN}${getLocalizedPath(locale, 'home')}`;
+  const miniV3 = MODELS_CATALOG.models.find((m) => m.id === 'komz-mini-v3');
+  const proV3 = MODELS_CATALOG.models.find((m) => m.id === 'komz-pro-v3');
+  const maxV4 = MODELS_CATALOG.models.find((m) => m.id === 'komz-max-v4');
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      buildWebsiteNode(),
+      buildOrganizationNode(),
+      {
+        '@type': 'WebPage',
+        '@id': `${canonicalUrl}#webpage`,
+        url: canonicalUrl,
+        name: title,
+        description,
+        inLanguage: locale,
+        isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+        breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${canonicalUrl}#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: t(locale, 'seo.breadcrumbHome'),
+            item: homeUrl,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: t(locale, 'seo.breadcrumbModels'),
+            item: canonicalUrl,
+          },
+        ],
+      },
+      {
+        '@type': 'TechArticle',
+        '@id': `${canonicalUrl}#article`,
+        headline: title,
+        description,
+        inLanguage: locale,
+        dateModified: MODELS_CATALOG.updated_at,
+        url: canonicalUrl,
+        image: OG_IMAGE_URL,
+        author: { '@id': `${SITE_ORIGIN}/#organization` },
+        publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+        about: [
+          miniV3?.name ?? 'Komz Mini v3',
+          proV3?.name ?? 'Komz Pro v3',
+          maxV4?.name ?? 'Komz Max v4',
+          'Breton speech recognition (ASR)',
+          'Offline speech-to-text',
+        ],
+      },
+      {
+        '@type': 'SoftwareSourceCode',
+        '@id': `${canonicalUrl}#source`,
+        name: 'Komz Open Breton Speech Models (Mini v3, Pro v3, Max v4)',
+        description,
+        codeRepository: LINKS.github,
+        license: 'https://www.apache.org/licenses/LICENSE-2.0',
+        programmingLanguage: ['ONNX', 'Python', 'Rust', 'Swift', 'Kotlin'],
+        sameAs: [
+          HUGGINGFACE_COLLECTION_URL,
+          ...(miniV3?.huggingface_url ? [miniV3.huggingface_url] : []),
+          ...(proV3?.huggingface_url ? [proV3.huggingface_url] : []),
+        ],
+        author: { '@id': `${SITE_ORIGIN}/#organization` },
+      },
+      {
+        '@type': 'Dataset',
+        '@id': `${canonicalUrl}#benchmarks`,
+        name: 'Komz Breton Speech-to-Text Benchmarks Catalog',
+        description: `Verified WER/CER, CPU/GPU speed, and size benchmarks for Komz Mini v3 (${miniV3?.size_mb_int8 ?? 136.5} MB INT8, ${miniV3?.speed_cpu_sherpa_x ?? 86.3}x CPU RT, 0 hallucination loops), Komz Pro v3 (${proV3?.size_mb_int8 ?? 670.6} MB INT8, ${proV3?.speed_cpu_sherpa_x ?? 25.2}x CPU RT), and Komz Max v4 across 6 Breton community radios and dialects (Leon, Kernev, Treger, Gwened, Kreiz-Breizh, Bro-Naoned).`,
+        url: canonicalUrl,
+        inLanguage: ['br', 'fr', 'en'],
+        license: 'https://www.apache.org/licenses/LICENSE-2.0',
+        creator: { '@id': `${SITE_ORIGIN}/#organization` },
+        distribution: [
+          {
+            '@type': 'DataDownload',
+            encodingFormat: 'application/json',
+            contentUrl: `${SITE_ORIGIN}/models-catalog.json`,
+          },
+          {
+            '@type': 'DataDownload',
+            encodingFormat: 'application/json',
+            contentUrl: `${SITE_ORIGIN}/catalog.json`,
+          },
+        ],
+      },
+    ],
+  };
+}
+
+export function getPageSeo(locale: Locale, route: AppRoute): PageSeo {
+  const canonicalUrl = `${SITE_ORIGIN}${getLocalizedPath(locale, route)}`;
+  const title = route === 'models' ? t(locale, 'models.meta.title') : t(locale, 'meta.title');
+  const description =
+    route === 'models' ? t(locale, 'models.meta.description') : t(locale, 'meta.description');
+  const ogImageAlt =
+    route === 'models' ? t(locale, 'seo.ogImageAlt.models') : t(locale, 'seo.ogImageAlt.home');
+
+  const alternates: HreflangAlternate[] = [
+    ...SUPPORTED_LOCALES.map((code) => ({
+      hreflang: code,
+      href: `${SITE_ORIGIN}${getLocalizedPath(code, route)}`,
+    })),
+    {
+      hreflang: 'x-default',
+      href: `${SITE_ORIGIN}${getLocalizedPath('fr', route)}`,
+    },
+  ];
+
+  const ogLocale = OG_LOCALE_MAP[locale];
+  const ogLocaleAlternates = SUPPORTED_LOCALES.filter((code) => code !== locale).map(
+    (code) => OG_LOCALE_MAP[code]
+  );
+
+  const jsonLd =
+    route === 'models'
+      ? buildModelsJsonLd(locale, canonicalUrl, title, description)
+      : buildHomeJsonLd(locale, canonicalUrl, description);
+
+  return {
+    locale,
+    route,
+    title,
+    description,
+    canonicalUrl,
+    alternates,
+    robots: ROBOTS_DIRECTIVE,
+    ogType: route === 'models' ? 'article' : 'website',
+    ogLocale,
+    ogLocaleAlternates,
+    ogImage: OG_IMAGE_URL,
+    ogImageWidth: OG_IMAGE_WIDTH,
+    ogImageHeight: OG_IMAGE_HEIGHT,
+    ogImageAlt,
+    twitterCard: 'summary_large_image',
+    llmsTxtUrl: LLMS_TXT_URL,
+    jsonLd,
+  };
+}
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+}
+
+function escapeHtmlText(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+export function renderSeoHeadTags(seo: PageSeo): string {
+  const safeJsonLd = JSON.stringify(seo.jsonLd).replaceAll('</script>', '<\\/script>');
+  const lines: string[] = [
+    `<title>${escapeHtmlText(seo.title)}</title>`,
+    `<meta name="description" content="${escapeHtmlAttr(seo.description)}" />`,
+    `<meta name="robots" content="${escapeHtmlAttr(seo.robots)}" />`,
+    `<link rel="canonical" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
+    ...seo.alternates.map(
+      (alt) =>
+        `<link rel="alternate" hreflang="${escapeHtmlAttr(alt.hreflang)}" href="${escapeHtmlAttr(alt.href)}" />`
+    ),
+    `<link rel="alternate" type="text/markdown" href="${escapeHtmlAttr(seo.llmsTxtUrl)}" title="Komz LLM Summary" />`,
+    `<meta property="og:type" content="${escapeHtmlAttr(seo.ogType)}" />`,
+    `<meta property="og:site_name" content="Komz" />`,
+    `<meta property="og:title" content="${escapeHtmlAttr(seo.title)}" />`,
+    `<meta property="og:description" content="${escapeHtmlAttr(seo.description)}" />`,
+    `<meta property="og:url" content="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
+    `<meta property="og:locale" content="${escapeHtmlAttr(seo.ogLocale)}" />`,
+    ...seo.ogLocaleAlternates.map(
+      (alt) => `<meta property="og:locale:alternate" content="${escapeHtmlAttr(alt)}" />`
+    ),
+    `<meta property="og:image" content="${escapeHtmlAttr(seo.ogImage)}" />`,
+    `<meta property="og:image:width" content="${seo.ogImageWidth}" />`,
+    `<meta property="og:image:height" content="${seo.ogImageHeight}" />`,
+    `<meta property="og:image:alt" content="${escapeHtmlAttr(seo.ogImageAlt)}" />`,
+    `<meta name="twitter:card" content="${escapeHtmlAttr(seo.twitterCard)}" />`,
+    `<meta name="twitter:title" content="${escapeHtmlAttr(seo.title)}" />`,
+    `<meta name="twitter:description" content="${escapeHtmlAttr(seo.description)}" />`,
+    `<meta name="twitter:image" content="${escapeHtmlAttr(seo.ogImage)}" />`,
+    `<meta name="twitter:image:alt" content="${escapeHtmlAttr(seo.ogImageAlt)}" />`,
+    `<script type="application/ld+json" data-komz-jsonld="true">${safeJsonLd}</script>`,
+  ];
+  return lines.join('\n    ');
+}
+
+function upsertMeta(attr: 'name' | 'property', key: string, content: string): void {
+  let el = document.head.querySelector(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+export function applyPageSeoToDocument(seo: PageSeo): void {
+  if (typeof document === 'undefined') return;
+
+  document.documentElement.lang = seo.locale;
+  document.title = seo.title;
+
+  upsertMeta('name', 'description', seo.description);
+  upsertMeta('name', 'robots', seo.robots);
+  upsertMeta('property', 'og:type', seo.ogType);
+  upsertMeta('property', 'og:title', seo.title);
+  upsertMeta('property', 'og:description', seo.description);
+  upsertMeta('property', 'og:url', seo.canonicalUrl);
+  upsertMeta('property', 'og:locale', seo.ogLocale);
+  upsertMeta('property', 'og:image', seo.ogImage);
+  upsertMeta('property', 'og:image:alt', seo.ogImageAlt);
+  upsertMeta('name', 'twitter:card', seo.twitterCard);
+  upsertMeta('name', 'twitter:title', seo.title);
+  upsertMeta('name', 'twitter:description', seo.description);
+  upsertMeta('name', 'twitter:image', seo.ogImage);
+  upsertMeta('name', 'twitter:image:alt', seo.ogImageAlt);
+
+  let canonicalEl = document.head.querySelector('link[rel="canonical"]');
+  if (!canonicalEl) {
+    canonicalEl = document.createElement('link');
+    canonicalEl.setAttribute('rel', 'canonical');
+    document.head.appendChild(canonicalEl);
+  }
+  canonicalEl.setAttribute('href', seo.canonicalUrl);
+
+  for (const existing of Array.from(document.head.querySelectorAll('link[rel="alternate"][hreflang]'))) {
+    existing.remove();
+  }
+  for (const alt of seo.alternates) {
+    const link = document.createElement('link');
+    link.setAttribute('rel', 'alternate');
+    link.setAttribute('hreflang', alt.hreflang);
+    link.setAttribute('href', alt.href);
+    document.head.appendChild(link);
+  }
+
+  let jsonLdEl = document.head.querySelector('script[type="application/ld+json"][data-komz-jsonld]');
+  if (!jsonLdEl) {
+    jsonLdEl = document.createElement('script');
+    jsonLdEl.setAttribute('type', 'application/ld+json');
+    jsonLdEl.setAttribute('data-komz-jsonld', 'true');
+    document.head.appendChild(jsonLdEl);
+  }
+  jsonLdEl.textContent = JSON.stringify(seo.jsonLd);
+}

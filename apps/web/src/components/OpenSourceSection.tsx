@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react';
 import { LINKS, t, type Locale } from '../i18n/translations';
+import { getLocalizedPath } from '../lib/router';
 import { ArrowRightIcon, ArrowUpRightIcon, GitHubIcon } from './Icons';
 
 export interface OpenSourceSectionProps {
@@ -8,6 +9,8 @@ export interface OpenSourceSectionProps {
 }
 
 export function OpenSourceSection({ locale, onNavigate }: OpenSourceSectionProps) {
+  const modelsHref = getLocalizedPath(locale, 'models');
+
   const handleModelsClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (
       !onNavigate ||
@@ -20,7 +23,7 @@ export function OpenSourceSection({ locale, onNavigate }: OpenSourceSectionProps
       return;
     }
     event.preventDefault();
-    onNavigate('/models');
+    onNavigate(modelsHref);
   };
   const resources = [
     {
@@ -82,7 +85,7 @@ export function OpenSourceSection({ locale, onNavigate }: OpenSourceSectionProps
 
             <div className="mt-6">
               <a
-                href="/models"
+                href={modelsHref}
                 onClick={handleModelsClick}
                 className="group inline-flex items-center gap-2 rounded-full bg-[var(--bg)] px-5 py-2.5 text-[14px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-colors hover:bg-[var(--surface-pressed)]"
               >

@@ -95,9 +95,9 @@ function formatTimer(seconds: number): string {
  * - Renders a calm static snapshot immediately when `prefers-reduced-motion: reduce` is set.
  */
 export function AppPreview({ locale }: AppPreviewProps) {
-  const [device, setDevice] = useState<PreviewDevice>(getInitialDevice);
-  const [reducedMotion, setReducedMotion] = useState<boolean>(getReducedMotionPreference);
-  const [isRecording, setIsRecording] = useState<boolean>(() => !getReducedMotionPreference());
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+  const [isRecording, setIsRecording] = useState<boolean>(true);
   const [sampleIndex, setSampleIndex] = useState<number>(0);
 
   const samples = useMemo(
@@ -110,15 +110,31 @@ export function AppPreview({ locale }: AppPreviewProps) {
 
   // Start partway through sentence 1 so first paint immediately shows both committed and
   // provisional text, then smoothly streams the remaining words. Under reduced motion, show all.
-  const initialCount = reducedMotion ? words.length : Math.min(words.length, 13);
+  const initialCount = Math.min(words.length, 13);
   const [visibleCount, setVisibleCount] = useState<number>(initialCount);
-  const [isSettled, setIsSettled] = useState<boolean>(reducedMotion);
+  const [isSettled, setIsSettled] = useState<boolean>(false);
   const [isFadingOut, setIsFadingOut] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
   const [notice, setNotice] = useState<NoticeKind>(null);
 
   const copyTimerRef = useRef<number | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
+
+  // Sync client-only media preferences after mount so SSR and initial hydration match cleanly
+  useEffect(() => {
+    const initialDev = getInitialDevice();
+    if (initialDev !== 'desktop') {
+      setDevice(initialDev);
+    }
+    const reduced = getReducedMotionPreference();
+    if (reduced) {
+      setReducedMotion(true);
+      setIsRecording(false);
+      setIsFadingOut(false);
+      setIsSettled(true);
+      setVisibleCount(words.length);
+    }
+  }, [words.length]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;

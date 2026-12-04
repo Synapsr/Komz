@@ -29,9 +29,13 @@ export function SkyWord({
   const spanRef = useRef<HTMLSpanElement | null>(null);
   const themeRef = useRef<ThemeMode>(theme);
   const [skyState, setSkyState] = useState<'fallback' | 'webgl'>('fallback');
-  const [reducedMotion, setReducedMotion] = useState<boolean>(getReducedMotionPreference);
+  const [reducedMotion, setReducedMotion] = useState<boolean>(false);
 
   themeRef.current = theme;
+
+  useEffect(() => {
+    setReducedMotion(getReducedMotionPreference());
+  }, []);
 
   useEffect(() => {
     const span = spanRef.current;

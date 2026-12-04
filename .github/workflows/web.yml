@@ -50,9 +50,22 @@ jobs:
         run: pnpm test
       - name: Build production bundle
         run: pnpm build
-      - name: Verify static JSON assets in dist
+      - name: Verify static JSON, SEO/GEO, and SSG assets in dist
         run: |
           test -f dist/catalog.json
           test -f dist/models-catalog.json
           test -f dist/serve.json
-          test ! -e dist/models
+          test -f dist/robots.txt
+          test -f dist/sitemap.xml
+          test -f dist/llms.txt
+          test -f dist/llms-full.txt
+          test -f dist/og-image.png
+          test -f dist/index.html
+          test -f dist/fr/index.html
+          test -f dist/br/index.html
+          test -f dist/en/index.html
+          test -f dist/models/index.html
+          test -f dist/modeles/index.html
+          test -f dist/fr/models/index.html
+          test -f dist/br/models/index.html
+          test -f dist/en/models/index.html

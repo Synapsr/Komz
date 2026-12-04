@@ -26,21 +26,57 @@ afterEach(() => {
 });
 
 describe('routing and ModelsPage', () => {
-  it('resolves /, /models, and /modeles cleanly', () => {
-    expect(resolveRoute('/')).toEqual({ route: 'home', canonicalPath: '/' });
-    expect(resolveRoute('/models')).toEqual({ route: 'models', canonicalPath: '/models' });
-    expect(resolveRoute('/models/')).toEqual({ route: 'models', canonicalPath: '/models' });
-    expect(resolveRoute('/modeles')).toEqual({ route: 'models', canonicalPath: '/models' });
-    expect(resolveRoute('/MODELES/')).toEqual({ route: 'models', canonicalPath: '/models' });
-    expect(resolveRoute('/unknown')).toEqual({ route: 'home', canonicalPath: '/' });
+  it('resolves /, /fr/, /br/, /en/, /models, /modeles, and /br/patromou cleanly', () => {
+    expect(resolveRoute('/')).toEqual({
+      route: 'home',
+      locale: null,
+      canonicalPath: '/fr/',
+      isRoot: true,
+    });
+    expect(resolveRoute('/models')).toEqual({
+      route: 'models',
+      locale: null,
+      canonicalPath: '/fr/models/',
+      isRoot: false,
+    });
+    expect(resolveRoute('/models/')).toEqual({
+      route: 'models',
+      locale: null,
+      canonicalPath: '/fr/models/',
+      isRoot: false,
+    });
+    expect(resolveRoute('/modeles')).toEqual({
+      route: 'models',
+      locale: null,
+      canonicalPath: '/fr/models/',
+      isRoot: false,
+    });
+    expect(resolveRoute('/MODELES/')).toEqual({
+      route: 'models',
+      locale: null,
+      canonicalPath: '/fr/models/',
+      isRoot: false,
+    });
+    expect(resolveRoute('/br/patromou/')).toEqual({
+      route: 'models',
+      locale: 'br',
+      canonicalPath: '/br/models/',
+      isRoot: false,
+    });
+    expect(resolveRoute('/unknown')).toEqual({
+      route: 'home',
+      locale: null,
+      canonicalPath: '/fr/',
+      isRoot: false,
+    });
   });
 
-  it('redirects /modeles to /models and updates document title', async () => {
+  it('normalizes /modeles to /fr/models/ and updates document title', async () => {
     window.history.replaceState(null, '', '/modeles');
     const { container } = render(<App />);
 
     await waitFor(() => {
-      expect(window.location.pathname).toBe('/models');
+      expect(window.location.pathname).toBe('/fr/models/');
     });
 
     expect(document.title).toBe(t('fr', 'models.meta.title'));
@@ -49,7 +85,8 @@ describe('routing and ModelsPage', () => {
     expect(container.textContent).toContain('Komz Max v4');
   });
 
-  it('navigates between / and /models via header links and updates document title', async () => {
+  it('navigates between /fr/ and /fr/models/ via header links and updates document title', async () => {
+    window.history.replaceState(null, '', '/fr/');
     const { container, getAllByRole } = render(<App />);
 
     expect(document.title).toBe(t('fr', 'meta.title'));
@@ -58,19 +95,19 @@ describe('routing and ModelsPage', () => {
     fireEvent.click(modelsLinks[0]);
 
     await waitFor(() => {
-      expect(window.location.pathname).toBe('/models');
+      expect(window.location.pathname).toBe('/fr/models/');
       expect(document.title).toBe(t('fr', 'models.meta.title'));
     });
 
-    const activeNavLink = container.querySelector('header a[href="/models"]');
+    const activeNavLink = container.querySelector('header a[href="/fr/models/"]');
     expect(activeNavLink?.getAttribute('aria-current')).toBe('page');
 
-    const homeLogo = container.querySelector('header a[href="/"]');
+    const homeLogo = container.querySelector('header a[href="/fr/"]');
     expect(homeLogo).not.toBeNull();
     fireEvent.click(homeLogo!);
 
     await waitFor(() => {
-      expect(window.location.pathname).toBe('/');
+      expect(window.location.pathname).toBe('/fr/');
       expect(document.title).toBe(t('fr', 'meta.title'));
     });
   });
@@ -150,13 +187,14 @@ describe('routing and ModelsPage', () => {
   });
 
   it('switches /models copy and document title cleanly to EN', async () => {
-    window.history.replaceState(null, '', '/models');
+    window.history.replaceState(null, '', '/fr/models/');
     const { container, getAllByRole } = render(<App />);
 
-    const enButtons = getAllByRole('button', { name: 'EN' });
-    fireEvent.click(enButtons[0]);
+    const enLinks = getAllByRole('link', { name: 'EN' });
+    fireEvent.click(enLinks[0]);
 
     await waitFor(() => {
+      expect(window.location.pathname).toBe('/en/models/');
       expect(document.title).toBe(t('en', 'models.meta.title'));
     });
 
@@ -168,36 +206,39 @@ describe('routing and ModelsPage', () => {
     expect(container.textContent).toContain('46.00%');
   });
 
-  it('switches / and /models cleanly to Breton (BR) via the 3-language selector and updates <html lang>', async () => {
-    window.history.replaceState(null, '', '/');
+  it('switches / and /models cleanly to Breton (BR) via crawlable FR · BR · EN links and updates <html lang>', async () => {
+    window.history.replaceState(null, '', '/fr/');
     const { container, getAllByRole } = render(<App />);
 
-    // Both header and footer expose FR, BR, EN switcher buttons
-    const brButtons = getAllByRole('button', { name: 'BR' });
-    const frButtons = getAllByRole('button', { name: 'FR' });
-    const enButtons = getAllByRole('button', { name: 'EN' });
-    expect(brButtons.length).toBeGreaterThanOrEqual(2);
-    expect(frButtons.length).toBeGreaterThanOrEqual(2);
-    expect(enButtons.length).toBeGreaterThanOrEqual(2);
+    // Both header and footer expose crawlable FR, BR, EN switcher links
+    const brLinks = getAllByRole('link', { name: 'BR' });
+    const frLinks = getAllByRole('link', { name: 'FR' });
+    const enLinks = getAllByRole('link', { name: 'EN' });
+    expect(brLinks.length).toBeGreaterThanOrEqual(2);
+    expect(frLinks.length).toBeGreaterThanOrEqual(2);
+    expect(enLinks.length).toBeGreaterThanOrEqual(2);
+    expect(brLinks[0].getAttribute('href')).toBe('/br/');
 
-    fireEvent.click(brButtons[0]);
+    fireEvent.click(brLinks[0]);
 
     await waitFor(() => {
+      expect(window.location.pathname).toBe('/br/');
       expect(document.documentElement.lang).toBe('br');
       expect(document.title).toBe(t('br', 'meta.title'));
     });
 
-    expect(brButtons[0].getAttribute('aria-pressed')).toBe('true');
+    expect(brLinks[0].getAttribute('aria-current')).toBe('page');
     expect(container.textContent).toContain('Komzit. Ho testenn a zeu war wel, ezlinenn.');
     expect(container.textContent).toContain('Douget gant Synapsr ha Lumy, e Brest.');
+    expect(container.textContent).toContain(t('br', 'faq.q1'));
 
-    // Navigate to /models in Breton
-    const modelsLink = container.querySelector('header a[href="/models"]');
+    // Navigate to /br/models/ in Breton
+    const modelsLink = container.querySelector('header a[href="/br/models/"]');
     expect(modelsLink).not.toBeNull();
     fireEvent.click(modelsLink!);
 
     await waitFor(() => {
-      expect(window.location.pathname).toBe('/models');
+      expect(window.location.pathname).toBe('/br/models/');
       expect(document.title).toBe(t('br', 'models.meta.title'));
     });
 

@@ -9,6 +9,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -820,6 +822,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
  * Clean, zero-jargon voice model card used inside Settings -> Breton voice.
  * Size is shown in very small discrete text; a subtle `ⓘ` icon opens technical details.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ModelPackCard(
     pack: ModelPack,
@@ -860,58 +863,65 @@ fun ModelPackCard(
                 .padding(Dimens.cardPadding),
             verticalArrangement = Arrangement.spacedBy(Dimens.space2)
         ) {
+            // Line 1: Voice title + discrete (i) + compact status pill (never crowds badges)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+                Text(
+                    text = shortName,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = shortName,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+                )
+
+                ModelInfoIconButton(pack = pack, onClick = onShowInfo)
+
+                when {
+                    isActive -> KomzStatusPill(
+                        text = stringResource(R.string.packs_status_active),
+                        tone = KomzPillTone.Success,
+                        leadingIconRes = R.drawable.ic_ph_check
                     )
+                    installed != null -> KomzStatusPill(
+                        text = stringResource(R.string.packs_status_installed),
+                        tone = KomzPillTone.Surface
+                    )
+                    isDownloading -> {
+                        val percent = ((downloadProgress?.fraction ?: 0f) * 100f).toInt().coerceIn(0, 100)
+                        KomzStatusPill(
+                            text = stringResource(R.string.packs_status_downloading, percent),
+                            tone = KomzPillTone.Surface
+                        )
+                    }
+                    else -> KomzStatusPill(
+                        text = stringResource(R.string.packs_status_available),
+                        tone = KomzPillTone.Surface
+                    )
+                }
+            }
+
+            // Line 2 (dedicated FlowRow for secondary badges so no pill ever wraps mid-word at 360dp)
+            if (pack.isRecommendedForMobile || hasUpdate) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.space1),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     if (pack.isRecommendedForMobile) {
                         KomzStatusPill(
                             text = stringResource(R.string.voice_mini_badge),
                             tone = KomzPillTone.Accent
                         )
                     }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.space1)
-                ) {
-                    ModelInfoIconButton(pack = pack, onClick = onShowInfo)
-                    when {
-                        hasUpdate -> KomzStatusPill(
+                    if (hasUpdate) {
+                        KomzStatusPill(
                             text = stringResource(R.string.voice_update_available_badge),
                             tone = KomzPillTone.Warning
-                        )
-                        isActive -> KomzStatusPill(
-                            text = stringResource(R.string.packs_status_active),
-                            tone = KomzPillTone.Success,
-                            leadingIconRes = R.drawable.ic_ph_check
-                        )
-                        installed != null -> KomzStatusPill(
-                            text = stringResource(R.string.packs_status_installed),
-                            tone = KomzPillTone.Surface
-                        )
-                        isDownloading -> {
-                            val percent = ((downloadProgress?.fraction ?: 0f) * 100f).toInt().coerceIn(0, 100)
-                            KomzStatusPill(
-                                text = stringResource(R.string.packs_status_downloading, percent),
-                                tone = KomzPillTone.Surface
-                            )
-                        }
-                        else -> KomzStatusPill(
-                            text = stringResource(R.string.packs_status_available),
-                            tone = KomzPillTone.Surface
                         )
                     }
                 }
@@ -968,9 +978,10 @@ fun ModelPackCard(
                     )
                 }
                 installed != null && !isActive -> {
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(Dimens.space2),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         KomzPrimaryPillButton(
                             text = stringResource(R.string.packs_action_set_active),

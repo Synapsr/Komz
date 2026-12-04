@@ -32,5 +32,23 @@ class FormattersTest {
         assertEquals("136.5 MB", UiFormatters.formatExactBytesForLocale(136_487_451L, Locale.US))
         assertEquals("670,6 Mo", UiFormatters.formatExactBytesForLocale(670_576_822L, Locale.FRANCE))
         assertEquals("670.6 MB", UiFormatters.formatExactBytesForLocale(670_576_822L, Locale.US))
+
+        val breton = Locale.forLanguageTag("br")
+        assertEquals("136 Mo", UiFormatters.formatBytesForLocale(136_487_451L, breton))
+        assertEquals("~136 Mo", UiFormatters.formatApproxBytesForLocale(136_487_451L, breton))
+        assertEquals("~670 Mo", UiFormatters.formatApproxBytesForLocale(670_576_822L, breton))
+        assertEquals("136,5 Mo", UiFormatters.formatExactBytesForLocale(136_487_451L, breton))
+        assertEquals("670,6 Mo", UiFormatters.formatExactBytesForLocale(670_576_822L, breton))
+        assertEquals("5,3 Go", UiFormatters.formatBytesForLocale(5_300_000_000L, breton))
+    }
+
+    @Test
+    fun formatsTodayLabelInFrenchBretonAndEnglish() {
+        assertEquals("Aujourd’hui", UiFormatters.formatTodayLabel("fr"))
+        assertEquals("Aujourd’hui", UiFormatters.formatTodayLabel("fr-FR"))
+        assertEquals("Hiziv", UiFormatters.formatTodayLabel("br"))
+        assertEquals("Hiziv", UiFormatters.formatTodayLabel("br-FR"))
+        assertEquals("Today", UiFormatters.formatTodayLabel("en"))
+        assertEquals("Today", UiFormatters.formatTodayLabel("en-US"))
     }
 }

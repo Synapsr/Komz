@@ -29,10 +29,21 @@ object UiFormatters {
     fun formatBytes(context: Context, bytes: Long): String =
         formatBytesForLocale(bytes, currentLocale(context))
 
+    private fun usesOctetUnits(locale: Locale): Boolean {
+        val lang = locale.language.lowercase(Locale.ROOT)
+        return lang == "fr" || lang == "br"
+    }
+
+    private fun decimalSymbolsFor(locale: Locale): DecimalFormatSymbols =
+        if (locale.language.equals("br", ignoreCase = true)) {
+            DecimalFormatSymbols.getInstance(Locale.FRANCE)
+        } else {
+            DecimalFormatSymbols.getInstance(locale)
+        }
+
     fun formatBytesForLocale(bytes: Long, locale: Locale): String {
         val safe = bytes.coerceAtLeast(0L)
-        val isFrench = locale.language.equals("fr", ignoreCase = true)
-        val units = if (isFrench) {
+        val units = if (usesOctetUnits(locale)) {
             arrayOf("o", "ko", "Mo", "Go", "To")
         } else {
             arrayOf("B", "KB", "MB", "GB", "TB")
@@ -46,8 +57,7 @@ object UiFormatters {
         val formattedNumber = if (unitIndex == 0 || value >= 100.0) {
             value.roundToLong().toString()
         } else {
-            val symbols = DecimalFormatSymbols.getInstance(locale)
-            DecimalFormat("0.#", symbols).format(value)
+            DecimalFormat("0.#", decimalSymbolsFor(locale)).format(value)
         }
         return "$formattedNumber ${units[unitIndex]}"
     }
@@ -60,8 +70,7 @@ object UiFormatters {
 
     fun formatApproxBytesForLocale(bytes: Long, locale: Locale): String {
         val safe = bytes.coerceAtLeast(0L)
-        val isFrench = locale.language.equals("fr", ignoreCase = true)
-        val units = if (isFrench) {
+        val units = if (usesOctetUnits(locale)) {
             arrayOf("o", "ko", "Mo", "Go", "To")
         } else {
             arrayOf("B", "KB", "MB", "GB", "TB")
@@ -75,8 +84,7 @@ object UiFormatters {
         val formattedNumber = if (unitIndex == 0 || value >= 100.0) {
             kotlin.math.floor(value).toLong().toString()
         } else {
-            val symbols = DecimalFormatSymbols.getInstance(locale)
-            DecimalFormat("0.#", symbols).format(value)
+            DecimalFormat("0.#", decimalSymbolsFor(locale)).format(value)
         }
         return "~$formattedNumber ${units[unitIndex]}"
     }
@@ -89,8 +97,7 @@ object UiFormatters {
 
     fun formatExactBytesForLocale(bytes: Long, locale: Locale): String {
         val safe = bytes.coerceAtLeast(0L)
-        val isFrench = locale.language.equals("fr", ignoreCase = true)
-        val units = if (isFrench) {
+        val units = if (usesOctetUnits(locale)) {
             arrayOf("o", "ko", "Mo", "Go", "To")
         } else {
             arrayOf("B", "KB", "MB", "GB", "TB")
@@ -104,8 +111,7 @@ object UiFormatters {
         val formattedNumber = if (unitIndex == 0) {
             value.toLong().toString()
         } else {
-            val symbols = DecimalFormatSymbols.getInstance(locale)
-            DecimalFormat("0.0", symbols).format(value)
+            DecimalFormat("0.0", decimalSymbolsFor(locale)).format(value)
         }
         return "$formattedNumber ${units[unitIndex]}"
     }
@@ -122,11 +128,18 @@ object UiFormatters {
         }
     }
 
+    fun formatTodayLabel(languageTag: String): String = when (
+        languageTag.trim().lowercase(Locale.ROOT).substringBefore('-').substringBefore('_')
+    ) {
+        "fr" -> "Aujourd’hui"
+        "br" -> "Hiziv"
+        else -> "Today"
+    }
+
     fun formatRelativeDay(context: Context, epochMs: Long): String {
         val isToday = DateUtils.isToday(epochMs)
-        val isFrench = currentLanguage(context).equals("fr", ignoreCase = true)
         return if (isToday) {
-            if (isFrench) "Aujourd’hui" else "Today"
+            formatTodayLabel(currentLanguage(context))
         } else {
             DateUtils.formatDateTime(
                 context,

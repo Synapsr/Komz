@@ -1061,25 +1061,14 @@ private fun ResultContent(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    KomzPrimaryPillButton(
-                                        text = stringResource(R.string.feedback_negative_followup_fix_cta),
-                                        onClick = onOpenCorrection,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .testTag("feedback_open_correction_button")
-                                    )
-                                    KomzSecondaryPillButton(
-                                        text = stringResource(R.string.feedback_negative_followup_dismiss_cta),
-                                        onClick = onDismissFollowup,
-                                        containerColor = MaterialTheme.colorScheme.background,
-                                        modifier = Modifier.testTag("feedback_dismiss_correction_button")
-                                    )
-                                }
+                                AdaptiveActionPair(
+                                    primaryLabel = stringResource(R.string.feedback_negative_followup_fix_cta),
+                                    onPrimaryClick = onOpenCorrection,
+                                    secondaryLabel = stringResource(R.string.feedback_negative_followup_dismiss_cta),
+                                    onSecondaryClick = onDismissFollowup,
+                                    primaryTag = "feedback_open_correction_button",
+                                    secondaryTag = "feedback_dismiss_correction_button"
+                                )
                             }
                         }
                     }

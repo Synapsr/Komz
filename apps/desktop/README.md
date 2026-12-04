@@ -158,14 +158,10 @@ cargo run -p komz-cli -- transcribe ./sample.wav --model-dir ./models-local/komz
 
 ---
 
-## Code Signing & Notarization (TODO)
+## Code Signing, Notarization & Releases
 
-Release bundles are currently built **unsigned**. Before public distribution:
+Automated signed releases are built and published by [`.github/workflows/desktop-release.yml`](../../.github/workflows/desktop-release.yml). See [`docs/desktop-release.md`](../../docs/desktop-release.md) for setup and verification details:
 
-- **macOS**:
-  - Configure an Apple Developer ID Application certificate (`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`) and notarization credentials (`APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` or App Store Connect API key) in GitHub Actions secrets.
-  - Add hardened runtime entitlements (including `com.apple.security.device.audio-input` for microphone capture).
-- **Windows**:
-  - Configure an Authenticode code-signing certificate (or Azure Trusted Signing) in `src-tauri/tauri.conf.json` (`bundle.windows.certificateThumbprint` / `signCommand`).
-- **Linux**:
-  - Optionally sign `.deb`/`.AppImage` releases with GPG and publish SHA-256 checksums on GitHub Releases.
+- **macOS**: Hardened Runtime and microphone entitlements are configured in `src-tauri/Entitlements.plist`. When `APPLE_CERTIFICATE` and `APPLE_CERTIFICATE_PASSWORD` (alongside App Store Connect API key secrets) are set in the `desktop-release` environment, Universal `.app` and `.dmg` bundles are signed, notarized, stapled, and verified automatically.
+- **Linux**: `.deb` and `.rpm` bundles include the `AudioVideo;Utility;` desktop launcher and icons, `.AppImage` is marked executable, and release checksums + packages are signed with GPG (`SHA256SUMS.txt.asc`, `komz-release-key.asc`).
+- **Windows**: `.exe` (NSIS) and `.msi` installers are currently built unsigned; Authenticode signing can be added later in `src-tauri/tauri.conf.json`.

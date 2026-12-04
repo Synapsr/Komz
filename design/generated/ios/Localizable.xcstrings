@@ -10,6 +10,12 @@
             "value": "Retour"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distreiñ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -25,6 +31,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fermer le panneau"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serriñ ar banell"
           }
         },
         "en": {
@@ -44,6 +56,12 @@
             "value": "Accepter d’envoyer l’enregistrement et la transcription au projet Komz"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asantiñ kas an enrolladenn hag an treuzskrivadur d’ar raktres Komz"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -59,6 +77,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copier la transcription dans le presse-papiers"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eilañ an treuzskrivadur er golver"
           }
         },
         "en": {
@@ -78,6 +102,12 @@
             "value": "Supprimer cette transcription de l’historique"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dilemel an treuzskrivadur-mañ diwar ar roll istor"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -93,6 +123,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Téléchargement à %lld pour cent"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pellgargañ da %lld dre gant"
           }
         },
         "en": {
@@ -112,6 +148,12 @@
             "value": "Indiquer que cette transcription est à corriger"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merkañ eo da reizhañ an treuzskrivadur-mañ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -127,6 +169,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Indiquer que cette transcription est bonne"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merkañ eo mat an treuzskrivadur-mañ"
           }
         },
         "en": {
@@ -146,6 +194,12 @@
             "value": "Importer un fichier audio à transcrire"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enporzhiañ ur restr son da dreuzskrivañ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -161,6 +215,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Niveau sonore du micro"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live son ar mikro"
           }
         },
         "en": {
@@ -180,6 +240,12 @@
             "value": "Finalisation de la transcription en cours"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oc’h echuiñ an treuzskrivadur"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -195,6 +261,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Démarrer l’enregistrement vocal"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stagañ gant an enrolladenn vouezh"
           }
         },
         "en": {
@@ -214,6 +286,12 @@
             "value": "Arrêter l’enregistrement vocal"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paouez gant an enrolladenn vouezh"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -229,6 +307,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durée de l’enregistrement : %@"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Padelezh an enrolladenn : %@"
           }
         },
         "en": {
@@ -248,6 +332,12 @@
             "value": "Partager la transcription"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rannañ an treuzskrivadur"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -263,6 +353,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fermer"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serriñ"
           }
         },
         "en": {
@@ -282,6 +378,12 @@
             "value": "Réessayer"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klask en-dro"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -297,6 +399,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vérifiez votre connexion Internet et réessayez."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gwiriit ho kennask Internet ha klaskit en-dro."
           }
         },
         "en": {
@@ -316,6 +424,12 @@
             "value": "Téléchargement interrompu"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pellgargañ troc’het"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -331,6 +445,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "L’enregistrement dépasse la limite de 25 Mo pour l’envoi d’un retour."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tremen a ra an enrolladenn dreist ar vevenn a 25 Mo evit kas un ali."
           }
         },
         "en": {
@@ -350,6 +470,12 @@
             "value": "Audio trop volumineux"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son re bonner"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -365,6 +491,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le dossier doit contenir encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx et tokens.txt."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ret eo d’an teuliad kaout encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx ha tokens.txt."
           }
         },
         "en": {
@@ -384,6 +516,12 @@
             "value": "Dossier invalide"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teuliad direizh"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -399,6 +537,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvrir les réglages"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digeriñ an arventennoù"
           }
         },
         "en": {
@@ -418,6 +562,12 @@
             "value": "Autorisez le microphone dans les réglages de votre appareil pour transcrire votre voix."
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aotreit ar mikro en arventennoù ho trevnad evit treuzskrivañ ho mouezh."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -433,6 +583,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Accès au micro refusé"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nac’het eo bet ar mikro"
           }
         },
         "en": {
@@ -452,6 +608,12 @@
             "value": "Gérer les modèles"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merañ ar patromoù"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -467,6 +629,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce pack semble incomplet. Essayez de le télécharger à nouveau."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diglok eo ar pakad-mañ war a seblant. Klaskit pellgargañ anezhañ en-dro."
           }
         },
         "en": {
@@ -486,6 +654,12 @@
             "value": "Impossible de charger le modèle"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "N’haller ket kargañ ar patrom"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -501,6 +675,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Réessayer"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klask en-dro"
           }
         },
         "en": {
@@ -520,6 +700,12 @@
             "value": "Ce pack demande %1$@ d’espace libre (%2$@ disponibles). Libérez un peu d’espace puis réessayez."
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ezhomm en deus ar pakad-mañ eus %1$@ a egor frank (%2$@ hegerz). Dieubit un tamm plas ha klaskit en-dro."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -535,6 +721,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Espace insuffisant"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Egor re vihan"
           }
         },
         "en": {
@@ -554,6 +746,12 @@
             "value": "Choisir un autre fichier"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dibab ur restr all"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -569,6 +767,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choisissez un fichier audio WAV, MP3, M4A, FLAC ou OGG."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dibabit ur restr son WAV, MP3, M4A, FLAC pe OGG."
           }
         },
         "en": {
@@ -588,6 +792,12 @@
             "value": "Fichier non pris en charge"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restr nann-skoret"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -603,6 +813,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Annuler"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nullañ"
           }
         },
         "en": {
@@ -622,6 +838,12 @@
             "value": "J’accepte d’envoyer cet enregistrement et sa transcription au projet Komz pour améliorer le modèle breton ouvert. Ils pourront être publiés dans un jeu de données ouvert."
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asantiñ a ran kas an enrolladenn-mañ hag he zreuzskrivadur d’ar raktres Komz evit gwellaat ar patrom brezhoneg digor. Gallout a raint bezañ embannet en ur strollad roadennoù digor."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -637,6 +859,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sans accord, rien ne quitte votre appareil."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hep hoc’h asant ne guitaio netra ho trevnad."
           }
         },
         "en": {
@@ -656,6 +884,12 @@
             "value": "Confidentialité"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buhez prevez"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -671,6 +905,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Texte corrigé (facultatif)"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testenn reizhet (diret)"
           }
         },
         "en": {
@@ -690,6 +930,12 @@
             "value": "Saisissez ou corrigez la transcription exacte…"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skrivit pe reizhit an treuzskrivadur resis…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -707,6 +953,12 @@
             "value": "Fermer"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serriñ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -722,6 +974,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bonne transcription ?"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treuzskrivadur mat ?"
           }
         },
         "en": {
@@ -748,6 +1006,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld avis en attente d’envoi"
+                }
+              }
+            }
+          }
+        },
+        "br": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ali o c’hortoz bezañ kaset"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ali o c’hortoz bezañ kaset"
                 }
               }
             }
@@ -782,6 +1058,12 @@
             "value": "Enregistrer en local"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enrollañ war an trevnad"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -797,6 +1079,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Envoyer"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kas"
           }
         },
         "en": {
@@ -816,6 +1104,12 @@
             "value": "Modifiez le texte ci-dessous si besoin."
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kemmit an destenn amañ dindan mar bez ezhomm."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -831,6 +1125,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Corriger la transcription"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reizhañ an treuzskrivadur"
           }
         },
         "en": {
@@ -850,6 +1150,12 @@
             "value": "Merci pour votre retour"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trugarez evit hoc’h ali"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -865,6 +1171,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucune donnée n’a été envoyée."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roadenn ebet n’eo bet kaset."
           }
         },
         "en": {
@@ -884,6 +1196,12 @@
             "value": "Enregistré sur l’appareil"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enrollet war an trevnad"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -899,6 +1217,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Votre retour sera envoyé automatiquement dès que vous retrouverez une connexion."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaset e vo hoc’h ali ent emgefreek kerkent ha ma vo adkavet ur c’hennask ganeoc’h."
           }
         },
         "en": {
@@ -918,6 +1242,12 @@
             "value": "Enregistré hors ligne"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enrollet ezlinenn"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -933,6 +1263,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Envoi en cours…"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O kas…"
           }
         },
         "en": {
@@ -952,6 +1288,12 @@
             "value": "Votre enregistrement et votre transcription ont bien été envoyés au projet Komz."
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaset eo bet hoc’h enrolladenn hag ho treuzskrivadur d’ar raktres Komz."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -967,6 +1309,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Merci pour votre aide"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trugarez evit ho sikour"
           }
         },
         "en": {
@@ -986,6 +1334,12 @@
             "value": "Votre avis est conservé sur cet appareil. Vous pouvez définir l’adresse du serveur dans les réglages."
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miret eo hoc’h ali war an trevnad-mañ. Gallout a rit termeniñ chomlec’h an dafariad en arventennoù."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1001,6 +1355,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Serveur non configuré"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dafariad nann-kefluniet"
           }
         },
         "en": {
@@ -1020,6 +1380,12 @@
             "value": "À corriger"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da reizhañ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1035,6 +1401,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bonne"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mat"
           }
         },
         "en": {
@@ -1054,6 +1426,12 @@
             "value": "Copier"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eilañ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1071,6 +1449,12 @@
             "value": "Supprimer"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dilemel"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1086,6 +1470,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvrir"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digeriñ"
           }
         },
         "en": {
@@ -1112,6 +1502,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld transcriptions"
+                }
+              }
+            }
+          }
+        },
+        "br": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld treuzskrivadur"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld treuzskrivadur"
                 }
               }
             }
@@ -1146,6 +1554,12 @@
             "value": "Tout effacer"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skarzhañ pep tra"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1161,6 +1575,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Annuler"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nullañ"
           }
         },
         "en": {
@@ -1180,6 +1600,12 @@
             "value": "Toutes les transcriptions enregistrées sur cet appareil seront supprimées définitivement."
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An holl dreuzskrivadurioù enrollet war an trevnad-mañ a vo dilamet da viken."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1195,6 +1621,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tout effacer"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skarzhañ pep tra"
           }
         },
         "en": {
@@ -1214,6 +1646,12 @@
             "value": "Effacer tout l’historique ?"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skarzhañ ar roll istor a-bezh ?"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1229,6 +1667,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elle sera effacée définitivement de cet appareil."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dilamet e vo da viken diwar an trevnad-mañ."
           }
         },
         "en": {
@@ -1248,6 +1692,12 @@
             "value": "Supprimer cette transcription ?"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dilemel an treuzskrivadur-mañ ?"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1263,6 +1713,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vos enregistrements apparaîtront ici, stockés uniquement sur votre appareil."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoc’h enrolladennoù a zeuio war wel amañ, miret war ho trevnad hepken."
           }
         },
         "en": {
@@ -1282,6 +1738,12 @@
             "value": "Enregistrer"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enrollañ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1297,6 +1759,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucune transcription"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treuzskrivadur ebet"
           }
         },
         "en": {
@@ -1316,6 +1784,12 @@
             "value": "Avis en attente"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ali o c’hortoz"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1331,6 +1805,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fichier"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restr"
           }
         },
         "en": {
@@ -1350,6 +1830,12 @@
             "value": "Micro"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikro"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1365,6 +1851,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Historique"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roll istor"
           }
         },
         "en": {
@@ -1384,6 +1876,12 @@
             "value": "Annuler"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nullañ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1401,6 +1899,12 @@
             "value": "Relâchez pour transcrire"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leuskit evit treuzskrivañ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1413,6 +1917,12 @@
       "extractionState": "manual",
       "localizations": {
         "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@"
+          }
+        },
+        "br": {
           "stringUnit": {
             "state": "translated",
             "value": "%@"
@@ -1435,6 +1945,12 @@
             "value": "Transcription… %lld %%"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O treuzskrivañ… %lld %%"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1447,6 +1963,12 @@
       "extractionState": "manual",
       "localizations": {
         "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAV, MP3, M4A, FLAC, OGG"
+          }
+        },
+        "br": {
           "stringUnit": {
             "state": "translated",
             "value": "WAV, MP3, M4A, FLAC, OGG"
@@ -1469,6 +1991,12 @@
             "value": "Transcription du fichier"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treuzskrivañ ar restr"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1486,6 +2014,12 @@
             "value": "Pack actif : %@"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakad oberiant : %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1498,6 +2032,12 @@
       "extractionState": "manual",
       "localizations": {
         "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komz"
+          }
+        },
+        "br": {
           "stringUnit": {
             "state": "translated",
             "value": "Komz"
@@ -1520,6 +2060,12 @@
             "value": "Espace ou déposez un fichier audio"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stokell esaouenn pe laoskit ur restr son"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1535,6 +2081,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Déposez un fichier audio ici"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laoskit ur restr son amañ"
           }
         },
         "en": {
@@ -1554,6 +2106,12 @@
             "value": "Appuyez pour parler"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pouezit evit komz"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1569,6 +2127,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importer un fichier"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enporzhiañ ur restr"
           }
         },
         "en": {
@@ -1588,6 +2152,12 @@
             "value": "Historique"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roll istor"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1603,6 +2173,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enregistrer"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enrollañ"
           }
         },
         "en": {
@@ -1622,6 +2198,12 @@
             "value": "Réglages"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arventennoù"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1637,6 +2219,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hors ligne"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ezlinenn"
           }
         },
         "en": {
@@ -1656,6 +2244,12 @@
             "value": "Enregistrer"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enrollañ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1671,6 +2265,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Installer le pack %1$@ · %2$@"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staliañ ar pakad %1$@ · %2$@"
           }
         },
         "en": {
@@ -1690,6 +2290,12 @@
             "value": "Choisir un autre modèle"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dibab ur patrom all"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1705,6 +2311,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Téléchargé une seule fois. Ensuite, tout fonctionne hors ligne."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pellgarget ur wech hepken. Goude-se ez a pep tra en-dro ezlinenn."
           }
         },
         "en": {
@@ -1724,6 +2336,12 @@
             "value": "Choisir un autre modèle"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dibab ur patrom all"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1739,6 +2357,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Téléchargement unique · Wi-Fi conseillé"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pellgargañ ur wech hepken · Wi-Fi erbedet"
           }
         },
         "en": {
@@ -1758,6 +2382,12 @@
             "value": "Commencer"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kregiñ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1773,6 +2403,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le pack %@ est prêt. Komz fonctionne maintenant hors ligne."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prest eo ar pakad %@. Komz a ya en-dro ezlinenn bremañ."
           }
         },
         "en": {
@@ -1792,6 +2428,12 @@
             "value": "Tout est prêt"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prest eo pep tra"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1807,6 +2449,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Annuler"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nullañ"
           }
         },
         "en": {
@@ -1826,6 +2474,12 @@
             "value": "Mettre en pause"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ehanañ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1841,6 +2495,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Téléchargement en pause"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pellgargañ ehanet"
           }
         },
         "en": {
@@ -1860,6 +2520,12 @@
             "value": "%1$@ sur %2$@ (%3$lld %%)"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ diwar %2$@ (%3$lld %%)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1875,6 +2541,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reprendre"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adkregiñ"
           }
         },
         "en": {
@@ -1894,6 +2566,12 @@
             "value": "Préparation du pack %@ sur votre appareil…"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O prientiñ ar pakad %@ war ho trevnad…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1909,6 +2587,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Installation en cours"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O staliañ"
           }
         },
         "en": {
@@ -1928,6 +2612,12 @@
             "value": "Vérification des fichiers…"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O wiriañ ar restroù…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1943,6 +2633,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Votre voix devient du texte directement sur votre appareil, même sans Internet."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dont a ra ho mouezh da vezañ testenn war-eeun war ho trevnad, zoken hep Internet."
           }
         },
         "en": {
@@ -1962,6 +2658,12 @@
             "value": "Modèle français temporaire · breton à venir"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patrom gallek da c’hortoz · brezhoneg o tont a-benn nebeut"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1977,6 +2679,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parlez, c’est écrit."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komzit, skrivet eo."
           }
         },
         "en": {
@@ -1996,6 +2704,12 @@
             "value": "Annuler"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nullañ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2011,6 +2725,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supprimer"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dilemel"
           }
         },
         "en": {
@@ -2030,6 +2750,12 @@
             "value": "Installer (%@)"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staliañ (%@)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2045,6 +2771,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Réessayer"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klask en-dro"
           }
         },
         "en": {
@@ -2064,6 +2796,12 @@
             "value": "Utiliser"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Implijout"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2079,6 +2817,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Annuler"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nullañ"
           }
         },
         "en": {
@@ -2098,6 +2842,12 @@
             "value": "Cela libérera %@ sur votre appareil. Vous pourrez le réinstaller plus tard."
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieubiñ a raio %@ war ho trevnad. Gallout a reot adstaliañ anezhañ diwezhatoc’h."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2113,6 +2863,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supprimer"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dilemel"
           }
         },
         "en": {
@@ -2132,6 +2888,12 @@
             "value": "Supprimer le pack %@ ?"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dilemel ar pakad %@ ?"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2147,6 +2909,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choisir un dossier"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dibab un teuliad"
           }
         },
         "en": {
@@ -2166,6 +2934,12 @@
             "value": "Installer un modèle personnalisé depuis un dossier local."
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staliañ ur patrom personelaet diwar un teuliad lec’hel."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2181,6 +2955,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importer un dossier de modèle"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enporzhiañ un teuliad patrom"
           }
         },
         "en": {
@@ -2200,6 +2980,12 @@
             "value": "Recommandé sur téléphone"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erbedet war bellgomzer"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2215,6 +3001,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rapide et compact (107 Mo). Idéal sur téléphone."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buan ha skañv (107 Mo). Mat-tre war bellgomzer."
           }
         },
         "en": {
@@ -2234,6 +3026,12 @@
             "value": "Léger — modèle français temporaire"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skañv — patrom gallek da c’hortoz"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2249,6 +3047,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Léger"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skañv"
           }
         },
         "en": {
@@ -2268,6 +3072,12 @@
             "value": "Recommandé sur ordinateur"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erbedet war urzhiataer"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2283,6 +3093,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plus précis (671 Mo). Idéal sur ordinateur."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resisoc’h (671 Mo). Mat-tre war urzhiataer."
           }
         },
         "en": {
@@ -2302,6 +3118,12 @@
             "value": "Pro — modèle français temporaire"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro — patrom gallek da c’hortoz"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2314,6 +3136,12 @@
       "extractionState": "manual",
       "localizations": {
         "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro"
+          }
+        },
+        "br": {
           "stringUnit": {
             "state": "translated",
             "value": "Pro"
@@ -2336,6 +3164,12 @@
             "value": "Actif"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oberiant"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2351,6 +3185,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Disponible"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hegerz"
           }
         },
         "en": {
@@ -2370,6 +3210,12 @@
             "value": "Téléchargement… %lld %%"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O pellgargañ… %lld %%"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2385,6 +3231,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Installé"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staliet"
           }
         },
         "en": {
@@ -2404,6 +3256,12 @@
             "value": "Modèles français temporaires · le modèle breton apparaîtra ici dès sa sortie."
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patromoù gallek da c’hortoz · ar patrom brezhonek a zeuio war wel amañ kerkent ha ma vo embannet."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2419,6 +3277,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modèles vocaux"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patromoù mouezh"
           }
         },
         "en": {
@@ -2438,6 +3302,12 @@
             "value": "Fermer"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serriñ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2453,6 +3323,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Avec votre accord explicite, l’audio et le texte aident le projet Komz et peuvent être publiés dans un jeu de données ouvert."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gant hoc’h asant splann e sikour ar son hag an destenn ar raktres Komz ha gallout a reont bezañ embannet en ur strollad roadennoù digor."
           }
         },
         "en": {
@@ -2472,6 +3348,12 @@
             "value": "Améliorer le modèle breton ouvert"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gwellaat ar patrom brezhoneg digor"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2487,6 +3369,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Internet sert uniquement à télécharger un modèle vocal, ou à envoyer un avis si vous cochez la case d’accord."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Implijet e vez Internet evit pellgargañ ur patrom mouezh hepken, pe evit kas un ali ma askit al log asant."
           }
         },
         "en": {
@@ -2506,6 +3394,12 @@
             "value": "Réseau limité à deux usages"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rouedad bevennet da zaou implij"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2521,6 +3415,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ni publicité, ni mesure d’audience, ni identifiant personnel."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruderezh ebet, muzuliañ selaouerien ebet, anavezer personel ebet."
           }
         },
         "en": {
@@ -2540,6 +3440,12 @@
             "value": "Aucun compte, aucun suivi"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kont ebet, heuliañ ebet"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2555,6 +3461,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Votre voix est transcrite localement. Aucun audio n’est envoyé sur Internet pour être transcrit."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treuzskrivet e vez ho mouezh war ho trevnad. Son ebet ne vez kaset dre Internet evit bezañ treuzskrivet."
           }
         },
         "en": {
@@ -2574,6 +3486,12 @@
             "value": "100 % sur votre appareil"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "100 % war ho trevnad"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2589,6 +3507,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confidentialité"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buhez prevez"
           }
         },
         "en": {
@@ -2608,6 +3532,12 @@
             "value": "Parlez tranquillement, le texte apparaît ici."
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komzit sioul, an destenn a zeu war wel amañ."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2623,6 +3553,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les silences sont ignorés automatiquement."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tremenet e vez e-biou ar sioulderioù ent emgefreek."
           }
         },
         "en": {
@@ -2642,6 +3578,12 @@
             "value": "Finalisation du texte…"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oc’h echuiñ an destenn…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2657,6 +3599,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enregistrement en cours"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oc’h enrollañ"
           }
         },
         "en": {
@@ -2676,6 +3624,12 @@
             "value": "Transcription en cours…"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O treuzskrivañ…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2691,6 +3645,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arrêter"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paouez"
           }
         },
         "en": {
@@ -2710,6 +3670,12 @@
             "value": "Copié"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eilet"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2725,6 +3691,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copier"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eilañ"
           }
         },
         "en": {
@@ -2744,6 +3716,12 @@
             "value": "Aucune parole détectée."
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komz ebet bet kavet."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2756,6 +3734,12 @@
       "extractionState": "manual",
       "localizations": {
         "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        },
+        "br": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · %2$@"
@@ -2778,6 +3762,12 @@
             "value": "Nouvel enregistrement"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enrolladenn nevez"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2793,6 +3783,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nouveau"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nevez"
           }
         },
         "en": {
@@ -2812,6 +3808,12 @@
             "value": "Partager"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rannañ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2827,6 +3829,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Transcription"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treuzskrivadur"
           }
         },
         "en": {
@@ -2846,6 +3854,12 @@
             "value": "Komz est un logiciel libre (Apache-2.0) créé par Synapsr à Brest pour rendre la transcription vocale en breton accessible à toutes et tous, hors ligne."
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komz zo ur meziant frank (Apache-2.0) krouet gant Synapsr e Brest evit lakaat an treuzskrivadur dre gomz e brezhoneg da vezañ hegerz d’an holl, ezlinenn."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2861,6 +3875,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "À propos"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diwar-benn"
           }
         },
         "en": {
@@ -2880,6 +3900,12 @@
             "value": "Version %@"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handelv %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2895,6 +3921,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sombre"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teñval"
           }
         },
         "en": {
@@ -2914,6 +3946,12 @@
             "value": "Apparence"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuz"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2929,6 +3967,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Clair"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sklaer"
           }
         },
         "en": {
@@ -2948,6 +3992,12 @@
             "value": "Système"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reizhiad"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2963,6 +4013,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Laissez vide pour désactiver l’envoi. Les avis avec accord restent en attente."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leuskit goullo evit diweredekaat ar c’has. Chom a ra an alioù gant asant o c’hortoz."
           }
         },
         "en": {
@@ -2982,6 +4038,12 @@
             "value": "Serveur de retours (avancé)"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dafariad alioù (araokaet)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2994,6 +4056,12 @@
       "extractionState": "manual",
       "localizations": {
         "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://feedback.komz.example"
+          }
+        },
+        "br": {
           "stringUnit": {
             "state": "translated",
             "value": "https://feedback.komz.example"
@@ -3016,6 +4084,12 @@
             "value": "Enregistrer"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enrollañ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -3024,10 +4098,39 @@
         }
       }
     },
+    "settings.language.br": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brezhoneg"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brezhoneg"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brezhoneg"
+          }
+        }
+      }
+    },
     "settings.language.en": {
       "extractionState": "manual",
       "localizations": {
         "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English"
+          }
+        },
+        "br": {
           "stringUnit": {
             "state": "translated",
             "value": "English"
@@ -3050,6 +4153,12 @@
             "value": "Français"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Français"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -3065,6 +4174,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Langue"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yezh"
           }
         },
         "en": {
@@ -3084,6 +4199,12 @@
             "value": "Licences open source"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aotreoù tarzh digor"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -3099,6 +4220,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confidentialité"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buhez prevez"
           }
         },
         "en": {
@@ -3118,6 +4245,12 @@
             "value": "Retours"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alioù"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -3133,6 +4266,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modèles vocaux"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patromoù mouezh"
           }
         },
         "en": {
@@ -3152,6 +4291,12 @@
             "value": "Préférences"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gwellvezioù"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -3169,6 +4314,12 @@
             "value": "Confidentialité et à propos"
           }
         },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buhez prevez ha diwar-benn"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -3184,6 +4335,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Réglages"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arventennoù"
           }
         },
         "en": {

@@ -454,6 +454,7 @@ export type KomzStringKey =
   | "settings.feedback_url.label"
   | "settings.feedback_url.placeholder"
   | "settings.feedback_url.save"
+  | "settings.language.br"
   | "settings.language.en"
   | "settings.language.fr"
   | "settings.language.label"

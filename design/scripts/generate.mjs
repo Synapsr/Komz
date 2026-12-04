@@ -11,6 +11,11 @@ const GENERATED_DIR = path.join(DESIGN_DIR, 'generated');
 
 const SOURCE_LANG = 'fr';
 const INTEGER_PLACEHOLDERS = new Set(['count', 'percent']);
+// CLDR required plural categories for locales whose Android Lint PluralsDetector
+// expects explicit items beyond one/other (avoids MissingQuantity lint errors).
+const ANDROID_PLURAL_QUANTITIES_BY_LANG = {
+  br: ['one', 'two', 'few', 'many', 'other'],
+};
 
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'));
@@ -713,7 +718,7 @@ fun KomzTheme(
 // ============================================================================
 // 4. Android: res/values/strings.xml & res/values-<lang>/strings.xml
 // ============================================================================
-function generateAndroidStringsXml(stringsForLang, sourceStrings) {
+function generateAndroidStringsXml(stringsForLang, sourceStrings, lang = SOURCE_LANG) {
   const keys = Object.keys(sourceStrings).sort();
   const lines = [
     '<?xml version="1.0" encoding="utf-8"?>',
@@ -734,7 +739,11 @@ function generateAndroidStringsXml(stringsForLang, sourceStrings) {
       lines.push(`    <string name="${resName}"${attr}>${formatted}</string>`);
     } else {
       lines.push(`    <plurals name="${resName}">`);
-      for (const [qty, val] of Object.entries(entry)) {
+      const requiredQuantities = ANDROID_PLURAL_QUANTITIES_BY_LANG[lang];
+      const pluralEntries = requiredQuantities
+        ? requiredQuantities.map((qty) => [qty, entry[qty] ?? entry.other])
+        : Object.entries(entry);
+      for (const [qty, val] of pluralEntries) {
         const formatted = formatForAndroid(val, orderedPlaceholders);
         lines.push(`        <item quantity="${qty}">${formatted}</item>`);
       }
@@ -1021,7 +1030,7 @@ export function buildAllOutputs() {
     const androidDir = lang === SOURCE_LANG ? 'values' : `values-${lang}`;
     outputs.set(
       path.join(GENERATED_DIR, `android/res/${androidDir}/strings.xml`),
-      generateAndroidStringsXml(dict, stringsByLang[SOURCE_LANG])
+      generateAndroidStringsXml(dict, stringsByLang[SOURCE_LANG], lang)
     );
     outputs.set(
       path.join(GENERATED_DIR, `web/i18n/${lang}.json`),

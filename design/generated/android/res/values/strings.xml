@@ -182,6 +182,7 @@
     <string name="settings_feedback_url_label">Serveur de retours (avancé)</string>
     <string name="settings_feedback_url_placeholder">https://feedback.komz.example</string>
     <string name="settings_feedback_url_save">Enregistrer</string>
+    <string name="settings_language_br">Brezhoneg</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_fr">Français</string>
     <string name="settings_language_label">Langue</string>

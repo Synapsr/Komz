@@ -180,6 +180,7 @@
   "settings.feedback_url.label": "Feedback server URL (advanced)",
   "settings.feedback_url.placeholder": "https://feedback.komz.example",
   "settings.feedback_url.save": "Save",
+  "settings.language.br": "Brezhoneg",
   "settings.language.en": "English",
   "settings.language.fr": "Français",
   "settings.language.label": "Language",

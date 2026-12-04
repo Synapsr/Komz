@@ -9,6 +9,13 @@ const STRINGS_DIR = path.resolve(__dirname, '../strings');
 
 const fr = JSON.parse(fs.readFileSync(path.join(STRINGS_DIR, 'fr.json'), 'utf8'));
 const en = JSON.parse(fs.readFileSync(path.join(STRINGS_DIR, 'en.json'), 'utf8'));
+const br = JSON.parse(fs.readFileSync(path.join(STRINGS_DIR, 'br.json'), 'utf8'));
+
+const LOCALES = [
+  ['fr', fr],
+  ['en', en],
+  ['br', br],
+];
 
 const REQUIRED_AREAS = [
   'onboarding.',
@@ -36,39 +43,54 @@ function extractPlaceholders(entry) {
   return [...found].sort();
 }
 
-test('All required string areas are covered in fr.json and en.json', () => {
-  const frKeys = Object.keys(fr);
-  for (const prefix of REQUIRED_AREAS) {
-    assert.ok(
-      frKeys.some((k) => k.startsWith(prefix)),
-      `Expected at least one key starting with "${prefix}"`
-    );
+test('All required string areas are covered in fr.json, en.json, and br.json', () => {
+  for (const [lang, dict] of LOCALES) {
+    const keys = Object.keys(dict);
+    for (const prefix of REQUIRED_AREAS) {
+      assert.ok(
+        keys.some((k) => k.startsWith(prefix)),
+        `Expected at least one key starting with "${prefix}" in ${lang}.json`
+      );
+    }
   }
 });
 
-test('fr.json and en.json have identical keys, shapes, and placeholders', () => {
+test('fr.json, en.json, and br.json have identical keys, shapes, and placeholders', () => {
   const frKeys = Object.keys(fr).sort();
-  const enKeys = Object.keys(en).sort();
-  assert.deepEqual(enKeys, frKeys, 'Key sets in fr.json and en.json must match exactly');
+  for (const [lang, dict] of [
+    ['en', en],
+    ['br', br],
+  ]) {
+    const keys = Object.keys(dict).sort();
+    assert.deepEqual(keys, frKeys, `Key sets in fr.json and ${lang}.json must match exactly`);
 
-  for (const key of frKeys) {
-    const frVal = fr[key];
-    const enVal = en[key];
-    assert.equal(typeof frVal, typeof enVal, `Type mismatch for key "${key}"`);
+    for (const key of frKeys) {
+      const frVal = fr[key];
+      const val = dict[key];
+      assert.equal(typeof frVal, typeof val, `Type mismatch for key "${key}" in ${lang}.json`);
 
-    if (typeof frVal === 'string') {
-      assert.ok(frVal.trim().length > 0, `Empty fr string for "${key}"`);
-      assert.ok(enVal.trim().length > 0, `Empty en string for "${key}"`);
-    } else {
-      assert.ok(frVal.one && frVal.other, `Plural "${key}" in fr.json must have one and other`);
-      assert.ok(enVal.one && enVal.other, `Plural "${key}" in en.json must have one and other`);
+      if (typeof frVal === 'string') {
+        assert.ok(frVal.trim().length > 0, `Empty fr string for "${key}"`);
+        assert.ok(val.trim().length > 0, `Empty ${lang} string for "${key}"`);
+      } else {
+        assert.ok(frVal.one && frVal.other, `Plural "${key}" in fr.json must have one and other`);
+        assert.ok(val.one && val.other, `Plural "${key}" in ${lang}.json must have one and other`);
+      }
+
+      assert.deepEqual(
+        extractPlaceholders(val),
+        extractPlaceholders(frVal),
+        `Placeholder mismatch for key "${key}" in ${lang}.json`
+      );
     }
+  }
+});
 
-    assert.deepEqual(
-      extractPlaceholders(enVal),
-      extractPlaceholders(frVal),
-      `Placeholder mismatch for key "${key}"`
-    );
+test('Language autonyms stay identical across fr, en, and br', () => {
+  for (const [lang, dict] of LOCALES) {
+    assert.equal(dict['settings.language.fr'], 'Français', `Autonym mismatch for fr in ${lang}.json`);
+    assert.equal(dict['settings.language.en'], 'English', `Autonym mismatch for en in ${lang}.json`);
+    assert.equal(dict['settings.language.br'], 'Brezhoneg', `Autonym mismatch for br in ${lang}.json`);
   }
 });
 
@@ -81,19 +103,15 @@ test('Consent sentence matches the product spec verbatim', () => {
     fr['feedback.consent.label'],
     'J’accepte d’envoyer cet enregistrement et sa transcription au projet Komz pour améliorer le modèle breton ouvert. Ils pourront être publiés dans un jeu de données ouvert.'
   );
-});
-
-test('No machine-generated Breton strings file is committed yet', () => {
-  const files = fs.readdirSync(STRINGS_DIR);
-  assert.ok(!files.includes('br.json'), 'Do not include machine-generated br.json');
+  assert.equal(
+    br['feedback.consent.label'],
+    'Asantiñ a ran kas an enrolladenn-mañ hag he zreuzskrivadur d’ar raktres Komz evit gwellaat ar patrom brezhoneg digor. Gallout a raint bezañ embannet en ur strollad roadennoù digor.'
+  );
 });
 
 test('User-facing copy avoids colour-only UI instructions (WCAG 1.3.3)', () => {
-  const forbidden = /\b(bleu|bleue|rouge|vert|verte|jaune|blue|red|green|yellow)\b/i;
-  for (const [lang, dict] of [
-    ['fr', fr],
-    ['en', en],
-  ]) {
+  const forbidden = /\b(bleu|bleue|rouge|vert|verte|jaune|blue|red|green|yellow|glas|ruz|gwer|melen)\b/i;
+  for (const [lang, dict] of LOCALES) {
     for (const [key, val] of Object.entries(dict)) {
       const texts = typeof val === 'string' ? [val] : Object.values(val);
       for (const text of texts) {

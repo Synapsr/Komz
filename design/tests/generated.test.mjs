@@ -15,10 +15,12 @@ const REQUIRED_PATHS = [
   'android/KomzTheme.kt',
   'android/res/values/strings.xml',
   'android/res/values-en/strings.xml',
+  'android/res/values-br/strings.xml',
   'web/tokens.css',
   'web/tokens.ts',
   'web/i18n/fr.json',
   'web/i18n/en.json',
+  'web/i18n/br.json',
 ];
 
 test('All contracted generated output files exist and are up to date', () => {
@@ -42,18 +44,30 @@ test('iOS Localizable.xcstrings has valid structure, languages, and format speci
   assert.equal(catalog.version, '1.0');
   assert.ok(Object.keys(catalog.strings).length > 50);
 
+  // Verify all keys carry fr, en, and br localizations
+  for (const [key, entry] of Object.entries(catalog.strings)) {
+    assert.ok(entry.localizations.fr, `Missing fr localization for "${key}" in Localizable.xcstrings`);
+    assert.ok(entry.localizations.en, `Missing en localization for "${key}" in Localizable.xcstrings`);
+    assert.ok(entry.localizations.br, `Missing br localization for "${key}" in Localizable.xcstrings`);
+  }
+
   // Verify positional multi-placeholder conversion
   const progressFr =
     catalog.strings['onboarding.downloading.progress'].localizations.fr.stringUnit.value;
   const progressEn =
     catalog.strings['onboarding.downloading.progress'].localizations.en.stringUnit.value;
+  const progressBr =
+    catalog.strings['onboarding.downloading.progress'].localizations.br.stringUnit.value;
   assert.equal(progressFr, '%1$@ sur %2$@ (%3$lld %%)');
   assert.equal(progressEn, '%1$@ of %2$@ (%3$lld%%)');
+  assert.equal(progressBr, '%1$@ diwar %2$@ (%3$lld %%)');
 
   // Verify plural variation structure
   const historyCount = catalog.strings['history.count'];
   assert.equal(historyCount.localizations.fr.variations.plural.one.stringUnit.value, '%lld transcription');
   assert.equal(historyCount.localizations.en.variations.plural.other.stringUnit.value, '%lld transcripts');
+  assert.equal(historyCount.localizations.br.variations.plural.one.stringUnit.value, '%lld treuzskrivadur');
+  assert.equal(historyCount.localizations.br.variations.plural.other.stringUnit.value, '%lld treuzskrivadur');
 
   // Ensure no raw {placeholder} leaked into xcstrings
   assert.ok(!JSON.stringify(catalog).includes('{packName}'));
@@ -61,7 +75,11 @@ test('iOS Localizable.xcstrings has valid structure, languages, and format speci
 });
 
 test('Android strings.xml files are well-formed and properly escaped', () => {
-  for (const rel of ['android/res/values/strings.xml', 'android/res/values-en/strings.xml']) {
+  for (const rel of [
+    'android/res/values/strings.xml',
+    'android/res/values-en/strings.xml',
+    'android/res/values-br/strings.xml',
+  ]) {
     const xml = fs.readFileSync(path.join(GENERATED_DIR, rel), 'utf8');
     assert.ok(xml.startsWith('<?xml version="1.0" encoding="utf-8"?>'));
     assert.ok(xml.includes('<resources>') && xml.includes('</resources>'));
@@ -95,6 +113,18 @@ test('Android strings.xml files are well-formed and properly escaped', () => {
   assert.ok(frXml.includes('<string name="onboarding_downloading_progress">%1$s sur %2$s (%3$d %%)</string>'));
   assert.ok(frXml.includes('<plurals name="history_count">'));
   assert.ok(frXml.includes('formatted="false"'));
+
+  const brXml = fs.readFileSync(path.join(GENERATED_DIR, 'android/res/values-br/strings.xml'), 'utf8');
+  assert.ok(brXml.includes('<string name="onboarding_downloading_progress">%1$s diwar %2$s (%3$d %%)</string>'));
+  assert.ok(brXml.includes('<string name="settings_language_br">Brezhoneg</string>'));
+  assert.ok(brXml.includes('<string name="privacy_point_offline_title" formatted="false">100 % war ho trevnad</string>'));
+  assert.ok(brXml.includes('<plurals name="history_count">'));
+  for (const qty of ['one', 'two', 'few', 'many', 'other']) {
+    assert.ok(
+      brXml.includes(`<item quantity="${qty}">%1$d treuzskrivadur</item>`),
+      `Expected Breton CLDR plural quantity "${qty}" in values-br/strings.xml`
+    );
+  }
 });
 
 test('KomzTheme.swift and KomzTheme.kt have balanced braces and expected symbols', () => {

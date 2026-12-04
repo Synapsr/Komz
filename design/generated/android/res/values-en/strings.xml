@@ -182,6 +182,7 @@
     <string name="settings_feedback_url_label">Feedback server URL (advanced)</string>
     <string name="settings_feedback_url_placeholder">https://feedback.komz.example</string>
     <string name="settings_feedback_url_save">Save</string>
+    <string name="settings_language_br">Brezhoneg</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_fr">Français</string>
     <string name="settings_language_label">Language</string>

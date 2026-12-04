@@ -19,7 +19,8 @@ design/
 ├── tokens.json                       # W3C Design Tokens v2 (monochrome neutrals + Breton sea-glass + Allo)
 ├── strings/
 │   ├── fr.json                       # Source UI strings (French, plain & concise)
-│   └── en.json                       # English UI strings
+│   ├── en.json                       # English UI strings
+│   └── br.json                       # Verified Breton UI strings (Brezhoneg)
 ├── fonts/
 │   ├── AlloRound0.woff2              # Variable WOFF2 (Desktop/Web & iOS CoreText)
 │   ├── allo_round0.ttf               # Variable TTF (Android res/font/ & optional iOS)
@@ -52,13 +53,15 @@ design/
 │   │   ├── KomzTheme.kt
 │   │   └── res/
 │   │       ├── values/strings.xml        # French (default)
-│   │       └── values-en/strings.xml     # English
+│   │       ├── values-en/strings.xml     # English
+│   │       └── values-br/strings.xml     # Breton (Brezhoneg)
 │   └── web/
 │       ├── tokens.css
 │       ├── tokens.ts
 │       └── i18n/
 │           ├── fr.json
-│           └── en.json
+│           ├── en.json
+│           └── br.json
 ├── mockups/
 │   ├── index.html                    # Filterable visual gallery (28 screens × 4 variants + before/after)
 │   ├── before-after.png              # Side-by-side v1 → v2 phone light comparison board
@@ -66,7 +69,7 @@ design/
 │   ├── *.html                        # 28 standalone static screen/state mockups
 │   └── png/*.png                     # 112 high-DPI Chromium renders (390px & 960px, light & dark)
 ├── scripts/
-│   ├── generate.mjs                  # Regenerates all 9 files in design/generated/
+│   ├── generate.mjs                  # Regenerates all 11 files in design/generated/
 │   ├── render-sky.mjs                # Renders Komz Sky static frames, 400% grain crop & 6s loop videos
 │   ├── build-mockups.mjs             # Builds the 28 HTML mockups + gallery from strings/fr.json
 │   ├── render-mockups.mjs            # Renders & verifies all 112 PNGs (0 clipping/edge defects)
@@ -237,13 +240,12 @@ export default defineConfig({
 
 ---
 
-## Adding Breton (`br.json`) Later
+## Localization (`fr`, `en`, `br`)
 
-No machine-generated Breton UI strings are shipped. When native Breton speakers are ready:
+All three UI locales — **Français** (`design/strings/fr.json`), **English** (`design/strings/en.json`), and verified **Brezhoneg** (`design/strings/br.json`) — are maintained with strict key, shape, and placeholder parity:
 
-1. Copy `design/strings/fr.json` to `design/strings/br.json` and translate values (preserving all keys, `{placeholder}` names, plural shapes, verbatim legal meaning of `feedback.consent.label`, and no colour-only wording).
-2. Update `design/tests/strings.test.mjs` to include `br.json` in parity checks and remove the temporary `br.json` guard.
-3. Run `pnpm --dir design build && pnpm --dir design test` — `Localizable.xcstrings`, `android/res/values-br/strings.xml`, and `web/i18n/br.json` regenerate automatically.
+1. Edit the source JSON files in `design/strings/{fr,en,br}.json` (preserving all keys, `{placeholder}` names, plural shapes, language autonyms `Français` / `English` / `Brezhoneg`, verbatim consent wording, and no colour-only UI wording).
+2. Run `pnpm --dir design build && pnpm --dir design test` — `ios/Localizable.xcstrings`, `android/res/values{,-en,-br}/strings.xml`, and `web/i18n/{fr,en,br}.json` regenerate and are verified automatically.
 
 ---
 

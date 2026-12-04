@@ -35,6 +35,8 @@ struct HistoryDetailView: View {
                         .font(KomzTheme.Typography.headline)
                         .tracking(KomzTheme.Tracking.headline)
                         .foregroundStyle(KomzTheme.Colors.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                     Text("\(dateLabel) · \(timeLabel) · \(KomzStrings.format("result.meta", durationStr, packName))")
                         .font(KomzTheme.Typography.caption)
                         .foregroundStyle(KomzTheme.Colors.textSecondary)
@@ -73,10 +75,12 @@ struct HistoryDetailView: View {
                         Text(KomzStrings.text("history.pending_feedback"))
                             .font(KomzTheme.Typography.caption)
                             .fontWeight(.medium)
+                            .lineLimit(1)
                             .foregroundStyle(KomzTheme.Colors.textOnWarningSubtle)
                             .padding(.horizontal, KomzTheme.Spacing.space3)
                             .padding(.vertical, KomzTheme.Spacing.space1)
                             .background(KomzTheme.Colors.warningSubtle, in: Capsule())
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
                 .padding(.horizontal, KomzTheme.Spacing.space6)

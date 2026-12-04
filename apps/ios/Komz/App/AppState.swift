@@ -55,6 +55,14 @@ public final class AppState {
         }
     }
 
+    public enum MainTab: Hashable, Sendable {
+        case transcribe
+        case history
+        case settings
+    }
+
+    public var selectedTab: MainTab = .transcribe
+
     public var phase: TranscriptionPhase = .idle
     public var committedTranscript: String = ""
     public var provisionalTranscript: String = ""
@@ -118,9 +126,15 @@ public final class AppState {
             self.appearance = AppAppearance(rawValue: UserDefaults.standard.string(forKey: Self.appearanceKey) ?? "") ?? .system
         }
 
-        if args.contains("-UITestFR") {
+        if args.contains("-UITestBR") {
+            self.language = .br
+            UserDefaults.standard.set(AppLanguage.br.rawValue, forKey: Self.languageKey)
+        } else if args.contains("-UITestFR") {
             self.language = .fr
             UserDefaults.standard.set(AppLanguage.fr.rawValue, forKey: Self.languageKey)
+        } else if args.contains("-UITestEN") {
+            self.language = .en
+            UserDefaults.standard.set(AppLanguage.en.rawValue, forKey: Self.languageKey)
         } else {
             self.language = AppLanguage(rawValue: UserDefaults.standard.string(forKey: Self.languageKey) ?? "") ?? AppLanguage.systemDefault
         }

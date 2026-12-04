@@ -102,9 +102,13 @@ struct OnboardingView: View {
                     .font(KomzTheme.Typography.caption)
                     .foregroundStyle(KomzTheme.Colors.textSecondary)
                     .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, KomzTheme.Spacing.space4)
                     .padding(.vertical, KomzTheme.Spacing.space2)
-                    .background(KomzTheme.Colors.surfaceVariant, in: Capsule())
+                    .background(
+                        KomzTheme.Colors.surfaceVariant,
+                        in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+                    )
 
                 if let pack = selectedPack,
                    case .failed(let message) = appState.modelManager.state(for: pack.id) {
@@ -534,20 +538,22 @@ private struct OtherModelPackRow: View {
         HStack(alignment: .top, spacing: KomzTheme.Spacing.space2) {
             Button(action: onSelect) {
                 VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
-                    HStack(alignment: .center, spacing: KomzTheme.Spacing.space2) {
-                        Text(packName)
-                            .font(KomzTheme.Typography.headline)
-                            .tracking(KomzTheme.Tracking.headline)
-                            .foregroundStyle(KomzTheme.Colors.textPrimary)
+                    Text(packName)
+                        .font(KomzTheme.Typography.headline)
+                        .tracking(KomzTheme.Tracking.headline)
+                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
 
-                        if let badge = PackDisplayHelper.badge(for: pack) {
-                            Text(badge)
-                                .font(KomzTheme.Typography.allo(11, weight: .semibold, relativeTo: .caption2))
-                                .foregroundStyle(KomzTheme.Colors.textOnAccent)
-                                .padding(.horizontal, KomzTheme.Spacing.space2 + 2)
-                                .padding(.vertical, 3)
-                                .background(KomzTheme.Colors.accent, in: Capsule())
-                        }
+                    if let badge = PackDisplayHelper.badge(for: pack) {
+                        Text(badge)
+                            .font(KomzTheme.Typography.allo(11, weight: .semibold, relativeTo: .caption2))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                            .padding(.horizontal, KomzTheme.Spacing.space3)
+                            .padding(.vertical, 4)
+                            .background(KomzTheme.Colors.accent, in: Capsule())
                     }
 
                     if let description = PackDisplayHelper.description(for: pack) {
@@ -555,6 +561,7 @@ private struct OtherModelPackRow: View {
                             .font(KomzTheme.Typography.callout)
                             .foregroundStyle(KomzTheme.Colors.textSecondary)
                             .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
                     Text(subtleSize)

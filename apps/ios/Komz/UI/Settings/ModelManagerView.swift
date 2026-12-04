@@ -205,40 +205,57 @@ private struct UnifiedPackCard: View {
         let subtleSize = KomzFormatters.approximateSize(pack.downloadSize)
 
         VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
-            HStack(alignment: .center, spacing: KomzTheme.Spacing.space2) {
-                Text(packName)
-                    .font(KomzTheme.Typography.headline)
-                    .tracking(KomzTheme.Tracking.headline)
-                    .foregroundStyle(KomzTheme.Colors.textPrimary)
+            VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
+                HStack(alignment: .center, spacing: KomzTheme.Spacing.space2) {
+                    Text(packName)
+                        .font(KomzTheme.Typography.headline)
+                        .tracking(KomzTheme.Tracking.headline)
+                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .layoutPriority(1)
 
-                if let badge = PackDisplayHelper.badge(for: pack), !isActive {
+                    Spacer(minLength: KomzTheme.Spacing.space2)
+
+                    Button(action: onShowInfo) {
+                        KomzIcon(.info, size: 18)
+                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+                            .frame(width: 32, height: 32)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(KomzStrings.overrideFormat("packs.info.a11y", packName))
+                    .accessibilityIdentifier("model_info_button_\(pack.id)")
+
+                    statusBadge
+                }
+
+                if hasUpdate {
+                    Text(KomzStrings.override("packs.update_banner.title"))
+                        .font(KomzTheme.Typography.allo(11, weight: .semibold, relativeTo: .caption2))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .foregroundStyle(KomzTheme.Colors.textOnRecordingSubtle)
+                        .padding(.horizontal, KomzTheme.Spacing.space3)
+                        .padding(.vertical, 4)
+                        .background(KomzTheme.Colors.recordingSubtle, in: Capsule())
+                } else if let badge = PackDisplayHelper.badge(for: pack), !isActive {
                     Text(badge)
                         .font(KomzTheme.Typography.allo(11, weight: .semibold, relativeTo: .caption2))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                         .foregroundStyle(KomzTheme.Colors.textOnAccent)
-                        .padding(.horizontal, KomzTheme.Spacing.space2 + 2)
-                        .padding(.vertical, 3)
+                        .padding(.horizontal, KomzTheme.Spacing.space3)
+                        .padding(.vertical, 4)
                         .background(KomzTheme.Colors.accent, in: Capsule())
                 }
-
-                Spacer(minLength: KomzTheme.Spacing.space1)
-
-                Button(action: onShowInfo) {
-                    KomzIcon(.info, size: 18)
-                        .foregroundStyle(KomzTheme.Colors.textSecondary)
-                        .frame(width: 32, height: 32)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(KomzStrings.overrideFormat("packs.info.a11y", packName))
-                .accessibilityIdentifier("model_info_button_\(pack.id)")
-
-                statusBadge
             }
 
             if let description = PackDisplayHelper.description(for: pack) {
                 Text(description)
                     .font(KomzTheme.Typography.callout)
                     .foregroundStyle(KomzTheme.Colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Text(subtleSize)
@@ -271,10 +288,12 @@ private struct UnifiedPackCard: View {
                             Text(KomzStrings.text("packs.action.set_active"))
                                 .font(KomzTheme.Typography.callout)
                                 .fontWeight(.semibold)
+                                .lineLimit(1)
                                 .foregroundStyle(KomzTheme.Colors.textOnAccent)
                                 .padding(.horizontal, KomzTheme.Spacing.space5)
                                 .frame(minHeight: KomzTheme.Sizes.minTouchTarget)
                                 .background(KomzTheme.Colors.accent, in: Capsule())
+                                .fixedSize(horizontal: true, vertical: false)
                         }
                         .buttonStyle(KomzPressButtonStyle())
 
@@ -284,6 +303,7 @@ private struct UnifiedPackCard: View {
                             HStack(spacing: KomzTheme.Spacing.space2) {
                                 KomzIcon(.trash, size: 17)
                                 Text(KomzStrings.text("packs.action.delete"))
+                                    .lineLimit(1)
                             }
                             .font(KomzTheme.Typography.callout)
                             .fontWeight(.semibold)
@@ -291,6 +311,7 @@ private struct UnifiedPackCard: View {
                             .padding(.horizontal, KomzTheme.Spacing.space4)
                             .frame(minHeight: KomzTheme.Sizes.minTouchTarget)
                             .background(KomzTheme.Colors.dangerSubtle, in: Capsule())
+                            .fixedSize(horizontal: true, vertical: false)
                         }
                         .buttonStyle(KomzPressButtonStyle())
                     }
@@ -333,26 +354,32 @@ private struct UnifiedPackCard: View {
                 let pct = Int((progress * 100.0).rounded())
                 VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
                     KomzProgressBar(value: progress)
-                    HStack {
+                    HStack(spacing: KomzTheme.Spacing.space2) {
                         Text(KomzStrings.percent("packs.status.downloading", pct))
                             .font(KomzTheme.Typography.caption)
                             .foregroundStyle(KomzTheme.Colors.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                             .monospacedDigit()
-                        Spacer()
+                        Spacer(minLength: KomzTheme.Spacing.space2)
                         Button(KomzStrings.text("onboarding.downloading.pause")) {
                             appState.modelManager.pauseDownload(for: pack.id)
                         }
                         .font(KomzTheme.Typography.caption)
                         .fontWeight(.semibold)
+                        .lineLimit(1)
                         .foregroundStyle(KomzTheme.Colors.textPrimary)
+                        .fixedSize(horizontal: true, vertical: false)
 
                         Button(KomzStrings.text("packs.action.cancel"), role: .destructive) {
                             appState.modelManager.cancelDownload(for: pack.id)
                         }
                         .font(KomzTheme.Typography.caption)
                         .fontWeight(.semibold)
+                        .lineLimit(1)
                         .foregroundStyle(KomzTheme.Colors.danger)
-                        .padding(.leading, KomzTheme.Spacing.space3)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .padding(.leading, KomzTheme.Spacing.space2)
                     }
                 }
 
@@ -436,6 +463,7 @@ private struct UnifiedPackCard: View {
             HStack(spacing: KomzTheme.Spacing.space1) {
                 KomzIcon(.check, size: 13)
                 Text(KomzStrings.text("packs.status.active"))
+                    .lineLimit(1)
             }
             .font(KomzTheme.Typography.caption)
             .fontWeight(.semibold)
@@ -443,22 +471,27 @@ private struct UnifiedPackCard: View {
             .padding(.horizontal, KomzTheme.Spacing.space3)
             .padding(.vertical, KomzTheme.Spacing.space1)
             .background(KomzTheme.Colors.successSubtle, in: Capsule())
+            .fixedSize(horizontal: true, vertical: false)
         } else if installedPack != nil {
             Text(KomzStrings.text("packs.status.installed"))
                 .font(KomzTheme.Typography.caption)
                 .fontWeight(.medium)
+                .lineLimit(1)
                 .foregroundStyle(KomzTheme.Colors.textPrimary)
                 .padding(.horizontal, KomzTheme.Spacing.space3)
                 .padding(.vertical, KomzTheme.Spacing.space1)
                 .background(KomzTheme.Colors.background, in: Capsule())
+                .fixedSize(horizontal: true, vertical: false)
         } else {
             Text(KomzStrings.text("packs.status.available"))
                 .font(KomzTheme.Typography.caption)
                 .fontWeight(.medium)
+                .lineLimit(1)
                 .foregroundStyle(KomzTheme.Colors.textSecondary)
                 .padding(.horizontal, KomzTheme.Spacing.space3)
                 .padding(.vertical, KomzTheme.Spacing.space1)
                 .background(KomzTheme.Colors.background, in: Capsule())
+                .fixedSize(horizontal: true, vertical: false)
         }
     }
 }
@@ -488,6 +521,7 @@ private struct LegacyInstalledPackCard: View {
                     HStack(spacing: KomzTheme.Spacing.space1) {
                         KomzIcon(.check, size: 13)
                         Text(KomzStrings.text("packs.status.active"))
+                            .lineLimit(1)
                     }
                     .font(KomzTheme.Typography.caption)
                     .fontWeight(.semibold)
@@ -495,6 +529,7 @@ private struct LegacyInstalledPackCard: View {
                     .padding(.horizontal, KomzTheme.Spacing.space3)
                     .padding(.vertical, KomzTheme.Spacing.space1)
                     .background(KomzTheme.Colors.successSubtle, in: Capsule())
+                    .fixedSize(horizontal: true, vertical: false)
                 }
             }
 

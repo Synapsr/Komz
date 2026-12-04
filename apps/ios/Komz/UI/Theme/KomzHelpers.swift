@@ -4,29 +4,38 @@ import SwiftUI
 
 public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     case fr
+    case br
     case en
 
     public var id: String { rawValue }
 
     public var locale: Locale {
-        Locale(identifier: rawValue == "fr" ? "fr_FR" : "en_US")
+        switch self {
+        case .fr: return Locale(identifier: "fr_FR")
+        case .br: return Locale(identifier: "br_FR")
+        case .en: return Locale(identifier: "en_US")
+        }
     }
 
     public var displayName: String {
         switch self {
         case .fr: return "Français"
+        case .br: return "Brezhoneg"
         case .en: return "English"
         }
     }
 
     public static var systemDefault: AppLanguage {
         let preferred = Locale.preferredLanguages.first?.lowercased() ?? "fr"
-        return preferred.hasPrefix("en") ? .en : .fr
+        if preferred.hasPrefix("br") { return .br }
+        if preferred.hasPrefix("en") { return .en }
+        return .fr
     }
 }
 
 /// Helper for looking up strings from `design/generated/ios/Localizable.xcstrings`
-/// and the `KomzOverrides.strings` table for iOS-specific / updated copy.
+/// and the `KomzOverrides.strings` table for iOS-specific / updated copy,
+/// supporting runtime in-app language switching across FR, BR, and EN.
 public enum KomzStrings {
     private static let languageKey = "komz.appLanguage"
 
@@ -42,53 +51,58 @@ public enum KomzStrings {
         activeLanguage.locale
     }
 
-    private static var activeBundle: Bundle {
-        let code = activeLanguage.rawValue
-        if let path = Bundle.main.path(forResource: code, ofType: "lproj"),
-           let bundle = Bundle(path: path) {
-            return bundle
+    public static func bundle(for language: AppLanguage, baseBundle: Bundle = .main) -> Bundle {
+        let code = language.rawValue
+        if let path = baseBundle.path(forResource: code, ofType: "lproj"),
+           let localizedBundle = Bundle(path: path) {
+            return localizedBundle
         }
-        return .main
+        return baseBundle
     }
 
-    public static func text(_ key: String) -> String {
-        activeBundle.localizedString(forKey: key, value: nil, table: nil)
+    public static func text(_ key: String, language: AppLanguage = activeLanguage, baseBundle: Bundle = .main) -> String {
+        bundle(for: language, baseBundle: baseBundle).localizedString(forKey: key, value: nil, table: nil)
     }
 
-    public static func format(_ key: String, _ arg1: String) -> String {
-        String.localizedStringWithFormat(text(key), arg1)
+    public static func format(_ key: String, _ arg1: String, language: AppLanguage = activeLanguage) -> String {
+        String(format: text(key, language: language), locale: language.locale, arg1)
     }
 
-    public static func format(_ key: String, _ arg1: String, _ arg2: String) -> String {
-        String.localizedStringWithFormat(text(key), arg1, arg2)
+    public static func format(_ key: String, _ arg1: String, _ arg2: String, language: AppLanguage = activeLanguage) -> String {
+        String(format: text(key, language: language), locale: language.locale, arg1, arg2)
     }
 
-    public static func format(_ key: String, _ arg1: String, _ arg2: String, _ percent: Int) -> String {
-        String.localizedStringWithFormat(text(key), arg1, arg2, Int64(percent))
+    public static func format(_ key: String, _ arg1: String, _ arg2: String, _ percent: Int, language: AppLanguage = activeLanguage) -> String {
+        String(format: text(key, language: language), locale: language.locale, arg1, arg2, Int64(percent))
     }
 
-    public static func percent(_ key: String, _ percent: Int) -> String {
-        String.localizedStringWithFormat(text(key), Int64(percent))
+    public static func percent(_ key: String, _ percent: Int, language: AppLanguage = activeLanguage) -> String {
+        String(format: text(key, language: language), locale: language.locale, Int64(percent))
     }
 
-    public static func count(_ key: String, _ count: Int) -> String {
-        String.localizedStringWithFormat(text(key), Int64(count))
+    public static func count(_ key: String, _ count: Int, language: AppLanguage = activeLanguage) -> String {
+        String(format: text(key, language: language), locale: language.locale, Int64(count))
     }
 
-    public static func override(_ key: String) -> String {
-        activeBundle.localizedString(forKey: key, value: nil, table: "KomzOverrides")
+    public static func override(_ key: String, language: AppLanguage = activeLanguage, baseBundle: Bundle = .main) -> String {
+        bundle(for: language, baseBundle: baseBundle).localizedString(forKey: key, value: nil, table: "KomzOverrides")
     }
 
-    public static func overrideFormat(_ key: String, _ arg1: String) -> String {
-        String.localizedStringWithFormat(override(key), arg1)
+    public static func overrideFormat(_ key: String, _ arg1: String, language: AppLanguage = activeLanguage) -> String {
+        String(format: override(key, language: language), locale: language.locale, arg1)
     }
 
-    public static func overrideFormat(_ key: String, _ arg1: String, _ arg2: String) -> String {
-        String.localizedStringWithFormat(override(key), arg1, arg2)
+    public static func overrideFormat(_ key: String, _ arg1: String, _ arg2: String, language: AppLanguage = activeLanguage) -> String {
+        String(format: override(key, language: language), locale: language.locale, arg1, arg2)
     }
 }
 
 public enum KomzFormatters {
+    private static func usesOctetUnits(_ locale: Locale) -> Bool {
+        let code = locale.language.languageCode?.identifier.lowercased()
+        return code == "fr" || code == "br"
+    }
+
     public static func duration(seconds: TimeInterval) -> String {
         let totalSeconds = max(0, Int(seconds.rounded(.down)))
         let hours = totalSeconds / 3600
@@ -107,10 +121,10 @@ public enum KomzFormatters {
     /// Subtle approximate size label for non-technical model cards (e.g. `~136 Mo`, `~670 Mo`).
     public static func approximateSize(_ bytes: Int64, locale: Locale = KomzStrings.activeLocale) -> String {
         let safeBytes = max(0, bytes)
-        let isFrench = locale.language.languageCode?.identifier.lowercased() == "fr"
+        let octet = usesOctetUnits(locale)
         if safeBytes >= 1_000_000 && safeBytes < 1_000_000_000 {
             let megabytes = safeBytes / 1_000_000
-            return isFrench ? "~\(megabytes) Mo" : "~\(megabytes) MB"
+            return octet ? "~\(megabytes) Mo" : "~\(megabytes) MB"
         }
         return "~\(ByteSizeFormatter.format(safeBytes, locale: locale))"
     }
@@ -118,7 +132,7 @@ public enum KomzFormatters {
     /// Exact size label with one decimal place for the model info sheet (e.g. `136,5 Mo`, `670,6 Mo`).
     public static func exactMegabytes(_ bytes: Int64, locale: Locale = KomzStrings.activeLocale) -> String {
         let safeBytes = max(0, bytes)
-        let isFrench = locale.language.languageCode?.identifier.lowercased() == "fr"
+        let octet = usesOctetUnits(locale)
         if safeBytes < 1_000_000 {
             return ByteSizeFormatter.format(safeBytes, locale: locale)
         }
@@ -131,16 +145,25 @@ public enum KomzFormatters {
         formatter.maximumFractionDigits = 1
         formatter.roundingMode = .halfUp
         let formatted = formatter.string(from: NSNumber(value: value)) ?? String(format: "%.1f", value)
-        return isFrench ? "\(formatted) Mo" : "\(formatted) MB"
+        return octet ? "\(formatted) Mo" : "\(formatted) MB"
     }
 
     public static func relativeDateHeader(_ date: Date, locale: Locale = KomzStrings.activeLocale) -> String {
         let calendar = Calendar.current
+        let code = locale.language.languageCode?.identifier.lowercased()
         if calendar.isDateInToday(date) {
-            return locale.language.languageCode?.identifier == "en" ? "Today" : "Aujourd’hui"
+            switch code {
+            case "br": return "Hiziv"
+            case "en": return "Today"
+            default: return "Aujourd’hui"
+            }
         }
         if calendar.isDateInYesterday(date) {
-            return locale.language.languageCode?.identifier == "en" ? "Yesterday" : "Hier"
+            switch code {
+            case "br": return "Dec’h"
+            case "en": return "Yesterday"
+            default: return "Hier"
+            }
         }
         let formatter = DateFormatter()
         formatter.locale = locale

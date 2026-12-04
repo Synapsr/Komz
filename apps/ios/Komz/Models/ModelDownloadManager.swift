@@ -21,10 +21,26 @@ public enum PackDownloadState: Sendable, Equatable {
 }
 
 internal final class DownloadDelegateBridge: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    internal static let minProgressIntervalSeconds: TimeInterval = 0.08
+    internal static let minProgressBytesDelta: Int64 = 65_536
+    internal static let minProgressFractionDelta: Double = 0.01
+
+    private struct ProgressCheckpoint {
+        var timestamp: TimeInterval
+        var bytesWritten: Int64
+    }
+
     private let lock = NSLock()
     private var _onProgress: (@Sendable (Int, Int64, Int64) -> Void)?
     private var _onFinished: (@Sendable (Int, URL) -> Void)?
     private var _onError: (@Sendable (Int, Error, Data?) -> Void)?
+    private var lastProgressByTaskID: [Int: ProgressCheckpoint] = [:]
+    private let nowProvider: @Sendable () -> TimeInterval
+
+    init(nowProvider: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
+        self.nowProvider = nowProvider
+        super.init()
+    }
 
     func configure(
         onProgress: @escaping @Sendable (Int, Int64, Int64) -> Void,
@@ -45,10 +61,34 @@ internal final class DownloadDelegateBridge: NSObject, URLSessionDownloadDelegat
         totalBytesWritten: Int64,
         totalBytesExpectedToWrite: Int64
     ) {
+        let now = nowProvider()
+        let taskID = downloadTask.taskIdentifier
+        let isCompleted = totalBytesExpectedToWrite > 0 && totalBytesWritten >= totalBytesExpectedToWrite
+
         lock.lock()
         let callback = _onProgress
+        let shouldEmit: Bool
+        if let last = lastProgressByTaskID[taskID], !isCompleted {
+            let elapsed = now - last.timestamp
+            let bytesDelta = totalBytesWritten - last.bytesWritten
+            let fractionDelta: Double = totalBytesExpectedToWrite > 0
+                ? Double(bytesDelta) / Double(totalBytesExpectedToWrite)
+                : 0
+            shouldEmit = elapsed >= Self.minProgressIntervalSeconds
+                && (bytesDelta >= Self.minProgressBytesDelta
+                    || fractionDelta >= Self.minProgressFractionDelta
+                    || elapsed >= 0.25)
+        } else {
+            shouldEmit = true
+        }
+        if shouldEmit {
+            lastProgressByTaskID[taskID] = ProgressCheckpoint(timestamp: now, bytesWritten: totalBytesWritten)
+        }
         lock.unlock()
-        callback?(downloadTask.taskIdentifier, totalBytesWritten, totalBytesExpectedToWrite)
+
+        if shouldEmit {
+            callback?(taskID, totalBytesWritten, totalBytesExpectedToWrite)
+        }
     }
 
     func urlSession(
@@ -62,6 +102,7 @@ internal final class DownloadDelegateBridge: NSObject, URLSessionDownloadDelegat
         try? FileManager.default.createDirectory(at: stagingDir, withIntermediateDirectories: true)
         let persistedTemp = stagingDir.appendingPathComponent("\(UUID().uuidString).part")
         lock.lock()
+        lastProgressByTaskID.removeValue(forKey: downloadTask.taskIdentifier)
         let finishedCallback = _onFinished
         let errorCallback = _onError
         lock.unlock()
@@ -78,12 +119,13 @@ internal final class DownloadDelegateBridge: NSObject, URLSessionDownloadDelegat
         task: URLSessionTask,
         didCompleteWithError error: Error?
     ) {
+        lock.lock()
+        lastProgressByTaskID.removeValue(forKey: task.taskIdentifier)
+        let callback = _onError
+        lock.unlock()
         guard let error else { return }
         let nsError = error as NSError
         let resumeData = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
-        lock.lock()
-        let callback = _onError
-        lock.unlock()
         callback?(task.taskIdentifier, error, resumeData)
     }
 }
@@ -129,6 +171,23 @@ public final class ModelDownloadManager {
     private var taskIDToPackID: [Int: String] = [:]
     private var resumeDataByPack: [String: (fileIndex: Int, resumeData: Data, completedBytes: Int64, downloadedFiles: [String: URL], activateOnCompletion: Bool)] = [:]
 
+    /// Builds a fast, non-discretionary default `URLSessionConfiguration` for foreground model
+    /// downloads (avoids `nsurlsessiond` background throttling and per-launch session leaks).
+    public nonisolated static func makeDownloadSessionConfiguration() -> URLSessionConfiguration {
+        let config = URLSessionConfiguration.default
+        config.waitsForConnectivity = true
+        config.httpMaximumConnectionsPerHost = 6
+        config.timeoutIntervalForRequest = 30
+        config.timeoutIntervalForResource = 3600
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.isDiscretionary = false
+        return config
+    }
+
+    internal var downloadSessionConfiguration: URLSessionConfiguration {
+        urlSession.configuration
+    }
+
     public init(
         baseDirectory: URL,
         buildCatalogURL: String = ModelCatalog.defaultCatalogURLString,
@@ -141,11 +200,7 @@ public final class ModelDownloadManager {
         self.modelsRoot = (try? installer.ensureModelsRoot(at: baseDirectory))
             ?? baseDirectory.appendingPathComponent("Models", isDirectory: true)
 
-        let config = URLSessionConfiguration.background(
-            withIdentifier: "io.synapsr.komz.modeldownloads.\(UUID().uuidString.prefix(8))"
-        )
-        config.isDiscretionary = false
-        config.sessionSendsLaunchEvents = true
+        let config = Self.makeDownloadSessionConfiguration()
         self.urlSession = URLSession(configuration: config, delegate: delegateBridge, delegateQueue: nil)
 
         wireSessionCallbacks()

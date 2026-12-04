@@ -469,10 +469,12 @@ struct TranscribeView: View {
                     Text(KomzStrings.text("result.new_short"))
                         .font(KomzTheme.Typography.callout)
                         .fontWeight(.medium)
+                        .lineLimit(1)
                 }
                 .foregroundStyle(KomzTheme.Colors.textPrimary)
                 .padding(.horizontal, KomzTheme.Spacing.space3)
                 .frame(minHeight: 44)
+                .fixedSize(horizontal: true, vertical: false)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -658,33 +660,15 @@ struct TranscribeView: View {
                 .foregroundStyle(KomzTheme.Colors.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: KomzTheme.Spacing.space2) {
-                Button {
-                    showCorrectionSheet = true
-                } label: {
-                    Text(KomzStrings.override("feedback.correction_prompt.cta"))
-                        .font(KomzTheme.Typography.caption)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(KomzTheme.Colors.textOnAccent)
-                        .padding(.horizontal, KomzTheme.Spacing.space4)
-                        .frame(minHeight: 40)
-                        .background(KomzTheme.Colors.accent, in: Capsule())
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: KomzTheme.Spacing.space2) {
+                    correctTextButton
+                    dismissCorrectionButton
                 }
-                .buttonStyle(KomzPressButtonStyle())
-                .accessibilityIdentifier("feedback_correct_text_button")
-
-                Button {
-                    showOptionalCorrectionPrompt = false
-                } label: {
-                    Text(KomzStrings.override("feedback.correction_prompt.dismiss"))
-                        .font(KomzTheme.Typography.caption)
-                        .fontWeight(.medium)
-                        .foregroundStyle(KomzTheme.Colors.textSecondary)
-                        .padding(.horizontal, KomzTheme.Spacing.space3)
-                        .frame(minHeight: 40)
+                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
+                    correctTextButton
+                    dismissCorrectionButton
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("feedback_dismiss_correction_button")
             }
         }
         .padding(KomzTheme.Spacing.space4)
@@ -693,6 +677,41 @@ struct TranscribeView: View {
             KomzTheme.Colors.surfaceVariant,
             in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
         )
+    }
+
+    private var correctTextButton: some View {
+        Button {
+            showCorrectionSheet = true
+        } label: {
+            Text(KomzStrings.override("feedback.correction_prompt.cta"))
+                .font(KomzTheme.Typography.caption)
+                .fontWeight(.semibold)
+                .lineLimit(1)
+                .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                .padding(.horizontal, KomzTheme.Spacing.space4)
+                .frame(minHeight: 40)
+                .background(KomzTheme.Colors.accent, in: Capsule())
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .buttonStyle(KomzPressButtonStyle())
+        .accessibilityIdentifier("feedback_correct_text_button")
+    }
+
+    private var dismissCorrectionButton: some View {
+        Button {
+            showOptionalCorrectionPrompt = false
+        } label: {
+            Text(KomzStrings.override("feedback.correction_prompt.dismiss"))
+                .font(KomzTheme.Typography.caption)
+                .fontWeight(.medium)
+                .lineLimit(1)
+                .foregroundStyle(KomzTheme.Colors.textSecondary)
+                .padding(.horizontal, KomzTheme.Spacing.space3)
+                .frame(minHeight: 40)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("feedback_dismiss_correction_button")
     }
 
     private func handleFeedbackTap(_ rating: FeedbackRating) {

@@ -21,6 +21,8 @@ struct PrivacyView: View {
                     .font(KomzTheme.Typography.title)
                     .tracking(KomzTheme.Tracking.title)
                     .foregroundStyle(KomzTheme.Colors.textPrimary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
 
                 Spacer()
             }

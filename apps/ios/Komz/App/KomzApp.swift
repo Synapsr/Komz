@@ -20,6 +20,7 @@ struct KomzApp: App {
                 }
             }
             .id(appState.language)
+            .environment(\.locale, appState.language.locale)
             .environment(appState)
             .tint(KomzTheme.Colors.accent)
             .preferredColorScheme(appState.appearance.colorScheme)

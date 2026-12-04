@@ -31,6 +31,7 @@
     <string name="voice_update_cta">Update</string>
     <string name="voice_update_banner_title">New version available (%1$s)</string>
     <string name="voice_update_banner_body">Download the latest Breton voice in one tap.</string>
+    <string name="voice_older_version_badge">Older version</string>
     <string name="voice_install_simple">Install</string>
     <string name="voice_delete_confirm_title">Delete %1$s?</string>
     <string name="voice_done_subtitle">%1$s is ready. Komz now works offline.</string>

@@ -114,11 +114,25 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
             ModelDownloadTracker.downloads.collect { map ->
                 val prev = _modelsState.value.downloads
                 _modelsState.update { it.copy(downloads = map) }
-                val newlyCompleted = map.any { (id, prog) ->
+                val newlyCompletedIds = map.filter { (id, prog) ->
                     prog.phase == DownloadPhase.COMPLETED && prev[id]?.phase != DownloadPhase.COMPLETED
-                }
-                if (newlyCompleted) {
+                }.keys
+                if (newlyCompletedIds.isNotEmpty()) {
                     refreshInstalledPacks()
+                    val activePack = _modelsState.value.activePack
+                    if (activePack != null && activePack.id in newlyCompletedIds) {
+                        if (_captureState.value.phase != CapturePhase.IDLE) {
+                            pendingSwitchPackId = activePack.id
+                        } else {
+                            pendingSwitchPackId = null
+                            viewModelScope.launch {
+                                runCatching {
+                                    container.recognizerEngine.unload()
+                                    container.recognizerEngine.ensureLoaded(activePack.directory)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -258,7 +272,10 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
         pendingSwitchPackId = null
         val pack = _modelsState.value.installedPacks.firstOrNull { it.id == targetId } ?: return
         viewModelScope.launch {
-            runCatching { container.recognizerEngine.ensureLoaded(pack.directory) }
+            runCatching {
+                container.recognizerEngine.unload()
+                container.recognizerEngine.ensureLoaded(pack.directory)
+            }
         }
     }
 

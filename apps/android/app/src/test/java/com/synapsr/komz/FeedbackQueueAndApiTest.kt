@@ -255,7 +255,7 @@ class FeedbackQueueAndApiTest {
         assertTrue(firstResult is FeedbackSubmissionResult.QueuedForUpload)
         assertEquals(1, feedbackRepo.getPendingCount())
 
-        // Step 2: Optional follow-up text correction
+        // Step 2: Optional follow-up text correction updates the pending item in-place (no duplicate!)
         val correctionResult = feedbackRepo.submitFeedback(
             transcriptionId = saved.id,
             rating = FeedbackMetadata.RATING_BAD,
@@ -270,21 +270,21 @@ class FeedbackQueueAndApiTest {
             consentAcceptedAt = persistedConsentTimestamp
         )
         assertTrue(correctionResult is FeedbackSubmissionResult.QueuedForUpload)
-        assertEquals(2, feedbackRepo.getPendingCount())
+        assertEquals(
+            (firstResult as FeedbackSubmissionResult.QueuedForUpload).idempotencyKey,
+            (correctionResult as FeedbackSubmissionResult.QueuedForUpload).idempotencyKey
+        )
+        assertEquals(1, feedbackRepo.getPendingCount())
 
-        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"id":"fb-neg-1"}"""))
-        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"id":"fb-neg-2"}"""))
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"id":"fb-neg-merged"}"""))
         assertFalse(feedbackRepo.processQueueOnce())
         assertEquals(0, feedbackRepo.getPendingCount())
+        assertEquals(1, server.requestCount)
 
-        val req1Body = server.takeRequest().body.readUtf8()
-        assertTrue(req1Body.contains("\"rating\":\"bad\""))
-        assertTrue(req1Body.contains("\"correctedText\":null"))
-        assertTrue(req1Body.contains("\"acceptedAt\":\"$persistedConsentTimestamp\""))
-
-        val req2Body = server.takeRequest().body.readUtf8()
-        assertTrue(req2Body.contains("\"rating\":\"bad\""))
-        assertTrue(req2Body.contains("\"correctedText\":\"Demat deoc'h holl !\""))
+        val reqBody = server.takeRequest().body.readUtf8()
+        assertTrue(reqBody.contains("\"rating\":\"bad\""))
+        assertTrue(reqBody.contains("\"correctedText\":\"Demat deoc'h holl !\""))
+        assertTrue(reqBody.contains("\"acceptedAt\":\"$persistedConsentTimestamp\""))
     }
 
     @Test
@@ -403,6 +403,16 @@ class FeedbackQueueAndApiTest {
 
         override suspend fun getPendingAudioPaths(): List<String> =
             getPending().map { it.audioFilePath }
+
+        override suspend fun findPendingByTranscriptionId(transcriptionId: String): FeedbackQueueEntity? =
+            items.value.values
+                .filter { it.transcriptionId == transcriptionId && it.status == FeedbackQueueEntity.STATUS_PENDING }
+                .maxByOrNull { it.createdAtEpochMs }
+
+        override suspend fun updateMetadata(idempotencyKey: String, metadataJson: String) {
+            val current = items.value[idempotencyKey] ?: return
+            items.value = items.value + (idempotencyKey to current.copy(metadataJson = metadataJson))
+        }
 
         override suspend fun insert(entity: FeedbackQueueEntity) {
             items.value = items.value + (entity.idempotencyKey to entity)

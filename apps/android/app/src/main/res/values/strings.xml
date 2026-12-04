@@ -31,6 +31,7 @@
     <string name="voice_update_cta">Mettre à jour</string>
     <string name="voice_update_banner_title">Nouvelle version disponible (%1$s)</string>
     <string name="voice_update_banner_body">Téléchargez la dernière voix bretonne en un geste.</string>
+    <string name="voice_older_version_badge">Ancienne version</string>
     <string name="voice_install_simple">Installer</string>
     <string name="voice_delete_confirm_title">Supprimer %1$s ?</string>
     <string name="voice_done_subtitle">%1$s est prêt. Komz fonctionne maintenant hors ligne.</string>

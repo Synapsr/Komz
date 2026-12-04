@@ -118,6 +118,7 @@ fun MainScreen(
     onCancelImport: () -> Unit,
     onResetForNewRecording: () -> Unit,
     onSubmitFeedback: (item: TranscriptionEntity, rating: String, correctedText: String?, consent: Boolean) -> Unit,
+    onFlushPendingFeedback: () -> Unit = {},
     onOpenSettings: () -> Unit,
     bottomBar: @Composable () -> Unit = {},
     initialFeedbackRating: String? = null,
@@ -218,7 +219,12 @@ fun MainScreen(
                             }
                         },
                         onShare = { UiFormatters.shareText(context, captureState.transcript) },
-                        onNewRecording = onResetForNewRecording,
+                        onNewRecording = {
+                            if (showNegativeFollowup) {
+                                onFlushPendingFeedback()
+                            }
+                            onResetForNewRecording()
+                        },
                         onThumbTap = { rating ->
                             val result = captureState.activeResult ?: return@ResultContent
                             if (!feedbackConsentGranted) {
@@ -230,7 +236,10 @@ fun MainScreen(
                             }
                         },
                         onOpenCorrection = { showCorrectionSheet = true },
-                        onDismissFollowup = { showNegativeFollowup = false }
+                        onDismissFollowup = {
+                            showNegativeFollowup = false
+                            onFlushPendingFeedback()
+                        }
                     )
                 }
 

@@ -290,31 +290,24 @@ class KomzEndToEndInstrumentedTest {
             assertEquals("Bonjour de Brest, c'hwi a zo mat.", submissions[1].second)
             assertEquals(true, submissions[1].third)
 
-            // 5. Verify both queued feedback entries upload to MockWebServer per the API contract
-            mockServer.enqueue(MockResponse().setResponseCode(201).setBody("""{"id":"fb-e2e-1"}"""))
-            mockServer.enqueue(MockResponse().setResponseCode(201).setBody("""{"id":"fb-e2e-2"}"""))
+            // 5. Verify the correction updated the pending feedback in-place -> 1 clean upload!
+            mockServer.enqueue(MockResponse().setResponseCode(201).setBody("""{"id":"fb-e2e-merged"}"""))
             val stillNeedsRetry = feedbackRepository.processQueueOnce()
             val pendingAfter = container.database.feedbackQueueDao().getPending()
             assertFalse(
                 "Expected feedback queue to drain cleanly, remaining=${pendingAfter.map { "${it.status}:${it.lastError}" }}",
                 stillNeedsRetry
             )
+            assertEquals(1, mockServer.requestCount)
 
-            val firstReq = mockServer.takeRequest(5, TimeUnit.SECONDS)
-            assertNotNull("Expected first POST /v1/feedback request on MockWebServer", firstReq)
-            assertEquals("/v1/feedback", firstReq!!.path)
-            assertNotNull(firstReq.getHeader("Idempotency-Key"))
-            val firstBody = firstReq.body.readUtf8()
-            assertTrue(firstBody.contains("\"rating\":\"bad\""))
-            assertTrue(firstBody.contains("\"accepted\":true"))
-
-            val secondReq = mockServer.takeRequest(5, TimeUnit.SECONDS)
-            assertNotNull("Expected correction POST /v1/feedback request on MockWebServer", secondReq)
-            assertEquals("/v1/feedback", secondReq!!.path)
-            val secondBody = secondReq.body.readUtf8()
-            assertTrue(secondBody.contains("\"rating\":\"bad\""))
-            assertTrue(secondBody.contains("\"accepted\":true"))
-            assertTrue(secondBody.contains("Bonjour de Brest, c'hwi a zo mat."))
+            val recordedRequest = mockServer.takeRequest(5, TimeUnit.SECONDS)
+            assertNotNull("Expected POST /v1/feedback request on MockWebServer", recordedRequest)
+            assertEquals("/v1/feedback", recordedRequest!!.path)
+            assertNotNull(recordedRequest.getHeader("Idempotency-Key"))
+            val multipartText = recordedRequest.body.readUtf8()
+            assertTrue(multipartText.contains("\"rating\":\"bad\""))
+            assertTrue(multipartText.contains("\"accepted\":true"))
+            assertTrue(multipartText.contains("Bonjour de Brest, c'hwi a zo mat."))
         } finally {
             container.preferences.feedbackServerUrlOverride = ""
             mockServer.shutdown()

@@ -90,6 +90,41 @@ class FeedbackRepository(
             return@withContext FeedbackSubmissionResult.SavedLocallyOnly
         }
 
+        val cleanedCorrection = correctedText?.takeIf { it != transcript && it.isNotEmpty() }
+
+        // If an optional correction arrives while the initial 👎 feedback for this transcription is
+        // still pending upload, update that pending item in-place so the dataset never gets duplicates.
+        if (rating == FeedbackMetadata.RATING_BAD &&
+            cleanedCorrection != null &&
+            !transcriptionId.isNullOrBlank()
+        ) {
+            val existingPending = feedbackQueueDao.findPendingByTranscriptionId(transcriptionId)
+            if (existingPending != null) {
+                val updatedMeta = runCatching {
+                    FeedbackMetadata.deserialize(existingPending.metadataJson)
+                        .copy(correctedText = cleanedCorrection)
+                }.getOrNull()
+                if (updatedMeta != null) {
+                    feedbackQueueDao.updateMetadata(
+                        idempotencyKey = existingPending.idempotencyKey,
+                        metadataJson = FeedbackMetadata.serialize(updatedMeta)
+                    )
+                    val serverConfigured = preferences.effectiveFeedbackServerUrl.isNotBlank()
+                    if (serverConfigured && context != null) {
+                        FeedbackUploadWorker.enqueue(
+                            context = context,
+                            replaceExisting = true,
+                            initialDelaySeconds = 0L
+                        )
+                    }
+                    return@withContext FeedbackSubmissionResult.QueuedForUpload(
+                        serverConfigured = serverConfigured,
+                        idempotencyKey = existingPending.idempotencyKey
+                    )
+                }
+            }
+        }
+
         val sourceFile = sourceAudioFilePath?.let { File(it) }
         if (sourceFile == null || !sourceFile.isFile || sourceFile.length() <= 0L) {
             return@withContext FeedbackSubmissionResult.Error("Recording audio is no longer available")
@@ -99,7 +134,6 @@ class FeedbackRepository(
         val queuedAudioFile = File(feedbackAudioDir, "fb_$idempotencyKey.wav")
         sourceFile.copyTo(queuedAudioFile, overwrite = true)
 
-        val cleanedCorrection = correctedText?.takeIf { it != transcript && it.isNotEmpty() }
         val metadata = FeedbackMetadata(
             clientId = preferences.clientId,
             rating = rating,
@@ -142,7 +176,16 @@ class FeedbackRepository(
 
         val serverConfigured = preferences.effectiveFeedbackServerUrl.isNotBlank()
         if (serverConfigured && context != null) {
-            FeedbackUploadWorker.enqueue(context)
+            val graceDelaySeconds = if (rating == FeedbackMetadata.RATING_BAD && cleanedCorrection == null) {
+                NEGATIVE_CORRECTION_GRACE_SECONDS
+            } else {
+                0L
+            }
+            FeedbackUploadWorker.enqueue(
+                context = context,
+                replaceExisting = graceDelaySeconds == 0L,
+                initialDelaySeconds = graceDelaySeconds
+            )
         }
 
         FeedbackSubmissionResult.QueuedForUpload(
@@ -219,6 +262,8 @@ class FeedbackRepository(
     }
 
     companion object {
+        const val NEGATIVE_CORRECTION_GRACE_SECONDS = 45L
+
         fun computeBackoffMs(attempt: Int): Long {
             val clamped = attempt.coerceIn(1, 10)
             val baseSeconds = 30L * (1L shl (clamped - 1))
@@ -242,18 +287,24 @@ class FeedbackUploadWorker(
     companion object {
         private const val UNIQUE_WORK_NAME = "komz_feedback_upload"
 
-        fun enqueue(context: Context, replaceExisting: Boolean = false) {
+        fun enqueue(
+            context: Context,
+            replaceExisting: Boolean = false,
+            initialDelaySeconds: Long = 0L
+        ) {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
-            val request = OneTimeWorkRequestBuilder<FeedbackUploadWorker>()
+            val builder = OneTimeWorkRequestBuilder<FeedbackUploadWorker>()
                 .setConstraints(constraints)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-                .build()
+            if (initialDelaySeconds > 0L) {
+                builder.setInitialDelay(initialDelaySeconds, TimeUnit.SECONDS)
+            }
             WorkManager.getInstance(context).enqueueUniqueWork(
                 UNIQUE_WORK_NAME,
                 if (replaceExisting) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
-                request
+                builder.build()
             )
         }
     }

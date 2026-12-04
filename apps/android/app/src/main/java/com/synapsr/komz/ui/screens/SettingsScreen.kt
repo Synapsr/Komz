@@ -1,5 +1,6 @@
 package com.synapsr.komz.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.synapsr.komz.R
+import com.synapsr.komz.data.model.InstalledModelPack
 import com.synapsr.komz.data.model.ModelCatalogRepository
 import com.synapsr.komz.data.model.ModelPack
 import com.synapsr.komz.data.settings.AppPreferences
@@ -552,6 +554,24 @@ private fun PacksManagerContent(
                 )
             }
 
+            val catalogIds = modelsState.catalog.packs.map { it.id }.toSet()
+            val olderInstalledPacks = modelsState.installedPacks.filter { it.id !in catalogIds }
+            for (older in olderInstalledPacks) {
+                val friendlyName = voiceDisplayName(older)
+                OlderInstalledPackCard(
+                    pack = older,
+                    isActive = modelsState.activePack?.id == older.id,
+                    onSetActive = { onSetActivePack(older.id) },
+                    onDelete = {
+                        onRequestDeletePack(
+                            older.id,
+                            friendlyName,
+                            older.diskSizeBytes
+                        )
+                    }
+                )
+            }
+
             Spacer(modifier = Modifier.height(Dimens.space2))
         }
     }
@@ -606,5 +626,82 @@ private fun SettingsLinkRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp)
         )
+    }
+}
+
+@Composable
+private fun OlderInstalledPackCard(
+    pack: InstalledModelPack,
+    isActive: Boolean,
+    onSetActive: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val context = LocalContext.current
+    val friendlyName = voiceDisplayName(pack)
+    val approxSize = UiFormatters.formatApproxBytes(context, pack.diskSizeBytes)
+
+    Surface(
+        shape = RoundedCornerShape(Dimens.radiusMd),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = if (isActive) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("older_installed_pack_card_${pack.id}")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Dimens.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space2)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = friendlyName,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                if (isActive) {
+                    KomzStatusPill(
+                        text = stringResource(R.string.packs_status_active),
+                        tone = KomzPillTone.Success,
+                        leadingIconRes = R.drawable.ic_ph_check
+                    )
+                } else {
+                    KomzStatusPill(
+                        text = stringResource(R.string.voice_older_version_badge),
+                        tone = KomzPillTone.Surface
+                    )
+                }
+            }
+
+            Text(
+                text = approxSize,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+            )
+
+            Spacer(modifier = Modifier.height(Dimens.space1))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (!isActive) {
+                    KomzPrimaryPillButton(
+                        text = stringResource(R.string.packs_action_set_active),
+                        onClick = onSetActive
+                    )
+                }
+                KomzSoftDangerPillButton(
+                    text = stringResource(R.string.packs_action_delete),
+                    onClick = onDelete
+                )
+            }
+        }
     }
 }

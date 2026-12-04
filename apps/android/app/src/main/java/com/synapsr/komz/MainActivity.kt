@@ -286,6 +286,7 @@ private fun KomzAppNav(viewModel: KomzViewModel, darkTheme: Boolean) {
                 onCancelImport = viewModel::cancelImport,
                 onResetForNewRecording = viewModel::startNewRecordingReset,
                 onSubmitFeedback = viewModel::submitFeedback,
+                onFlushPendingFeedback = viewModel::retryPendingFeedbackNow,
                 onOpenSettings = { navigateTab(KomzRoutes.SETTINGS) },
                 bottomBar = sharedBottomBar
             )

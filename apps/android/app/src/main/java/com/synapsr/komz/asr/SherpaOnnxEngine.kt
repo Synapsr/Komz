@@ -33,6 +33,8 @@ class SherpaOfflineRecognizerEngine(
 ) : SpeechRecognizerEngine {
     private val nativeLock = ReentrantLock()
     private var recognizer: OfflineRecognizer? = null
+    private var loadedConfigModifiedMs: Long = -1L
+    private var loadedEncoderModifiedMs: Long = -1L
 
     @Volatile
     override var loadedModelDir: File? = null
@@ -44,7 +46,15 @@ class SherpaOfflineRecognizerEngine(
 
     override suspend fun ensureLoaded(modelDir: File) = withContext(asrDispatcher) {
         nativeLock.withLock {
-            if (recognizer != null && loadedModelDir?.canonicalPath == modelDir.canonicalPath) {
+            val configFile = File(modelDir, ModelPackConfig.CONFIG_FILE_NAME)
+            val encoderFile = File(modelDir, "encoder.int8.onnx")
+            val configModified = configFile.lastModified()
+            val encoderModified = encoderFile.lastModified()
+            if (recognizer != null &&
+                loadedModelDir?.canonicalPath == modelDir.canonicalPath &&
+                loadedConfigModifiedMs == configModified &&
+                loadedEncoderModifiedMs == encoderModified
+            ) {
                 return@withLock
             }
             releaseLocked()
@@ -64,7 +74,7 @@ class SherpaOfflineRecognizerEngine(
                 ),
                 modelConfig = OfflineModelConfig(
                     transducer = OfflineTransducerModelConfig(
-                        encoder = File(modelDir, "encoder.int8.onnx").absolutePath,
+                        encoder = encoderFile.absolutePath,
                         decoder = File(modelDir, "decoder.int8.onnx").absolutePath,
                         joiner = File(modelDir, "joiner.int8.onnx").absolutePath
                     ),
@@ -81,6 +91,8 @@ class SherpaOfflineRecognizerEngine(
             recognizer = OfflineRecognizer(assetManager = null, config = sherpaConfig)
             loadedModelDir = modelDir
             loadedConfig = config
+            loadedConfigModifiedMs = configModified
+            loadedEncoderModifiedMs = encoderModified
         }
     }
 
@@ -118,6 +130,8 @@ class SherpaOfflineRecognizerEngine(
         recognizer = null
         loadedModelDir = null
         loadedConfig = null
+        loadedConfigModifiedMs = -1L
+        loadedEncoderModifiedMs = -1L
     }
 
     companion object {

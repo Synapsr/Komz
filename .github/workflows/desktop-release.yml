@@ -1,0 +1,573 @@
+name: Desktop Release (Signed & Notarized)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (leave empty to use v<version> from tauri.conf.json)"
+        required: false
+        default: ""
+        type: string
+      prerelease:
+        description: "Mark GitHub Release as a pre-release"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  frontend:
+    name: Frontend check, tests & release metadata
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      checkout_ref: ${{ steps.meta.outputs.checkout_ref }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve release tag, version & checkout ref
+        id: meta
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          conf_version="$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            if [ -n "${INPUT_TAG}" ]; then
+              tag="${INPUT_TAG}"
+            else
+              tag="v${conf_version}"
+            fi
+            prerelease="${INPUT_PRERELEASE:-false}"
+          else
+            tag="${GITHUB_REF_NAME}"
+            if [[ "${tag}" == *-* ]]; then
+              prerelease="true"
+            else
+              prerelease="false"
+            fi
+          fi
+          version="${tag#v}"
+
+          # If the requested tag already exists on origin (e.g. re-running a release via
+          # workflow_dispatch to re-sign assets), check out that exact tag commit instead
+          # of building the dispatch branch head.
+          if git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null 2>&1; then
+            git fetch --no-tags --depth=1 origin "refs/tags/${tag}:refs/tags/${tag}"
+            checkout_ref="$(git rev-parse "refs/tags/${tag}^{commit}")"
+            if [ "${checkout_ref}" != "${GITHUB_SHA}" ]; then
+              echo "Tag ${tag} exists at ${checkout_ref}; checking out tagged commit for build."
+              git checkout --detach "${checkout_ref}"
+            fi
+          else
+            checkout_ref="${GITHUB_SHA}"
+          fi
+
+          echo "Resolved release tag=${tag}, version=${version}, prerelease=${prerelease}, checkout_ref=${checkout_ref}"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${prerelease}" >> "$GITHUB_OUTPUT"
+          echo "checkout_ref=${checkout_ref}" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: apps/desktop
+        run: pnpm install --frozen-lockfile
+
+      - name: Svelte & TypeScript check
+        working-directory: apps/desktop
+        run: pnpm check
+
+      - name: Frontend unit tests
+        working-directory: apps/desktop
+        run: pnpm test
+
+      - name: Build frontend bundle
+        working-directory: apps/desktop
+        run: pnpm build
+
+  build:
+    name: Build Release (${{ matrix.label }})
+    needs: frontend
+    runs-on: ${{ matrix.os }}
+    environment: desktop-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: macOS Universal
+            os: macos-15
+            platform: macos
+            tauri_args: "--target universal-apple-darwin"
+            artifact_name: release-macos
+          - label: Linux x64
+            os: ubuntu-24.04
+            platform: linux
+            tauri_args: ""
+            artifact_name: release-linux
+          - label: Windows x64
+            os: windows-latest
+            platform: windows
+            tauri_args: ""
+            artifact_name: release-windows
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.frontend.outputs.checkout_ref }}
+
+      - name: Install Linux Tauri & audio dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libasound2-dev
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop -> target
+
+      - name: Cache sherpa-onnx prebuilt static libraries
+        uses: actions/cache@v4
+        with:
+          path: apps/desktop/target/sherpa-onnx-prebuilt
+          key: sherpa-onnx-prebuilt-v2.0.3-${{ matrix.platform }}
+
+      - name: Validate sherpa-onnx prebuilt libraries and clear stale fingerprints
+        shell: bash
+        run: |
+          prebuilt="apps/desktop/target/sherpa-onnx-prebuilt"
+          lib_name="libsherpa-onnx-c-api.a"
+          if [ "${{ matrix.platform }}" = "windows" ]; then
+            lib_name="sherpa-onnx-c-api.lib"
+          fi
+
+          removed_any=0
+          valid_count=0
+          if [ ! -d "$prebuilt" ]; then
+            echo "Prebuilt directory absent (cold cache): $prebuilt"
+          else
+            find "$prebuilt" -maxdepth 1 -type f -size 0 -delete 2>/dev/null || true
+            for dir in "$prebuilt"/*/; do
+              [ -d "$dir" ] || continue
+              if [ ! -f "${dir}lib/${lib_name}" ]; then
+                echo "Removing incomplete prebuilt dir (missing lib/${lib_name}): $dir"
+                rm -rf "$dir"
+                removed_any=1
+              else
+                valid_count=$((valid_count + 1))
+              fi
+            done
+            echo "Found ${valid_count} valid sherpa-onnx prebuilt lib dir(s) in $prebuilt (removed_any=${removed_any})"
+          fi
+
+          if [ "$removed_any" -eq 1 ] || [ "$valid_count" -eq 0 ]; then
+            if [ -d "apps/desktop/target" ]; then
+              echo "Clearing cached sherpa-onnx-sys fingerprints (removed_any=$removed_any, valid_count=$valid_count)"
+              find apps/desktop/target -maxdepth 5 \( -name "sherpa-onnx-sys-*" -o -name "sherpa_onnx_sys-*" \) -exec rm -rf {} + 2>/dev/null || true
+            else
+              echo "Target directory absent (cold cache); no sherpa-onnx-sys fingerprints to clear"
+            fi
+          fi
+
+      - name: Set up MSVC environment
+        if: matrix.platform == 'windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install frontend dependencies
+        working-directory: apps/desktop
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Rust workspace tests
+        working-directory: apps/desktop
+        run: cargo test --workspace
+
+      - name: Prepare macOS signing & notarization credentials
+        id: macos_signing
+        if: matrix.platform == 'macos'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+        run: |
+          if [ -n "${APPLE_CERTIFICATE}" ] && [ -n "${APPLE_CERTIFICATE_PASSWORD}" ]; then
+            for required_var in APPLE_SIGNING_IDENTITY APPLE_API_KEY APPLE_API_ISSUER APPLE_API_KEY_P8_BASE64; do
+              if [ -z "${!required_var}" ]; then
+                echo "::error::${required_var} must be set when APPLE_CERTIFICATE is configured"
+                exit 1
+              fi
+            done
+            auth_key_path="${RUNNER_TEMP}/AuthKey.p8"
+            printf '%s' "${APPLE_API_KEY_P8_BASE64}" | tr -d '[:space:]' | base64 --decode > "${auth_key_path}"
+            chmod 600 "${auth_key_path}"
+            echo "APPLE_API_KEY_PATH=${auth_key_path}" >> "$GITHUB_ENV"
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "macOS Developer ID signing and Apple notarization enabled."
+          else
+            echo "::warning::APPLE_CERTIFICATE not set — building unsigned macOS preview"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Tauri bundle (macOS signed & notarized)
+        if: matrix.platform == 'macos' && steps.macos_signing.outputs.enabled == 'true'
+        working-directory: apps/desktop
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: pnpm tauri build ${{ matrix.tauri_args }}
+
+      - name: Build Tauri bundle (macOS unsigned preview)
+        if: matrix.platform == 'macos' && steps.macos_signing.outputs.enabled != 'true'
+        working-directory: apps/desktop
+        run: pnpm tauri build ${{ matrix.tauri_args }}
+
+      - name: Verify macOS signature, Gatekeeper assessment & DMG notarization staple
+        if: matrix.platform == 'macos' && steps.macos_signing.outputs.enabled == 'true'
+        shell: bash
+        env:
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          set -euo pipefail
+          app_path="$(find apps/desktop/target/universal-apple-darwin/release/bundle/macos -maxdepth 1 -name '*.app' -print -quit)"
+          dmg_path="$(find apps/desktop/target/universal-apple-darwin/release/bundle/dmg -maxdepth 1 -name '*.dmg' -print -quit)"
+          test -n "${app_path}" || { echo "::error::No .app bundle found"; exit 1; }
+          test -n "${dmg_path}" || { echo "::error::No .dmg bundle found"; exit 1; }
+
+          echo "Verifying code signature on ${app_path}..."
+          codesign --verify --deep --strict --verbose=2 "${app_path}"
+
+          echo "Assessing Gatekeeper acceptance on ${app_path}..."
+          spctl --assess --type execute --verbose=4 "${app_path}"
+
+          echo "Validating notarization staple on ${dmg_path}..."
+          if ! xcrun stapler validate "${dmg_path}"; then
+            echo "DMG is not stapled yet; submitting DMG to Apple Notary Service and stapling..."
+            xcrun notarytool submit "${dmg_path}" \
+              --key "${APPLE_API_KEY_PATH}" \
+              --key-id "${APPLE_API_KEY}" \
+              --issuer "${APPLE_API_ISSUER}" \
+              --wait
+            xcrun stapler staple "${dmg_path}"
+            xcrun stapler validate "${dmg_path}"
+          fi
+
+      - name: Clean up temporary Apple API key
+        if: always() && matrix.platform == 'macos'
+        shell: bash
+        run: |
+          rm -f "${RUNNER_TEMP}/AuthKey.p8"
+
+      - name: Build Tauri bundle (Linux / Windows)
+        if: matrix.platform != 'macos'
+        working-directory: apps/desktop
+        env:
+          NO_STRIP: ${{ matrix.platform == 'linux' && 'true' || '' }}
+          APPIMAGE_EXTRACT_AND_RUN: ${{ matrix.platform == 'linux' && '1' || '' }}
+        run: pnpm tauri build ${{ matrix.tauri_args }}
+
+      - name: Stage macOS release artifacts
+        if: matrix.platform == 'macos'
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ needs.frontend.outputs.version }}
+          MACOS_SIGNED: ${{ steps.macos_signing.outputs.enabled }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-staging
+          dmg_path="$(find apps/desktop/target/universal-apple-darwin/release/bundle/dmg -maxdepth 1 -name '*.dmg' -print -quit)"
+          test -n "${dmg_path}" || { echo "::error::Missing macOS .dmg"; exit 1; }
+          cp "${dmg_path}" "release-staging/Komz-macOS-universal.dmg"
+          cp "${dmg_path}" "release-staging/Komz-${RELEASE_VERSION}-macOS-universal.dmg"
+          printf '%s\n' "${MACOS_SIGNED}" > "release-staging/.macos-signed"
+          ls -lh release-staging
+
+      - name: Verify and stage Linux release artifacts
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-staging
+          deb_path="$(find apps/desktop/target/release/bundle/deb -maxdepth 1 -name '*.deb' -print -quit)"
+          rpm_path="$(find apps/desktop/target/release/bundle/rpm -maxdepth 1 -name '*.rpm' -print -quit)"
+          appimage_path="$(find apps/desktop/target/release/bundle/appimage -maxdepth 1 -name '*.AppImage' -print -quit)"
+          test -n "${deb_path}" || { echo "::error::Missing Linux .deb"; exit 1; }
+          test -n "${rpm_path}" || { echo "::error::Missing Linux .rpm"; exit 1; }
+          test -n "${appimage_path}" || { echo "::error::Missing Linux .AppImage"; exit 1; }
+
+          echo "Inspecting .deb contents for .desktop launcher and application icons..."
+          deb_contents="$(dpkg-deb -c "${deb_path}")"
+          echo "${deb_contents}"
+          echo "${deb_contents}" | grep -qE '\.desktop$' || { echo "::error::Missing .desktop entry inside .deb"; exit 1; }
+          echo "${deb_contents}" | grep -qE '/usr/share/icons/.*\.png$' || { echo "::error::Missing icon PNG inside .deb"; exit 1; }
+          dpkg-deb --fsys-tarfile "${deb_path}" | tar -xO --wildcards '*.desktop' | grep -q 'Categories=AudioVideo;Utility;' || { echo "::error::Expected Categories=AudioVideo;Utility; in .desktop"; exit 1; }
+
+          chmod +x "${appimage_path}"
+          test -x "${appimage_path}"
+
+          cp "${deb_path}" "release-staging/Komz-Linux-x64.deb"
+          cp "${rpm_path}" "release-staging/Komz-Linux-x64.rpm"
+          cp "${appimage_path}" "release-staging/Komz-Linux-x64.AppImage"
+          chmod +x "release-staging/Komz-Linux-x64.AppImage"
+          ls -lh release-staging
+
+      - name: Stage Windows release artifacts
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-staging
+          nsis_path="$(find apps/desktop/target/release/bundle/nsis -maxdepth 1 -name '*.exe' -print -quit)"
+          msi_path="$(find apps/desktop/target/release/bundle/msi -maxdepth 1 -name '*.msi' -print -quit)"
+          test -n "${nsis_path}" || { echo "::error::Missing Windows NSIS .exe"; exit 1; }
+          test -n "${msi_path}" || { echo "::error::Missing Windows .msi"; exit 1; }
+          cp "${nsis_path}" "release-staging/Komz-Windows-x64-setup.exe"
+          cp "${msi_path}" "release-staging/Komz-Windows-x64.msi"
+          ls -lh release-staging
+
+      - name: Upload staged release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: release-staging/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Sign checksums & publish GitHub Release
+    needs: [frontend, build]
+    runs-on: ubuntu-24.04
+    environment: desktop-release
+    steps:
+      - name: Download all staged release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Read build metadata & ensure executable bit on AppImage
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          macos_signed="false"
+          if [ -f "release-assets/.macos-signed" ]; then
+            macos_signed="$(tr -d '[:space:]' < release-assets/.macos-signed)"
+            rm -f "release-assets/.macos-signed"
+          fi
+          chmod +x "release-assets/Komz-Linux-x64.AppImage"
+          echo "macos_signed=${macos_signed}" >> "$GITHUB_OUTPUT"
+          ls -lh release-assets
+
+      - name: Generate SHA256SUMS.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum \
+            Komz-macOS-universal.dmg \
+            Komz-Linux-x64.deb \
+            Komz-Linux-x64.AppImage \
+            Komz-Linux-x64.rpm \
+            Komz-Windows-x64-setup.exe \
+            Komz-Windows-x64.msi \
+            > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Sign release checksums & Linux packages with GPG
+        id: gpg_sign
+        shell: bash
+        env:
+          LINUX_GPG_PRIVATE_KEY: ${{ secrets.LINUX_GPG_PRIVATE_KEY }}
+          LINUX_GPG_PASSPHRASE: ${{ secrets.LINUX_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "${LINUX_GPG_PRIVATE_KEY}" ]; then
+            echo "::warning::LINUX_GPG_PRIVATE_KEY not set — skipping GPG signatures"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          gnupg_tmp="$(mktemp -d "${RUNNER_TEMP}/gnupg.XXXXXX")"
+          chmod 700 "${gnupg_tmp}"
+          export GNUPGHOME="${gnupg_tmp}"
+          echo "GNUPG_TMP=${gnupg_tmp}" >> "$GITHUB_ENV"
+
+          key_file="${gnupg_tmp}/private.key"
+          if printf '%s' "${LINUX_GPG_PRIVATE_KEY}" | grep -q "BEGIN PGP PRIVATE KEY BLOCK"; then
+            printf '%s\n' "${LINUX_GPG_PRIVATE_KEY}" > "${key_file}"
+          else
+            printf '%s' "${LINUX_GPG_PRIVATE_KEY}" | tr -d '[:space:]' | base64 --decode > "${key_file}"
+          fi
+          chmod 600 "${key_file}"
+
+          if [ -n "${LINUX_GPG_PASSPHRASE}" ]; then
+            printf '%s' "${LINUX_GPG_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --import "${key_file}"
+          else
+            gpg --batch --yes --import "${key_file}"
+          fi
+          rm -f "${key_file}"
+
+          sign_file() {
+            local target="$1"
+            if [ -n "${LINUX_GPG_PASSPHRASE}" ]; then
+              printf '%s' "${LINUX_GPG_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --armor --detach-sign --output "${target}.asc" "${target}"
+            else
+              gpg --batch --yes --armor --detach-sign --output "${target}.asc" "${target}"
+            fi
+          }
+
+          sign_file "release-assets/SHA256SUMS.txt"
+          sign_file "release-assets/Komz-Linux-x64.AppImage"
+          sign_file "release-assets/Komz-Linux-x64.deb"
+
+          gpg --batch --yes --armor --export > "release-assets/komz-release-key.asc"
+
+          # Self-verify all detached signatures before publishing.
+          gpg --verify "release-assets/SHA256SUMS.txt.asc" "release-assets/SHA256SUMS.txt"
+          gpg --verify "release-assets/Komz-Linux-x64.AppImage.asc" "release-assets/Komz-Linux-x64.AppImage"
+          gpg --verify "release-assets/Komz-Linux-x64.deb.asc" "release-assets/Komz-Linux-x64.deb"
+
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Clean up temporary GPG keyring
+        if: always()
+        shell: bash
+        run: |
+          if [ -n "${GNUPG_TMP:-}" ] && [ -d "${GNUPG_TMP}" ]; then
+            rm -rf "${GNUPG_TMP}"
+          fi
+
+      - name: Build release notes & publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.frontend.outputs.tag }}
+          VERSION: ${{ needs.frontend.outputs.version }}
+          PRERELEASE: ${{ needs.frontend.outputs.prerelease }}
+          CHECKOUT_REF: ${{ needs.frontend.outputs.checkout_ref }}
+          MACOS_SIGNED: ${{ steps.meta.outputs.macos_signed }}
+          GPG_SIGNED: ${{ steps.gpg_sign.outputs.signed }}
+        run: |
+          set -euo pipefail
+
+          if [ "${MACOS_SIGNED}" = "true" ]; then
+            macos_status="Signed with Apple Developer ID and notarized (Gatekeeper-approved, Universal Apple Silicon + Intel)."
+          else
+            macos_status="Unsigned preview build (Apple Developer ID certificate not yet configured in CI)."
+          fi
+
+          cat > release-notes.md <<EOF
+          ## Komz Desktop ${TAG}
+
+          Offline Breton speech-to-text for macOS, Linux, and Windows (powered by Komz v3 open voice models).
+
+          ### Downloads
+
+          | Platform | File | Notes |
+          | --- | --- | --- |
+          | **macOS** (Apple Silicon & Intel) | \`Komz-macOS-universal.dmg\` (\`Komz-${VERSION}-macOS-universal.dmg\`) | ${macos_status} |
+          | **Linux** (Debian / Ubuntu) | \`Komz-Linux-x64.deb\` | Includes desktop launcher and application icon |
+          | **Linux** (Universal) | \`Komz-Linux-x64.AppImage\` | Executable portable bundle |
+          | **Linux** (Fedora / RHEL) | \`Komz-Linux-x64.rpm\` | Includes desktop launcher and application icon |
+          | **Windows** (x64) | \`Komz-Windows-x64-setup.exe\` / \`Komz-Windows-x64.msi\` | Currently unsigned — Windows SmartScreen may show a prompt until Authenticode signing is enabled |
+
+          ### Verification
+          EOF
+
+          if [ "${GPG_SIGNED}" = "true" ]; then
+            cat >> release-notes.md <<'EOF'
+
+          - **GPG signatures**: `SHA256SUMS.txt.asc`, `Komz-Linux-x64.AppImage.asc`, `Komz-Linux-x64.deb.asc`, and public key `komz-release-key.asc`.
+
+          ```bash
+          gpg --import komz-release-key.asc
+          gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt
+          sha256sum -c --ignore-missing SHA256SUMS.txt
+          ```
+          EOF
+          else
+            cat >> release-notes.md <<'EOF'
+
+          - **Checksums**: Verify downloads with `sha256sum -c --ignore-missing SHA256SUMS.txt`.
+          EOF
+          fi
+
+          prerelease_create_args=()
+          if [ "${PRERELEASE}" = "true" ]; then
+            prerelease_create_args+=(--prerelease)
+          fi
+
+          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "Updating existing GitHub Release ${TAG}..."
+            gh release edit "${TAG}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "Komz ${TAG}" \
+              --notes-file release-notes.md \
+              --prerelease="${PRERELEASE}"
+            gh release upload "${TAG}" release-assets/* \
+              --repo "${GITHUB_REPOSITORY}" \
+              --clobber
+          else
+            echo "Creating new GitHub Release ${TAG}..."
+            gh release create "${TAG}" release-assets/* \
+              --repo "${GITHUB_REPOSITORY}" \
+              --target "${CHECKOUT_REF}" \
+              --title "Komz ${TAG}" \
+              --notes-file release-notes.md \
+              "${prerelease_create_args[@]}"
+          fi

@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
+import { HUGGINGFACE_COLLECTION_URL } from '../data/modelsData';
 import { LINKS, t } from '../i18n/translations';
 import { resolveRoute } from '../lib/router';
 
@@ -78,16 +79,17 @@ describe('routing and ModelsPage', () => {
     const { container } = render(<App />);
     const text = container.textContent ?? '';
 
-    // Lineup models & verified specs
+    // Lineup models & verified specs sourced from models-catalog.json
     expect(text).toContain('Komz Mini v3');
     expect(text).toContain('136,5 Mo');
-    expect(text).toContain('86× RT');
+    expect(text).toContain('86,3× RT');
     expect(text).toContain('1 459× RT');
 
     expect(text).toContain('Komz Pro v3');
     expect(text).toContain('670,6 Mo');
-    expect(text).toContain('23× RT');
+    expect(text).toContain('25,2× RT');
     expect(text).toContain('540× RT');
+    expect(text).toContain('13,0 %');
 
     expect(text).toContain('Komz Max v4');
     expect(text).toContain('~830 Mo');
@@ -112,9 +114,11 @@ describe('routing and ModelsPage', () => {
 
     // Archives
     expect(text).toContain('Komz Mini v1');
+    expect(text).toContain('75× RT');
     expect(text).toContain('21,70 %');
     expect(text).toContain('50,62 %');
     expect(text).toContain('Komz Pro v2');
+    expect(text).toContain('18,8× RT');
     expect(text).toContain('26,60 %');
     expect(text).toContain('56,32 %');
 
@@ -132,8 +136,13 @@ describe('routing and ModelsPage', () => {
     expect(text).toContain('Komz Mini v4');
     expect(text).toContain('Komz Pro v4');
 
-    // Contribution links
+    // Contribution & Hugging Face links
     const hrefs = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain(HUGGINGFACE_COLLECTION_URL);
+    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v3');
+    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v3');
+    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v1');
+    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v2');
     expect(hrefs).toContain(LINKS.selaou);
     expect(hrefs).toContain(LINKS.github);
     expect(hrefs).toContain(LINKS.modelContract);
@@ -152,7 +161,19 @@ describe('routing and ModelsPage', () => {
 
     expect(container.textContent).toContain('Three open models, built for Breton.');
     expect(container.textContent).toContain('136.5 MB');
+    expect(container.textContent).toContain('86.3× RT');
+    expect(container.textContent).toContain('25.2× RT');
+    expect(container.textContent).toContain('13.0%');
     expect(container.textContent).toContain('46.00%');
+  });
+
+  it('reflects available Breton v3 models on the home page without outdated temporary-French copy', () => {
+    const { container } = render(<App />);
+    const text = container.textContent ?? '';
+
+    expect(text).toContain('Komz Mini v3');
+    expect(text).toContain('Komz Pro v3');
+    expect(text).not.toContain('en cours d’apprentissage');
   });
 
   it('contains zero legacy non-Komz model names and zero private local paths across apps/web/src', () => {

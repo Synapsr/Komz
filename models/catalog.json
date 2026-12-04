@@ -7,52 +7,91 @@
   },
   "packs": [
     {
-      "id": "fr-fastconformer-115m-int8",
-      "name": "Light — temporary French model",
+      "id": "komz-mini-v3",
+      "name": "Komz Mini v3 — Breton (Recommended)",
       "names": {
-        "fr": "Léger — modèle français temporaire",
-        "en": "Light — temporary French model"
+        "fr": "Komz Mini v3 — Breton (Recommandé)",
+        "en": "Komz Mini v3 — Breton (Recommended)",
+        "br": "Komz Mini v3 — Brezhoneg (Erbedet)"
       },
-      "language": "fr",
+      "language": "br",
+      "tier": "mini",
+      "version": "3.0",
       "featureDim": 80,
-      "downloadSize": 106902947,
-      "recommendedFor": ["mobile"],
-      "archive": {
-        "format": "tar.bz2",
-        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8.tar.bz2"
-      }
-    },
-    {
-      "id": "fr-parakeet-tdt-0.6b-v3-int8",
-      "name": "Pro — temporary French model",
-      "names": {
-        "fr": "Pro — modèle français temporaire",
-        "en": "Pro — temporary French model"
-      },
-      "language": "fr",
-      "featureDim": 128,
-      "downloadSize": 670576784,
-      "recommendedFor": ["desktop"],
+      "downloadSize": 136487451,
+      "recommendedFor": [
+        "mobile",
+        "desktop"
+      ],
+      "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-mini-v3",
       "files": [
         {
           "name": "encoder.int8.onnx",
-          "size": 652282294,
-          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/encoder.int8.onnx"
+          "size": 131113622,
+          "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/encoder.int8.onnx",
+          "sha256": "db2fe49d91228b1b2fbc74cd83b9890f552f6b5b760d28c87aacef43636a834e"
+        },
+        {
+          "name": "decoder.int8.onnx",
+          "size": 3955864,
+          "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/decoder.int8.onnx",
+          "sha256": "7bf0da2796888dcc1d1d0b394be0c3833067e1c1c5f1f9e14d9935226ca63989"
+        },
+        {
+          "name": "joiner.int8.onnx",
+          "size": 1408182,
+          "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/joiner.int8.onnx",
+          "sha256": "38ed712a8a2d10bf7447853f13c09a3e2e1b1a6e82c5bbfcf739dff2f1491c56"
+        },
+        {
+          "name": "tokens.txt",
+          "size": 9783,
+          "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/tokens.txt",
+          "sha256": "0af0c111721518680ba2318aab533544958b99f5b951e58dcfd85230a51149ad"
+        }
+      ]
+    },
+    {
+      "id": "komz-pro-v3",
+      "name": "Komz Pro v3 — Breton (Parakeet-TDT)",
+      "names": {
+        "fr": "Komz Pro v3 — Breton (Parakeet-TDT)",
+        "en": "Komz Pro v3 — Breton (Parakeet-TDT)",
+        "br": "Komz Pro v3 — Brezhoneg (Parakeet-TDT)"
+      },
+      "language": "br",
+      "tier": "pro",
+      "version": "3.0",
+      "featureDim": 128,
+      "downloadSize": 670576822,
+      "recommendedFor": [
+        "desktop"
+      ],
+      "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-pro-v3",
+      "files": [
+        {
+          "name": "encoder.int8.onnx",
+          "size": 652282332,
+          "url": "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/encoder.int8.onnx",
+          "sha256": "9d1d4f8489a5a0833f44ac836139ed807cc17b7c91fd817ec0fcf16078781fba"
         },
         {
           "name": "decoder.int8.onnx",
           "size": 11845274,
-          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/decoder.int8.onnx"
+          "url": "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/decoder.int8.onnx",
+          "sha256": "1f2b4634ff79c5f03a77a53061500bbe2f2e6ba2f96e594bd12c52736210476f"
         },
         {
           "name": "joiner.int8.onnx",
           "size": 6355277,
-          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/joiner.int8.onnx"
+          "url": "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/joiner.int8.onnx",
+          "sha256": "5fddd2c048474dfd30ce39ea5743d0f682249815bc00f01b3f20b4a08b8b4814"
         },
         {
           "name": "tokens.txt",
           "size": 93939,
-          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/tokens.txt"
+          "url": "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/tokens.txt",
+          "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"
         }
       ]
     }

@@ -175,7 +175,7 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
         })}
       </div>
 
-      {/* Honest transparency note about temporary French voice and upcoming Breton voice */}
+      {/* Public Breton v3 models highlight with discreet link to /models */}
       <div className="mt-7 rounded-[22px] bg-[var(--surface-variant)] px-6 py-5 sm:px-7 sm:py-6">
         <div className="flex items-start gap-3">
           <span

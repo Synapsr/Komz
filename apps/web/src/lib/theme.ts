@@ -30,7 +30,13 @@ export function applyThemeToDocument(theme: ThemeMode): void {
 }
 
 export function useTheme() {
-  const [theme, setThemeState] = useState<ThemeMode>(getInitialTheme);
+  const [theme, setThemeState] = useState<ThemeMode>('light');
+
+  useEffect(() => {
+    const resolved = getInitialTheme();
+    setThemeState(resolved);
+    applyThemeToDocument(resolved);
+  }, []);
 
   useEffect(() => {
     applyThemeToDocument(theme);

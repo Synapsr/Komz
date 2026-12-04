@@ -50,7 +50,7 @@ describe('deployment configuration', () => {
       expect(build).toContain('"/opt/komz-tools/node_modules/.bin/pnpm run build"');
 
       expect(start).toContain(
-        'cmd = "/opt/komz-tools/node_modules/.bin/serve -s dist -l tcp://0.0.0.0:${PORT:-80}"'
+        'cmd = "/opt/komz-tools/node_modules/.bin/serve dist -l tcp://0.0.0.0:${PORT:-80}"'
       );
       expect(start.toLowerCase()).not.toContain('caddy');
     });

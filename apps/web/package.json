@@ -6,8 +6,9 @@
   "description": "Official landing page for Komz — offline open-source Breton speech-to-text.",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
+    "check": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

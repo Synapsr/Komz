@@ -37,9 +37,13 @@ export function SkySurface({
   const themeRef = useRef<ThemeMode>(theme);
   const renderNowRef = useRef<(() => void) | null>(null);
   const [skyState, setSkyState] = useState<'fallback' | 'webgl'>('fallback');
-  const [reducedMotion, setReducedMotion] = useState<boolean>(getReducedMotionPreference);
+  const [reducedMotion, setReducedMotion] = useState<boolean>(false);
 
   themeRef.current = theme;
+
+  useEffect(() => {
+    setReducedMotion(getReducedMotionPreference());
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;

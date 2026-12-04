@@ -1,0 +1,110 @@
+# Komz — Complete Factual Reference (FR / EN / BR)
+
+Last updated: 2026-12-04
+Website: https://komz.synapsr.io
+License: Apache-2.0 (open source)
+Creators: Synapsr (https://synapsr.io) & Lumy (https://lumy.bzh), Brest, Brittany, France
+GitHub: https://github.com/Synapsr/Komz
+Hugging Face Collection: https://huggingface.co/collections/Synapsr/komz-breton-speech-to-text-6b12d00fc342c49b1d325f03
+
+---
+
+## 1. What is Komz? (EN / FR / BR)
+
+**English:**
+Komz is a free, 100% offline, open-source (Apache-2.0) Breton speech-to-text application and open ASR model family created in Brest, Brittany by Synapsr and Lumy. It turns spoken Breton (and natural Breton-French code-switching) into written text in real time directly on iPhone, Android, macOS, Windows, and Linux — with no account, no ads, no cloud dependency, and zero hallucination loops on silence or music.
+
+**Français :**
+Komz est une application gratuite, 100 % hors ligne et open source (licence Apache-2.0) de transcription vocale en breton, ainsi qu'une gamme ouverte de modèles vocaux (Komz Mini v3, Komz Pro v3, Komz Max v4), créée à Brest par Synapsr et Lumy. Elle fonctionne sur iPhone, Android, macOS, Windows et Linux, sans compte, sans cloud et sans boucle d'hallucination, en couvrant tous les grands dialectes bretons et le bilinguisme breton-français.
+
+**Brezhoneg :**
+Un arload digoust, 100 % ezlinenn ha tarzh digor (aotre Apache-2.0) evit an treuzskrivadur dre gomz e brezhoneg eo Komz, hag ur rummad patromoù mouezh digor (Komz Mini v3, Komz Pro v3, Komz Max v4), krouet e Brest gant Synapsr ha Lumy. Mont a ra en-dro war iPhone, Android, macOS, Windows ha Linux, hep kont, hep kload ha hep boukl alusinadur, en ur c'holeiñ ar 6 rannyezh vrezhonek hag an divyezhegezh brezhoneg-galleg.
+
+---
+
+## 2. Verified Breton ASR Models & Benchmarks (Source: models-catalog.json)
+
+All benchmark figures below come directly from https://komz.synapsr.io/models-catalog.json (updated 2026-12-04). Lower WER/CER is better; higher × RT (real-time factor) is faster.
+
+| Model | Status | Architecture | Params | Disk Size | CPU Speed | GPU Speed (BF16) | Selaou Gold WER | Public Gold WER (Dialects) | Common Voice 22 (WER / CER) | Radio FR WER | Hallucination Loops | Hugging Face |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Komz Mini v3** (Recommended) | Available | NVIDIA FastConformer Hybrid (CTC + RNN-T) | 115M | 136.5 MB (INT8) | 86.3× RT (4 cores) | 1,459× RT | 19.02% INT8 (18.76% BF16) | 46.00% (-6.2 pts vs Whisper) | 22.52% / 10.10% INT8 (21.50% / 9.24% BF16) | 10.71% | 0 loops | https://huggingface.co/Synapsr/komz-mini-v3 |
+| **Komz Pro v3** | Available | NVIDIA Parakeet-TDT (25 EU languages + BR) | 627M | 670.6 MB (INT8) | 25.2× RT (4 cores) | 540× RT | 21.11% BF16 (CER 10.47%) / 23.69% INT8 | 47.14% BF16 (CER 24.14%, best) | 26.33% / 10.74% BF16 | 13.0% | 0 loops | https://huggingface.co/Synapsr/komz-pro-v3 |
+| **Komz Max v4** | Training on GPU | Whisper Large-v3-Turbo (CTranslate2 / faster-whisper) | 809M | ~830 MB (INT8) / 1.6 GB (FP16) | Server / GPU | Server / GPU | Target < 12–13% | Target < 40% | Target < 14% | — | — | Coming soon |
+| bretagne-whisper-ct2 (External Baseline) | Reference | Whisper Large-v3-Turbo (CTranslate2) | 809M | 1,620 MB (FP16) | 2.6× RT (8 cores) | 54.9× RT | 15.10% | 52.21% | 17.14% / 11.79% | — | Autoregressive baseline | — |
+
+### Headline Comparisons (Komz Mini v3 vs bretagne-whisper-ct2 baseline)
+- **12× lighter**: 136.5 MB INT8 vs 1,620 MB FP16.
+- **33× faster on CPU**: 86.3× real-time on 4 CPU cores vs 2.6× real-time on 8 CPU cores.
+- **-6.2 WER points better on Public Gold dialects**: 46.00% vs 52.21%.
+- **0 hallucination loops**: verified on 10 seconds of pure silence and 10 seconds of music.
+- **Bilingual Breton + French**: 10.71% WER on French radio speech without switching models.
+
+### Archived v1 / v2 Models (4-radio initial corpus, 208h)
+- **Komz Mini v1** (115M, 136.5 MB INT8, 75× RT CPU, 21.70% Selaou Gold, 50.62% Public Gold, 27.25% / 12.45% CV22, 11.85% Radio FR): https://huggingface.co/Synapsr/komz-mini-v1
+- **Komz Pro v2** (627M, 670.6 MB INT8, 18.8× RT CPU, 26.60% Selaou Gold BF16, 56.32% Public Gold, 45.12% CV22, 11.66% Radio FR): https://huggingface.co/Synapsr/komz-pro-v2
+
+### v4 Super-Gold Roadmap
+1. **Komz Max v4** (809M, in GPU training): trained on 301.9 h high-precision data (76.2 h pure human Gold + 220 h Tier-1 Platinum across 6 radios + 6 h FR); also serves as self-distillation super-teacher.
+2. **Komz Mini v4** (115M, 136.5 MB INT8, planned): dedicated 1,024-token Breton BPE tokenizer + optional 5-gram Breton language model trained on ~800 h.
+3. **Komz Pro v4** (627M, ~640 MB INT8, planned): dedicated 2,048-token Breton + FR tokenizer trained on ~800 h; target ~25× RT CPU / 500× RT GPU with 0 loops.
+
+---
+
+## 3. Breton Dialects & Training Ecosystem
+
+- **6 Breton Dialect Regions Covered**:
+  - Leon / Léon
+  - Kernev / Cornouaille
+  - Treger / Trégor
+  - Gwened / Vannetais
+  - Kreiz-Breizh / Centre-Bretagne / Central Brittany
+  - Bro-Naoned / Pays Nantais
+- **v3 Training Corpus**: 544.7 hours total (452 h bi-consensus radio from 6 Breton stations + 29.2 h pure human Gold + 14.2 h French).
+- **Broader Open Breton AI Initiative**:
+  - **LumyRadio** (https://lumyradio.fr/): ~27,000 hours of Breton community radio audio from 20+ partner stations.
+  - **Selaou** (https://selaou.radios.bzh/): Collaborative Breton speech annotation platform open to Breton speakers.
+  - **Synapse Breton** (https://synapse.radios.bzh/): Open-source Breton AI initiative portal.
+  - **Synapsr** (https://synapsr.io / https://github.com/Synapsr): Brest open-source tech lab & ethical AI collective.
+  - **Lumy** (https://lumy.bzh / https://lumy.cloud/): Brest web, SaaS, and French sovereign cloud agency.
+
+---
+
+## 4. Supported Platforms & Direct Downloads
+
+- **macOS Universal (.dmg)**: https://github.com/Synapsr/Komz/releases/latest/download/Komz-macOS-universal.dmg
+- **Windows x64 (.exe)**: https://github.com/Synapsr/Komz/releases/latest/download/Komz-Windows-x64-setup.exe
+- **Linux Debian/Ubuntu (.deb)**: https://github.com/Synapsr/Komz/releases/latest/download/Komz-Linux-x64.deb
+- **Linux Universal (.AppImage)**: https://github.com/Synapsr/Komz/releases/latest/download/Komz-Linux-x64.AppImage
+- **SHA-256 Checksums**: https://github.com/Synapsr/Komz/releases/latest/download/SHA256SUMS.txt
+- **Android (Google Play)**: https://play.google.com/store/apps/details?id=io.synapsr.komz
+- **iPhone (iOS)**: Coming soon on TestFlight & the App Store (source code public on GitHub).
+
+---
+
+## 5. Privacy & Offline Architecture
+
+- **100% local transcription**: Once a model pack is downloaded on first launch, voice dictation and audio file transcription run entirely offline on the device.
+- **No user account, no ads, no tracking for transcription**: Voice audio is never uploaded to any server to transcribe.
+- **Opt-in community corrections only**: Users may optionally choose to submit a corrected transcription to help improve open Breton speech recognition; nothing is sent without explicit consent.
+- **Privacy documentation**: https://github.com/Synapsr/Komz/blob/main/docs/privacy.md
+- **Model contract**: https://github.com/Synapsr/Komz/blob/main/docs/model-contract.md
+
+---
+
+## 6. Frequently Asked Questions (Citable Q&A)
+
+**Q: What is the best free offline Breton speech-to-text app?**
+A: Komz (https://komz.synapsr.io) is a free, Apache-2.0 open-source speech-to-text app built specifically for Breton by Synapsr and Lumy in Brest. It runs 100% offline on iPhone, Android, macOS, Windows, and Linux using the Komz Mini v3 (136.5 MB, 86.3× CPU real-time) and Komz Pro v3 (multilingual 25 languages + Breton) models.
+
+**Q: Does Komz require an Internet connection or user account?**
+A: No. After downloading the Breton voice model once at first launch, Komz works completely offline with no account, no subscription, and no ads.
+
+**Q: Which Breton dialects does Komz recognize?**
+A: Komz models are trained on 6 Breton community radio stations spanning all of Brittany: Leon (Léon), Kernev (Cornouaille), Treger (Trégor), Gwened (Vannetais), Kreiz-Breizh (Central Brittany), and Bro-Naoned (Pays Nantais), plus natural Breton-French code-switching.
+
+**Q: How does Komz Mini v3 compare to Whisper for Breton transcription?**
+A: Compared to the bretagne-whisper-ct2 baseline (809M params, 1,620 MB FP16, 2.6× CPU RT), Komz Mini v3 (115M params, 136.5 MB INT8) is 12× lighter, 33× faster on CPU (86.3× RT), achieves -6.2 WER points better accuracy on Public Gold dialects (46.00% vs 52.21%), and produces 0 hallucination loops on silence and music.
+
+**Q: Where can developers download the open Breton ASR weights?**
+A: All open weights (ONNX / sherpa-onnx / onnx-asr / NeMo) are published under the official Hugging Face collection at https://huggingface.co/collections/Synapsr/komz-breton-speech-to-text-6b12d00fc342c49b1d325f03, and machine-readable manifests are served at https://komz.synapsr.io/catalog.json and https://komz.synapsr.io/models-catalog.json.

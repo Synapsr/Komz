@@ -6,6 +6,7 @@ import {
   getDefaultDesktopDownload,
 } from '../lib/downloads';
 import { platformToDownloadGroup, type DetectedPlatform } from '../lib/platform';
+import { getLocalizedPath } from '../lib/router';
 import {
   AndroidIcon,
   AppleIcon,
@@ -24,6 +25,8 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
   const detectedGroup = platformToDownloadGroup(platform);
   const defaultDesktop = getDefaultDesktopDownload(platform);
 
+  const modelsHref = getLocalizedPath(locale, 'models');
+
   const handleModelsClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (
       !onNavigate ||
@@ -36,7 +39,7 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
       return;
     }
     event.preventDefault();
-    onNavigate('/models');
+    onNavigate(modelsHref);
   };
 
   const desktopPrimaryLabel = t(locale, 'hero.ctaDownloadPlatform', {
@@ -252,7 +255,7 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
               {t(locale, 'download.transparencyBody')}
             </p>
             <a
-              href="/models"
+              href={modelsHref}
               onClick={handleModelsClick}
               className="group mt-3.5 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--signature)] transition-opacity hover:opacity-85"
             >

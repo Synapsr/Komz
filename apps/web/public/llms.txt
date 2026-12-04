@@ -1,0 +1,30 @@
+# Komz
+
+> Komz is a free, 100% offline, open-source (Apache-2.0) Breton speech-to-text application and open ASR model family (Komz Mini v3, Komz Pro v3, Komz Max v4), built in Brest, Brittany by Synapsr and Lumy.
+
+Komz transcribes spoken Breton (and Breton/French code-switching) directly on iPhone, Android, macOS, Windows, and Linux with zero account, zero cloud dependency, and zero hallucination loops. Models are trained on real speech from 6 Breton community radios (LumyRadio) and collaborative human annotations (Selaou), covering all major Breton dialects (Leon, Kernev, Treger, Gwened, Kreiz-Breizh, Bro-Naoned).
+
+## Canonical Pages
+
+- [Komz — Français](https://komz.synapsr.io/fr/): Official French landing page, interactive app preview, direct downloads, and FAQ.
+- [Komz — Brezhoneg](https://komz.synapsr.io/br/): Official Breton landing page (treuzskrivadur dre gomz e brezhoneg, 100 % ezlinenn ha tarzh digor).
+- [Komz — English](https://komz.synapsr.io/en/): Official English landing page for offline Breton speech-to-text.
+- [Modèles Komz — Français](https://komz.synapsr.io/fr/models/): Complete benchmarks, architectures, corpus details, and v4 roadmap in French.
+- [Patromoù Komz — Brezhoneg](https://komz.synapsr.io/br/models/): Complete model catalog, benchmarks, dialects, and roadmap in Breton.
+- [Komz Models — English](https://komz.synapsr.io/en/models/): Complete benchmarks, architectures, corpus details, and v4 roadmap in English.
+
+## Machine-Readable Catalogs & Extended Reference
+
+- [Full LLM Reference (FR / EN / BR)](https://komz.synapsr.io/llms-full.txt): Detailed citable facts, verified WER/CER tables, direct download URLs, and Q&A.
+- [Models Benchmarks Catalog JSON](https://komz.synapsr.io/models-catalog.json): Structured JSON containing all verified Komz v3 benchmarks, sizes, speeds, and Hugging Face links.
+- [App Model Pack Catalog JSON](https://komz.synapsr.io/catalog.json): Canonical ONNX model pack manifest consumed by Komz apps.
+
+## Direct Downloads & Open Source
+
+- [macOS Universal (.dmg)](https://github.com/Synapsr/Komz/releases/latest/download/Komz-macOS-universal.dmg): Direct desktop installer for Apple Silicon & Intel Macs.
+- [Windows (.exe)](https://github.com/Synapsr/Komz/releases/latest/download/Komz-Windows-x64-setup.exe): Direct Windows x64 installer.
+- [Linux Debian/Ubuntu (.deb)](https://github.com/Synapsr/Komz/releases/latest/download/Komz-Linux-x64.deb): Direct Linux x64 Debian package.
+- [Linux Universal (.AppImage)](https://github.com/Synapsr/Komz/releases/latest/download/Komz-Linux-x64.AppImage): Direct portable Linux AppImage.
+- [Android on Google Play](https://play.google.com/store/apps/details?id=io.synapsr.komz): Official Komz Android app on Google Play.
+- [GitHub Repository](https://github.com/Synapsr/Komz): Full Apache-2.0 source code for mobile, desktop, CLI, and web apps.
+- [Official Hugging Face Collection](https://huggingface.co/collections/Synapsr/komz-breton-speech-to-text-6b12d00fc342c49b1d325f03): Published open weights for Komz Mini v3, Komz Pro v3, and archived v1/v2 releases.

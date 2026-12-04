@@ -22,4 +22,4 @@ dependsOn = ["install"]
 cmds = ["/opt/komz-tools/node_modules/.bin/pnpm run build"]
 
 [start]
-cmd = "/opt/komz-tools/node_modules/.bin/serve -s dist -l tcp://0.0.0.0:${PORT:-80}"
+cmd = "/opt/komz-tools/node_modules/.bin/serve dist -l tcp://0.0.0.0:${PORT:-80}"

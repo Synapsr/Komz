@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react';
 import { LINKS, SUPPORTED_LOCALES, t, type Locale } from '../i18n/translations';
+import { getLocalizedPath, type AppRoute } from '../lib/router';
 import type { ThemeMode } from '../lib/theme';
 import { DownloadIcon, GitHubIcon, MoonIcon, StarIcon, SunIcon } from './Icons';
 import { KomzMark } from './KomzLogo';
@@ -17,10 +18,18 @@ export interface FooterProps {
   setLocale: (next: Locale) => void;
   theme: ThemeMode;
   toggleTheme: () => void;
+  route?: AppRoute;
   onNavigate?: (target: string) => void;
 }
 
-export function Footer({ locale, setLocale, theme, toggleTheme, onNavigate }: FooterProps) {
+export function Footer({
+  locale,
+  setLocale,
+  theme,
+  toggleTheme,
+  route = 'home',
+  onNavigate,
+}: FooterProps) {
   const handleInternalClick = (target: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (
       !onNavigate ||
@@ -35,6 +44,26 @@ export function Footer({ locale, setLocale, theme, toggleTheme, onNavigate }: Fo
     event.preventDefault();
     onNavigate(target);
   };
+
+  const handleLocaleClick = (next: Locale) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
+      return;
+    }
+    event.preventDefault();
+    setLocale(next);
+  };
+
+  const homeHref = getLocalizedPath(locale, 'home');
+  const downloadHref = getLocalizedPath(locale, 'home', '#download');
+  const modelsHref = getLocalizedPath(locale, 'models');
+  const aboutHref = getLocalizedPath(locale, 'home', '#about');
+  const faqHref = getLocalizedPath(locale, 'home', '#faq');
 
   return (
     <footer className="px-3 pt-6 pb-3 sm:px-5 sm:pt-10 sm:pb-5 lg:px-7 lg:pb-6">
@@ -61,8 +90,8 @@ export function Footer({ locale, setLocale, theme, toggleTheme, onNavigate }: Fo
               <span className="sky-glow w-full sm:w-auto">
                 <span aria-hidden="true" className="sky-glow-ring" />
                 <a
-                  href="/#download"
-                  onClick={handleInternalClick('/#download')}
+                  href={downloadHref}
+                  onClick={handleInternalClick(downloadHref)}
                   className="inline-flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full bg-white px-7 text-[15px] font-semibold tracking-[-0.01em] text-[#0A0A0B] shadow-[var(--shadow-md)] transition-transform hover:bg-[#F5F5F7] active:scale-[0.98] sm:w-auto"
                 >
                   <DownloadIcon className="h-[18px] w-[18px]" />
@@ -87,8 +116,8 @@ export function Footer({ locale, setLocale, theme, toggleTheme, onNavigate }: Fo
           <div className="mx-auto max-w-[1100px] border-t border-white/15 px-6 py-6 sm:px-8">
             <div className="flex flex-col items-center justify-between gap-5 md:flex-row">
               <a
-                href="/"
-                onClick={handleInternalClick('/')}
+                href={homeHref}
+                onClick={handleInternalClick(homeHref)}
                 className="inline-flex items-center gap-2.5 text-white transition-opacity hover:opacity-90"
               >
                 <KomzMark size={26} />
@@ -97,18 +126,25 @@ export function Footer({ locale, setLocale, theme, toggleTheme, onNavigate }: Fo
 
               <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[14px] font-medium text-white/85">
                 <a
-                  href="/models"
-                  onClick={handleInternalClick('/models')}
+                  href={modelsHref}
+                  onClick={handleInternalClick(modelsHref)}
                   className="transition-colors hover:text-white"
                 >
                   {t(locale, 'footer.linkModels')}
                 </a>
                 <a
-                  href="/#about"
-                  onClick={handleInternalClick('/#about')}
+                  href={aboutHref}
+                  onClick={handleInternalClick(aboutHref)}
                   className="transition-colors hover:text-white"
                 >
                   {t(locale, 'footer.linkAbout')}
+                </a>
+                <a
+                  href={faqHref}
+                  onClick={handleInternalClick(faqHref)}
+                  className="transition-colors hover:text-white"
+                >
+                  {t(locale, 'footer.linkFaq')}
                 </a>
                 <a
                   href={LINKS.github}
@@ -135,8 +171,14 @@ export function Footer({ locale, setLocale, theme, toggleTheme, onNavigate }: Fo
                   {t(locale, 'footer.linkContributing')}
                 </a>
                 <a
-                  href="/#about"
-                  onClick={handleInternalClick('/#about')}
+                  href="/llms.txt"
+                  className="transition-colors hover:text-white"
+                >
+                  {t(locale, 'footer.linkLlms')}
+                </a>
+                <a
+                  href={aboutHref}
+                  onClick={handleInternalClick(aboutHref)}
                   className="transition-colors hover:text-white"
                 >
                   {t(locale, 'footer.madeBy')}
@@ -149,22 +191,28 @@ export function Footer({ locale, setLocale, theme, toggleTheme, onNavigate }: Fo
                   aria-label={t(locale, 'nav.switchLang')}
                   className="inline-flex items-center rounded-full border border-white/20 bg-black/15 p-0.5 text-[12px] font-semibold backdrop-blur-md"
                 >
-                  {SUPPORTED_LOCALES.map((code) => (
-                    <button
-                      key={code}
-                      type="button"
-                      title={LOCALE_TITLES[code]}
-                      onClick={() => setLocale(code)}
-                      aria-pressed={locale === code}
-                      className={`cursor-pointer rounded-full px-2.5 py-1 uppercase transition-colors ${
-                        locale === code
-                          ? 'bg-white text-[#0A0A0B]'
-                          : 'text-white/85 hover:text-white'
-                      }`}
-                    >
-                      {code.toUpperCase()}
-                    </button>
-                  ))}
+                  {SUPPORTED_LOCALES.map((code) => {
+                    const targetHref = getLocalizedPath(code, route);
+                    const active = locale === code;
+                    return (
+                      <a
+                        key={code}
+                        href={targetHref}
+                        hrefLang={code}
+                        title={LOCALE_TITLES[code]}
+                        onClick={handleLocaleClick(code)}
+                        aria-current={active ? 'page' : undefined}
+                        data-lang-switch={code}
+                        className={`rounded-full px-2.5 py-1 uppercase transition-colors ${
+                          active
+                            ? 'bg-white text-[#0A0A0B]'
+                            : 'text-white/85 hover:text-white'
+                        }`}
+                      >
+                        {code.toUpperCase()}
+                      </a>
+                    );
+                  })}
                 </div>
 
                 <button

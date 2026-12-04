@@ -1,14 +1,38 @@
+import type { MouseEvent } from 'react';
 import { LINKS, t, type Locale } from '../i18n/translations';
 import { platformToDownloadGroup, type DetectedPlatform } from '../lib/platform';
-import { AndroidIcon, AppleIcon, ArrowUpRightIcon, DesktopIcon, DownloadIcon } from './Icons';
+import {
+  AndroidIcon,
+  AppleIcon,
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  DesktopIcon,
+  DownloadIcon,
+} from './Icons';
 
 export interface DownloadSectionProps {
   locale: Locale;
   platform: DetectedPlatform;
+  onNavigate?: (target: string) => void;
 }
 
-export function DownloadSection({ locale, platform }: DownloadSectionProps) {
+export function DownloadSection({ locale, platform, onNavigate }: DownloadSectionProps) {
   const detectedGroup = platformToDownloadGroup(platform);
+
+  const handleModelsClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      !onNavigate ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
+      return;
+    }
+    event.preventDefault();
+    onNavigate('/models');
+  };
 
   const cards = [
     {
@@ -158,13 +182,21 @@ export function DownloadSection({ locale, platform }: DownloadSectionProps) {
             aria-hidden="true"
             className="mt-2 inline-block h-2 w-2 shrink-0 rounded-full bg-[var(--signature)]"
           />
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="text-[14px] font-semibold text-[var(--text-primary)]">
               {t(locale, 'download.transparencyTitle')}
             </p>
             <p className="mt-1 text-[14px] leading-[1.6] text-[var(--text-secondary)]">
               {t(locale, 'download.transparencyBody')}
             </p>
+            <a
+              href="/models"
+              onClick={handleModelsClick}
+              className="group mt-3.5 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--signature)] transition-opacity hover:opacity-85"
+            >
+              <span>{t(locale, 'download.modelsCta')}</span>
+              <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </a>
           </div>
         </div>
       </div>

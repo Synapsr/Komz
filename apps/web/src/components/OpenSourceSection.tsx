@@ -1,11 +1,27 @@
+import type { MouseEvent } from 'react';
 import { LINKS, t, type Locale } from '../i18n/translations';
-import { ArrowUpRightIcon, GitHubIcon } from './Icons';
+import { ArrowRightIcon, ArrowUpRightIcon, GitHubIcon } from './Icons';
 
 export interface OpenSourceSectionProps {
   locale: Locale;
+  onNavigate?: (target: string) => void;
 }
 
-export function OpenSourceSection({ locale }: OpenSourceSectionProps) {
+export function OpenSourceSection({ locale, onNavigate }: OpenSourceSectionProps) {
+  const handleModelsClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      !onNavigate ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
+      return;
+    }
+    event.preventDefault();
+    onNavigate('/models');
+  };
   const resources = [
     {
       title: t(locale, 'openSource.link1.title'),
@@ -63,6 +79,17 @@ export function OpenSourceSection({ locale }: OpenSourceSectionProps) {
             <p className="mt-4 text-[16px] leading-[1.62] text-[var(--text-secondary)]">
               {t(locale, 'openSource.body')}
             </p>
+
+            <div className="mt-6">
+              <a
+                href="/models"
+                onClick={handleModelsClick}
+                className="group inline-flex items-center gap-2 rounded-full bg-[var(--bg)] px-5 py-2.5 text-[14px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-colors hover:bg-[var(--surface-pressed)]"
+              >
+                <span>{t(locale, 'openSource.modelsCta')}</span>
+                <ArrowRightIcon className="h-4 w-4 text-[var(--signature)] transition-transform group-hover:translate-x-0.5" />
+              </a>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3">

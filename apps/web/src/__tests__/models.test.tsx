@@ -1,0 +1,172 @@
+/// <reference types="vite/client" />
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../App';
+import { LINKS, t } from '../i18n/translations';
+import { resolveRoute } from '../lib/router';
+
+const allSourceFiles = import.meta.glob('/src/**/*.{ts,tsx,css}', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+}) as Record<string, string>;
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.history.replaceState(null, '', '/');
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe('routing and ModelsPage', () => {
+  it('resolves /, /models, and /modeles cleanly', () => {
+    expect(resolveRoute('/')).toEqual({ route: 'home', canonicalPath: '/' });
+    expect(resolveRoute('/models')).toEqual({ route: 'models', canonicalPath: '/models' });
+    expect(resolveRoute('/models/')).toEqual({ route: 'models', canonicalPath: '/models' });
+    expect(resolveRoute('/modeles')).toEqual({ route: 'models', canonicalPath: '/models' });
+    expect(resolveRoute('/MODELES/')).toEqual({ route: 'models', canonicalPath: '/models' });
+    expect(resolveRoute('/unknown')).toEqual({ route: 'home', canonicalPath: '/' });
+  });
+
+  it('redirects /modeles to /models and updates document title', async () => {
+    window.history.replaceState(null, '', '/modeles');
+    const { container } = render(<App />);
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/models');
+    });
+
+    expect(document.title).toBe(t('fr', 'models.meta.title'));
+    expect(container.textContent).toContain('Komz Mini v3');
+    expect(container.textContent).toContain('Komz Pro v3');
+    expect(container.textContent).toContain('Komz Max v4');
+  });
+
+  it('navigates between / and /models via header links and updates document title', async () => {
+    const { container, getAllByRole } = render(<App />);
+
+    expect(document.title).toBe(t('fr', 'meta.title'));
+
+    const modelsLinks = getAllByRole('link', { name: /modèles/i });
+    fireEvent.click(modelsLinks[0]);
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/models');
+      expect(document.title).toBe(t('fr', 'models.meta.title'));
+    });
+
+    const activeNavLink = container.querySelector('header a[href="/models"]');
+    expect(activeNavLink?.getAttribute('aria-current')).toBe('page');
+
+    const homeLogo = container.querySelector('header a[href="/"]');
+    expect(homeLogo).not.toBeNull();
+    fireEvent.click(homeLogo!);
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/');
+      expect(document.title).toBe(t('fr', 'meta.title'));
+    });
+  });
+
+  it('renders verified lineup specs, benchmarks, archives, dialects, roadmap, and links on /models', () => {
+    window.history.replaceState(null, '', '/models');
+    const { container } = render(<App />);
+    const text = container.textContent ?? '';
+
+    // Lineup models & verified specs
+    expect(text).toContain('Komz Mini v3');
+    expect(text).toContain('136,5 Mo');
+    expect(text).toContain('86× RT');
+    expect(text).toContain('1 459× RT');
+
+    expect(text).toContain('Komz Pro v3');
+    expect(text).toContain('670,6 Mo');
+    expect(text).toContain('23× RT');
+    expect(text).toContain('540× RT');
+
+    expect(text).toContain('Komz Max v4');
+    expect(text).toContain('~830 Mo');
+    expect(text).toContain('1,6 Go');
+    expect(text).toContain('809M');
+
+    // Transparent benchmarks & external baseline
+    expect(text).toContain('bretagne-whisper-ct2');
+    expect(text).toContain('19,02 %');
+    expect(text).toContain('18,76 %');
+    expect(text).toContain('46,00 %');
+    expect(text).toContain('22,52 % / 10,10 %');
+    expect(text).toContain('21,50 % / 9,24 %');
+    expect(text).toContain('10,71 %');
+    expect(text).toContain('21,11 %');
+    expect(text).toContain('47,14 %');
+    expect(text).toContain('24,14 %');
+    expect(text).toContain('26,33 % / 10,74 %');
+    expect(text).toContain('15,10 %');
+    expect(text).toContain('52,21 %');
+    expect(text).toContain('17,14 % / 11,79 %');
+
+    // Archives
+    expect(text).toContain('Komz Mini v1');
+    expect(text).toContain('21,70 %');
+    expect(text).toContain('50,62 %');
+    expect(text).toContain('Komz Pro v2');
+    expect(text).toContain('26,60 %');
+    expect(text).toContain('56,32 %');
+
+    // 6 dialects & v4 roadmap
+    for (const dialect of [
+      'Léon',
+      'Cornouaille',
+      'Trégor',
+      'Vannetais',
+      'Centre-Bretagne',
+      'Pays Nantais',
+    ]) {
+      expect(text).toContain(dialect);
+    }
+    expect(text).toContain('Komz Mini v4');
+    expect(text).toContain('Komz Pro v4');
+
+    // Contribution links
+    const hrefs = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain(LINKS.selaou);
+    expect(hrefs).toContain(LINKS.github);
+    expect(hrefs).toContain(LINKS.modelContract);
+  });
+
+  it('switches /models copy and document title cleanly to EN', async () => {
+    window.history.replaceState(null, '', '/models');
+    const { container, getAllByRole } = render(<App />);
+
+    const enButtons = getAllByRole('button', { name: 'EN' });
+    fireEvent.click(enButtons[0]);
+
+    await waitFor(() => {
+      expect(document.title).toBe(t('en', 'models.meta.title'));
+    });
+
+    expect(container.textContent).toContain('Three open models, built for Breton.');
+    expect(container.textContent).toContain('136.5 MB');
+    expect(container.textContent).toContain('46.00%');
+  });
+
+  it('contains zero legacy non-Komz model names and zero private local paths across apps/web/src', () => {
+    const legacyPattern = new RegExp(['lumy', 'br'].join('-?'), 'i');
+    const privatePathPattern = /\/home\/[a-zA-Z0-9._-]+/;
+    const entries = Object.entries(allSourceFiles);
+
+    expect(entries.length).toBeGreaterThan(10);
+
+    for (const [filePath, content] of entries) {
+      expect(legacyPattern.test(content), `legacy naming found in ${filePath}`).toBe(false);
+      expect(privatePathPattern.test(content), `private local path found in ${filePath}`).toBe(
+        false
+      );
+    }
+  });
+});

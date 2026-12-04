@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { LINKS, t, type Locale } from '../i18n/translations';
 import type { ThemeMode } from '../lib/theme';
 import { DownloadIcon, GitHubIcon, MoonIcon, StarIcon, SunIcon } from './Icons';
@@ -10,9 +11,25 @@ export interface FooterProps {
   setLocale: (next: Locale) => void;
   theme: ThemeMode;
   toggleTheme: () => void;
+  onNavigate?: (target: string) => void;
 }
 
-export function Footer({ locale, setLocale, theme, toggleTheme }: FooterProps) {
+export function Footer({ locale, setLocale, theme, toggleTheme, onNavigate }: FooterProps) {
+  const handleInternalClick = (target: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      !onNavigate ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
+      return;
+    }
+    event.preventDefault();
+    onNavigate(target);
+  };
+
   return (
     <footer className="px-3 pt-6 pb-3 sm:px-5 sm:pt-10 sm:pb-5 lg:px-7 lg:pb-6">
       <div className="mx-auto max-w-[1280px]">
@@ -38,7 +55,8 @@ export function Footer({ locale, setLocale, theme, toggleTheme }: FooterProps) {
               <span className="sky-glow w-full sm:w-auto">
                 <span aria-hidden="true" className="sky-glow-ring" />
                 <a
-                  href="#download"
+                  href="/#download"
+                  onClick={handleInternalClick('/#download')}
                   className="inline-flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full bg-white px-7 text-[15px] font-semibold tracking-[-0.01em] text-[#0A0A0B] shadow-[var(--shadow-md)] transition-transform hover:bg-[#F5F5F7] active:scale-[0.98] sm:w-auto"
                 >
                   <DownloadIcon className="h-[18px] w-[18px]" />
@@ -63,7 +81,8 @@ export function Footer({ locale, setLocale, theme, toggleTheme }: FooterProps) {
           <div className="mx-auto max-w-[1100px] border-t border-white/15 px-6 py-6 sm:px-8">
             <div className="flex flex-col items-center justify-between gap-5 md:flex-row">
               <a
-                href="#top"
+                href="/"
+                onClick={handleInternalClick('/')}
                 className="inline-flex items-center gap-2.5 text-white transition-opacity hover:opacity-90"
               >
                 <KomzMark size={26} />
@@ -72,7 +91,15 @@ export function Footer({ locale, setLocale, theme, toggleTheme }: FooterProps) {
 
               <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[14px] font-medium text-white/85">
                 <a
-                  href="#about"
+                  href="/models"
+                  onClick={handleInternalClick('/models')}
+                  className="transition-colors hover:text-white"
+                >
+                  {t(locale, 'footer.linkModels')}
+                </a>
+                <a
+                  href="/#about"
+                  onClick={handleInternalClick('/#about')}
                   className="transition-colors hover:text-white"
                 >
                   {t(locale, 'footer.linkAbout')}
@@ -102,7 +129,8 @@ export function Footer({ locale, setLocale, theme, toggleTheme }: FooterProps) {
                   {t(locale, 'footer.linkContributing')}
                 </a>
                 <a
-                  href="#about"
+                  href="/#about"
+                  onClick={handleInternalClick('/#about')}
                   className="transition-colors hover:text-white"
                 >
                   {t(locale, 'footer.madeBy')}

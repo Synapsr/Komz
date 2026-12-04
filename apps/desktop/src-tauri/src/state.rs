@@ -1,7 +1,7 @@
 use crate::audio_capture::MicCaptureHandle;
 use komz_core::asr::AsrEngine;
 use komz_core::audio::write_wav_16k_mono_pcm16;
-use komz_core::catalog::{is_legacy_french_pack_id, Catalog, DEFAULT_PACK_ID};
+use komz_core::catalog::{Catalog, DEFAULT_PACK_ID};
 use komz_core::feedback::FeedbackQueue;
 use komz_core::installer::{list_installed_packs, pack_dir_for, InstalledPack};
 use komz_core::live::LiveAsrPipeline;
@@ -83,11 +83,12 @@ impl AppState {
             .map(|p| p.id.clone())
     }
 
-    /// Gently migrate settings from legacy temporary French packs when appropriate.
+    /// Gently migrate settings away from unknown legacy packs absent from the active catalog when appropriate.
     pub fn load_migrated_settings(&self) -> Result<(AppSettings, Vec<InstalledPack>), String> {
         let mut settings = self.store.load_settings().map_err(|e| e.to_string())?;
         let installed =
             list_installed_packs(&self.store.models_dir()).map_err(|e| e.to_string())?;
+        let catalog = self.latest_known_catalog();
         let mut changed = false;
 
         if let Some(active) = settings.active_pack_id.clone() {
@@ -95,14 +96,14 @@ impl AppState {
             if !active_installed {
                 settings.active_pack_id = Self::preferred_installed_pack_id(&installed);
                 changed = true;
-            } else if is_legacy_french_pack_id(&active) {
-                // If a Breton pack is already installed alongside a legacy French pack, migrate automatically.
-                if let Some(breton) = installed
+            } else if catalog.find_pack(&active).is_none() {
+                // If an active catalog pack is already installed alongside an unknown legacy pack, migrate automatically.
+                if let Some(preferred) = installed
                     .iter()
                     .find(|p| p.id == DEFAULT_PACK_ID)
-                    .or_else(|| installed.iter().find(|p| p.language == "br"))
+                    .or_else(|| installed.iter().find(|p| catalog.find_pack(&p.id).is_some()))
                 {
-                    settings.active_pack_id = Some(breton.id.clone());
+                    settings.active_pack_id = Some(preferred.id.clone());
                     changed = true;
                 }
             }
@@ -118,11 +119,11 @@ impl AppState {
         Ok((settings, installed))
     }
 
-    /// Return the latest locally cached OTA catalog if valid and non-legacy, else embedded.
+    /// Return the latest locally cached OTA catalog if valid and containing Breton packs, else embedded.
     pub fn latest_known_catalog(&self) -> Catalog {
         self.store
             .load_cached_catalog()
-            .filter(|cat| cat.packs.iter().any(|p| !is_legacy_french_pack_id(&p.id)))
+            .filter(|cat| cat.packs.iter().any(|p| p.language == "br"))
             .unwrap_or_else(Catalog::embedded)
     }
 
@@ -230,16 +231,16 @@ mod tests {
     }
 
     #[test]
-    fn migrates_legacy_french_active_pack_to_komz_mini_v3_when_installed() {
+    fn migrates_legacy_active_pack_to_komz_mini_v3_when_installed() {
         let tmp = std::env::temp_dir().join(format!("komz-state-test-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&tmp).unwrap();
         let state = AppState::new(tmp.clone(), tmp.join("silero_vad.onnx")).unwrap();
 
-        write_dummy_pack(&state.store.models_dir(), "fr-fastconformer-115m-int8", "fr", None);
+        write_dummy_pack(&state.store.models_dir(), "legacy-pack-v1", "br", None);
         write_dummy_pack(&state.store.models_dir(), "komz-mini-v3", "br", Some("mini"));
 
         let mut settings = state.store.load_settings().unwrap();
-        settings.active_pack_id = Some("fr-fastconformer-115m-int8".to_string());
+        settings.active_pack_id = Some("legacy-pack-v1".to_string());
         state.store.save_settings(&settings).unwrap();
 
         let (migrated, _) = state.load_migrated_settings().unwrap();
@@ -249,13 +250,13 @@ mod tests {
     }
 
     #[test]
-    fn clears_missing_legacy_french_pack_id_gently() {
+    fn clears_missing_legacy_pack_id_gently() {
         let tmp = std::env::temp_dir().join(format!("komz-state-test-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&tmp).unwrap();
         let state = AppState::new(tmp.clone(), tmp.join("silero_vad.onnx")).unwrap();
 
         let mut settings = state.store.load_settings().unwrap();
-        settings.active_pack_id = Some("fr-parakeet-tdt-0.6b-v3-int8".to_string());
+        settings.active_pack_id = Some("legacy-pack-v1".to_string());
         state.store.save_settings(&settings).unwrap();
 
         let (migrated, installed) = state.load_migrated_settings().unwrap();

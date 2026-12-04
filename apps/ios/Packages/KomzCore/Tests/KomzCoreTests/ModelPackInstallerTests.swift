@@ -33,16 +33,17 @@ final class ModelPackInstallerTests: XCTestCase {
         let sha = try installer.sha256Hex(of: archiveURL)
 
         let pack = ModelPackDescriptor(
-            id: "fr-fastconformer-115m-int8",
-            name: "Light Test",
-            language: "fr",
-            version: "1.0",
+            id: "komz-mini-v3",
+            name: "Komz Mini v3 — Breton (Recommended)",
+            language: "br",
+            tier: "mini",
+            version: "3.0",
             featureDim: 80,
             downloadSize: Int64(bz2Data.count),
-            recommendedFor: ["mobile"],
+            recommendedFor: ["mobile", "desktop"],
             archive: ModelArchiveDescriptor(
                 format: "tar.bz2",
-                url: URL(string: "https://example.org/light.tar.bz2")!,
+                url: URL(string: "https://example.org/komz-mini-v3.tar.bz2")!,
                 sha256: sha
             )
         )
@@ -54,7 +55,7 @@ final class ModelPackInstallerTests: XCTestCase {
             modelsRoot: modelsRoot
         )
 
-        XCTAssertEqual(installed.id, "fr-fastconformer-115m-int8")
+        XCTAssertEqual(installed.id, "komz-mini-v3")
         XCTAssertEqual(installed.config.featureDim, 80)
         XCTAssertEqual(installed.config.sampleRate, 16_000)
         XCTAssertEqual(installed.config.modelType, "nemo_transducer")

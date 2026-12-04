@@ -123,10 +123,10 @@ public struct ModelPackDescriptor: Codable, Sendable, Equatable, Identifiable {
             return tier.lowercased()
         }
         let lowerID = id.lowercased()
-        if lowerID.contains("mini") || lowerID.contains("fastconformer") {
+        if lowerID.contains("mini") {
             return "mini"
         }
-        if lowerID.contains("pro") || lowerID.contains("parakeet") {
+        if lowerID.contains("pro") {
             return "pro"
         }
         return nil

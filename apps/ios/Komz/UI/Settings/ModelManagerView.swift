@@ -144,7 +144,7 @@ struct ModelManagerView: View {
 
     private func updateAvailableBanner(for pack: ModelPackDescriptor) -> some View {
         let packName = PackDisplayHelper.displayName(for: pack)
-        let isLegacyMigration = appState.modelManager.hasLegacyTemporaryPackOnly
+        let isLegacyMigration = appState.modelManager.hasLegacyPackOnly
         let title = isLegacyMigration
             ? KomzStrings.override("packs.legacy_banner.title")
             : KomzStrings.override("packs.update_banner.title")

@@ -92,10 +92,6 @@ internal final class DownloadDelegateBridge: NSObject, URLSessionDownloadDelegat
 @Observable
 public final class ModelDownloadManager {
     private static let activePackKey = "komz.activeModelPackId"
-    public static let legacyTemporaryPackIDs: Set<String> = [
-        "fr-fastconformer-115m-int8",
-        "fr-parakeet-tdt-0.6b-v3-int8",
-    ]
 
     public private(set) var catalog: ModelCatalog = .embeddedDefault
     public private(set) var installedPacks: [InstalledModelPack] = []
@@ -190,12 +186,14 @@ public final class ModelDownloadManager {
             ?? catalog.packs.first
     }
 
-    public var hasLegacyTemporaryPackOnly: Bool {
-        !installedPacks.isEmpty && installedPacks.allSatisfy { Self.legacyTemporaryPackIDs.contains($0.id) }
+    public var hasLegacyPackOnly: Bool {
+        !installedPacks.isEmpty && installedPacks.allSatisfy { isLegacyPack($0.id) }
     }
 
+    /// Returns `true` if `packID` is an unknown/retired legacy pack absent from the active catalog
+    /// and without a recognized active tier (`mini` / `pro`).
     public func isLegacyPack(_ packID: String) -> Bool {
-        Self.legacyTemporaryPackIDs.contains(packID)
+        !catalog.packs.contains(where: { $0.id == packID }) && Self.inferTier(from: packID) == nil
     }
 
     public func isInstalled(packID: String) -> Bool {
@@ -207,7 +205,7 @@ public final class ModelDownloadManager {
     }
 
     /// Returns `true` when `pack` represents a newer version or generation than what the user
-    /// currently has installed (for the same pack ID, same tier, or migrating from a legacy French pack).
+    /// currently has installed (for the same pack ID, same tier, or migrating from an unknown legacy pack).
     public func isUpdateAvailable(for pack: ModelPackDescriptor) -> Bool {
         if let installedSameID = installedPacks.first(where: { $0.id == pack.id }) {
             if let remoteVersion = pack.version, !remoteVersion.isEmpty,
@@ -228,7 +226,7 @@ public final class ModelDownloadManager {
             }
         }
 
-        if hasLegacyTemporaryPackOnly, pack.id == defaultPack?.id {
+        if hasLegacyPackOnly, pack.id == defaultPack?.id {
             return true
         }
 
@@ -237,7 +235,7 @@ public final class ModelDownloadManager {
 
     /// First catalog pack that offers a 1-tap update for the user's currently installed voice.
     public var availableUpdatePack: ModelPackDescriptor? {
-        if hasLegacyTemporaryPackOnly {
+        if hasLegacyPackOnly {
             return defaultPack
         }
         if let active = activePack {
@@ -434,14 +432,14 @@ public final class ModelDownloadManager {
 
     private func preferredInstalledPack() -> InstalledModelPack? {
         installedPacks.first(where: { $0.id == PackDisplayHelper.lightPackID })
-            ?? installedPacks.first(where: { !Self.legacyTemporaryPackIDs.contains($0.id) })
+            ?? installedPacks.first(where: { !isLegacyPack($0.id) })
             ?? installedPacks.first
     }
 
     private static func inferTier(from packID: String) -> String? {
         let lower = packID.lowercased()
-        if lower.contains("mini") || lower.contains("fastconformer") { return "mini" }
-        if lower.contains("pro") || lower.contains("parakeet") { return "pro" }
+        if lower.contains("mini") { return "mini" }
+        if lower.contains("pro") { return "pro" }
         return nil
     }
 

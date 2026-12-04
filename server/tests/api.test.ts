@@ -356,7 +356,7 @@ describe('Komz Feedback Server API contract', () => {
           rating: 'bad',
           transcript: 'Kenavo ar vech all',
           correctedText: "Kenavo ar wech all !",
-          modelId: 'fr-parakeet-tdt-0.6b-v3-int8',
+          modelId: 'komz-pro-v3',
           app: { platform: 'linux', version: '0.1.0' },
         }),
       ),
@@ -418,7 +418,7 @@ describe('Komz Feedback Server API contract', () => {
       text: 'Bonjour le monde',
       transcript: 'Bonjour le monde',
       rating: 'good',
-      model_id: 'fr-fastconformer-115m-int8',
+      model_id: 'komz-mini-v3',
       duration: 0.5,
       platform: 'ios',
     });
@@ -431,7 +431,7 @@ describe('Komz Feedback Server API contract', () => {
       text: 'Kenavo ar wech all !',
       transcript: 'Kenavo ar vech all',
       rating: 'bad',
-      model_id: 'fr-parakeet-tdt-0.6b-v3-int8',
+      model_id: 'komz-pro-v3',
       duration: 1,
       platform: 'linux',
     });

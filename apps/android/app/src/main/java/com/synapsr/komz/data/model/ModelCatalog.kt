@@ -114,10 +114,11 @@ object ModelCatalogRepository {
     const val LIGHT_PACK_ID = "komz-mini-v3"
     const val PRO_PACK_ID = "komz-pro-v3"
 
-    val LEGACY_PACK_IDS: Set<String> = setOf(
-        "fr-fastconformer-115m-int8",
-        "fr-parakeet-tdt-0.6b-v3-int8"
-    )
+    /**
+     * Returns true if [packId] is absent from [catalog] (e.g. an unknown or retired legacy pack).
+     */
+    fun isLegacyPackId(packId: String, catalog: ModelCatalog = embeddedCatalog()): Boolean =
+        catalog.packs.none { it.id == packId }
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -270,8 +271,8 @@ object ModelCatalogRepository {
     }
 
     /**
-     * Resolves which installed pack should be active, gently migrating away from legacy temporary
-     * French packs when a Breton v3 (or newer) pack is already present.
+     * Resolves which installed pack should be active, gently preferring a pack present in the
+     * active [catalog] over an unknown or retired legacy pack when both are installed.
      */
     fun resolvePreferredActivePack(
         installedPacks: List<InstalledModelPack>,
@@ -279,19 +280,20 @@ object ModelCatalogRepository {
         catalog: ModelCatalog
     ): InstalledModelPack? {
         if (installedPacks.isEmpty()) return null
+        val catalogIds = catalog.packs.map { it.id }.toSet()
         val savedPack = savedActiveId?.let { id -> installedPacks.firstOrNull { it.id == id } }
-        if (savedPack != null && savedPack.id !in LEGACY_PACK_IDS) {
+        if (savedPack != null && savedPack.id in catalogIds) {
             return savedPack
         }
-        val nonLegacy = installedPacks.filter { it.id !in LEGACY_PACK_IDS }
-        if (nonLegacy.isNotEmpty()) {
+        val catalogInstalled = installedPacks.filter { it.id in catalogIds }
+        if (catalogInstalled.isNotEmpty()) {
             val recommendedIds = catalog.packs
                 .filter { it.isRecommendedForMobile }
                 .map { it.id }
                 .toSet()
-            return nonLegacy.firstOrNull { it.id == LIGHT_PACK_ID }
-                ?: nonLegacy.firstOrNull { it.id in recommendedIds }
-                ?: nonLegacy.first()
+            return catalogInstalled.firstOrNull { it.id == LIGHT_PACK_ID }
+                ?: catalogInstalled.firstOrNull { it.id in recommendedIds }
+                ?: catalogInstalled.first()
         }
         return savedPack ?: installedPacks.first()
     }
@@ -299,7 +301,7 @@ object ModelCatalogRepository {
     /**
      * Detects whether the current [catalog] offers a newer model update for [activePack]
      * (either a future version like v4 for the same tier, a newer version of the same pack id,
-     * or a migration from a legacy temporary French pack to Breton v3).
+     * or a gentle upgrade from an unknown legacy pack absent from the active OTA catalog).
      */
     fun findAvailableUpdate(
         catalog: ModelCatalog,
@@ -309,21 +311,9 @@ object ModelCatalogRepository {
         if (activePack == null || catalog.packs.isEmpty()) return null
         val installedIds = installedPacks.map { it.id }.toSet()
 
-        if (activePack.id in LEGACY_PACK_IDS) {
-            val preferPro = activePack.id.contains("parakeet", ignoreCase = true) ||
-                activePack.id.contains("pro", ignoreCase = true)
-            val target = if (preferPro) {
-                catalog.packs.firstOrNull { it.isProTier }
-            } else {
-                catalog.packs.firstOrNull { it.isRecommendedForMobile }
-                    ?: catalog.packs.firstOrNull { it.isMiniTier }
-            } ?: catalog.packs.firstOrNull()
-            return target?.takeIf { it.id !in installedIds }
-        }
-
         val sameIdPack = catalog.packs.firstOrNull { it.id == activePack.id }
-        if (sameIdPack != null && isNewerVersion(sameIdPack.version, activePack.config.version)) {
-            return sameIdPack
+        if (sameIdPack != null) {
+            return sameIdPack.takeIf { isNewerVersion(it.version, activePack.config.version) }
         }
 
         val activeTier = inferTier(activePack.config.tier, activePack.id)
@@ -340,8 +330,18 @@ object ModelCatalogRepository {
             if (newerTierPack != null) {
                 return newerTierPack
             }
+            return null
         }
-        return null
+
+        // Unknown / retired legacy pack absent from the current OTA catalog.
+        val preferPro = activePack.config.featureDim >= 128
+        val target = if (preferPro) {
+            catalog.packs.firstOrNull { it.isProTier }
+        } else {
+            catalog.packs.firstOrNull { it.isRecommendedForMobile }
+                ?: catalog.packs.firstOrNull { it.isMiniTier }
+        } ?: catalog.packs.firstOrNull()
+        return target?.takeIf { it.id !in installedIds }
     }
 
     fun hasUpdateForPack(catalogPack: ModelPack, installedPack: InstalledModelPack?): Boolean {

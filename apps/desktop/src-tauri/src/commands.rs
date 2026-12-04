@@ -4,7 +4,7 @@ use komz_core::asr::{
     transcribe_samples_with_vad, TranscriptSegment, VadSegmenter, VadSettings,
 };
 use komz_core::audio::decode_audio_file_to_16k;
-use komz_core::catalog::{available_disk_space, is_legacy_french_pack_id, Catalog};
+use komz_core::catalog::{available_disk_space, Catalog};
 use komz_core::feedback::{build_feedback_metadata, QueueFlushReport};
 use komz_core::installer::{
     delete_pack as core_delete_pack, install_pack, list_installed_packs, InstalledPack,
@@ -201,9 +201,10 @@ pub async fn download_pack(
 
     let installed = res.map_err(|e| e.to_string())?;
 
-    // Activate automatically on first install, migration from legacy French pack,
+    // Activate automatically on first install, migration from an unknown legacy pack,
     // or 1-click update of the active pack / tier.
     let installed_all = list_installed_packs(&models_dir).unwrap_or_default();
+    let known_catalog = state.latest_known_catalog();
     let mut updated_settings = state.store.load_settings().map_err(|e| e.to_string())?;
     let current_active = updated_settings.active_pack_id.clone();
     let current_active_tier = current_active.as_deref().and_then(|aid| {
@@ -216,7 +217,11 @@ pub async fn download_pack(
     let should_activate = match current_active.as_deref() {
         None => true,
         Some(active_id) if active_id == installed.id => true,
-        Some(active_id) if is_legacy_french_pack_id(active_id) && installed.language == "br" => {
+        Some(active_id)
+            if known_catalog.find_pack(active_id).is_none()
+                && current_active_tier.is_none()
+                && installed.language == "br" =>
+        {
             true
         }
         Some(_)

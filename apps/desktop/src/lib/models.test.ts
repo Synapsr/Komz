@@ -8,8 +8,8 @@ import {
   findAvailableVoiceUpdate,
   inferPackTier,
   isCatalogPackUpdateForInstalled,
-  isLegacyFrenchPackId,
   isRecommendedPack,
+  isUnknownLegacyPackId,
   packApproxSizeLabel,
   packDescription,
   packDisplayName,
@@ -55,7 +55,7 @@ describe("Breton v3 model helpers", () => {
       packDescription(mini, en),
       packDescription(pro, en),
     ]) {
-      expect(text).not.toMatch(/parakeet|fastconformer|int8|featuredim|sherpa/i);
+      expect(text).not.toMatch(/parakeet|fastconformer|int8|featuredim|sherpa|temporaire|temporary/i);
     }
 
     expect(packDescription(mini, fr)).toBe("Rapide et léger, idéal au quotidien");
@@ -80,20 +80,20 @@ describe("Breton v3 model helpers", () => {
     expect(packLanguageLabel(pro, en)).toBe("Breton + 25 languages (br)");
   });
 
-  it("detects legacy French packs and offers gentle migration to komz-mini-v3", () => {
-    expect(isLegacyFrenchPackId("fr-fastconformer-115m-int8")).toBe(true);
-    expect(isLegacyFrenchPackId("fr-parakeet-tdt-0.6b-v3-int8")).toBe(true);
-    expect(isLegacyFrenchPackId("komz-mini-v3")).toBe(false);
+  it("detects unknown legacy packs absent from the catalog and offers gentle migration to komz-mini-v3", () => {
+    expect(isUnknownLegacyPackId("legacy-pack-v1")).toBe(true);
+    expect(isUnknownLegacyPackId("komz-mini-v3")).toBe(false);
+    expect(isUnknownLegacyPackId("komz-pro-v3")).toBe(false);
 
     const legacyInstalled: InstalledPack = {
-      id: "fr-fastconformer-115m-int8",
-      name: "Light",
-      language: "fr",
+      id: "legacy-pack-v1",
+      name: "Legacy Pack",
+      language: "br",
       featureDim: 80,
       sampleRate: 16000,
       modelType: "nemo_transducer",
       sizeBytes: 106_000_000,
-      path: "/models/fr-fastconformer-115m-int8",
+      path: "/models/legacy-pack-v1",
     };
 
     const update = findAvailableVoiceUpdate(FALLBACK_CATALOG, [legacyInstalled], legacyInstalled);

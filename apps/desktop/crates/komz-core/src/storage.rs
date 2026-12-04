@@ -44,6 +44,8 @@ pub struct AppSettings {
     pub active_pack_id: Option<String>,
     #[serde(default = "default_ui_language")]
     pub ui_language: String,
+    #[serde(default)]
+    pub ui_language_explicit: bool,
     #[serde(default = "default_theme")]
     pub theme: String,
     #[serde(default)]
@@ -92,6 +94,7 @@ impl Default for AppSettings {
         Self {
             active_pack_id: None,
             ui_language: default_ui_language(),
+            ui_language_explicit: false,
             theme: default_theme(),
             input_device: None,
             feedback_url: default_feedback_url(),
@@ -426,8 +429,25 @@ mod tests {
         let store = LocalStore::new(tmp.path().to_path_buf()).unwrap();
         let loaded = store.load_settings().unwrap();
         assert_eq!(loaded.client_id, "legacy-id");
+        assert!(!loaded.ui_language_explicit);
         assert!(!loaded.feedback_consent_accepted);
         assert!(loaded.feedback_consent_accepted_at.is_none());
+    }
+
+    #[test]
+    fn settings_persists_breton_ui_language_and_explicit_flag() {
+        let tmp = tempdir().unwrap();
+        let store = LocalStore::new(tmp.path().to_path_buf()).unwrap();
+        let mut s = store.load_settings().unwrap();
+        assert!(!s.ui_language_explicit);
+
+        s.ui_language = "br".into();
+        s.ui_language_explicit = true;
+        store.save_settings(&s).unwrap();
+
+        let reloaded = store.load_settings().unwrap();
+        assert_eq!(reloaded.ui_language, "br");
+        assert!(reloaded.ui_language_explicit);
     }
 
     #[test]

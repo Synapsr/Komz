@@ -754,8 +754,9 @@ pub fn update_settings(
 ) -> Result<AppSettings, String> {
     let mut settings = state.store.load_settings().map_err(|e| e.to_string())?;
     if let Some(lang) = patch.ui_language {
-        if lang == "fr" || lang == "en" {
+        if matches!(lang.as_str(), "fr" | "br" | "en") {
             settings.ui_language = lang;
+            settings.ui_language_explicit = true;
         }
     }
     if let Some(theme) = patch.theme {
@@ -826,8 +827,9 @@ mod tests {
         assert_eq!(reset.input_device, Some(None));
 
         let chosen: SettingsPatch =
-            serde_json::from_str(r#"{"inputDevice":"USB Mic","feedbackConsentAccepted":true}"#)
+            serde_json::from_str(r#"{"uiLanguage":"br","inputDevice":"USB Mic","feedbackConsentAccepted":true}"#)
                 .unwrap();
+        assert_eq!(chosen.ui_language.as_deref(), Some("br"));
         assert_eq!(chosen.input_device, Some(Some("USB Mic".to_string())));
         assert_eq!(chosen.feedback_consent_accepted, Some(true));
     }

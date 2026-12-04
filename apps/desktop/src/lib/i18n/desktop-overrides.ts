@@ -1,5 +1,5 @@
 /**
- * Desktop-only string keys not yet present in `design/generated/web/i18n/{fr,en}.json`.
+ * Desktop-only string keys not yet present in `design/generated/web/i18n/{fr,br,en}.json`.
  * Listed in the Desktop PR so the design system thread can fold them into `design/strings/`.
  */
 export const desktopOverrides = {
@@ -78,6 +78,82 @@ export const desktopOverrides = {
     "settings.saved_toast": "Réglages enregistrés",
     "settings.section.feedback_sharing": "Partage des retours vocaux",
     "settings.section.voice": "Voix bretonne",
+  },
+  br: {
+    "common.audio_files_filter": "Restroù son",
+    "common.loading": "O kargañ…",
+    "feedback.bad_followup":
+      "Trugarez ! Ha fellout a ra deoc’h reizhañ an destenn evit hor sikour muioc’h c’hoazh ? (diret)",
+    "feedback.consent_once.accept": "Asantiñ ha kas",
+    "feedback.consent_once.body":
+      "Ho tamm son hag hoc’h ali a sikour da wellaat anaoudegezh ar brezhoneg frank. Hep kont na heuliañ, da gemmañ pa garit en Arventennoù.",
+    "feedback.consent_once.later": "N’eo ket bremañ",
+    "feedback.consent_once.title": "Gwellaat ar brezhoneg frank ?",
+    "feedback.correction_sent": "Trugarez evit ho reizhadenn !",
+    "feedback.fix_text_cta": "Reizhañ an destenn",
+    "feedback.no_thanks": "Nann, trugarez",
+    "feedback.send_correction": "Kas ar reizhadenn",
+    "feedback.thanks": "Trugarez !",
+    "history.corrected_label": "Ho reizhadenn",
+    "history.status.failed": "C’hwitet",
+    "history.status.local": "Lec’hel",
+    "history.status.sent": "Kaset",
+    "history.status.unconfigured": "Er lost lec’hel",
+    "models.breton_offline_pill": "Brezhoneg · 100 % ezlinenn",
+    "models.choose_voice": "Dibab ur vouezh all",
+    "models.choose_voice_title": "Dibab ur vouezh vrezhonek",
+    "models.info.all_models": "Holl batromoù Komz",
+    "models.info.button_a11y": "Titouroù diwar-benn {packName}",
+    "models.info.generation": "Rummad",
+    "models.info.id": "Anavezer",
+    "models.info.lang_br": "Brezhoneg (br)",
+    "models.info.lang_br_multi": "Brezhoneg + 25 yezh (br)",
+    "models.info.lang_fr": "Galleg (fr)",
+    "models.info.language": "Yezhoù",
+    "models.info.model_card": "Fichenn ar patrom",
+    "models.info.size": "Ment rik",
+    "models.install_cta": "Staliañ {packName}",
+    "models.install_short": "Staliañ",
+    "models.mini.badge": "Erbedet",
+    "models.mini.description": "Buan ha skañv, mat-tre evit bemdez",
+    "models.pro.description": "Handelv araokaet, brezhoneg + 25 yezh",
+    "models.subtitle":
+      "Dibabit ho mouezh vrezhonek. Ur wech staliet ez a pep tra en-dro ezlinenn.",
+    "models.up_to_date_toast": "Hizivaet eo ho mouezhioù",
+    "models.update_available_badge": "Hizivadenn hegerz",
+    "models.update_banner_legacy": "Hegerz eo ar vouezh vrezhonek {packName}",
+    "models.update_banner_title": "Mouezh nevez {packName} hegerz",
+    "models.update_cta": "Hizivaat",
+    "onboarding.downloading.cancelled":
+      "Pellgargañ troc’het. Gallout a rit adkregiñ pa garit.",
+    "onboarding.downloading.extracting": "Oc’h eztennañ ar restroù…",
+    "packs.free_space": "Egor frank : {space}",
+    "privacy.point_network_v3":
+      "Implijet e vez Internet evit pellgargañ ur vouezh vrezhonek pe he hizivadurioù hepken, hag evit kas un ali ma weredekait rannañ an alioù.",
+    "result.export_txt": "Enrollañ (.txt)",
+    "result.exported_toast": "Treuzskrivadur enrollet",
+    "settings.about.team_body":
+      "Komz zo ur meziant frank (Apache-2.0) krouet gant Synapsr & Lumy e Brest evit lakaat an treuzskrivadur dre gomz e brezhoneg da vezañ hegerz d’an holl, ezlinenn.",
+    "settings.audio.input_device": "Trevnad enmont",
+    "settings.audio.no_mic": "Mikro ebet bet kavet war an urzhiataer-mañ.",
+    "settings.audio.refresh": "Azgrenaat",
+    "settings.audio.section": "Mikrofon",
+    "settings.audio.system_default": "Mikro dre ziouer ar reizhiad",
+    "settings.feedback_queue.retry": "Klask kas en-dro",
+    "settings.feedback_sharing.copy_id": "Eilañ an anavezer",
+    "settings.feedback_sharing.disabled_note":
+      "Diweredekaet : ne guita netra ho trevnad.",
+    "settings.feedback_sharing.gdpr_id": "Anavezer dizanv (RGPD)",
+    "settings.feedback_sharing.helper":
+      "Gweredekaet : ur c’hlik war 👍 pe 👎 a gas ho tamm son evit gwellaat ar brezhoneg frank, hep kont na heuliañ.",
+    "settings.feedback_sharing.toggle_label": "Rannañ ma alioù mouezh",
+    "settings.no_model.body": "Staliit ur vouezh vrezhonek evit kregiñ.",
+    "settings.no_model.cta": "Digeriñ an arventennoù",
+    "settings.no_model.title": "Mouezh ebet staliet",
+    "settings.packs.refresh": "Gwiriañ an hizivadurioù",
+    "settings.saved_toast": "Arventennoù enrollet",
+    "settings.section.feedback_sharing": "Rannañ an alioù mouezh",
+    "settings.section.voice": "Mouezh vrezhonek",
   },
   en: {
     "common.audio_files_filter": "Audio files",

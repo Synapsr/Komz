@@ -38,20 +38,27 @@ describe("Breton v3 model helpers", () => {
 
   it("exposes jargon-free names, descriptions, and discreet sizes", () => {
     const fr = createTranslator("fr");
+    const br = createTranslator("br");
     const en = createTranslator("en");
     const mini = FALLBACK_CATALOG.packs[0];
     const pro = FALLBACK_CATALOG.packs[1];
 
     expect(packDisplayName(mini, "fr")).toBe("Komz Mini");
+    expect(packDisplayName(mini, "br")).toBe("Komz Mini");
     expect(packDisplayName(pro, "fr")).toBe("Komz Pro");
+    expect(packDisplayName(pro, "br")).toBe("Komz Pro");
     expect(packDisplayName(pro, "en")).toBe("Komz Pro");
 
     // Ensure no technical jargon leaks into displayed names or descriptions
     for (const text of [
       packDisplayName(mini, "fr"),
+      packDisplayName(mini, "br"),
       packDisplayName(pro, "fr"),
+      packDisplayName(pro, "br"),
       packDescription(mini, fr),
       packDescription(pro, fr),
+      packDescription(mini, br),
+      packDescription(pro, br),
       packDescription(mini, en),
       packDescription(pro, en),
     ]) {
@@ -59,24 +66,32 @@ describe("Breton v3 model helpers", () => {
     }
 
     expect(packDescription(mini, fr)).toBe("Rapide et léger, idéal au quotidien");
+    expect(packDescription(mini, br)).toBe("Buan ha skañv, mat-tre evit bemdez");
     expect(packDescription(pro, fr)).toBe("Version avancée, breton + 25 langues");
+    expect(packDescription(pro, br)).toBe("Handelv araokaet, brezhoneg + 25 yezh");
     expect(isRecommendedPack(mini)).toBe(true);
     expect(isRecommendedPack(pro)).toBe(false);
 
     expect(packApproxSizeLabel(mini.downloadSize, "fr")).toBe("~136 Mo");
+    expect(packApproxSizeLabel(mini.downloadSize, "br")).toBe("~136 Mo");
     expect(packApproxSizeLabel(pro.downloadSize, "fr")).toBe("~670 Mo");
+    expect(packApproxSizeLabel(pro.downloadSize, "br")).toBe("~670 Mo");
     expect(packApproxSizeLabel(mini.downloadSize, "en")).toBe("~136 MB");
     expect(packApproxSizeLabel(pro.downloadSize, "en")).toBe("~670 MB");
 
     expect(packExactSizeLabel(mini.downloadSize, "fr")).toBe("136,5 Mo");
+    expect(packExactSizeLabel(mini.downloadSize, "br")).toBe("136,5 Mo");
     expect(packExactSizeLabel(pro.downloadSize, "fr")).toBe("670,6 Mo");
+    expect(packExactSizeLabel(pro.downloadSize, "br")).toBe("670,6 Mo");
     expect(packExactSizeLabel(mini.downloadSize, "en")).toBe("136.5 MB");
     expect(packExactSizeLabel(pro.downloadSize, "en")).toBe("670.6 MB");
 
     expect(packGenerationLabel(mini)).toBe("v3");
     expect(packGenerationLabel(pro)).toBe("v3");
     expect(packLanguageLabel(mini, fr)).toBe("Breton (br)");
+    expect(packLanguageLabel(mini, br)).toBe("Brezhoneg (br)");
     expect(packLanguageLabel(pro, fr)).toBe("Breton + 25 langues (br)");
+    expect(packLanguageLabel(pro, br)).toBe("Brezhoneg + 25 yezh (br)");
     expect(packLanguageLabel(pro, en)).toBe("Breton + 25 languages (br)");
   });
 

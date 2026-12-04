@@ -149,9 +149,16 @@
     stickToBottom = distanceFromBottom <= 48;
   }
 
-  // Split "Espace ou déposez un fichier audio" / "Space or drop an audio file" so the keycap renders cleanly
+  // Split "Espace ou déposez un fichier audio" / "Stokell esaouenn pe laoskit ur restr son" / "Space or drop an audio file"
   let shortcutParts = $derived.by(() => {
     const raw = i18n.t("main.idle.desktop_shortcut");
+    if (i18n.lang === "br") {
+      const sep = " pe ";
+      const idx = raw.indexOf(sep);
+      if (idx > 0) {
+        return { keycap: raw.slice(0, idx), rest: raw.slice(idx + 1) };
+      }
+    }
     const spaceIdx = raw.indexOf(" ");
     if (spaceIdx <= 0) return { keycap: raw, rest: "" };
     return { keycap: raw.slice(0, spaceIdx), rest: raw.slice(spaceIdx + 1) };
@@ -688,6 +695,8 @@
     font-size: var(--komz-text-caption-size);
     line-height: var(--komz-text-caption-line-height);
     font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
     transition:
       background-color var(--komz-duration-fast) var(--komz-easing-standard),
       color var(--komz-duration-fast) var(--komz-easing-standard);
@@ -900,7 +909,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--komz-space-3);
+    flex-wrap: wrap;
+    gap: 6px var(--komz-space-3);
     margin-bottom: var(--komz-space-6);
   }
 
@@ -952,6 +962,7 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+    flex: 1 1 200px;
     min-width: 0;
   }
 

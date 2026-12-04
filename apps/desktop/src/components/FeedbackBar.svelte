@@ -167,7 +167,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--komz-space-3);
+    flex-wrap: wrap;
+    gap: 8px var(--komz-space-3);
     padding: 8px 10px 8px 18px;
     border-radius: var(--komz-radius-md);
     background: var(--komz-color-surface-variant);
@@ -185,6 +186,8 @@
     display: flex;
     align-items: center;
     gap: var(--komz-space-2);
+    flex-shrink: 0;
+    margin-left: auto;
   }
 
   .feedback-buttons .rated {

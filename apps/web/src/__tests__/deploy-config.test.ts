@@ -27,12 +27,16 @@ describe('deployment configuration', () => {
       expect(nixpacksToml).not.toContain('NIXPACKS_NO_CACHE');
     });
 
-    it('declares setup, install, build, and start phases coherently', () => {
+    it('declares variables and setup, install, build, and start phases coherently', () => {
+      const variables = getTomlSection(nixpacksToml, 'variables');
       const setup = getTomlSection(nixpacksToml, 'phases.setup');
       const install = getTomlSection(nixpacksToml, 'phases.install');
       const build = getTomlSection(nixpacksToml, 'phases.build');
       const start = getTomlSection(nixpacksToml, 'start');
 
+      expect(variables).toContain('CI = "true"');
+
+      expect(setup).toContain('nixpkgsArchive = "e6f23dc08d3624daab7094b701aa3954923c6bbb"');
       expect(setup).toContain('nixPkgs');
       expect(setup).toContain('"nodejs_22"');
       expect(setup).toContain('"caddy"');

@@ -2,6 +2,8 @@ name: iOS
 
 on:
   push:
+    branches:
+      - main
     paths:
       - 'apps/ios/**'
       - 'design/generated/ios/**'
@@ -242,8 +244,12 @@ jobs:
                   for att in item.get("attachments", []):
                       src = os.path.join("screenshots_raw", att.get("exportedFileName", ""))
                       suggested = att.get("suggestedHumanReadableName", "")
-                      if os.path.isfile(src) and suggested:
+                      if os.path.isfile(src) and suggested and src.lower().endswith(".png"):
                           base = suggested.split("_")[0]
+                          base = "".join(c for c in base if c.isalnum() or c in "-_. ")
+                          base = base.strip()
+                          if not base:
+                              continue
                           if not base.endswith(".png"):
                               base += ".png"
                           shutil.copy2(src, os.path.join("screenshots", base))

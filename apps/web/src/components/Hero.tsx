@@ -1,9 +1,10 @@
 import { LINKS, t, type Locale } from '../i18n/translations';
 import type { DetectedPlatform } from '../lib/platform';
+import type { AppRoute } from '../lib/router';
 import type { ThemeMode } from '../lib/theme';
 import { AppPreview } from './AppPreview';
-import { DownloadIcon, GitHubIcon, MoonIcon, StarIcon, SunIcon } from './Icons';
-import { KomzMark } from './KomzLogo';
+import { DownloadIcon, GitHubIcon, StarIcon } from './Icons';
+import { SiteHeader } from './SiteHeader';
 import { SkySurface } from './SkySurface';
 import { SkyWord } from './SkyWord';
 
@@ -13,9 +14,19 @@ export interface HeroProps {
   theme: ThemeMode;
   toggleTheme: () => void;
   platform: DetectedPlatform;
+  route: AppRoute;
+  onNavigate: (target: string) => void;
 }
 
-export function Hero({ locale, setLocale, theme, toggleTheme, platform }: HeroProps) {
+export function Hero({
+  locale,
+  setLocale,
+  theme,
+  toggleTheme,
+  platform,
+  route,
+  onNavigate,
+}: HeroProps) {
   const downloadLabel =
     platform === 'unknown'
       ? t(locale, 'hero.ctaDownloadDefault')
@@ -31,87 +42,14 @@ export function Hero({ locale, setLocale, theme, toggleTheme, platform }: HeroPr
           maxFps={15}
           className="rounded-[28px] shadow-[var(--shadow-lg)] sm:rounded-[35px]"
         >
-          {/* Minimal integrated header inside the Hero panel */}
-          <header className="mx-auto flex max-w-[1100px] items-center justify-between gap-3 px-5 pt-5 sm:px-8 sm:pt-6">
-            <a
-              href="#top"
-              className="inline-flex items-center gap-2.5 rounded-full py-1 pr-2 text-white transition-opacity hover:opacity-90"
-            >
-              <KomzMark size={30} className="shadow-sm" />
-              <span className="text-[19px] font-semibold tracking-[-0.028em]">Komz</span>
-            </a>
-
-            <nav aria-label="Navigation" className="flex items-center gap-1.5 sm:gap-2">
-              <a
-                href="#download"
-                className="hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white sm:inline-flex"
-              >
-                {t(locale, 'nav.download')}
-              </a>
-              <a
-                href="#open-source"
-                className="hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white sm:inline-flex"
-              >
-                {t(locale, 'nav.openSource')}
-              </a>
-              <a
-                href="#about"
-                className="hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white md:inline-flex"
-              >
-                {t(locale, 'nav.about')}
-              </a>
-
-              {/* FR / EN language switcher (FR default, no machine-translated Breton) */}
-              <div
-                role="group"
-                aria-label={t(locale, 'nav.switchLang')}
-                className="ml-1 inline-flex items-center rounded-full border border-white/20 bg-black/15 p-0.5 text-[12px] font-semibold backdrop-blur-md"
-              >
-                <button
-                  type="button"
-                  onClick={() => setLocale('fr')}
-                  aria-pressed={locale === 'fr'}
-                  className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
-                    locale === 'fr'
-                      ? 'bg-white text-[#0A0A0B]'
-                      : 'text-white/85 hover:text-white'
-                  }`}
-                >
-                  FR
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLocale('en')}
-                  aria-pressed={locale === 'en'}
-                  className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
-                    locale === 'en'
-                      ? 'bg-white text-[#0A0A0B]'
-                      : 'text-white/85 hover:text-white'
-                  }`}
-                >
-                  EN
-                </button>
-              </div>
-
-              {/* Light / Dark theme toggle */}
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={
-                  theme === 'dark'
-                    ? t(locale, 'nav.toggleThemeToLight')
-                    : t(locale, 'nav.toggleThemeToDark')
-                }
-                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/15 text-white backdrop-blur-md transition-colors hover:bg-white/20"
-              >
-                {theme === 'dark' ? (
-                  <SunIcon className="h-[17px] w-[17px]" />
-                ) : (
-                  <MoonIcon className="h-[17px] w-[17px]" />
-                )}
-              </button>
-            </nav>
-          </header>
+          <SiteHeader
+            locale={locale}
+            setLocale={setLocale}
+            theme={theme}
+            toggleTheme={toggleTheme}
+            route={route}
+            onNavigate={onNavigate}
+          />
 
           {/* Hero headline, subtitle & actions */}
           <div className="mx-auto max-w-[780px] px-5 pt-14 pb-40 text-center sm:px-8 sm:pt-20 sm:pb-52">

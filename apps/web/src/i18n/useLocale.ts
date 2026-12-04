@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { AppRoute } from '../lib/router';
 import { t, type Locale } from './translations';
 
 const STORAGE_KEY = 'komz-web-locale';
@@ -17,29 +18,36 @@ export function getInitialLocale(): Locale {
   return 'fr';
 }
 
-export function useLocale() {
+export function useLocale(route: AppRoute = 'home') {
   const [locale, setLocaleState] = useState<Locale>(getInitialLocale);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.documentElement.lang = locale;
-    document.title = t(locale, 'meta.title');
+
+    const title =
+      route === 'models' ? t(locale, 'models.meta.title') : t(locale, 'meta.title');
+    const description =
+      route === 'models' ? t(locale, 'models.meta.description') : t(locale, 'meta.description');
+    const ogTitleValue =
+      route === 'models'
+        ? t(locale, 'models.meta.title')
+        : `Komz — ${t(locale, 'hero.titleBefore')}${t(locale, 'hero.titleHighlight')}${t(locale, 'hero.titleAfter')}`;
+
+    document.title = title;
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) {
-      metaDesc.setAttribute('content', t(locale, 'meta.description'));
+      metaDesc.setAttribute('content', description);
     }
     const ogTitle = document.querySelector('meta[property="og:title"]');
     if (ogTitle) {
-      ogTitle.setAttribute(
-        'content',
-        `Komz — ${t(locale, 'hero.titleBefore')}${t(locale, 'hero.titleHighlight')}${t(locale, 'hero.titleAfter')}`
-      );
+      ogTitle.setAttribute('content', ogTitleValue);
     }
     const ogDesc = document.querySelector('meta[property="og:description"]');
     if (ogDesc) {
-      ogDesc.setAttribute('content', t(locale, 'meta.description'));
+      ogDesc.setAttribute('content', description);
     }
-  }, [locale]);
+  }, [locale, route]);
 
   const setLocale = (next: Locale) => {
     setLocaleState(next);

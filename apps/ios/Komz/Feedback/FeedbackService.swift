@@ -26,7 +26,7 @@ public final class FeedbackService {
     public var hasAcceptedConsent: Bool {
         didSet {
             userDefaults.set(hasAcceptedConsent, forKey: Self.consentAcceptedKey)
-            if !hasAcceptedConsent && oldValue {
+            if !hasAcceptedConsent {
                 Task {
                     await clearPendingQueueAfterConsentRevoked()
                 }

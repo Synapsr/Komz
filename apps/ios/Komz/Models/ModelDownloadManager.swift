@@ -104,7 +104,7 @@ public final class ModelDownloadManager {
     public private(set) var isOnCellular: Bool = false
     public private(set) var isRefreshingCatalog: Bool = false
     public private(set) var lastCatalogRefreshDate: Date?
-    public var onPackInstalled: ((InstalledModelPack) -> Void)?
+    public var onPackInstalled: (@MainActor (InstalledModelPack) -> Void)?
 
     public let modelsRoot: URL
     private let installer = ModelPackInstaller()
@@ -289,10 +289,13 @@ public final class ModelDownloadManager {
         isRefreshingCatalog = true
         defer { isRefreshingCatalog = false }
 
-        let resolvedFetcher: @Sendable (URL) async throws -> ModelCatalog = fetcher ?? { url in
-            try await ModelCatalog.fetchRemote(from: url)
+        let remoteCatalog: ModelCatalog?
+        if let fetcher {
+            remoteCatalog = await ModelCatalog.fetchRemoteWithFallback(urls: urls, fetcher: fetcher)
+        } else {
+            remoteCatalog = await ModelCatalog.fetchRemoteWithFallback(urls: urls)
         }
-        if let remoteCatalog = await ModelCatalog.fetchRemoteWithFallback(urls: urls, fetcher: resolvedFetcher) {
+        if let remoteCatalog {
             catalog = remoteCatalog
             lastCatalogRefreshDate = Date()
         }
@@ -571,7 +574,8 @@ public final class ModelDownloadManager {
 
                 cleanupDownloadedTempFiles(downloadedFiles)
                 reloadInstalledPacks()
-                if activateOnCompletion || activePackID == nil || activePackID.map({ self.isLegacyPack($0) }) == true {
+                let currentIsLegacy = activePackID.map { isLegacyPack($0) } ?? false
+                if activateOnCompletion || activePackID == nil || currentIsLegacy {
                     setActivePack(id: installed.id)
                 }
                 onPackInstalled?(installed)

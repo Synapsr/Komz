@@ -104,16 +104,6 @@ public final class AppState {
         self.micService = MicrophoneCaptureService()
         self.fileImporter = AudioFileImporter()
 
-        self.modelManager.onPackInstalled = { [weak self] installed in
-            guard let self else { return }
-            if self.loadedPackIDForUI == installed.id {
-                self.loadedPackIDForUI = nil
-                Task {
-                    await self.asrEngine.unload()
-                }
-            }
-        }
-
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-UITestDark") {
             self.appearance = .dark
@@ -140,6 +130,16 @@ public final class AppState {
         } else {
             let stored = UserDefaults.standard.bool(forKey: Self.onboardingCompletedKey)
             self.hasCompletedOnboarding = stored || !self.modelManager.installedPacks.isEmpty
+        }
+
+        self.modelManager.onPackInstalled = { [weak self] installed in
+            guard let self else { return }
+            if self.loadedPackIDForUI == installed.id {
+                self.loadedPackIDForUI = nil
+                Task {
+                    await self.asrEngine.unload()
+                }
+            }
         }
 
         if args.contains("-UITestMainIdle") {

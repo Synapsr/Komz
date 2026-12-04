@@ -55,7 +55,7 @@ Pour demander la suppression de tous les retours envoyés depuis votre appareil 
 
 1. Ouvrez **Komz → Paramètres → Confidentialité** et copiez votre identifiant anonyme **`clientId`**.
 2. Envoyez une demande de suppression en indiquant ce `clientId` à :
-   - **Responsable de traitement** : Synapsr (Brest, France) — *[adresse e-mail de contact confidentialité à compléter avant publication publique]*
+   - **Responsable de traitement** : Synapsr (Brest, France) — [contact@synapsr.io](mailto:contact@synapsr.io)
 
 Toutes les entrées associées à ce `clientId` (index SQLite, fichiers audio et fichiers JSON) seront supprimées définitivement de nos serveurs.
 
@@ -109,6 +109,6 @@ To request erasure of all feedback sent from your installation:
 
 1. Open **Komz → Settings → Privacy** and copy your anonymous **`clientId`**.
 2. Send a deletion request with that `clientId` to:
-   - **Data controller**: Synapsr (Brest, France) — *[privacy contact email to be added before public release]*
+   - **Data controller**: Synapsr (Brest, France) — [contact@synapsr.io](mailto:contact@synapsr.io)
 
 All records, audio files, and metadata associated with your `clientId` will be permanently deleted from our servers.

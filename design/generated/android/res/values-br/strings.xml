@@ -125,7 +125,7 @@
     <string name="onboarding_downloading_title">O staliañ</string>
     <string name="onboarding_downloading_verifying">O wiriañ ar restroù…</string>
     <string name="onboarding_welcome_subtitle">Dont a ra ho mouezh da vezañ testenn war-eeun war ho trevnad, zoken hep Internet.</string>
-    <string name="onboarding_welcome_temp_model_note">Patrom gallek da c’hortoz · brezhoneg o tont a-benn nebeut</string>
+    <string name="onboarding_welcome_temp_model_note" formatted="false">Brezhoneg · 100 % ezlinenn</string>
     <string name="onboarding_welcome_title">Komzit, skrivet eo.</string>
     <string name="packs_action_cancel">Nullañ</string>
     <string name="packs_action_delete">Dilemel</string>
@@ -140,18 +140,18 @@
     <string name="packs_import_folder_description">Staliañ ur patrom personelaet diwar un teuliad lec’hel.</string>
     <string name="packs_import_folder_title">Enporzhiañ un teuliad patrom</string>
     <string name="packs_light_badge">Erbedet war bellgomzer</string>
-    <string name="packs_light_description">Buan ha skañv (107 Mo). Mat-tre war bellgomzer.</string>
-    <string name="packs_light_full_name">Skañv — patrom gallek da c’hortoz</string>
-    <string name="packs_light_name">Skañv</string>
+    <string name="packs_light_description">Buan ha skañv (~136 Mo). Mat-tre evit bemdez.</string>
+    <string name="packs_light_full_name">Komz Mini — mouezh vrezhonek</string>
+    <string name="packs_light_name">Komz Mini</string>
     <string name="packs_pro_badge">Erbedet war urzhiataer</string>
-    <string name="packs_pro_description">Resisoc’h (671 Mo). Mat-tre war urzhiataer.</string>
-    <string name="packs_pro_full_name">Pro — patrom gallek da c’hortoz</string>
-    <string name="packs_pro_name">Pro</string>
+    <string name="packs_pro_description">Handelv araokaet (~670 Mo), brezhoneg + 25 yezh.</string>
+    <string name="packs_pro_full_name">Komz Pro — brezhoneg + 25 yezh</string>
+    <string name="packs_pro_name">Komz Pro</string>
     <string name="packs_status_active">Oberiant</string>
     <string name="packs_status_available">Hegerz</string>
     <string name="packs_status_downloading">O pellgargañ… %1$d %%</string>
     <string name="packs_status_installed">Staliet</string>
-    <string name="packs_temp_banner">Patromoù gallek da c’hortoz · ar patrom brezhonek a zeuio war wel amañ kerkent ha ma vo embannet.</string>
+    <string name="packs_temp_banner">Mouezhioù brezhonek foran · pep tra a ya en-dro ezlinenn goude ar staliañ.</string>
     <string name="packs_title">Patromoù mouezh</string>
     <string name="privacy_close">Serriñ</string>
     <string name="privacy_point_dataset_body">Gant hoc’h asant splann e sikour ar son hag an destenn ar raktres Komz ha gallout a reont bezañ embannet en ur strollad roadennoù digor.</string>
@@ -186,7 +186,7 @@
     <string name="settings_appearance_system">Reizhiad</string>
     <string name="settings_feedback_url_helper">Leuskit goullo evit diweredekaat ar c’has. Chom a ra an alioù gant asant o c’hortoz.</string>
     <string name="settings_feedback_url_label">Dafariad alioù (araokaet)</string>
-    <string name="settings_feedback_url_placeholder">https://feedback.komz.example</string>
+    <string name="settings_feedback_url_placeholder">https://feedback.komz.synapsr.io</string>
     <string name="settings_feedback_url_save">Enrollañ</string>
     <string name="settings_language_br">Brezhoneg</string>
     <string name="settings_language_en">English</string>

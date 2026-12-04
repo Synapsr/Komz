@@ -119,7 +119,7 @@
     <string name="onboarding_downloading_title">Installing</string>
     <string name="onboarding_downloading_verifying">Verifying files…</string>
     <string name="onboarding_welcome_subtitle">Your voice turns into text right on your device, even without an internet connection.</string>
-    <string name="onboarding_welcome_temp_model_note">Temporary French model · Breton coming soon</string>
+    <string name="onboarding_welcome_temp_model_note" formatted="false">Breton · 100% offline</string>
     <string name="onboarding_welcome_title">Speak, it’s written.</string>
     <string name="packs_action_cancel">Cancel</string>
     <string name="packs_action_delete">Delete</string>
@@ -134,18 +134,18 @@
     <string name="packs_import_folder_description">Load a custom model from a local folder.</string>
     <string name="packs_import_folder_title">Import a model folder</string>
     <string name="packs_light_badge">Recommended on phones</string>
-    <string name="packs_light_description">Fast and compact (107 MB). Ideal on phones.</string>
-    <string name="packs_light_full_name">Light — temporary French model</string>
-    <string name="packs_light_name">Light</string>
+    <string name="packs_light_description">Fast and lightweight (~136 MB). Ideal for everyday use.</string>
+    <string name="packs_light_full_name">Komz Mini — Breton voice</string>
+    <string name="packs_light_name">Komz Mini</string>
     <string name="packs_pro_badge">Recommended on computers</string>
-    <string name="packs_pro_description">Higher accuracy (671 MB). Ideal on computers.</string>
-    <string name="packs_pro_full_name">Pro — temporary French model</string>
-    <string name="packs_pro_name">Pro</string>
+    <string name="packs_pro_description">Advanced version (~670 MB), Breton + 25 languages.</string>
+    <string name="packs_pro_full_name">Komz Pro — Breton + 25 languages</string>
+    <string name="packs_pro_name">Komz Pro</string>
     <string name="packs_status_active">Active</string>
     <string name="packs_status_available">Available</string>
     <string name="packs_status_downloading">Downloading… %1$d%%</string>
     <string name="packs_status_installed">Installed</string>
-    <string name="packs_temp_banner">Temporary French models · the open Breton model will appear here once ready.</string>
+    <string name="packs_temp_banner">Public Breton voices · everything works offline once installed.</string>
     <string name="packs_title">Voice models</string>
     <string name="privacy_close">Close</string>
     <string name="privacy_point_dataset_body">With your explicit consent, your audio and text help the Komz project and may be published in an open dataset.</string>
@@ -180,7 +180,7 @@
     <string name="settings_appearance_system">System</string>
     <string name="settings_feedback_url_helper">Leave empty to disable upload. Consented feedback stays queued locally.</string>
     <string name="settings_feedback_url_label">Feedback server URL (advanced)</string>
-    <string name="settings_feedback_url_placeholder">https://feedback.komz.example</string>
+    <string name="settings_feedback_url_placeholder">https://feedback.komz.synapsr.io</string>
     <string name="settings_feedback_url_save">Save</string>
     <string name="settings_language_br">Brezhoneg</string>
     <string name="settings_language_en">English</string>

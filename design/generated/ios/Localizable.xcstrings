@@ -2655,19 +2655,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modèle français temporaire · breton à venir"
+            "value": "Breton · 100 % hors ligne"
           }
         },
         "br": {
           "stringUnit": {
             "state": "translated",
-            "value": "Patrom gallek da c’hortoz · brezhoneg o tont a-benn nebeut"
+            "value": "Brezhoneg · 100 % ezlinenn"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Temporary French model · Breton coming soon"
+            "value": "Breton · 100% offline"
           }
         }
       }
@@ -3000,19 +3000,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rapide et compact (107 Mo). Idéal sur téléphone."
+            "value": "Rapide et léger (~136 Mo). Idéal au quotidien."
           }
         },
         "br": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buan ha skañv (107 Mo). Mat-tre war bellgomzer."
+            "value": "Buan ha skañv (~136 Mo). Mat-tre evit bemdez."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fast and compact (107 MB). Ideal on phones."
+            "value": "Fast and lightweight (~136 MB). Ideal for everyday use."
           }
         }
       }
@@ -3023,19 +3023,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Léger — modèle français temporaire"
+            "value": "Komz Mini — voix bretonne"
           }
         },
         "br": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skañv — patrom gallek da c’hortoz"
+            "value": "Komz Mini — mouezh vrezhonek"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Light — temporary French model"
+            "value": "Komz Mini — Breton voice"
           }
         }
       }
@@ -3046,19 +3046,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Léger"
+            "value": "Komz Mini"
           }
         },
         "br": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skañv"
+            "value": "Komz Mini"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Light"
+            "value": "Komz Mini"
           }
         }
       }
@@ -3092,19 +3092,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus précis (671 Mo). Idéal sur ordinateur."
+            "value": "Version avancée (~670 Mo), breton + 25 langues."
           }
         },
         "br": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resisoc’h (671 Mo). Mat-tre war urzhiataer."
+            "value": "Handelv araokaet (~670 Mo), brezhoneg + 25 yezh."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Higher accuracy (671 MB). Ideal on computers."
+            "value": "Advanced version (~670 MB), Breton + 25 languages."
           }
         }
       }
@@ -3115,19 +3115,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro — modèle français temporaire"
+            "value": "Komz Pro — breton + 25 langues"
           }
         },
         "br": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro — patrom gallek da c’hortoz"
+            "value": "Komz Pro — brezhoneg + 25 yezh"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro — temporary French model"
+            "value": "Komz Pro — Breton + 25 languages"
           }
         }
       }
@@ -3138,19 +3138,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro"
+            "value": "Komz Pro"
           }
         },
         "br": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro"
+            "value": "Komz Pro"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro"
+            "value": "Komz Pro"
           }
         }
       }
@@ -3253,19 +3253,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modèles français temporaires · le modèle breton apparaîtra ici dès sa sortie."
+            "value": "Voix bretonnes publiques · tout fonctionne hors ligne après installation."
           }
         },
         "br": {
           "stringUnit": {
             "state": "translated",
-            "value": "Patromoù gallek da c’hortoz · ar patrom brezhonek a zeuio war wel amañ kerkent ha ma vo embannet."
+            "value": "Mouezhioù brezhonek foran · pep tra a ya en-dro ezlinenn goude ar staliañ."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Temporary French models · the open Breton model will appear here once ready."
+            "value": "Public Breton voices · everything works offline once installed."
           }
         }
       }
@@ -4058,19 +4058,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "https://feedback.komz.example"
+            "value": "https://feedback.komz.synapsr.io"
           }
         },
         "br": {
           "stringUnit": {
             "state": "translated",
-            "value": "https://feedback.komz.example"
+            "value": "https://feedback.komz.synapsr.io"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "https://feedback.komz.example"
+            "value": "https://feedback.komz.synapsr.io"
           }
         }
       }

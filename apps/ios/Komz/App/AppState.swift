@@ -91,12 +91,18 @@ public final class AppState {
             ?? (try! TranscriptionHistoryStore(baseDirectory: FileManager.default.temporaryDirectory))
         self.historyStore = history
 
+        let args = ProcessInfo.processInfo.arguments
+        let isUITest = args.contains("-UITestOnboarding")
+            || args.contains("-UITestMainIdle")
+            || args.contains("-UITestRecording")
+            || args.contains("-UITestSeedDemo")
+
         let queueStore = (try? FeedbackQueueStore(baseDirectory: configuration.applicationSupportDirectory))
             ?? (try! FeedbackQueueStore(baseDirectory: FileManager.default.temporaryDirectory))
         self.feedbackService = FeedbackService(
             queueStore: queueStore,
             historyStore: history,
-            buildFeedbackURL: configuration.feedbackURL,
+            buildFeedbackURL: isUITest ? "" : configuration.feedbackURL,
             appVersion: configuration.appVersion
         )
 
@@ -104,7 +110,6 @@ public final class AppState {
         self.micService = MicrophoneCaptureService()
         self.fileImporter = AudioFileImporter()
 
-        let args = ProcessInfo.processInfo.arguments
         if args.contains("-UITestDark") {
             self.appearance = .dark
         } else if args.contains("-UITestLight") {

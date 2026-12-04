@@ -29,14 +29,25 @@ private final class AtomicBoolBox: @unchecked Sendable {
 
 private actor CountingMockTransport: HTTPTransportProtocol {
     private(set) var requestCount = 0
+    private(set) var lastRequestURL: URL?
+    var shouldThrowOffline = false
     let statusCode: Int
 
-    init(statusCode: Int = 201) {
+    init(statusCode: Int = 201, shouldThrowOffline: Bool = false) {
         self.statusCode = statusCode
+        self.shouldThrowOffline = shouldThrowOffline
+    }
+
+    func setOffline(_ offline: Bool) {
+        shouldThrowOffline = offline
     }
 
     func send(_ request: URLRequest) async throws -> HTTPTransportResponse {
         requestCount += 1
+        lastRequestURL = request.url
+        if shouldThrowOffline {
+            throw URLError(.notConnectedToInternet)
+        }
         return HTTPTransportResponse(
             statusCode: statusCode,
             body: Data("{\"id\":\"mock-id\"}".utf8)
@@ -333,8 +344,9 @@ final class KomzAppUnitTests: XCTestCase {
         XCTAssertEqual(countAfterRevoke, 2)
     }
 
-    func testAppConfigurationDefaultsToOTACatalogURL() {
+    func testAppConfigurationDefaultsToOTACatalogAndFeedbackURLs() {
         let emptyConfig = AppConfiguration(infoDictionary: [:], applicationSupportDirectory: tempRoot)
+        XCTAssertEqual(emptyConfig.feedbackURL, "https://feedback.komz.synapsr.io")
         XCTAssertEqual(emptyConfig.catalogURL, "https://komz.synapsr.io/catalog.json")
         XCTAssertEqual(
             emptyConfig.fallbackCatalogURL,
@@ -342,13 +354,89 @@ final class KomzAppUnitTests: XCTestCase {
         )
 
         let unexpandedConfig = AppConfiguration(
-            infoDictionary: ["KOMZ_CATALOG_URL": "$(KOMZ_CATALOG_URL)"],
+            infoDictionary: [
+                "KOMZ_FEEDBACK_URL": "$(KOMZ_FEEDBACK_URL)",
+                "KOMZ_CATALOG_URL": "$(KOMZ_CATALOG_URL)",
+            ],
             applicationSupportDirectory: tempRoot
         )
+        XCTAssertEqual(unexpandedConfig.feedbackURL, "https://feedback.komz.synapsr.io")
         XCTAssertEqual(unexpandedConfig.catalogURL, "https://komz.synapsr.io/catalog.json")
 
+        let customConfig = AppConfiguration(
+            infoDictionary: [
+                "KOMZ_FEEDBACK_URL": "https://staging-feedback.komz.synapsr.io",
+                "KOMZ_CATALOG_URL": "https://staging.komz.synapsr.io/catalog.json",
+            ],
+            applicationSupportDirectory: tempRoot
+        )
+        XCTAssertEqual(customConfig.feedbackURL, "https://staging-feedback.komz.synapsr.io")
+        XCTAssertEqual(customConfig.catalogURL, "https://staging.komz.synapsr.io/catalog.json")
+
         let bundleConfig = AppConfiguration(bundle: .main)
+        XCTAssertEqual(bundleConfig.feedbackURL, "https://feedback.komz.synapsr.io")
         XCTAssertEqual(bundleConfig.catalogURL, "https://komz.synapsr.io/catalog.json")
+    }
+
+    @MainActor
+    func testOfflineUnreachableFeedbackServerQueuesAndFlushesWhenReachable() async throws {
+        let suiteName = "io.synapsr.komz.offline.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let history = try TranscriptionHistoryStore(baseDirectory: tempRoot)
+        let queue = try FeedbackQueueStore(baseDirectory: tempRoot)
+        let transport = CountingMockTransport(statusCode: 201, shouldThrowOffline: true)
+
+        let record = TranscriptionRecord(
+            transcript: "Demat e Kemper",
+            source: .mic,
+            durationMs: 1400,
+            modelId: "komz-mini-v3",
+            modelVersion: "3.0"
+        )
+        try await history.add(record)
+
+        // Uses default FeedbackService URL ("https://feedback.komz.synapsr.io") with isolated mock transport (zero real network).
+        let service = FeedbackService(
+            queueStore: queue,
+            historyStore: history,
+            appVersion: "0.1.0",
+            transport: transport,
+            userDefaults: defaults
+        )
+        XCTAssertEqual(service.effectiveFeedbackURL, "https://feedback.komz.synapsr.io")
+
+        let offlineResult = try await service.acceptConsentAndSubmit(
+            historyItemID: record.id,
+            rating: .bad,
+            transcript: "Demat e Kemper",
+            correctedText: "Demat e Kemper !",
+            audioSamples16kHz: [Float](repeating: 0.1, count: 16_000),
+            modelID: "komz-mini-v3",
+            modelVersion: "3.0",
+            source: .mic,
+            durationMs: 1400
+        )
+        XCTAssertEqual(offlineResult, .queuedOffline)
+        let pendingWhileOffline = await queue.pendingCount()
+        XCTAssertEqual(pendingWhileOffline, 1)
+        let attemptedURL = await transport.lastRequestURL
+        XCTAssertEqual(attemptedURL?.absoluteString, "https://feedback.komz.synapsr.io/v1/feedback")
+        let historyWhileOffline = await history.allRecords()
+        XCTAssertEqual(historyWhileOffline.first?.feedbackState, .queued)
+
+        // Server becomes reachable -> queue flushes cleanly and updates history to .sent
+        await transport.setOffline(false)
+        let outcomes = await service.flushQueue(forceAll: true)
+        XCTAssertEqual(outcomes.count, 1)
+        if case .uploaded = outcomes.first?.status {} else {
+            XCTFail("Expected queued feedback to upload once server is reachable, got \(String(describing: outcomes.first))")
+        }
+        let pendingAfterFlush = await queue.pendingCount()
+        XCTAssertEqual(pendingAfterFlush, 0)
+        let historyAfterFlush = await history.allRecords()
+        XCTAssertEqual(historyAfterFlush.first?.feedbackState, .sent)
     }
 
     @MainActor

@@ -2,6 +2,7 @@ import Foundation
 import KomzCore
 
 public struct AppConfiguration: Sendable {
+    public static let defaultFeedbackURL = "https://feedback.komz.synapsr.io"
     public static let defaultCatalogURL = ModelCatalog.defaultCatalogURLString
     public static let fallbackCatalogURL = ModelCatalog.fallbackCatalogURLString
 
@@ -19,7 +20,8 @@ public struct AppConfiguration: Sendable {
         infoDictionary: [String: Any],
         applicationSupportDirectory: URL? = nil
     ) {
-        self.feedbackURL = Self.sanitizedBuildValue(infoDictionary["KOMZ_FEEDBACK_URL"] as? String)
+        let configuredFeedback = Self.sanitizedBuildValue(infoDictionary["KOMZ_FEEDBACK_URL"] as? String)
+        self.feedbackURL = configuredFeedback.isEmpty ? Self.defaultFeedbackURL : configuredFeedback
         let configuredCatalog = Self.sanitizedBuildValue(infoDictionary["KOMZ_CATALOG_URL"] as? String)
         self.catalogURL = configuredCatalog.isEmpty ? Self.defaultCatalogURL : configuredCatalog
         self.fallbackCatalogURL = Self.fallbackCatalogURL

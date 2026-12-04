@@ -48,7 +48,7 @@ public final class FeedbackService {
     public init(
         queueStore: FeedbackQueueStore,
         historyStore: TranscriptionHistoryStore,
-        buildFeedbackURL: String,
+        buildFeedbackURL: String = AppConfiguration.defaultFeedbackURL,
         appVersion: String,
         transport: any HTTPTransportProtocol = URLSessionHTTPTransport(),
         userDefaults: UserDefaults = .standard

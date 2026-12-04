@@ -44,15 +44,21 @@ export function Hero({ locale, setLocale, theme, toggleTheme, platform }: HeroPr
             <nav aria-label="Navigation" className="flex items-center gap-1.5 sm:gap-2">
               <a
                 href="#download"
-                className="hidden rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white sm:inline-flex"
+                className="hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white sm:inline-flex"
               >
                 {t(locale, 'nav.download')}
               </a>
               <a
                 href="#open-source"
-                className="hidden rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white sm:inline-flex"
+                className="hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white sm:inline-flex"
               >
                 {t(locale, 'nav.openSource')}
+              </a>
+              <a
+                href="#about"
+                className="hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white md:inline-flex"
+              >
+                {t(locale, 'nav.about')}
               </a>
 
               {/* FR / EN language switcher (FR default, no machine-translated Breton) */}

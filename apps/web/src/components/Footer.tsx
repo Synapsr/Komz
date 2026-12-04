@@ -72,6 +72,12 @@ export function Footer({ locale, setLocale, theme, toggleTheme }: FooterProps) {
 
               <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[14px] font-medium text-white/85">
                 <a
+                  href="#about"
+                  className="transition-colors hover:text-white"
+                >
+                  {t(locale, 'footer.linkAbout')}
+                </a>
+                <a
                   href={LINKS.github}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -96,9 +102,7 @@ export function Footer({ locale, setLocale, theme, toggleTheme }: FooterProps) {
                   {t(locale, 'footer.linkContributing')}
                 </a>
                 <a
-                  href={LINKS.synapsr}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="#about"
                   className="transition-colors hover:text-white"
                 >
                   {t(locale, 'footer.madeBy')}

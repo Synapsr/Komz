@@ -119,7 +119,6 @@ struct ModelPackInfoSheet: View {
             }
         }
         .background(KomzTheme.Colors.surface.ignoresSafeArea())
-        .accessibilityIdentifier("model_info_sheet")
     }
 
     private func infoRow(label: String, value: String, monospaced: Bool) -> some View {

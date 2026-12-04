@@ -428,7 +428,6 @@ private struct UnifiedPackCard: View {
             RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
                 .stroke(isActive ? KomzTheme.Colors.accent : Color.clear, lineWidth: 2)
         )
-        .accessibilityIdentifier("model_pack_card_\(pack.id)")
     }
 
     @ViewBuilder

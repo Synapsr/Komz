@@ -693,7 +693,6 @@ struct TranscribeView: View {
             KomzTheme.Colors.surfaceVariant,
             in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
         )
-        .accessibilityIdentifier("feedback_correction_prompt_card")
     }
 
     private func handleFeedbackTap(_ rating: FeedbackRating) {

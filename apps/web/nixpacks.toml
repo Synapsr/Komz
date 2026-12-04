@@ -5,18 +5,23 @@ providers = []
 
 [variables]
 CI = "true"
+NPM_CONFIG_PREFIX = "/usr/local"
 
 [phases.setup]
 nixpkgsArchive = "e6f23dc08d3624daab7094b701aa3954923c6bbb"
-nixPkgs = ["nodejs_22", "caddy"]
+nixPkgs = ["nodejs_22"]
+paths = ["/usr/local/bin"]
 
 [phases.install]
 dependsOn = ["setup"]
-cmds = ["npm install -g pnpm@12.23.0", "pnpm install --frozen-lockfile"]
+cmds = [
+  "npm install -g pnpm@12.23.0 serve",
+  "/usr/local/bin/pnpm install --frozen-lockfile",
+]
 
 [phases.build]
 dependsOn = ["install"]
-cmds = ["pnpm run build"]
+cmds = ["/usr/local/bin/pnpm run build"]
 
 [start]
-cmd = "caddy run --config Caddyfile --adapter caddyfile"
+cmd = "/usr/local/bin/serve -s dist -l tcp://0.0.0.0:${PORT:-80}"

@@ -350,9 +350,12 @@ jobs:
           echo "Inspecting .deb contents for .desktop launcher and application icons..."
           deb_contents="$(dpkg-deb -c "${deb_path}")"
           echo "${deb_contents}"
-          echo "${deb_contents}" | grep -qE '\.desktop$' || { echo "::error::Missing .desktop entry inside .deb"; exit 1; }
-          echo "${deb_contents}" | grep -qE '/usr/share/icons/.*\.png$' || { echo "::error::Missing icon PNG inside .deb"; exit 1; }
-          dpkg-deb --fsys-tarfile "${deb_path}" | tar -xO --wildcards '*.desktop' | grep -q 'Categories=AudioVideo;Utility;' || { echo "::error::Expected Categories=AudioVideo;Utility; in .desktop"; exit 1; }
+          grep -qE '\.desktop$' <<< "${deb_contents}" || { echo "::error::Missing .desktop entry inside .deb"; exit 1; }
+          grep -qE '(^|[[:space:]./])usr/share/icons/hicolor/.*/apps/komz-desktop\.png$' <<< "${deb_contents}" || { echo "::error::Missing icon PNG inside .deb"; exit 1; }
+          desktop_entry="$(dpkg-deb --fsys-tarfile "${deb_path}" | tar -xO --wildcards '*.desktop')"
+          echo "${desktop_entry}"
+          grep -q '^Categories=AudioVideo;Utility;$' <<< "${desktop_entry}" || { echo "::error::Expected Categories=AudioVideo;Utility; in .desktop"; exit 1; }
+          grep -q '^Icon=komz-desktop$' <<< "${desktop_entry}" || { echo "::error::Expected Icon=komz-desktop in .desktop"; exit 1; }
 
           chmod +x "${appimage_path}"
           test -x "${appimage_path}"

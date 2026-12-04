@@ -27,6 +27,40 @@ private final class AtomicBoolBox: @unchecked Sendable {
     }
 }
 
+private final class MockClockBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var now: TimeInterval = 100.0
+
+    func get() -> TimeInterval {
+        lock.lock()
+        defer { lock.unlock() }
+        return now
+    }
+
+    func advance(by delta: TimeInterval) {
+        lock.lock()
+        now += delta
+        lock.unlock()
+    }
+}
+
+private final class ProgressCaptureBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [Int64] = []
+
+    func append(_ v: Int64) {
+        lock.lock()
+        values.append(v)
+        lock.unlock()
+    }
+
+    var snapshot: [Int64] {
+        lock.lock()
+        defer { lock.unlock() }
+        return values
+    }
+}
+
 private actor CountingMockTransport: HTTPTransportProtocol {
     private(set) var requestCount = 0
     private(set) var lastRequestURL: URL?
@@ -536,15 +570,192 @@ final class KomzAppUnitTests: XCTestCase {
         }
 
         let fr = Locale(identifier: "fr_FR")
+        let br = Locale(identifier: "br_FR")
         let en = Locale(identifier: "en_US")
         XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: fr), "~136 Mo")
         XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: fr), "~670 Mo")
+        XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: br), "~136 Mo")
+        XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: br), "~670 Mo")
         XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: en), "~136 MB")
         XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: en), "~670 MB")
         XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: fr), "136,5 Mo")
         XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: fr), "670,6 Mo")
+        XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: br), "136,5 Mo")
+        XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: br), "670,6 Mo")
         XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: en), "136.5 MB")
         XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: en), "670.6 MB")
+    }
+
+    func testBretonLocalizationCompletenessAndDynamicLanguageSwitching() {
+        XCTAssertEqual(AppLanguage.allCases, [.fr, .br, .en])
+        XCTAssertEqual(AppLanguage.allCases.map(\.displayName), ["Français", "Brezhoneg", "English"])
+
+        // Verify br.lproj is bundled in Komz.app
+        XCTAssertNotNil(
+            Bundle.main.path(forResource: "br", ofType: "lproj"),
+            "br.lproj must be bundled in Komz.app for runtime Breton localization"
+        )
+
+        // Core Localizable.xcstrings keys in Breton
+        XCTAssertEqual(KomzStrings.text("main.nav.record", language: .br), "Enrollañ")
+        XCTAssertEqual(KomzStrings.text("main.nav.history", language: .br), "Roll istor")
+        XCTAssertEqual(KomzStrings.text("main.nav.settings", language: .br), "Arventennoù")
+        XCTAssertEqual(KomzStrings.text("packs.status.active", language: .br), "Oberiant")
+        XCTAssertEqual(KomzStrings.text("packs.status.installed", language: .br), "Staliet")
+        XCTAssertEqual(KomzStrings.text("packs.status.available", language: .br), "Hegerz")
+        XCTAssertEqual(KomzStrings.text("settings.language.label", language: .br), "Yezh")
+        XCTAssertEqual(KomzStrings.text("settings.appearance.label", language: .br), "Neuz")
+
+        // Key iOS overrides in FR, BR, and EN — never raw keys
+        let requiredOverrides = [
+            "onboarding.breton_badge",
+            "onboarding.install_cta",
+            "onboarding.choose_pack.title",
+            "packs.title",
+            "packs.subtitle",
+            "packs.mini.badge",
+            "packs.mini.description",
+            "packs.pro.description",
+            "packs.update_banner.title",
+            "packs.info.title",
+            "packs.info.language",
+            "packs.info.close",
+            "settings.section.voice",
+            "settings.section.feedback_sharing",
+            "settings.feedback_sharing.toggle",
+            "settings.about.body",
+            "feedback.thumb_good",
+            "feedback.thumb_bad",
+            "feedback.consent.sheet_title",
+            "feedback.consent.accept_and_send",
+            "feedback.consent.not_now",
+            "feedback.correction_prompt.cta",
+            "feedback.error.audio_too_large",
+        ]
+        for lang in AppLanguage.allCases {
+            for key in requiredOverrides {
+                let value = KomzStrings.override(key, language: lang)
+                XCTAssertFalse(value.isEmpty, "Override '\(key)' must be non-empty for '\(lang.rawValue)'")
+                XCTAssertNotEqual(value, key, "Override '\(key)' must be translated for '\(lang.rawValue)'")
+            }
+        }
+
+        XCTAssertEqual(KomzStrings.override("packs.title", language: .br), "Mouezh vrezhonek")
+        XCTAssertEqual(KomzStrings.override("packs.mini.badge", language: .br), "Erbedet")
+        XCTAssertEqual(KomzStrings.override("packs.update_banner.title", language: .br), "Hizivadenn hegerz")
+        XCTAssertEqual(KomzStrings.override("feedback.consent.accept_and_send", language: .br), "Asantiñ ha kas")
+        XCTAssertEqual(KomzStrings.override("feedback.thumb_good", language: .br), "Mat")
+        XCTAssertEqual(KomzStrings.override("feedback.thumb_bad", language: .br), "Da wellaat")
+
+        // Verify InfoPlist.strings in br.lproj
+        let brBundle = KomzStrings.bundle(for: .br)
+        let micUsageBR = brBundle.localizedString(forKey: "NSMicrophoneUsageDescription", value: nil, table: "InfoPlist")
+        XCTAssertTrue(micUsageBR.contains("Komz"), "Breton InfoPlist microphone description must be localized, got '\(micUsageBR)'")
+        XCTAssertNotEqual(micUsageBR, "NSMicrophoneUsageDescription")
+
+        // Relative date headers in Breton
+        let brLocale = AppLanguage.br.locale
+        XCTAssertEqual(KomzFormatters.relativeDateHeader(Date(), locale: brLocale), "Hiziv")
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
+        XCTAssertEqual(KomzFormatters.relativeDateHeader(yesterday, locale: brLocale), "Dec’h")
+
+        // Dynamic runtime language switching via UserDefaults ("komz.appLanguage")
+        let defaults = UserDefaults.standard
+        let previousLanguage = defaults.string(forKey: "komz.appLanguage")
+        defer {
+            if let previousLanguage {
+                defaults.set(previousLanguage, forKey: "komz.appLanguage")
+            } else {
+                defaults.removeObject(forKey: "komz.appLanguage")
+            }
+        }
+
+        defaults.set(AppLanguage.fr.rawValue, forKey: "komz.appLanguage")
+        XCTAssertEqual(KomzStrings.activeLanguage, .fr)
+        XCTAssertEqual(KomzStrings.text("main.nav.settings"), "Réglages")
+        XCTAssertEqual(KomzStrings.override("packs.mini.badge"), "Recommandé")
+
+        defaults.set(AppLanguage.br.rawValue, forKey: "komz.appLanguage")
+        XCTAssertEqual(KomzStrings.activeLanguage, .br)
+        XCTAssertEqual(KomzStrings.text("main.nav.settings"), "Arventennoù")
+        XCTAssertEqual(KomzStrings.override("packs.mini.badge"), "Erbedet")
+
+        defaults.set(AppLanguage.en.rawValue, forKey: "komz.appLanguage")
+        XCTAssertEqual(KomzStrings.activeLanguage, .en)
+        XCTAssertEqual(KomzStrings.text("main.nav.settings"), "Settings")
+        XCTAssertEqual(KomzStrings.override("packs.mini.badge"), "Recommended")
+    }
+
+    @MainActor
+    func testModelDownloadManagerUsesFastDefaultSessionAndThrottlesProgress() throws {
+        let suiteName = "io.synapsr.komz.fastdl.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let config = ModelDownloadManager.makeDownloadSessionConfiguration()
+        XCTAssertNil(config.identifier, "Download session must use .default (not throttled .background)")
+        XCTAssertFalse(config.isDiscretionary)
+        XCTAssertTrue(config.waitsForConnectivity)
+        XCTAssertEqual(config.httpMaximumConnectionsPerHost, 6)
+        XCTAssertEqual(config.timeoutIntervalForRequest, 30)
+        XCTAssertEqual(config.timeoutIntervalForResource, 3600)
+        XCTAssertEqual(config.requestCachePolicy, .reloadIgnoringLocalCacheData)
+
+        let manager = ModelDownloadManager(baseDirectory: tempRoot, userDefaults: defaults)
+        let activeConfig = manager.downloadSessionConfiguration
+        XCTAssertNil(activeConfig.identifier)
+        XCTAssertFalse(activeConfig.isDiscretionary)
+        XCTAssertTrue(activeConfig.waitsForConnectivity)
+        XCTAssertEqual(activeConfig.httpMaximumConnectionsPerHost, 6)
+
+        // Verify DownloadDelegateBridge throttles rapid bursts while emitting first & final completion packets
+        let clock = MockClockBox()
+        let emitted = ProgressCaptureBox()
+        let bridge = DownloadDelegateBridge(nowProvider: { clock.get() })
+        bridge.configure(
+            onProgress: { _, written, _ in emitted.append(written) },
+            onFinished: { _, _ in },
+            onError: { _, _, _ in }
+        )
+
+        let task = URLSession.shared.downloadTask(with: URL(string: "https://example.invalid/encoder.int8.onnx")!)
+        defer { task.cancel() }
+        let total: Int64 = 10_000_000
+
+        // Burst of 30 rapid writes within 30ms -> only first packet should emit
+        for i in 1...30 {
+            clock.advance(by: 0.001)
+            bridge.urlSession(
+                URLSession.shared,
+                downloadTask: task,
+                didWriteData: 10_000,
+                totalBytesWritten: Int64(i * 10_000),
+                totalBytesExpectedToWrite: total
+            )
+        }
+        XCTAssertEqual(emitted.snapshot.count, 1, "Rapid sub-80ms bursts must be throttled")
+
+        // Advance >= 80ms with >= 64 KiB delta -> emits next update
+        clock.advance(by: 0.10)
+        bridge.urlSession(
+            URLSession.shared,
+            downloadTask: task,
+            didWriteData: 100_000,
+            totalBytesWritten: 400_000,
+            totalBytesExpectedToWrite: total
+        )
+        XCTAssertEqual(emitted.snapshot.count, 2)
+
+        // Completion packet always emits immediately regardless of interval
+        bridge.urlSession(
+            URLSession.shared,
+            downloadTask: task,
+            didWriteData: 100_000,
+            totalBytesWritten: total,
+            totalBytesExpectedToWrite: total
+        )
+        XCTAssertEqual(emitted.snapshot.count, 3)
+        XCTAssertEqual(emitted.snapshot.last, total)
     }
 
     func testAudioFileImporterResamples44kHzWAVTo16kHzMono() async throws {

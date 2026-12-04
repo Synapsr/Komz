@@ -106,8 +106,11 @@ struct HistoryView: View {
                         Text(KomzStrings.text("history.delete_all"))
                             .font(KomzTheme.Typography.callout)
                             .fontWeight(.medium)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                             .foregroundStyle(KomzTheme.Colors.textSecondary)
                             .frame(minHeight: 44)
+                            .fixedSize(horizontal: true, vertical: false)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -156,10 +159,12 @@ private struct HistoryRowCard: View {
                         Text(KomzStrings.text("history.pending_feedback"))
                             .font(KomzTheme.Typography.caption)
                             .fontWeight(.semibold)
+                            .lineLimit(1)
                             .foregroundStyle(KomzTheme.Colors.textOnWarningSubtle)
                             .padding(.horizontal, KomzTheme.Spacing.space3)
                             .padding(.vertical, KomzTheme.Spacing.space1)
                             .background(KomzTheme.Colors.warningSubtle, in: Capsule())
+                            .fixedSize(horizontal: true, vertical: false)
                     }
 
                     Text(record.transcript)

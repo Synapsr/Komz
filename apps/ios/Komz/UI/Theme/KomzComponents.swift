@@ -120,6 +120,9 @@ public struct KomzSegmentedPill<Option: Identifiable & Hashable>: View {
                         .font(KomzTheme.Typography.callout)
                         .fontWeight(isSelected ? .semibold : .medium)
                         .foregroundStyle(isSelected ? KomzTheme.Colors.textPrimary : KomzTheme.Colors.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
+                        .padding(.horizontal, KomzTheme.Spacing.space2)
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 40)
                         .background(
@@ -222,6 +225,8 @@ public struct KomzBottomTabBar<Tab: Hashable>: View {
                                 .font(KomzTheme.Typography.caption)
                                 .fontWeight(isSelected ? .semibold : .regular)
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .padding(.horizontal, 2)
                         }
                         .foregroundStyle(isSelected ? KomzTheme.Colors.textPrimary : KomzTheme.Colors.textSecondary)
                         .frame(maxWidth: .infinity)

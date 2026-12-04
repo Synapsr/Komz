@@ -4,15 +4,8 @@ import UIKit
 struct RootTabView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var selectedTab: Tab = .transcribe
 
-    enum Tab: Hashable {
-        case transcribe
-        case history
-        case settings
-    }
-
-    private var tabItems: [KomzBottomTabBar<Tab>.Item] {
+    private var tabItems: [KomzBottomTabBar<AppState.MainTab>.Item] {
         [
             .init(
                 id: .transcribe,
@@ -39,15 +32,17 @@ struct RootTabView: View {
     }
 
     var body: some View {
+        @Bindable var bindableAppState = appState
+
         ZStack(alignment: .bottom) {
             VStack(spacing: KomzTheme.Spacing.space0) {
                 Group {
-                    switch selectedTab {
+                    switch appState.selectedTab {
                     case .transcribe:
                         TranscribeView()
                     case .history:
                         HistoryView(onStartFirstRecording: {
-                            selectedTab = .transcribe
+                            appState.selectedTab = .transcribe
                         })
                     case .settings:
                         SettingsView()
@@ -55,7 +50,7 @@ struct RootTabView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                KomzBottomTabBar(items: tabItems, selection: $selectedTab)
+                KomzBottomTabBar(items: tabItems, selection: $bindableAppState.selectedTab)
             }
             .background(KomzTheme.Colors.background.ignoresSafeArea())
 
@@ -65,12 +60,15 @@ struct RootTabView: View {
                     Text(toast)
                         .font(KomzTheme.Typography.callout)
                         .fontWeight(.semibold)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(KomzTheme.Colors.textOnAccent)
                 .padding(.horizontal, KomzTheme.Spacing.space5)
                 .padding(.vertical, KomzTheme.Spacing.space3)
                 .background(KomzTheme.Colors.accent, in: Capsule())
                 .shadow(color: Color.black.opacity(0.16), radius: 12, x: 0, y: 6)
+                .padding(.horizontal, KomzTheme.Spacing.space4)
                 .padding(.bottom, KomzTheme.Spacing.space16 + KomzTheme.Spacing.space4)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .accessibilityAddTraits(.isStaticText)

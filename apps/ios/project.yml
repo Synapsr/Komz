@@ -6,6 +6,7 @@ options:
   developmentLanguage: fr
   knownRegions:
     - fr
+    - br
     - en
   xcodeVersion: "16.0"
 

@@ -51,18 +51,22 @@ struct SettingsView: View {
                                         Text(KomzStrings.override("settings.voice.update_badge"))
                                             .font(KomzTheme.Typography.caption)
                                             .fontWeight(.semibold)
+                                            .lineLimit(1)
                                             .foregroundStyle(KomzTheme.Colors.textOnRecordingSubtle)
                                             .padding(.horizontal, KomzTheme.Spacing.space3)
                                             .padding(.vertical, KomzTheme.Spacing.space1)
                                             .background(KomzTheme.Colors.recordingSubtle, in: Capsule())
+                                            .fixedSize(horizontal: true, vertical: false)
                                     } else if appState.modelManager.activePack != nil {
                                         Text(KomzStrings.text("packs.status.active"))
                                             .font(KomzTheme.Typography.caption)
                                             .fontWeight(.semibold)
+                                            .lineLimit(1)
                                             .foregroundStyle(KomzTheme.Colors.textOnSuccessSubtle)
                                             .padding(.horizontal, KomzTheme.Spacing.space3)
                                             .padding(.vertical, KomzTheme.Spacing.space1)
                                             .background(KomzTheme.Colors.successSubtle, in: Capsule())
+                                            .fixedSize(horizontal: true, vertical: false)
                                     }
 
                                     KomzIcon(.caretRight, size: 18)
@@ -126,11 +130,13 @@ struct SettingsView: View {
                                                 Text(KomzStrings.override("settings.feedback_retry_now"))
                                                     .font(KomzTheme.Typography.caption)
                                                     .fontWeight(.semibold)
+                                                    .lineLimit(1)
                                             }
                                             .foregroundStyle(KomzTheme.Colors.textOnAccent)
                                             .padding(.horizontal, KomzTheme.Spacing.space3)
                                             .frame(minHeight: 36)
                                             .background(KomzTheme.Colors.accent, in: Capsule())
+                                            .fixedSize(horizontal: true, vertical: false)
                                         }
                                         .buttonStyle(KomzPressButtonStyle())
                                         .disabled(appState.feedbackService.isSyncing)
@@ -239,11 +245,14 @@ struct SettingsView: View {
                                         .font(KomzTheme.Typography.callout)
                                         .fontWeight(.medium)
                                         .foregroundStyle(KomzTheme.Colors.textPrimary)
+                                        .multilineTextAlignment(.leading)
+                                        .fixedSize(horizontal: false, vertical: true)
                                     Spacer()
                                     KomzIcon(.caretRight, size: 18)
                                         .foregroundStyle(KomzTheme.Colors.textSecondary)
                                 }
                                 .padding(.horizontal, KomzTheme.Spacing.space4)
+                                .padding(.vertical, KomzTheme.Spacing.space3)
                                 .frame(minHeight: 54)
                                 .contentShape(Rectangle())
                             }

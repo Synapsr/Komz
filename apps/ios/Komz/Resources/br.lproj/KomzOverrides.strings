@@ -1,0 +1,65 @@
+/* iOS localized strings & overrides for Komz Breton v3 (Brezhoneg) */
+"onboarding.breton_badge" = "Brezhoneg · 100 % ezlinenn war ho trevnad";
+"onboarding.install_cta" = "Staliañ %@";
+"onboarding.wifi_hint_size" = "Pellgargañ ur wech hepken (%@) · Wi-Fi erbedet";
+"onboarding.choose_pack.title" = "Dibab ur vouezh";
+"onboarding.choose_pack.other_model" = "Dibab ur vouezh all";
+"onboarding.choose_pack.skip" = "Kefluniañ diwezhatoc’h";
+"onboarding.done.subtitle" = "Prest eo %@. Treuzskrivañ a ra Komz ho brezhoneg ezlinenn.";
+
+"main.tap_to_install_pack" = "Pouezit evit staliañ ar vouezh vrezhonek";
+
+"packs.title" = "Mouezh vrezhonek";
+"packs.subtitle" = "Dibabit ar vouezh staliet war ho trevnad. Goude-se ez a pep tra en-dro ezlinenn.";
+"packs.mini.name" = "Komz Mini";
+"packs.mini.badge" = "Erbedet";
+"packs.mini.description" = "Buan ha skañv, mat-tre evit bemdez";
+"packs.mini.language" = "Brezhoneg (br)";
+"packs.pro.name" = "Komz Pro";
+"packs.pro.description" = "Handelv araokaet, brezhoneg + 25 yezh";
+"packs.pro.language" = "Brezhoneg + 25 yezh (br)";
+"packs.legacy.name" = "Patrom kozh";
+"packs.action.install" = "Staliañ";
+"packs.action.update" = "Hizivaat";
+"packs.update_banner.title" = "Hizivadenn hegerz";
+"packs.update_banner.body" = "Prest eo %@. Hizivait en ur jestr evit kaout ar gwellaennoù diwezhañ.";
+"packs.update_banner.cta" = "Hizivaat";
+"packs.legacy_banner.title" = "Tremen d’ar vouezh vrezhonek";
+"packs.legacy_banner.body" = "Hegerz eo %@ evit treuzskrivañ ar brezhoneg ezlinenn.";
+
+"packs.info.a11y" = "Titouroù diwar-benn %@";
+"packs.info.title" = "Fichenn ar patrom";
+"packs.info.generation" = "Rummad";
+"packs.info.identifier" = "Anavezer";
+"packs.info.exact_size" = "Ment rik";
+"packs.info.language" = "Yezhoù";
+"packs.info.huggingface_link" = "Gwelet fichenn ar patrom";
+"packs.info.models_page_link" = "Dizoleiñ patromoù Komz";
+"packs.info.close" = "Serriñ";
+
+"settings.section.voice" = "Mouezh vrezhonek";
+"settings.voice.update_badge" = "Hizivadenn";
+"settings.section.feedback_sharing" = "Rannañ an alioù mouezh";
+"settings.feedback_sharing.toggle" = "Rannañ ma alioù";
+"settings.feedback_sharing.helper" = "Ho tamm son hag hoc’h ali a sikour da wellaat ar brezhoneg frank, hep kont na heuliañ.";
+"settings.feedback_sharing.anonymous_id" = "Anavezer dizanv";
+"settings.feedback_sharing.copied_id" = "Anavezer eilet";
+"settings.feedback_retry_now" = "Kas bremañ";
+"settings.about.body" = "Komz zo ur meziant frank (Apache-2.0) krouet gant Synapsr & Lumy evit lakaat an treuzskrivadur dre gomz e brezhoneg da vezañ hegerz d’an holl, 100 % ezlinenn.";
+
+"feedback.thumb_good" = "Mat";
+"feedback.thumb_bad" = "Da wellaat";
+"feedback.thanks_toast" = "Trugarez !";
+"feedback.correction_sent_toast" = "Trugarez evit ho reizhadenn !";
+"feedback.status.sent_short" = "Trugarez evit hoc’h ali";
+"feedback.consent.sheet_title" = "Sikour da wellaat ar brezhoneg ?";
+"feedback.consent.sheet_body" = "Ho tamm son hag hoc’h ali a sikour da wellaat anaoudegezh ar brezhoneg frank. Hep kont na heuliañ, da gemmañ pa garit en Arventennoù.";
+"feedback.consent.accept_and_send" = "Asantiñ ha kas";
+"feedback.consent.not_now" = "N’eo ket bremañ";
+"feedback.correction_prompt.text" = "Trugarez ! Ha fellout a ra deoc’h reizhañ an destenn evit hor sikour muioc’h c’hoazh ? (diret)";
+"feedback.correction_prompt.cta" = "Reizhañ an destenn";
+"feedback.correction_prompt.dismiss" = "Nann, trugarez";
+"feedback.correction_sheet.title" = "Reizhañ an destenn";
+"feedback.correction_sheet.label" = "Testenn reizhet";
+"feedback.correction_sheet.send" = "Kas ar reizhadenn";
+"feedback.error.audio_too_large" = "Re hir eo an enrolladenn-mañ evit bezañ kaset evel ali (~13 munutenn d’ar muiañ).";

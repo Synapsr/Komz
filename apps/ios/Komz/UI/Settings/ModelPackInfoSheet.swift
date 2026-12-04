@@ -126,6 +126,8 @@ struct ModelPackInfoSheet: View {
             Text(label)
                 .font(KomzTheme.Typography.callout)
                 .foregroundStyle(KomzTheme.Colors.textSecondary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
 
             Spacer(minLength: KomzTheme.Spacing.space2)
 
@@ -134,6 +136,7 @@ struct ModelPackInfoSheet: View {
                 .fontWeight(.medium)
                 .foregroundStyle(KomzTheme.Colors.textPrimary)
                 .multilineTextAlignment(.trailing)
+                .lineLimit(2)
                 .textSelection(.enabled)
         }
         .padding(.horizontal, KomzTheme.Spacing.space4)

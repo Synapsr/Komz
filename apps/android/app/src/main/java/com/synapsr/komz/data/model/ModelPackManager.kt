@@ -356,6 +356,7 @@ class ModelPackManager(
             name = pack.name,
             names = pack.names,
             language = pack.language,
+            tier = pack.tier,
             version = pack.version,
             featureDim = pack.featureDim,
             sampleRate = pack.sampleRate,

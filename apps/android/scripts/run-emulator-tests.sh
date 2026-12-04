@@ -4,6 +4,7 @@ set -euo pipefail
 APP_ID="io.synapsr.komz"
 TEST_APP_ID="${APP_ID}.test"
 MAIN_ACTIVITY="${APP_ID}/com.synapsr.komz.MainActivity"
+LIGHT_PACK_ID="komz-mini-v3"
 
 find_apk() {
   local name="$1"
@@ -165,12 +166,12 @@ echo "Pulling captured v2 screenshots from app internal filesDir..."
 adb shell "run-as ${APP_ID} sh -c 'cd files/v2_screenshots && tar -cf - .'" | tar -xf - -C "$SCREENSHOT_DIR"
 ls -la "$SCREENSHOT_DIR"
 
-echo "Installing Light model pack directly into app internal filesDir via run-as..."
+echo "Installing Komz Mini v3 model pack (${LIGHT_PACK_ID}) directly into app internal filesDir via run-as..."
 adb shell am force-stop "$APP_ID" || true
 adb shell cmd locale set-app-locales "$APP_ID" --locales "" || true
-tar -cf - -C "$MODEL_SRC" . | adb shell "run-as ${APP_ID} sh -c 'mkdir -p files/models/fr-fastconformer-115m-int8 && tar -xf - -C files/models/fr-fastconformer-115m-int8'"
+tar -cf - -C "$MODEL_SRC" . | adb shell "run-as ${APP_ID} sh -c 'mkdir -p files/models/${LIGHT_PACK_ID} && tar -xf - -C files/models/${LIGHT_PACK_ID}'"
 
-echo "Running KomzEndToEndInstrumentedTest (debug: real sherpa-onnx French WAV ASR + Copy + Feedback)..."
+echo "Running KomzEndToEndInstrumentedTest (debug: real sherpa-onnx Komz Mini v3 ASR + Copy + Feedback)..."
 adb shell am force-stop "$APP_ID" || true
 dismiss_system_dialogs
 adb logcat -c || true
@@ -212,7 +213,7 @@ if [[ -n "$RELEASE_APP_APK" && -n "$RELEASE_TEST_APK" ]]; then
   # 2. Stage the Light model pack so the non-debuggable release APK can read it reliably.
   # Push each file explicitly into the app's external files dir AND, on rootable google_apis
   # emulators, also into internal filesDir with matching app ownership.
-  EXT_MODEL_DIR="/sdcard/Android/data/${APP_ID}/files/models/fr-fastconformer-115m-int8"
+  EXT_MODEL_DIR="/sdcard/Android/data/${APP_ID}/files/models/${LIGHT_PACK_ID}"
   adb shell "mkdir -p '${EXT_MODEL_DIR}'"
   for model_file in "${MODEL_SRC}"/*; do
     if [[ -f "$model_file" ]]; then
@@ -224,7 +225,7 @@ if [[ -n "$RELEASE_APP_APK" && -n "$RELEASE_TEST_APK" ]]; then
 
   if adb root 2>/dev/null; then
     adb wait-for-device
-    INT_MODEL_DIR="/data/user/0/${APP_ID}/files/models/fr-fastconformer-115m-int8"
+    INT_MODEL_DIR="/data/user/0/${APP_ID}/files/models/${LIGHT_PACK_ID}"
     APP_OWNER="$(adb shell "stat -c '%u:%g' '/data/user/0/${APP_ID}'" 2>/dev/null | tr -d '\r' || true)"
     adb shell "mkdir -p '${INT_MODEL_DIR}' && cp '${EXT_MODEL_DIR}/'* '${INT_MODEL_DIR}/'" || true
     if [[ -n "$APP_OWNER" ]]; then

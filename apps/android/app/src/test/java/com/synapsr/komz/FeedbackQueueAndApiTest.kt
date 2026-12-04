@@ -67,9 +67,9 @@ class FeedbackQueueAndApiTest {
         val meta = FeedbackMetadata(
             clientId = "11111111-2222-3333-4444-555555555555",
             rating = FeedbackMetadata.RATING_BAD,
-            transcript = "Bonjour Brest",
-            correctedText = "Bonjour Brest !",
-            modelId = "fr-fastconformer-115m-int8",
+            transcript = "Demat Brest",
+            correctedText = "Demat Brest !",
+            modelId = "komz-mini-v3",
             modelVersion = null,
             source = FeedbackMetadata.SOURCE_MIC,
             durationMs = 4321L,
@@ -99,8 +99,8 @@ class FeedbackQueueAndApiTest {
         val saved = historyRepo.saveTranscription(
             text = "Bonjour",
             durationMs = 100L,
-            modelId = "fr-fastconformer-115m-int8",
-            modelVersion = null,
+            modelId = "komz-mini-v3",
+            modelVersion = "3.0",
             source = "mic",
             audioFilePath = wavFile.absolutePath
         )
@@ -146,8 +146,8 @@ class FeedbackQueueAndApiTest {
         val saved = historyRepo.saveTranscription(
             text = "Demat Brest",
             durationMs = 500L,
-            modelId = "fr-fastconformer-115m-int8",
-            modelVersion = "1.0",
+            modelId = "komz-mini-v3",
+            modelVersion = "3.0",
             source = "mic",
             audioFilePath = wavFile.absolutePath
         )
@@ -208,6 +208,83 @@ class FeedbackQueueAndApiTest {
 
         // Queued temp audio file must be cleaned up after successful upload
         assertTrue(fbAudioDir.listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun oneTapNegativeFeedbackSendsImmediatelyAndOptionalCorrectionFollowsUp() = runTest {
+        configProvider.effectiveFeedbackServerUrl = server.url("/").toString().trimEnd('/')
+        val wavFile = File(tempFolder.root, "breton_clip.wav")
+        AudioResampler.writeWav16kMono(FloatArray(4000) { 0.12f }, wavFile)
+
+        val saved = historyRepo.saveTranscription(
+            text = "Demat deoc'h",
+            durationMs = 250L,
+            modelId = "komz-mini-v3",
+            modelVersion = "3.0",
+            source = "mic",
+            audioFilePath = wavFile.absolutePath
+        )
+
+        val fbAudioDir = tempFolder.newFolder("fb_negative_followup")
+        val feedbackRepo = FeedbackRepository(
+            context = null,
+            feedbackQueueDao = feedbackQueueDao,
+            historyRepository = historyRepo,
+            preferences = configProvider,
+            apiClient = FeedbackApiClient(OkHttpClient()),
+            feedbackAudioDir = fbAudioDir,
+            appVersion = "0.1.0"
+        )
+
+        val persistedConsentTimestamp = "2026-12-04T15:00:00Z"
+
+        // Step 1: Immediate 1-tap negative feedback (without waiting for text correction)
+        val firstResult = feedbackRepo.submitFeedback(
+            transcriptionId = saved.id,
+            rating = FeedbackMetadata.RATING_BAD,
+            transcript = saved.text,
+            correctedText = null,
+            modelId = saved.modelId,
+            modelVersion = saved.modelVersion,
+            source = saved.source,
+            durationMs = saved.durationMs,
+            sourceAudioFilePath = saved.audioFilePath,
+            consentAccepted = true,
+            consentAcceptedAt = persistedConsentTimestamp
+        )
+        assertTrue(firstResult is FeedbackSubmissionResult.QueuedForUpload)
+        assertEquals(1, feedbackRepo.getPendingCount())
+
+        // Step 2: Optional follow-up text correction
+        val correctionResult = feedbackRepo.submitFeedback(
+            transcriptionId = saved.id,
+            rating = FeedbackMetadata.RATING_BAD,
+            transcript = saved.text,
+            correctedText = "Demat deoc'h holl !",
+            modelId = saved.modelId,
+            modelVersion = saved.modelVersion,
+            source = saved.source,
+            durationMs = saved.durationMs,
+            sourceAudioFilePath = saved.audioFilePath,
+            consentAccepted = true,
+            consentAcceptedAt = persistedConsentTimestamp
+        )
+        assertTrue(correctionResult is FeedbackSubmissionResult.QueuedForUpload)
+        assertEquals(2, feedbackRepo.getPendingCount())
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"id":"fb-neg-1"}"""))
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"id":"fb-neg-2"}"""))
+        assertFalse(feedbackRepo.processQueueOnce())
+        assertEquals(0, feedbackRepo.getPendingCount())
+
+        val req1Body = server.takeRequest().body.readUtf8()
+        assertTrue(req1Body.contains("\"rating\":\"bad\""))
+        assertTrue(req1Body.contains("\"correctedText\":null"))
+        assertTrue(req1Body.contains("\"acceptedAt\":\"$persistedConsentTimestamp\""))
+
+        val req2Body = server.takeRequest().body.readUtf8()
+        assertTrue(req2Body.contains("\"rating\":\"bad\""))
+        assertTrue(req2Body.contains("\"correctedText\":\"Demat deoc'h holl !\""))
     }
 
     @Test

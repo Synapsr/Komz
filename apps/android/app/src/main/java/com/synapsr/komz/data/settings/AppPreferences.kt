@@ -15,6 +15,8 @@ data class SettingsSnapshot(
     val effectiveFeedbackServerUrl: String,
     val remoteCatalogUrlOverride: String,
     val effectiveRemoteCatalogUrl: String,
+    val feedbackConsentGranted: Boolean = false,
+    val clientId: String = "",
     val appLanguage: String, // "" = system, "fr", "en"
     val appearanceMode: String // "system", "light", "dark"
 )
@@ -78,6 +80,27 @@ class AppPreferences(
     val effectiveRemoteCatalogUrl: String
         get() = remoteCatalogUrlOverride.ifBlank { defaultCatalogUrl.trim() }
 
+    var feedbackConsentGranted: Boolean
+        get() = prefs.getBoolean(KEY_FEEDBACK_CONSENT_GRANTED, false)
+        set(value) {
+            val editor = prefs.edit().putBoolean(KEY_FEEDBACK_CONSENT_GRANTED, value)
+            if (value) {
+                if (prefs.getString(KEY_FEEDBACK_CONSENT_ACCEPTED_AT, null).isNullOrBlank()) {
+                    editor.putString(
+                        KEY_FEEDBACK_CONSENT_ACCEPTED_AT,
+                        java.time.Instant.now().toString()
+                    )
+                }
+            } else {
+                editor.remove(KEY_FEEDBACK_CONSENT_ACCEPTED_AT)
+            }
+            editor.apply()
+            refresh()
+        }
+
+    val feedbackConsentAcceptedAt: String?
+        get() = prefs.getString(KEY_FEEDBACK_CONSENT_ACCEPTED_AT, null)?.takeIf { it.isNotBlank() }
+
     var appLanguage: String
         get() = prefs.getString(KEY_APP_LANGUAGE, "")?.trim().orEmpty()
         set(value) {
@@ -107,6 +130,8 @@ class AppPreferences(
             effectiveFeedbackServerUrl = fbOverride.ifBlank { defaultFeedbackUrl.trim() }.trimEnd('/'),
             remoteCatalogUrlOverride = catOverride,
             effectiveRemoteCatalogUrl = catOverride.ifBlank { defaultCatalogUrl.trim() },
+            feedbackConsentGranted = feedbackConsentGranted,
+            clientId = clientId,
             appLanguage = appLanguage,
             appearanceMode = appearanceMode
         )
@@ -123,6 +148,8 @@ class AppPreferences(
         private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         private const val KEY_FEEDBACK_URL_OVERRIDE = "feedback_url_override"
         private const val KEY_CATALOG_URL_OVERRIDE = "catalog_url_override"
+        private const val KEY_FEEDBACK_CONSENT_GRANTED = "feedback_consent_granted"
+        private const val KEY_FEEDBACK_CONSENT_ACCEPTED_AT = "feedback_consent_accepted_at"
         private const val KEY_APP_LANGUAGE = "app_language"
         private const val KEY_APPEARANCE_MODE = "appearance_mode"
     }

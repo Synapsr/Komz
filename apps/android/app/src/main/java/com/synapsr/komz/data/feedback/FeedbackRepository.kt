@@ -72,6 +72,7 @@ class FeedbackRepository(
         durationMs: Long,
         sourceAudioFilePath: String?,
         consentAccepted: Boolean,
+        consentAcceptedAt: String? = null,
         localeTag: String = Locale.getDefault().toLanguageTag()
     ): FeedbackSubmissionResult = withContext(Dispatchers.IO) {
         if (rating != FeedbackMetadata.RATING_GOOD && rating != FeedbackMetadata.RATING_BAD) {
@@ -113,7 +114,8 @@ class FeedbackRepository(
             consent = FeedbackConsentInfo(
                 accepted = true,
                 version = FeedbackConsentInfo.CONSENT_VERSION,
-                acceptedAt = FeedbackMetadata.nowIso8601()
+                acceptedAt = consentAcceptedAt?.takeIf { it.isNotBlank() }
+                    ?: FeedbackMetadata.nowIso8601()
             )
         )
 

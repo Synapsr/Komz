@@ -1,5 +1,7 @@
 package com.synapsr.komz.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -20,9 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -47,15 +48,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.synapsr.komz.BuildConfig
 import com.synapsr.komz.R
-import com.synapsr.komz.data.feedback.FeedbackMetadata
 import com.synapsr.komz.data.model.DownloadPhase
 import com.synapsr.komz.data.model.InstalledModelPack
 import com.synapsr.komz.data.model.ModelCatalogRepository
@@ -63,6 +65,219 @@ import com.synapsr.komz.data.model.ModelDownloadProgress
 import com.synapsr.komz.data.model.ModelPack
 import io.synapsr.komz.design.Dimens
 import io.synapsr.komz.design.KomzThemeTokens
+
+/**
+ * Plain-language voice name without technical jargon (`Komz Mini`, `Komz Pro`).
+ */
+@Composable
+fun voiceDisplayName(pack: ModelPack?): String {
+    if (pack == null) return ""
+    val context = LocalContext.current
+    val uiLanguage = UiFormatters.currentLanguage(context)
+    return when {
+        pack.isMiniTier -> stringResource(R.string.voice_mini_name)
+        pack.isProTier -> stringResource(R.string.voice_pro_name)
+        else -> pack.localizedName(uiLanguage).substringBefore("—").trim()
+    }
+}
+
+@Composable
+fun voiceDisplayName(installed: InstalledModelPack): String {
+    val context = LocalContext.current
+    val uiLanguage = UiFormatters.currentLanguage(context)
+    val tier = ModelCatalogRepository.inferTier(installed.config.tier, installed.id)
+    return when (tier) {
+        "mini" -> stringResource(R.string.voice_mini_name)
+        "pro" -> stringResource(R.string.voice_pro_name)
+        else -> installed.config.localizedName(uiLanguage).substringBefore("—").trim()
+    }
+}
+
+@Composable
+fun voiceDescription(pack: ModelPack): String = when {
+    pack.isMiniTier -> stringResource(R.string.voice_mini_description)
+    pack.isProTier -> stringResource(R.string.voice_pro_description)
+    else -> stringResource(R.string.voice_mini_description)
+}
+
+/**
+ * Discrete `ⓘ` info button placed on each voice model card for curious/technical users.
+ */
+@Composable
+fun ModelInfoIconButton(
+    pack: ModelPack,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val voiceName = voiceDisplayName(pack)
+    val infoA11y = stringResource(R.string.a11y_model_info, voiceName)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = infoA11y }
+            .testTag("model_info_button_${pack.id}")
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_ph_info),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+/**
+ * Compact technical details dialog opened when tapping the discrete `ⓘ` icon on a model card.
+ */
+@Composable
+fun ModelInfoDialog(
+    pack: ModelPack,
+    installedSizeBytes: Long?,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val extraColors = KomzThemeTokens.colors
+    val closeA11y = stringResource(R.string.a11y_close_sheet)
+    val exactSize = UiFormatters.formatExactBytes(
+        context,
+        installedSizeBytes ?: pack.downloadSize
+    )
+    val languagesText = if (pack.isProTier) {
+        stringResource(R.string.model_info_language_pro)
+    } else {
+        stringResource(R.string.model_info_language_br)
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        KomzDialogSystemBars()
+        Surface(
+            shape = RoundedCornerShape(Dimens.radiusLg),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+            shadowElevation = 12.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dimens.space6)
+                .widthIn(max = Dimens.sheetMaxWidth)
+                .testTag("model_info_dialog")
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(Dimens.space6),
+                verticalArrangement = Arrangement.spacedBy(Dimens.space4)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = voiceDisplayName(pack),
+                        style = komzTitleStyle(),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    KomzCircleIconButton(
+                        iconRes = R.drawable.ic_ph_x,
+                        contentDescriptionText = closeA11y,
+                        onClick = onDismiss,
+                        containerColor = MaterialTheme.colorScheme.background,
+                        shadowElevation = 2.dp
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(Dimens.radiusMd),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(Dimens.space4),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.space3)
+                    ) {
+                        ModelInfoRow(
+                            label = stringResource(R.string.model_info_generation),
+                            value = pack.generationLabel
+                        )
+                        HorizontalDivider(thickness = 1.dp, color = extraColors.border)
+                        ModelInfoRow(
+                            label = stringResource(R.string.model_info_id),
+                            value = pack.id,
+                            monospace = true
+                        )
+                        HorizontalDivider(thickness = 1.dp, color = extraColors.border)
+                        ModelInfoRow(
+                            label = stringResource(R.string.model_info_size),
+                            value = exactSize
+                        )
+                        HorizontalDivider(thickness = 1.dp, color = extraColors.border)
+                        ModelInfoRow(
+                            label = stringResource(R.string.model_info_language),
+                            value = languagesText
+                        )
+                    }
+                }
+
+                KomzSecondaryPillButton(
+                    text = stringResource(R.string.model_info_open_card),
+                    leadingIconRes = R.drawable.ic_ph_export,
+                    onClick = {
+                        runCatching {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(pack.effectiveInfoUrl))
+                            context.startActivity(intent)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                KomzPrimaryPillButton(
+                    text = stringResource(R.string.privacy_close),
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModelInfoRow(
+    label: String,
+    value: String,
+    monospace: Boolean = false
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.width(Dimens.space3))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = if (monospace) FontFamily.Monospace else MaterialTheme.typography.bodyMedium.fontFamily
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
 
 /**
  * Adaptive primary + secondary pill action pair per `design/README.md`:
@@ -226,25 +441,15 @@ fun KomzActionDialog(
 }
 
 /**
- * Komz Design v2 Feedback sheet matching `design/mockups/png/feedback-unchecked-phone-*.png`:
- * - Borderless `surface` sheet (`radius: 28dp`, `36×4dp` drag handle)
- * - Header title + `48dp` circular close button
- * - Recessed `surfaceVariant` editable transcript field with `controlBorder` (WCAG 1.4.11 >= 3:1)
- * - Lighter `surfaceVariant` consent container with **UNCHECKED-by-default** `controlBorder`
- *   checkbox + **verbatim** consent text + underlined `Confidentialité` link
- * - Short local-only line + stacked monochrome pill CTA (`Enregistrer en local` → `Envoyer`)
- *   and `Annuler` secondary pill.
+ * One-time privacy consent sheet shown ONLY the first time the user taps 👍 or 👎.
+ * Once accepted, future feedback is sent immediately in 1 tap (revocable anytime in Settings).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeedbackSheet(
-    initialRating: String,
-    originalTranscript: String,
-    hasAudio: Boolean,
-    feedbackServerConfigured: Boolean,
+fun FeedbackConsentSheet(
+    onAcceptAndSend: () -> Unit,
     onDismiss: () -> Unit,
-    onOpenPrivacy: () -> Unit,
-    onSubmit: (rating: String, correctedText: String?, consentAccepted: Boolean) -> Unit
+    onOpenPrivacy: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -265,76 +470,131 @@ fun FeedbackSheet(
         }
     ) {
         KomzDialogSystemBars()
-        FeedbackSheetBody(
-            initialRating = initialRating,
-            originalTranscript = originalTranscript,
-            hasAudio = hasAudio,
-            feedbackServerConfigured = feedbackServerConfigured,
-            onDismiss = onDismiss,
-            onOpenPrivacy = onOpenPrivacy,
-            onSubmit = onSubmit
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = Dimens.space6)
+                .padding(bottom = Dimens.space6),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Dimens.space4)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_ph_shield_check),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.feedback_consent_sheet_title),
+                style = komzTitleStyle(),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+
+            Text(
+                text = stringResource(R.string.feedback_consent_sheet_body),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+
+            Text(
+                text = stringResource(R.string.feedback_consent_privacy_link),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.Medium,
+                    textDecoration = TextDecoration.Underline
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.clickable(role = Role.Button, onClick = onOpenPrivacy)
+            )
+
+            Spacer(modifier = Modifier.height(Dimens.space1))
+
+            AdaptiveActionPair(
+                primaryLabel = stringResource(R.string.feedback_consent_accept_cta),
+                onPrimaryClick = onAcceptAndSend,
+                secondaryLabel = stringResource(R.string.feedback_consent_later_cta),
+                onSecondaryClick = onDismiss,
+                primaryTag = "feedback_consent_accept",
+                secondaryTag = "feedback_consent_later"
+            )
+        }
     }
 }
 
+/**
+ * Optional text correction sheet opened only if the user explicitly taps "Corriger le texte"
+ * after a negative (👎) rating has already been sent.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun FeedbackSheetBody(
-    initialRating: String,
+fun FeedbackCorrectionSheet(
     originalTranscript: String,
-    hasAudio: Boolean,
-    feedbackServerConfigured: Boolean,
-    onDismiss: () -> Unit,
-    onOpenPrivacy: () -> Unit,
-    onSubmit: (rating: String, correctedText: String?, consentAccepted: Boolean) -> Unit
+    onSendCorrection: (String) -> Unit,
+    onDismiss: () -> Unit
 ) {
-    var rating by rememberSaveable { mutableStateOf(initialRating) }
-    var correctedText by rememberSaveable { mutableStateOf(originalTranscript) }
-    // STRICT PRIVACY CONTRACT: Consent checkbox MUST always start UNCHECKED.
-    var consentChecked by rememberSaveable { mutableStateOf(false) }
-
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var correctedText by rememberSaveable(originalTranscript) { mutableStateOf(originalTranscript) }
     val extraColors = KomzThemeTokens.colors
-    val consentA11y = stringResource(R.string.a11y_consent_checkbox)
     val closeA11y = stringResource(R.string.a11y_close_sheet)
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .navigationBarsPadding()
-            .padding(horizontal = Dimens.space6)
-            .padding(bottom = Dimens.space6),
-        verticalArrangement = Arrangement.spacedBy(Dimens.space4)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = if (rating == FeedbackMetadata.RATING_GOOD) {
-                    stringResource(R.string.feedback_sheet_title_good)
-                } else {
-                    stringResource(R.string.feedback_sheet_title_bad)
-                },
-                style = komzTitleStyle(),
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
-            )
-            KomzCircleIconButton(
-                iconRes = R.drawable.ic_ph_x,
-                contentDescriptionText = closeA11y,
-                onClick = onDismiss,
-                containerColor = MaterialTheme.colorScheme.background,
-                shadowElevation = 2.dp
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = Dimens.radiusLg, topEnd = Dimens.radiusLg),
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = Dimens.space3, bottom = Dimens.space2)
+                    .width(Dimens.sheetHandleWidth)
+                    .height(Dimens.sheetHandleHeight)
+                    .clip(RoundedCornerShape(Dimens.radiusFull))
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f))
             )
         }
-
-        Column(verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
-            Text(
-                text = stringResource(R.string.feedback_correct_text_label),
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+    ) {
+        KomzDialogSystemBars()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = Dimens.space6)
+                .padding(bottom = Dimens.space6),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space4)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.feedback_correction_sheet_title),
+                    style = komzTitleStyle(),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                KomzCircleIconButton(
+                    iconRes = R.drawable.ic_ph_x,
+                    contentDescriptionText = closeA11y,
+                    onClick = onDismiss,
+                    containerColor = MaterialTheme.colorScheme.background,
+                    shadowElevation = 2.dp
+                )
+            }
 
             OutlinedTextField(
                 value = correctedText,
@@ -359,103 +619,16 @@ internal fun FeedbackSheetBody(
                     .fillMaxWidth()
                     .testTag("feedback_corrected_field")
             )
-        }
 
-        if (hasAudio) {
-            Surface(
-                shape = RoundedCornerShape(Dimens.radiusMd),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    verticalAlignment = Alignment.Top,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Checkbox) {
-                            consentChecked = !consentChecked
-                        }
-                        .padding(Dimens.space4)
-                        .testTag("feedback_consent_row")
-                ) {
-                    Checkbox(
-                        checked = consentChecked,
-                        onCheckedChange = { consentChecked = it },
-                        colors = CheckboxDefaults.colors(
-                            checkedColor = MaterialTheme.colorScheme.primary,
-                            checkmarkColor = MaterialTheme.colorScheme.onPrimary,
-                            uncheckedColor = extraColors.controlBorder
-                        ),
-                        modifier = Modifier
-                            .semantics { contentDescription = consentA11y }
-                            .testTag("feedback_consent_checkbox")
-                    )
-                    Spacer(modifier = Modifier.width(Dimens.space2))
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(Dimens.space2),
-                        modifier = Modifier.padding(top = Dimens.space2)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.feedback_consent_label),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = stringResource(R.string.feedback_consent_privacy_link),
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.Medium,
-                                textDecoration = TextDecoration.Underline
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.clickable(role = Role.Button, onClick = onOpenPrivacy)
-                        )
-                    }
-                }
-            }
-
-            if (consentChecked && !feedbackServerConfigured) {
-                Surface(
-                    shape = RoundedCornerShape(Dimens.radiusSm),
-                    color = extraColors.warningSubtle,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(R.string.feedback_status_unconfigured_body),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = extraColors.onWarningSubtle,
-                        modifier = Modifier.padding(Dimens.space3)
-                    )
-                }
-            } else if (!consentChecked) {
-                Text(
-                    text = stringResource(R.string.feedback_consent_local_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        } else {
-            Text(
-                text = stringResource(R.string.feedback_audio_unavailable),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            AdaptiveActionPair(
+                primaryLabel = stringResource(R.string.feedback_correction_send_cta),
+                onPrimaryClick = { onSendCorrection(correctedText.trim()) },
+                secondaryLabel = stringResource(R.string.feedback_cancel),
+                onSecondaryClick = onDismiss,
+                primaryTag = "feedback_correction_submit",
+                secondaryTag = "feedback_correction_cancel"
             )
         }
-
-        val submitLabel = if (hasAudio && consentChecked) {
-            stringResource(R.string.feedback_send)
-        } else {
-            stringResource(R.string.feedback_save_local)
-        }
-
-        AdaptiveActionPair(
-            primaryLabel = submitLabel,
-            onPrimaryClick = {
-                onSubmit(rating, correctedText, hasAudio && consentChecked)
-            },
-            secondaryLabel = stringResource(R.string.feedback_cancel),
-            onSecondaryClick = onDismiss,
-            primaryTag = "feedback_submit_button",
-            secondaryTag = "feedback_cancel_button"
-        )
     }
 }
 
@@ -605,7 +778,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = stringResource(R.string.settings_about_body),
+                        text = stringResource(R.string.settings_about_komz_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -644,35 +817,29 @@ fun AboutDialog(onDismiss: () -> Unit) {
 }
 
 /**
- * Borderless v2 pack row used inside Settings -> Packs Manager (`settings-packs-manager`).
+ * Clean, zero-jargon voice model card used inside Settings -> Breton voice.
+ * Size is shown in very small discrete text; a subtle `ⓘ` icon opens technical details.
  */
 @Composable
 fun ModelPackCard(
     pack: ModelPack,
     installed: InstalledModelPack?,
     isActive: Boolean,
+    hasUpdate: Boolean = false,
     downloadProgress: ModelDownloadProgress?,
     onDownload: () -> Unit,
     onCancelDownload: () -> Unit,
     onSetActive: () -> Unit,
-    onDelete: (() -> Unit)?
+    onDelete: (() -> Unit)?,
+    onShowInfo: () -> Unit
 ) {
     val context = LocalContext.current
-    val uiLanguage = UiFormatters.currentLanguage(context)
-    val shortName = when (pack.id) {
-        ModelCatalogRepository.LIGHT_PACK_ID -> stringResource(R.string.packs_light_name)
-        ModelCatalogRepository.PRO_PACK_ID -> stringResource(R.string.packs_pro_name)
-        else -> pack.localizedName(uiLanguage)
-    }
-    val sizeLabel = UiFormatters.formatBytes(
+    val shortName = voiceDisplayName(pack)
+    val approxSize = UiFormatters.formatApproxBytes(
         context,
         installed?.diskSizeBytes ?: pack.downloadSize
     )
-    val description = when (pack.id) {
-        ModelCatalogRepository.LIGHT_PACK_ID -> stringResource(R.string.packs_light_description)
-        ModelCatalogRepository.PRO_PACK_ID -> stringResource(R.string.packs_pro_description)
-        else -> "${pack.language.uppercase()} · $sizeLabel"
-    }
+    val description = voiceDescription(pack)
 
     val isDownloading = downloadProgress?.phase == DownloadPhase.DOWNLOADING ||
         downloadProgress?.phase == DownloadPhase.EXTRACTING
@@ -683,46 +850,70 @@ fun ModelPackCard(
         shape = RoundedCornerShape(Dimens.radiusMd),
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = if (isActive) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("model_pack_card_${pack.id}")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(Dimens.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(Dimens.space3)
+            verticalArrangement = Arrangement.spacedBy(Dimens.space2)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "$shortName · $sizeLabel",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
                     modifier = Modifier.weight(1f)
-                )
-                when {
-                    isActive -> KomzStatusPill(
-                        text = stringResource(R.string.packs_status_active),
-                        tone = KomzPillTone.Success,
-                        leadingIconRes = R.drawable.ic_ph_check
+                ) {
+                    Text(
+                        text = shortName,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    installed != null -> KomzStatusPill(
-                        text = stringResource(R.string.packs_status_installed),
-                        tone = KomzPillTone.Surface
-                    )
-                    isDownloading -> {
-                        val percent = ((downloadProgress?.fraction ?: 0f) * 100f).toInt().coerceIn(0, 100)
+                    if (pack.isRecommendedForMobile) {
                         KomzStatusPill(
-                            text = stringResource(R.string.packs_status_downloading, percent),
+                            text = stringResource(R.string.voice_mini_badge),
+                            tone = KomzPillTone.Accent
+                        )
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.space1)
+                ) {
+                    ModelInfoIconButton(pack = pack, onClick = onShowInfo)
+                    when {
+                        hasUpdate -> KomzStatusPill(
+                            text = stringResource(R.string.voice_update_available_badge),
+                            tone = KomzPillTone.Warning
+                        )
+                        isActive -> KomzStatusPill(
+                            text = stringResource(R.string.packs_status_active),
+                            tone = KomzPillTone.Success,
+                            leadingIconRes = R.drawable.ic_ph_check
+                        )
+                        installed != null -> KomzStatusPill(
+                            text = stringResource(R.string.packs_status_installed),
+                            tone = KomzPillTone.Surface
+                        )
+                        isDownloading -> {
+                            val percent = ((downloadProgress?.fraction ?: 0f) * 100f).toInt().coerceIn(0, 100)
+                            KomzStatusPill(
+                                text = stringResource(R.string.packs_status_downloading, percent),
+                                tone = KomzPillTone.Surface
+                            )
+                        }
+                        else -> KomzStatusPill(
+                            text = stringResource(R.string.packs_status_available),
                             tone = KomzPillTone.Surface
                         )
                     }
-                    else -> KomzStatusPill(
-                        text = stringResource(R.string.packs_status_available),
-                        tone = KomzPillTone.Surface
-                    )
                 }
             }
 
@@ -731,6 +922,14 @@ fun ModelPackCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            Text(
+                text = approxSize,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+            )
+
+            Spacer(modifier = Modifier.height(Dimens.space1))
 
             when {
                 isDownloading -> {
@@ -759,6 +958,13 @@ fun ModelPackCard(
                         text = stringResource(R.string.packs_action_cancel),
                         onClick = onCancelDownload,
                         containerColor = MaterialTheme.colorScheme.background
+                    )
+                }
+                hasUpdate -> {
+                    KomzPrimaryPillButton(
+                        text = stringResource(R.string.voice_update_cta),
+                        leadingIconRes = R.drawable.ic_ph_download_simple,
+                        onClick = onDownload
                     )
                 }
                 installed != null && !isActive -> {
@@ -792,7 +998,7 @@ fun ModelPackCard(
                         text = if (isFailedOrCancelled) {
                             stringResource(R.string.packs_action_retry)
                         } else {
-                            stringResource(R.string.packs_action_download, sizeLabel)
+                            stringResource(R.string.voice_install_simple)
                         },
                         leadingIconRes = R.drawable.ic_ph_download_simple,
                         onClick = onDownload

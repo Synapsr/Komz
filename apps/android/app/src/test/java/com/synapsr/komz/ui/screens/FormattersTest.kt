@@ -20,4 +20,17 @@ class FormattersTest {
         assertEquals("64 Mo", UiFormatters.formatBytesForLocale(64_000_000L, Locale.FRANCE))
         assertEquals("64 MB", UiFormatters.formatBytesForLocale(64_000_000L, Locale.US))
     }
+
+    @Test
+    fun formatsApproxAndExactVoiceSizesInFrenchAndEnglish() {
+        assertEquals("~136 Mo", UiFormatters.formatApproxBytesForLocale(136_487_451L, Locale.FRANCE))
+        assertEquals("~136 MB", UiFormatters.formatApproxBytesForLocale(136_487_451L, Locale.US))
+        assertEquals("~670 Mo", UiFormatters.formatApproxBytesForLocale(670_576_822L, Locale.FRANCE))
+        assertEquals("~670 MB", UiFormatters.formatApproxBytesForLocale(670_576_822L, Locale.US))
+
+        assertEquals("136,5 Mo", UiFormatters.formatExactBytesForLocale(136_487_451L, Locale.FRANCE))
+        assertEquals("136.5 MB", UiFormatters.formatExactBytesForLocale(136_487_451L, Locale.US))
+        assertEquals("670,6 Mo", UiFormatters.formatExactBytesForLocale(670_576_822L, Locale.FRANCE))
+        assertEquals("670.6 MB", UiFormatters.formatExactBytesForLocale(670_576_822L, Locale.US))
+    }
 }

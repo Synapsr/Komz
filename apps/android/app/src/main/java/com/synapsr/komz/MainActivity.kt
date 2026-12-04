@@ -277,7 +277,8 @@ private fun KomzAppNav(viewModel: KomzViewModel, darkTheme: Boolean) {
                 captureState = captureState,
                 modelsState = modelsState,
                 darkTheme = darkTheme,
-                feedbackServerConfigured = settingsState.effectiveFeedbackServerUrl.isNotBlank(),
+                feedbackConsentGranted = settingsState.feedbackConsentGranted,
+                onSetFeedbackConsent = viewModel::setFeedbackConsent,
                 snackbarHostState = snackbarHostState,
                 onStartRecording = viewModel::startRecording,
                 onStopRecording = viewModel::stopRecording,
@@ -309,20 +310,7 @@ private fun KomzAppNav(viewModel: KomzViewModel, darkTheme: Boolean) {
                 onCancelDownload = viewModel::cancelPackDownload,
                 onSetActivePack = viewModel::setActivePack,
                 onDeletePack = viewModel::deletePack,
-                onImportModelFolder = viewModel::importCustomModelFolder,
-                onRefreshCatalog = viewModel::refreshCatalog,
-                onSaveCatalogUrl = { catalogUrl ->
-                    viewModel.saveAdvancedUrls(
-                        feedbackUrl = settingsState.feedbackServerUrlOverride,
-                        catalogUrl = catalogUrl
-                    )
-                },
-                onSaveFeedbackUrl = { feedbackUrl ->
-                    viewModel.saveAdvancedUrls(
-                        feedbackUrl = feedbackUrl,
-                        catalogUrl = settingsState.remoteCatalogUrlOverride
-                    )
-                },
+                onSetFeedbackConsent = viewModel::setFeedbackConsent,
                 onRetryFeedbackUploads = viewModel::retryPendingFeedbackNow,
                 onSelectLanguage = viewModel::setAppLanguage,
                 onSelectAppearance = viewModel::setAppearanceMode,

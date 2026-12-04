@@ -109,7 +109,8 @@ fun MainScreen(
     captureState: CaptureUiState,
     modelsState: ModelsUiState,
     darkTheme: Boolean = false,
-    feedbackServerConfigured: Boolean,
+    feedbackConsentGranted: Boolean = false,
+    onSetFeedbackConsent: (Boolean) -> Unit = {},
     snackbarHostState: SnackbarHostState,
     onStartRecording: () -> Unit,
     onStopRecording: () -> Unit,
@@ -125,10 +126,16 @@ fun MainScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val copiedToast = stringResource(R.string.result_copied_toast)
+    val activeResult = captureState.activeResult
 
     var showMicRationale by rememberSaveable { mutableStateOf(false) }
     var showMicSettingsDialog by rememberSaveable { mutableStateOf(false) }
-    var feedbackSheetRating by rememberSaveable { mutableStateOf(initialFeedbackRating) }
+    var pendingConsentRating by rememberSaveable(activeResult?.id, initialFeedbackRating) {
+        mutableStateOf(initialFeedbackRating)
+    }
+    var showNegativeFollowup by rememberSaveable(activeResult?.id) { mutableStateOf(false) }
+    var showCorrectionSheet by rememberSaveable(activeResult?.id) { mutableStateOf(false) }
+    var feedbackSentRating by rememberSaveable(activeResult?.id) { mutableStateOf<String?>(null) }
     var showPrivacyDialog by rememberSaveable { mutableStateOf(false) }
 
     val micPermissionLauncher = rememberLauncherForActivityResult(
@@ -197,6 +204,8 @@ fun MainScreen(
                 hasResult -> {
                     ResultContent(
                         captureState = captureState,
+                        feedbackSentRating = feedbackSentRating,
+                        showNegativeFollowup = showNegativeFollowup,
                         onCopy = {
                             UiFormatters.copyToClipboard(context, captureState.transcript) {
                                 scope.launch {
@@ -210,7 +219,18 @@ fun MainScreen(
                         },
                         onShare = { UiFormatters.shareText(context, captureState.transcript) },
                         onNewRecording = onResetForNewRecording,
-                        onOpenFeedback = { rating -> feedbackSheetRating = rating }
+                        onThumbTap = { rating ->
+                            val result = captureState.activeResult ?: return@ResultContent
+                            if (!feedbackConsentGranted) {
+                                pendingConsentRating = rating
+                            } else {
+                                onSubmitFeedback(result, rating, null, true)
+                                feedbackSentRating = rating
+                                showNegativeFollowup = (rating == FeedbackMetadata.RATING_BAD)
+                            }
+                        },
+                        onOpenCorrection = { showCorrectionSheet = true },
+                        onDismissFollowup = { showNegativeFollowup = false }
                     )
                 }
 
@@ -270,20 +290,32 @@ fun MainScreen(
         )
     }
 
-    val activeRating = feedbackSheetRating
-    val activeResult = captureState.activeResult
-    if (activeRating != null && activeResult != null) {
-        FeedbackSheet(
-            initialRating = activeRating,
+    val pendingRating = pendingConsentRating
+    if (pendingRating != null && activeResult != null) {
+        FeedbackConsentSheet(
+            onAcceptAndSend = {
+                pendingConsentRating = null
+                onSetFeedbackConsent(true)
+                onSubmitFeedback(activeResult, pendingRating, null, true)
+                feedbackSentRating = pendingRating
+                showNegativeFollowup = (pendingRating == FeedbackMetadata.RATING_BAD)
+            },
+            onDismiss = { pendingConsentRating = null },
+            onOpenPrivacy = { showPrivacyDialog = true }
+        )
+    }
+
+    if (showCorrectionSheet && activeResult != null) {
+        FeedbackCorrectionSheet(
             originalTranscript = activeResult.text,
-            hasAudio = !activeResult.audioFilePath.isNullOrBlank(),
-            feedbackServerConfigured = feedbackServerConfigured,
-            onDismiss = { feedbackSheetRating = null },
-            onOpenPrivacy = { showPrivacyDialog = true },
-            onSubmit = { rating, corrected, consent ->
-                feedbackSheetRating = null
-                onSubmitFeedback(activeResult, rating, corrected, consent)
-            }
+            onSendCorrection = { corrected ->
+                showCorrectionSheet = false
+                showNegativeFollowup = false
+                if (corrected.isNotBlank() && corrected != activeResult.text) {
+                    onSubmitFeedback(activeResult, FeedbackMetadata.RATING_BAD, corrected, true)
+                }
+            },
+            onDismiss = { showCorrectionSheet = false }
         )
     }
 
@@ -870,12 +902,17 @@ private fun ImportingProgressContent(
 @Composable
 private fun ResultContent(
     captureState: CaptureUiState,
+    feedbackSentRating: String?,
+    showNegativeFollowup: Boolean,
     onCopy: () -> Unit,
     onShare: () -> Unit,
     onNewRecording: () -> Unit,
-    onOpenFeedback: (rating: String) -> Unit
+    onThumbTap: (rating: String) -> Unit,
+    onOpenCorrection: () -> Unit,
+    onDismissFollowup: () -> Unit
 ) {
     val context = LocalContext.current
+    val extraColors = KomzThemeTokens.colors
     val hasTranscript = captureState.transcript.isNotEmpty()
     val resultItem = captureState.activeResult
     val metaDay = UiFormatters.formatRelativeDay(
@@ -995,51 +1032,127 @@ private fun ResultContent(
             if (resultItem != null) {
                 Spacer(modifier = Modifier.height(Dimens.space3))
 
-                // Borderless inline feedback strip: "Bonne transcription ?" + two 48dp circular thumbs
-                Surface(
-                    shape = RoundedCornerShape(Dimens.radiusMd),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                start = 18.dp,
-                                end = 10.dp,
-                                top = 8.dp,
-                                bottom = 8.dp
-                            )
-                    ) {
-                        Text(
-                            text = stringResource(R.string.feedback_prompt),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space2)) {
-                            KomzCircleIconButton(
-                                iconRes = R.drawable.ic_ph_thumbs_up,
-                                contentDescriptionText = goodA11y,
-                                onClick = { onOpenFeedback(FeedbackMetadata.RATING_GOOD) },
-                                size = Dimens.minTouchTarget,
-                                iconSize = 20.dp,
-                                containerColor = MaterialTheme.colorScheme.background,
-                                shadowElevation = 2.dp,
-                                modifier = Modifier.testTag("feedback_thumb_up")
-                            )
-                            KomzCircleIconButton(
-                                iconRes = R.drawable.ic_ph_thumbs_down,
-                                contentDescriptionText = badA11y,
-                                onClick = { onOpenFeedback(FeedbackMetadata.RATING_BAD) },
-                                size = Dimens.minTouchTarget,
-                                iconSize = 20.dp,
-                                containerColor = MaterialTheme.colorScheme.background,
-                                shadowElevation = 2.dp,
-                                modifier = Modifier.testTag("feedback_thumb_down")
-                            )
+                when {
+                    showNegativeFollowup -> {
+                        Surface(
+                            shape = RoundedCornerShape(Dimens.radiusMd),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("feedback_negative_followup_card")
+                        ) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(Dimens.space3),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(Dimens.cardPadding)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.feedback_negative_followup_prompt),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    KomzPrimaryPillButton(
+                                        text = stringResource(R.string.feedback_negative_followup_fix_cta),
+                                        onClick = onOpenCorrection,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("feedback_open_correction_button")
+                                    )
+                                    KomzSecondaryPillButton(
+                                        text = stringResource(R.string.feedback_negative_followup_dismiss_cta),
+                                        onClick = onDismissFollowup,
+                                        containerColor = MaterialTheme.colorScheme.background,
+                                        modifier = Modifier.testTag("feedback_dismiss_correction_button")
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    feedbackSentRating != null -> {
+                        Surface(
+                            shape = RoundedCornerShape(Dimens.radiusMd),
+                            color = extraColors.successSubtle,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("feedback_thanks_strip")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 18.dp, vertical = 14.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_ph_check),
+                                    contentDescription = null,
+                                    tint = extraColors.onSuccessSubtle,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.feedback_thanks_inline),
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = extraColors.onSuccessSubtle
+                                )
+                            }
+                        }
+                    }
+
+                    else -> {
+                        // Borderless inline feedback strip: "Bonne transcription ?" + two 48dp circular thumbs
+                        Surface(
+                            shape = RoundedCornerShape(Dimens.radiusMd),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = 18.dp,
+                                        end = 10.dp,
+                                        top = 8.dp,
+                                        bottom = 8.dp
+                                    )
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.feedback_prompt),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space2)) {
+                                    KomzCircleIconButton(
+                                        iconRes = R.drawable.ic_ph_thumbs_up,
+                                        contentDescriptionText = goodA11y,
+                                        onClick = { onThumbTap(FeedbackMetadata.RATING_GOOD) },
+                                        size = Dimens.minTouchTarget,
+                                        iconSize = 20.dp,
+                                        containerColor = MaterialTheme.colorScheme.background,
+                                        shadowElevation = 2.dp,
+                                        modifier = Modifier.testTag("feedback_thumb_up")
+                                    )
+                                    KomzCircleIconButton(
+                                        iconRes = R.drawable.ic_ph_thumbs_down,
+                                        contentDescriptionText = badA11y,
+                                        onClick = { onThumbTap(FeedbackMetadata.RATING_BAD) },
+                                        size = Dimens.minTouchTarget,
+                                        iconSize = 20.dp,
+                                        containerColor = MaterialTheme.colorScheme.background,
+                                        shadowElevation = 2.dp,
+                                        modifier = Modifier.testTag("feedback_thumb_down")
+                                    )
+                                }
+                            }
                         }
                     }
                 }

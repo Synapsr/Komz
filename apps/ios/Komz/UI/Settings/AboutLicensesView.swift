@@ -5,7 +5,7 @@ struct AboutLicensesView: View {
     @Environment(\.dismiss) private var dismiss
 
     private let licenses: [(name: String, license: String, url: String)] = [
-        ("Komz", "Apache-2.0 — Synapsr (Brest)", "https://github.com/Synapsr/Komz"),
+        ("Komz", "Apache-2.0 — Synapsr & Lumy", "https://github.com/Synapsr/Komz"),
         ("Allo Typeface", "SIL Open Font License 1.1 — Google Fonts / Allo", "https://github.com/googlefonts"),
         ("Phosphor Icons", "MIT License — Phosphor Icons", "https://phosphoricons.com"),
         ("sherpa-onnx (v2.0.3)", "Apache-2.0 — Next-gen Kaldi / k2-fsa", "https://github.com/k2-fsa/sherpa-onnx"),
@@ -60,7 +60,7 @@ struct AboutLicensesView: View {
                             }
                         }
 
-                        Text(KomzStrings.text("settings.about.body"))
+                        Text(KomzStrings.override("settings.about.body"))
                             .font(KomzTheme.Typography.callout)
                             .foregroundStyle(KomzTheme.Colors.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)

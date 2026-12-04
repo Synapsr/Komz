@@ -1,11 +1,12 @@
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
     @Environment(AppState.self) private var appState
-    @State private var feedbackURLDraft: String = ""
 
     var body: some View {
         @Bindable var bindableAppState = appState
+        @Bindable var bindableFeedback = appState.feedbackService
 
         NavigationStack {
             VStack(spacing: KomzTheme.Spacing.space0) {
@@ -18,25 +19,23 @@ struct SettingsView: View {
                             .tracking(KomzTheme.Tracking.title)
                             .foregroundStyle(KomzTheme.Colors.textPrimary)
 
-                        // MARK: Voice Models
-                        sectionGroup(title: KomzStrings.text("settings.section.models")) {
+                        // MARK: Breton Voice
+                        sectionGroup(title: KomzStrings.override("settings.section.voice")) {
                             NavigationLink(destination: ModelManagerView()) {
                                 HStack(spacing: KomzTheme.Spacing.space3) {
                                     VStack(alignment: .leading, spacing: KomzTheme.Spacing.space1) {
                                         if let active = appState.modelManager.activePack {
-                                            Text(PackDisplayHelper.fullDisplayName(packID: active.id, config: active.config))
+                                            Text(PackDisplayHelper.displayName(for: active))
                                                 .font(KomzTheme.Typography.callout)
                                                 .fontWeight(.semibold)
                                                 .foregroundStyle(KomzTheme.Colors.textPrimary)
                                                 .multilineTextAlignment(.leading)
 
-                                            let packSize = appState.modelManager.catalog.packs
-                                                .first(where: { $0.id == active.id })?.downloadSize ?? active.diskSizeBytes
-                                            Text("\(KomzFormatters.byteCount(packSize)) · \(KomzStrings.text("main.offline_badge"))")
+                                            Text(KomzStrings.text("main.offline_badge"))
                                                 .font(KomzTheme.Typography.caption)
                                                 .foregroundStyle(KomzTheme.Colors.textSecondary)
                                         } else {
-                                            Text(KomzStrings.text("packs.title"))
+                                            Text(KomzStrings.override("packs.title"))
                                                 .font(KomzTheme.Typography.callout)
                                                 .fontWeight(.semibold)
                                                 .foregroundStyle(KomzTheme.Colors.textPrimary)
@@ -48,7 +47,15 @@ struct SettingsView: View {
 
                                     Spacer(minLength: KomzTheme.Spacing.space2)
 
-                                    if appState.modelManager.activePack != nil {
+                                    if appState.modelManager.availableUpdatePack != nil {
+                                        Text(KomzStrings.override("settings.voice.update_badge"))
+                                            .font(KomzTheme.Typography.caption)
+                                            .fontWeight(.semibold)
+                                            .foregroundStyle(KomzTheme.Colors.textOnRecordingSubtle)
+                                            .padding(.horizontal, KomzTheme.Spacing.space3)
+                                            .padding(.vertical, KomzTheme.Spacing.space1)
+                                            .background(KomzTheme.Colors.recordingSubtle, in: Capsule())
+                                    } else if appState.modelManager.activePack != nil {
                                         Text(KomzStrings.text("packs.status.active"))
                                             .font(KomzTheme.Typography.caption)
                                             .fontWeight(.semibold)
@@ -71,6 +78,99 @@ struct SettingsView: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("settings_model_manager_link")
+                        }
+
+                        // MARK: Voice Feedback Sharing
+                        sectionGroup(title: KomzStrings.override("settings.section.feedback_sharing")) {
+                            VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
+                                Toggle(isOn: $bindableFeedback.hasAcceptedConsent) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(KomzStrings.override("settings.feedback_sharing.toggle"))
+                                            .font(KomzTheme.Typography.callout)
+                                            .fontWeight(.semibold)
+                                            .foregroundStyle(KomzTheme.Colors.textPrimary)
+
+                                        Text(KomzStrings.override("settings.feedback_sharing.helper"))
+                                            .font(KomzTheme.Typography.caption)
+                                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                                .tint(KomzTheme.Colors.signature)
+                                .accessibilityIdentifier("settings_feedback_consent_toggle")
+
+                                if appState.feedbackService.pendingCount > 0 {
+                                    Rectangle()
+                                        .fill(KomzTheme.Colors.border)
+                                        .frame(height: 1)
+
+                                    HStack(spacing: KomzTheme.Spacing.space3) {
+                                        Text(KomzStrings.count("feedback.queue.pending", appState.feedbackService.pendingCount))
+                                            .font(KomzTheme.Typography.caption)
+                                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+                                            .monospacedDigit()
+
+                                        Spacer()
+
+                                        Button {
+                                            Task {
+                                                _ = await appState.feedbackService.flushQueue(forceAll: true)
+                                            }
+                                        } label: {
+                                            HStack(spacing: KomzTheme.Spacing.space2) {
+                                                if appState.feedbackService.isSyncing {
+                                                    ProgressView()
+                                                        .controlSize(.small)
+                                                        .tint(KomzTheme.Colors.textOnAccent)
+                                                }
+                                                Text(KomzStrings.override("settings.feedback_retry_now"))
+                                                    .font(KomzTheme.Typography.caption)
+                                                    .fontWeight(.semibold)
+                                            }
+                                            .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                                            .padding(.horizontal, KomzTheme.Spacing.space3)
+                                            .frame(minHeight: 36)
+                                            .background(KomzTheme.Colors.accent, in: Capsule())
+                                        }
+                                        .buttonStyle(KomzPressButtonStyle())
+                                        .disabled(appState.feedbackService.isSyncing)
+                                    }
+                                }
+
+                                Rectangle()
+                                    .fill(KomzTheme.Colors.border)
+                                    .frame(height: 1)
+
+                                Button {
+                                    UIPasteboard.general.string = appState.feedbackService.clientID
+                                    appState.showToast(KomzStrings.override("settings.feedback_sharing.copied_id"))
+                                } label: {
+                                    HStack(spacing: KomzTheme.Spacing.space2) {
+                                        Text(KomzStrings.override("settings.feedback_sharing.anonymous_id"))
+                                            .font(KomzTheme.Typography.caption)
+                                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+
+                                        Spacer(minLength: KomzTheme.Spacing.space2)
+
+                                        Text(verbatim: String(appState.feedbackService.clientID.prefix(8)) + "…")
+                                            .font(.system(.caption, design: .monospaced))
+                                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+
+                                        KomzIcon(.copy, size: 14)
+                                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+                                    }
+                                    .frame(minHeight: 32)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("settings_anonymous_id_button")
+                            }
+                            .padding(KomzTheme.Spacing.space4)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(
+                                KomzTheme.Colors.surfaceVariant,
+                                in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+                            )
                         }
 
                         // MARK: Preferences
@@ -100,95 +200,6 @@ struct SettingsView: View {
                                         selection: $bindableAppState.language,
                                         title: { $0.displayName }
                                     )
-                                }
-                            }
-                            .padding(KomzTheme.Spacing.space4)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(
-                                KomzTheme.Colors.surfaceVariant,
-                                in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
-                            )
-                        }
-
-                        // MARK: Feedback
-                        sectionGroup(title: KomzStrings.text("settings.section.feedback")) {
-                            VStack(alignment: .leading, spacing: KomzTheme.Spacing.space4) {
-                                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
-                                    Text(KomzStrings.text("settings.feedback_url.label"))
-                                        .font(KomzTheme.Typography.callout)
-                                        .fontWeight(.medium)
-                                        .foregroundStyle(KomzTheme.Colors.textPrimary)
-
-                                    TextField(
-                                        text: $feedbackURLDraft,
-                                        prompt: Text(
-                                            verbatim: appState.feedbackService.buildFeedbackURL.isEmpty
-                                                ? KomzStrings.text("settings.feedback_url.placeholder")
-                                                : appState.feedbackService.buildFeedbackURL
-                                        )
-                                    ) {
-                                        Text(KomzStrings.text("settings.feedback_url.label"))
-                                    }
-                                    .font(KomzTheme.Typography.callout)
-                                    .foregroundStyle(KomzTheme.Colors.textPrimary)
-                                    .keyboardType(.URL)
-                                    .textInputAutocapitalization(.never)
-                                    .autocorrectionDisabled()
-                                    .padding(.horizontal, KomzTheme.Spacing.space4)
-                                    .frame(minHeight: KomzTheme.Sizes.minTouchTarget)
-                                    .background(
-                                        KomzTheme.Colors.background,
-                                        in: RoundedRectangle(cornerRadius: KomzTheme.Radius.sm, style: .continuous)
-                                    )
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: KomzTheme.Radius.sm, style: .continuous)
-                                            .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1.5)
-                                    )
-                                    .onSubmit {
-                                        appState.feedbackService.feedbackURLOverride = feedbackURLDraft
-                                    }
-                                    .onChange(of: feedbackURLDraft) { _, newValue in
-                                        appState.feedbackService.feedbackURLOverride = newValue
-                                    }
-
-                                    Text(KomzStrings.text("settings.feedback_url.helper"))
-                                        .font(KomzTheme.Typography.caption)
-                                        .foregroundStyle(KomzTheme.Colors.textSecondary)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-
-                                if appState.feedbackService.pendingCount > 0 {
-                                    HStack(spacing: KomzTheme.Spacing.space3) {
-                                        Text(KomzStrings.count("feedback.queue.pending", appState.feedbackService.pendingCount))
-                                            .font(KomzTheme.Typography.callout)
-                                            .foregroundStyle(KomzTheme.Colors.textPrimary)
-                                            .monospacedDigit()
-
-                                        Spacer()
-
-                                        Button {
-                                            Task {
-                                                _ = await appState.feedbackService.flushQueue(forceAll: true)
-                                            }
-                                        } label: {
-                                            HStack(spacing: KomzTheme.Spacing.space2) {
-                                                if appState.feedbackService.isSyncing {
-                                                    ProgressView()
-                                                        .controlSize(.small)
-                                                        .tint(KomzTheme.Colors.textOnAccent)
-                                                }
-                                                Text(KomzStrings.override("settings.feedback_retry_now"))
-                                                    .font(KomzTheme.Typography.caption)
-                                                    .fontWeight(.semibold)
-                                            }
-                                            .foregroundStyle(KomzTheme.Colors.textOnAccent)
-                                            .padding(.horizontal, KomzTheme.Spacing.space3)
-                                            .frame(minHeight: 36)
-                                            .background(KomzTheme.Colors.accent, in: Capsule())
-                                        }
-                                        .buttonStyle(KomzPressButtonStyle())
-                                        .disabled(appState.feedbackService.isSyncing)
-                                    }
                                 }
                             }
                             .padding(KomzTheme.Spacing.space4)
@@ -250,9 +261,6 @@ struct SettingsView: View {
             }
             .background(KomzTheme.Colors.background)
             .toolbar(.hidden, for: .navigationBar)
-            .onAppear {
-                feedbackURLDraft = appState.feedbackService.feedbackURLOverride
-            }
         }
     }
 

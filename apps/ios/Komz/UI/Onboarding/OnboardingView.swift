@@ -9,6 +9,7 @@ struct OnboardingView: View {
 
     private var selectedPack: ModelPackDescriptor? {
         appState.modelManager.catalog.packs.first(where: { $0.id == selectedPackID })
+            ?? appState.modelManager.defaultPack
             ?? appState.modelManager.catalog.packs.first
     }
 
@@ -37,10 +38,8 @@ struct OnboardingView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(KomzTheme.Colors.background.ignoresSafeArea())
         .onAppear {
-            if let recommended = appState.modelManager.catalog.packs.first(where: { $0.isRecommendedForMobile }) {
-                selectedPackID = recommended.id
-            } else if let first = appState.modelManager.catalog.packs.first {
-                selectedPackID = first.id
+            if let defaultPack = appState.modelManager.defaultPack {
+                selectedPackID = defaultPack.id
             }
         }
         .sheet(isPresented: $showOtherModelSheet) {
@@ -99,7 +98,7 @@ struct OnboardingView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Text(KomzStrings.text("onboarding.welcome.temp_model_note"))
+                Text(KomzStrings.override("onboarding.breton_badge"))
                     .font(KomzTheme.Typography.caption)
                     .foregroundStyle(KomzTheme.Colors.textSecondary)
                     .multilineTextAlignment(.leading)
@@ -134,14 +133,13 @@ struct OnboardingView: View {
         VStack(spacing: KomzTheme.Spacing.space2) {
             if let pack = selectedPack {
                 let packName = PackDisplayHelper.displayName(for: pack)
-                let sizeText = KomzFormatters.byteCount(pack.downloadSize)
 
                 Button {
                     appState.modelManager.startOrResumeDownload(for: pack)
                 } label: {
                     HStack(spacing: KomzTheme.Spacing.space2) {
                         KomzIcon(.downloadSimple, size: KomzTheme.Sizes.iconSm)
-                        Text(KomzStrings.format("onboarding.choose_pack.download_cta", packName, sizeText))
+                        Text(KomzStrings.overrideFormat("onboarding.install_cta", packName))
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
                     }
@@ -160,7 +158,7 @@ struct OnboardingView: View {
             Button {
                 showOtherModelSheet = true
             } label: {
-                Text(KomzStrings.text("onboarding.choose_pack.other_model"))
+                Text(KomzStrings.override("onboarding.choose_pack.other_model"))
                     .font(KomzTheme.Typography.callout)
                     .fontWeight(.medium)
                     .foregroundStyle(KomzTheme.Colors.textSecondary)
@@ -170,12 +168,17 @@ struct OnboardingView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("onboarding_other_model_button")
 
-            if horizontalSizeClass != .regular {
-                Text(KomzStrings.text("onboarding.choose_pack.wifi_hint"))
-                    .font(KomzTheme.Typography.caption)
-                    .foregroundStyle(KomzTheme.Colors.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.bottom, KomzTheme.Spacing.space1)
+            if horizontalSizeClass != .regular, let pack = selectedPack {
+                Text(
+                    KomzStrings.overrideFormat(
+                        "onboarding.wifi_hint_size",
+                        KomzFormatters.approximateSize(pack.downloadSize)
+                    )
+                )
+                .font(KomzTheme.Typography.allo(12, weight: .regular, relativeTo: .caption2))
+                .foregroundStyle(KomzTheme.Colors.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(.bottom, KomzTheme.Spacing.space1)
             }
         }
         .padding(.horizontal, KomzTheme.Spacing.space5)
@@ -346,7 +349,7 @@ struct OnboardingView: View {
 
     private var doneView: some View {
         let packName = appState.modelManager.activePack.map { PackDisplayHelper.displayName(for: $0) }
-            ?? KomzStrings.text("packs.light.name")
+            ?? KomzStrings.override("packs.mini.name")
 
         return VStack(spacing: KomzTheme.Spacing.space0) {
             Spacer()
@@ -368,7 +371,7 @@ struct OnboardingView: View {
                         .foregroundStyle(KomzTheme.Colors.textPrimary)
                         .multilineTextAlignment(.center)
 
-                    Text(KomzStrings.format("onboarding.done.subtitle", packName))
+                    Text(KomzStrings.overrideFormat("onboarding.done.subtitle", packName))
                         .font(KomzTheme.Typography.body)
                         .foregroundStyle(KomzTheme.Colors.textSecondary)
                         .multilineTextAlignment(.center)
@@ -407,15 +410,18 @@ private struct OtherModelSheetView: View {
     let onStartInstall: (ModelPackDescriptor) -> Void
     let onSkip: () -> Void
 
+    @State private var infoSheetPack: ModelPackDescriptor?
+
     private var selectedPack: ModelPackDescriptor? {
         appState.modelManager.catalog.packs.first(where: { $0.id == selectedPackID })
+            ?? appState.modelManager.defaultPack
             ?? appState.modelManager.catalog.packs.first
     }
 
     var body: some View {
         VStack(spacing: KomzTheme.Spacing.space0) {
             HStack(alignment: .center, spacing: KomzTheme.Spacing.space3) {
-                Text(KomzStrings.text("onboarding.choose_pack.title"))
+                Text(KomzStrings.override("onboarding.choose_pack.title"))
                     .font(KomzTheme.Typography.title)
                     .tracking(KomzTheme.Tracking.title)
                     .foregroundStyle(KomzTheme.Colors.textPrimary)
@@ -451,6 +457,9 @@ private struct OtherModelSheetView: View {
                             isSelected: pack.id == selectedPack?.id,
                             onSelect: {
                                 selectedPackID = pack.id
+                            },
+                            onShowInfo: {
+                                infoSheetPack = pack
                             }
                         )
                     }
@@ -463,14 +472,13 @@ private struct OtherModelSheetView: View {
             VStack(spacing: KomzTheme.Spacing.space2) {
                 if let pack = selectedPack {
                     let packName = PackDisplayHelper.displayName(for: pack)
-                    let sizeText = KomzFormatters.byteCount(pack.downloadSize)
 
                     Button {
                         onStartInstall(pack)
                     } label: {
                         HStack(spacing: KomzTheme.Spacing.space2) {
                             KomzIcon(.downloadSimple, size: KomzTheme.Sizes.iconSm)
-                            Text(KomzStrings.format("onboarding.choose_pack.download_cta", packName, sizeText))
+                            Text(KomzStrings.overrideFormat("onboarding.install_cta", packName))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.85)
                         }
@@ -503,6 +511,13 @@ private struct OtherModelSheetView: View {
             .padding(.bottom, KomzTheme.Spacing.space4)
         }
         .background(KomzTheme.Colors.surface.ignoresSafeArea())
+        .sheet(item: $infoSheetPack) { pack in
+            ModelPackInfoSheet(pack: pack)
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(KomzTheme.Radius.lg)
+                .preferredColorScheme(appState.appearance.colorScheme)
+        }
     }
 }
 
@@ -510,21 +525,52 @@ private struct OtherModelPackRow: View {
     let pack: ModelPackDescriptor
     let isSelected: Bool
     let onSelect: () -> Void
+    let onShowInfo: () -> Void
 
     var body: some View {
         let packName = PackDisplayHelper.displayName(for: pack)
-        let sizeText = KomzFormatters.byteCount(pack.downloadSize)
+        let subtleSize = KomzFormatters.approximateSize(pack.downloadSize)
 
-        Button(action: onSelect) {
-            VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
-                HStack(alignment: .center, spacing: KomzTheme.Spacing.space3) {
-                    Text("\(packName) · \(sizeText)")
-                        .font(KomzTheme.Typography.headline)
-                        .tracking(KomzTheme.Tracking.headline)
-                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+        HStack(alignment: .top, spacing: KomzTheme.Spacing.space2) {
+            Button(action: onSelect) {
+                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
+                    HStack(alignment: .center, spacing: KomzTheme.Spacing.space2) {
+                        Text(packName)
+                            .font(KomzTheme.Typography.headline)
+                            .tracking(KomzTheme.Tracking.headline)
+                            .foregroundStyle(KomzTheme.Colors.textPrimary)
 
-                    Spacer()
+                        if let badge = PackDisplayHelper.badge(for: pack) {
+                            Text(badge)
+                                .font(KomzTheme.Typography.allo(11, weight: .semibold, relativeTo: .caption2))
+                                .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                                .padding(.horizontal, KomzTheme.Spacing.space2 + 2)
+                                .padding(.vertical, 3)
+                                .background(KomzTheme.Colors.accent, in: Capsule())
+                        }
+                    }
 
+                    if let description = PackDisplayHelper.description(for: pack) {
+                        Text(description)
+                            .font(KomzTheme.Typography.callout)
+                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+                            .multilineTextAlignment(.leading)
+                    }
+
+                    Text(subtleSize)
+                        .font(KomzTheme.Typography.allo(11, weight: .regular, relativeTo: .caption2))
+                        .foregroundStyle(KomzTheme.Colors.textSecondary.opacity(0.8))
+                        .monospacedDigit()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+            .accessibilityIdentifier("onboarding_pack_card_\(pack.id)")
+
+            VStack(alignment: .trailing, spacing: KomzTheme.Spacing.space3) {
+                Button(action: onSelect) {
                     ZStack {
                         Circle()
                             .stroke(
@@ -539,48 +585,31 @@ private struct OtherModelPackRow: View {
                                 .frame(width: 11, height: 11)
                         }
                     }
-                    .accessibilityHidden(true)
+                    .frame(width: 32, height: 32)
                 }
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
 
-                if let badge = PackDisplayHelper.badge(for: pack) {
-                    Text(badge)
-                        .font(KomzTheme.Typography.caption)
-                        .fontWeight(.medium)
-                        .foregroundStyle(
-                            pack.isRecommendedForMobile
-                                ? KomzTheme.Colors.textOnAccent
-                                : KomzTheme.Colors.textSecondary
-                        )
-                        .padding(.horizontal, KomzTheme.Spacing.space3)
-                        .padding(.vertical, KomzTheme.Spacing.space1)
-                        .background(
-                            pack.isRecommendedForMobile
-                                ? KomzTheme.Colors.accent
-                                : KomzTheme.Colors.background,
-                            in: Capsule()
-                        )
-                }
-
-                if let description = PackDisplayHelper.description(for: pack) {
-                    Text(description)
-                        .font(KomzTheme.Typography.callout)
+                Button(action: onShowInfo) {
+                    KomzIcon(.info, size: 18)
                         .foregroundStyle(KomzTheme.Colors.textSecondary)
-                        .multilineTextAlignment(.leading)
+                        .frame(width: 32, height: 32)
+                        .contentShape(Circle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(KomzStrings.overrideFormat("packs.info.a11y", packName))
+                .accessibilityIdentifier("model_info_button_\(pack.id)")
             }
-            .padding(KomzTheme.Spacing.space4)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                KomzTheme.Colors.surfaceVariant,
-                in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
-                    .stroke(isSelected ? KomzTheme.Colors.accent : Color.clear, lineWidth: 2)
-            )
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-        .accessibilityIdentifier("onboarding_pack_card_\(pack.id)")
+        .padding(KomzTheme.Spacing.space4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            KomzTheme.Colors.surfaceVariant,
+            in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+                .stroke(isSelected ? KomzTheme.Colors.accent : Color.clear, lineWidth: 2)
+        )
     }
 }

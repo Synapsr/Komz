@@ -1,7 +1,65 @@
-/* Small local overrides for iOS-only keys not in design/strings/ */
+/* iOS localized strings & overrides for Komz Breton v3 */
+"onboarding.breton_badge" = "Breton · 100 % hors ligne sur votre appareil";
+"onboarding.install_cta" = "Installer %@";
+"onboarding.wifi_hint_size" = "Téléchargement unique (%@) · Wi-Fi conseillé";
+"onboarding.choose_pack.title" = "Choisir une voix";
+"onboarding.choose_pack.other_model" = "Choisir une autre voix";
 "onboarding.choose_pack.skip" = "Configurer plus tard";
-"main.tap_to_install_pack" = "Touchez pour télécharger un pack";
-"packs.import_folder.success" = "Pack « %@ » importé";
-"settings.feedback_retry_now" = "Réessayer l’envoi maintenant";
-"settings.catalog_url.label" = "Adresse de catalogue distant (optionnel)";
-"settings.catalog_url.refresh" = "Actualiser le catalogue";
+"onboarding.done.subtitle" = "%@ est prêt. Komz transcrit votre breton hors ligne.";
+
+"main.tap_to_install_pack" = "Touchez pour installer la voix bretonne";
+
+"packs.title" = "Voix bretonne";
+"packs.subtitle" = "Choisissez la voix installée sur votre appareil. Tout fonctionne ensuite hors ligne.";
+"packs.mini.name" = "Komz Mini";
+"packs.mini.badge" = "Recommandé";
+"packs.mini.description" = "Rapide et léger, idéal au quotidien";
+"packs.mini.language" = "Breton (br)";
+"packs.pro.name" = "Komz Pro";
+"packs.pro.description" = "Version avancée, breton + 25 langues";
+"packs.pro.language" = "Breton + 25 langues (br)";
+"packs.legacy.name" = "Ancien modèle";
+"packs.action.install" = "Installer";
+"packs.action.update" = "Mettre à jour";
+"packs.update_banner.title" = "Mise à jour disponible";
+"packs.update_banner.body" = "%@ est prêt. Mettez à jour en un geste pour profiter des dernières améliorations.";
+"packs.update_banner.cta" = "Mettre à jour";
+"packs.legacy_banner.title" = "Passez à la voix bretonne";
+"packs.legacy_banner.body" = "%@ est disponible pour transcrire le breton hors ligne.";
+
+"packs.info.a11y" = "Informations sur %@";
+"packs.info.title" = "Fiche du modèle";
+"packs.info.generation" = "Génération";
+"packs.info.identifier" = "Identifiant";
+"packs.info.exact_size" = "Taille exacte";
+"packs.info.language" = "Langue";
+"packs.info.huggingface_link" = "Voir la fiche du modèle";
+"packs.info.models_page_link" = "Découvrir les modèles Komz";
+"packs.info.close" = "Fermer";
+
+"settings.section.voice" = "Voix bretonne";
+"settings.voice.update_badge" = "Mise à jour";
+"settings.section.feedback_sharing" = "Partage des retours vocaux";
+"settings.feedback_sharing.toggle" = "Partager mes retours";
+"settings.feedback_sharing.helper" = "Votre extrait audio et votre avis aident à améliorer le breton libre, sans compte ni suivi.";
+"settings.feedback_sharing.anonymous_id" = "Identifiant anonyme";
+"settings.feedback_sharing.copied_id" = "Identifiant copié";
+"settings.feedback_retry_now" = "Envoyer maintenant";
+"settings.about.body" = "Komz est un logiciel libre (Apache-2.0) créé par Synapsr & Lumy pour rendre la transcription vocale en breton accessible à toutes et tous, 100 % hors ligne.";
+
+"feedback.thumb_good" = "Bien";
+"feedback.thumb_bad" = "À améliorer";
+"feedback.thanks_toast" = "Merci !";
+"feedback.correction_sent_toast" = "Merci pour votre correction !";
+"feedback.status.sent_short" = "Merci pour votre avis";
+"feedback.consent.sheet_title" = "Aider à améliorer le breton ?";
+"feedback.consent.sheet_body" = "Votre extrait audio et votre avis aident à améliorer la reconnaissance du breton libre. Sans compte ni suivi, modifiable à tout moment dans Réglages.";
+"feedback.consent.accept_and_send" = "Accepter et envoyer";
+"feedback.consent.not_now" = "Pas maintenant";
+"feedback.correction_prompt.text" = "Merci ! Voulez-vous corriger le texte pour encore plus nous aider ? (facultatif)";
+"feedback.correction_prompt.cta" = "Corriger le texte";
+"feedback.correction_prompt.dismiss" = "Non merci";
+"feedback.correction_sheet.title" = "Corriger le texte";
+"feedback.correction_sheet.label" = "Texte corrigé";
+"feedback.correction_sheet.send" = "Envoyer la correction";
+"feedback.error.audio_too_large" = "Cet enregistrement est trop long pour être envoyé en retour (max. ~13 min).";

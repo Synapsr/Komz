@@ -83,19 +83,26 @@ public final class AppState {
         self.configuration = configuration
         self.modelManager = ModelDownloadManager(
             baseDirectory: configuration.applicationSupportDirectory,
-            buildCatalogURL: configuration.catalogURL
+            buildCatalogURL: configuration.catalogURL,
+            fallbackCatalogURL: configuration.fallbackCatalogURL
         )
 
         let history = (try? TranscriptionHistoryStore(baseDirectory: configuration.applicationSupportDirectory))
             ?? (try! TranscriptionHistoryStore(baseDirectory: FileManager.default.temporaryDirectory))
         self.historyStore = history
 
+        let args = ProcessInfo.processInfo.arguments
+        let isUITest = args.contains("-UITestOnboarding")
+            || args.contains("-UITestMainIdle")
+            || args.contains("-UITestRecording")
+            || args.contains("-UITestSeedDemo")
+
         let queueStore = (try? FeedbackQueueStore(baseDirectory: configuration.applicationSupportDirectory))
             ?? (try! FeedbackQueueStore(baseDirectory: FileManager.default.temporaryDirectory))
         self.feedbackService = FeedbackService(
             queueStore: queueStore,
             historyStore: history,
-            buildFeedbackURL: configuration.feedbackURL,
+            buildFeedbackURL: isUITest ? "" : configuration.feedbackURL,
             appVersion: configuration.appVersion
         )
 
@@ -103,7 +110,6 @@ public final class AppState {
         self.micService = MicrophoneCaptureService()
         self.fileImporter = AudioFileImporter()
 
-        let args = ProcessInfo.processInfo.arguments
         if args.contains("-UITestDark") {
             self.appearance = .dark
         } else if args.contains("-UITestLight") {
@@ -129,6 +135,16 @@ public final class AppState {
         } else {
             let stored = UserDefaults.standard.bool(forKey: Self.onboardingCompletedKey)
             self.hasCompletedOnboarding = stored || !self.modelManager.installedPacks.isEmpty
+        }
+
+        self.modelManager.onPackInstalled = { [weak self] installed in
+            guard let self else { return }
+            if self.loadedPackIDForUI == installed.id {
+                self.loadedPackIDForUI = nil
+                Task {
+                    await self.asrEngine.unload()
+                }
+            }
         }
 
         if args.contains("-UITestMainIdle") {
@@ -470,6 +486,16 @@ public final class AppState {
     public func onScenePhaseChanged(_ scenePhase: ScenePhase) {
         if scenePhase == .active {
             feedbackService.onAppDidBecomeActive()
+            let args = ProcessInfo.processInfo.arguments
+            let isUITest = args.contains("-UITestOnboarding")
+                || args.contains("-UITestMainIdle")
+                || args.contains("-UITestRecording")
+                || args.contains("-UITestSeedDemo")
+            if !isUITest {
+                Task {
+                    await modelManager.refreshCatalogIfConfigured()
+                }
+            }
         }
     }
 
@@ -571,30 +597,33 @@ public final class AppState {
         modelManager.reloadInstalledPacks()
         modelManager.setActivePack(id: PackDisplayHelper.lightPackID)
 
+        let args = ProcessInfo.processInfo.arguments
+        feedbackService.hasAcceptedConsent = args.contains("-UITestConsentAccepted")
+
         let record1 = TranscriptionRecord(
             createdAt: Date(),
-            transcript: "Bonjour, je viens d’arriver au port de Brest. Le temps est calme ce matin, et l’enregistrement fonctionne très bien sans connexion Internet.",
+            transcript: "Demat deoc’h, emañ an amzer brav hiziv e porzh Brest. Mont a ra Komz en-dro hep Internet zoken.",
             source: .mic,
             durationMs: 18_000,
             modelId: PackDisplayHelper.lightPackID,
-            modelVersion: "demo",
+            modelVersion: "3.0",
             feedbackState: .queued
         )
         let record2 = TranscriptionRecord(
             createdAt: Date().addingTimeInterval(-86_400),
-            transcript: "Réunion de l’association culturelle : penser à confirmer la salle pour jeudi soir.",
+            transcript: "Emvod ar gevredigezh sevenadurel : soñjal da gadarnaat ar sal evit Yaou da noz.",
             source: .import,
             durationMs: 154_000,
             modelId: PackDisplayHelper.lightPackID,
-            modelVersion: "demo"
+            modelVersion: "3.0"
         )
         let record3 = TranscriptionRecord(
             createdAt: Date().addingTimeInterval(-86_400 * 5),
-            transcript: "Liste pour le marché de samedi : pain au sarrasin, cidre doux et fraises de Plougastel.",
+            transcript: "Roll evit marc’had ar Sadorn : bara gwinizh-du, sistr dous ha sivi Plougastell.",
             source: .mic,
             durationMs: 41_000,
             modelId: PackDisplayHelper.lightPackID,
-            modelVersion: "demo"
+            modelVersion: "3.0"
         )
         historyRecords = [record1, record2, record3]
 
@@ -618,9 +647,9 @@ public final class AppState {
 
         case .recording:
             phase = .recording
-            committedTranscript = "Bonjour, je viens d’arriver au port de Brest."
-            provisionalTranscript = "Le temps est calme ce matin"
-            currentTranscript = "Bonjour, je viens d’arriver au port de Brest. Le temps est calme ce matin"
+            committedTranscript = "Demat deoc’h, emañ an amzer brav hiziv e porzh Brest."
+            provisionalTranscript = "Mont a ra Komz en-dro"
+            currentTranscript = "Demat deoc’h, emañ an amzer brav hiziv e porzh Brest. Mont a ra Komz en-dro"
             isSpeechActive = true
             liveAudioLevel = 0.65
             elapsedSeconds = 24

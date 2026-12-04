@@ -19,8 +19,8 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    KOMZ_FEEDBACK_URL: ""
-    KOMZ_CATALOG_URL: ""
+    KOMZ_FEEDBACK_URL: "https://feedback.komz.synapsr.io"
+    KOMZ_CATALOG_URL: "https://komz.synapsr.io/catalog.json"
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_USER_SCRIPT_SANDBOXING: "NO"

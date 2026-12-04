@@ -9,7 +9,11 @@ struct TranscribeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openURL) private var openURL
     @State private var isImportingFile = false
-    @State private var feedbackInitialRating: FeedbackRating?
+    @State private var pendingConsentRating: FeedbackRating?
+    @State private var showOptionalCorrectionPrompt = false
+    @State private var showCorrectionSheet = false
+    @State private var isSubmittingFeedback = false
+    @State private var feedbackErrorMessage: String?
     @State private var showModelSheet = false
 
     var body: some View {
@@ -47,14 +51,37 @@ struct TranscribeView: View {
                 appState.phase = .error(error.localizedDescription)
             }
         }
-        .sheet(item: $feedbackInitialRating) { rating in
-            FeedbackSheetView(
-                initialRating: rating,
+        .onChange(of: appState.lastCompletedRecord?.id) { _, _ in
+            showOptionalCorrectionPrompt = false
+            feedbackErrorMessage = nil
+        }
+        .sheet(item: $pendingConsentRating) { rating in
+            FeedbackConsentSheetView(
+                rating: rating,
+                onAccept: {
+                    appState.feedbackService.hasAcceptedConsent = true
+                    sendOneTapFeedback(rating: rating)
+                },
+                onDecline: {
+                    // Privacy first: consent remains off and nothing leaves the device.
+                }
+            )
+            .presentationDetents([.fraction(0.48), .medium])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(KomzTheme.Radius.lg)
+            .preferredColorScheme(appState.appearance.colorScheme)
+        }
+        .sheet(isPresented: $showCorrectionSheet) {
+            FeedbackCorrectionSheetView(
                 record: appState.lastCompletedRecord,
                 transcript: appState.currentTranscript,
-                audioSamples: appState.lastSessionAudioSamples
+                audioSamples: appState.lastSessionAudioSamples,
+                onSubmitted: {
+                    showOptionalCorrectionPrompt = false
+                    appState.showToast(KomzStrings.override("feedback.correction_sent_toast"))
+                }
             )
-            .presentationDetents([.fraction(0.78), .large])
+            .presentationDetents([.fraction(0.68), .large])
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(KomzTheme.Radius.lg)
             .preferredColorScheme(appState.appearance.colorScheme)
@@ -492,6 +519,31 @@ struct TranscribeView: View {
                 }
 
                 inlineFeedbackStrip
+
+                if let feedbackErrorMessage {
+                    HStack(alignment: .top, spacing: KomzTheme.Spacing.space2) {
+                        KomzIcon(.warningCircle, size: 16)
+                            .foregroundStyle(KomzTheme.Colors.danger)
+                            .padding(.top, 1)
+                        Text(feedbackErrorMessage)
+                            .font(KomzTheme.Typography.caption)
+                            .foregroundStyle(KomzTheme.Colors.textOnDangerSubtle)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, KomzTheme.Spacing.space4)
+                    .padding(.vertical, KomzTheme.Spacing.space3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        KomzTheme.Colors.dangerSubtle,
+                        in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+                    )
+                    .accessibilityIdentifier("feedback_error_message")
+                }
+
+                if showOptionalCorrectionPrompt {
+                    optionalCorrectionPromptCard
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                }
             } else {
                 Button {
                     appState.resetForNewRecording()
@@ -514,12 +566,14 @@ struct TranscribeView: View {
     }
 
     private var inlineFeedbackStrip: some View {
-        HStack(spacing: KomzTheme.Spacing.space3) {
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
+            HStack(alignment: .firstTextBaseline, spacing: KomzTheme.Spacing.space2) {
                 Text(KomzStrings.text("feedback.prompt"))
                     .font(KomzTheme.Typography.callout)
                     .fontWeight(.medium)
                     .foregroundStyle(KomzTheme.Colors.textPrimary)
+
+                Spacer(minLength: KomzTheme.Spacing.space2)
 
                 if let record = appState.lastCompletedRecord,
                    record.localRating != nil,
@@ -527,15 +581,15 @@ struct TranscribeView: View {
                     Text(feedbackStateLabel(record.feedbackState))
                         .font(KomzTheme.Typography.caption)
                         .foregroundStyle(KomzTheme.Colors.textSecondary)
+                        .lineLimit(1)
                 }
             }
-
-            Spacer(minLength: KomzTheme.Spacing.space2)
 
             HStack(spacing: KomzTheme.Spacing.space2) {
                 feedbackThumbButton(
                     rating: .good,
                     glyph: .thumbsUp,
+                    label: KomzStrings.override("feedback.thumb_good"),
                     a11yLabel: KomzStrings.text("a11y.feedback_good"),
                     identifier: "feedback_thumbs_up_button"
                 )
@@ -543,6 +597,7 @@ struct TranscribeView: View {
                 feedbackThumbButton(
                     rating: .bad,
                     glyph: .thumbsDown,
+                    label: KomzStrings.override("feedback.thumb_bad"),
                     a11yLabel: KomzStrings.text("a11y.feedback_bad"),
                     identifier: "feedback_thumbs_down_button"
                 )
@@ -559,30 +614,140 @@ struct TranscribeView: View {
     private func feedbackThumbButton(
         rating: FeedbackRating,
         glyph: KomzGlyph,
+        label: String,
         a11yLabel: String,
         identifier: String
     ) -> some View {
         let isSelected = appState.lastCompletedRecord?.localRating == rating
         return Button {
-            feedbackInitialRating = rating
+            handleFeedbackTap(rating)
         } label: {
-            KomzIcon(glyph, size: 20)
-                .foregroundStyle(isSelected ? KomzTheme.Colors.textOnAccent : KomzTheme.Colors.textPrimary)
-                .frame(width: KomzTheme.Sizes.minTouchTarget, height: KomzTheme.Sizes.minTouchTarget)
-                .background(
-                    isSelected ? KomzTheme.Colors.accent : KomzTheme.Colors.background,
-                    in: Circle()
-                )
-                .shadow(
-                    color: Color.black.opacity(colorScheme == .dark ? 0.25 : 0.06),
-                    radius: 6,
-                    x: 0,
-                    y: 2
-                )
+            HStack(spacing: KomzTheme.Spacing.space2) {
+                KomzIcon(glyph, size: 18)
+                Text(label)
+                    .font(KomzTheme.Typography.callout)
+                    .fontWeight(.semibold)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            .foregroundStyle(isSelected ? KomzTheme.Colors.textOnAccent : KomzTheme.Colors.textPrimary)
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 44)
+            .padding(.horizontal, KomzTheme.Spacing.space3)
+            .background(
+                isSelected ? KomzTheme.Colors.accent : KomzTheme.Colors.background,
+                in: Capsule()
+            )
+            .shadow(
+                color: Color.black.opacity(colorScheme == .dark ? 0.25 : 0.06),
+                radius: 6,
+                x: 0,
+                y: 2
+            )
         }
         .buttonStyle(KomzPressButtonStyle())
+        .disabled(isSubmittingFeedback)
         .accessibilityLabel(a11yLabel)
         .accessibilityIdentifier(identifier)
+    }
+
+    private var optionalCorrectionPromptCard: some View {
+        VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
+            Text(KomzStrings.override("feedback.correction_prompt.text"))
+                .font(KomzTheme.Typography.callout)
+                .foregroundStyle(KomzTheme.Colors.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: KomzTheme.Spacing.space2) {
+                Button {
+                    showCorrectionSheet = true
+                } label: {
+                    Text(KomzStrings.override("feedback.correction_prompt.cta"))
+                        .font(KomzTheme.Typography.caption)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                        .padding(.horizontal, KomzTheme.Spacing.space4)
+                        .frame(minHeight: 40)
+                        .background(KomzTheme.Colors.accent, in: Capsule())
+                }
+                .buttonStyle(KomzPressButtonStyle())
+                .accessibilityIdentifier("feedback_correct_text_button")
+
+                Button {
+                    showOptionalCorrectionPrompt = false
+                } label: {
+                    Text(KomzStrings.override("feedback.correction_prompt.dismiss"))
+                        .font(KomzTheme.Typography.caption)
+                        .fontWeight(.medium)
+                        .foregroundStyle(KomzTheme.Colors.textSecondary)
+                        .padding(.horizontal, KomzTheme.Spacing.space3)
+                        .frame(minHeight: 40)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("feedback_dismiss_correction_button")
+            }
+        }
+        .padding(KomzTheme.Spacing.space4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            KomzTheme.Colors.surfaceVariant,
+            in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+        )
+    }
+
+    private func handleFeedbackTap(_ rating: FeedbackRating) {
+        guard !isSubmittingFeedback else { return }
+        if !appState.feedbackService.hasAcceptedConsent {
+            pendingConsentRating = rating
+            return
+        }
+        sendOneTapFeedback(rating: rating)
+    }
+
+    private func sendOneTapFeedback(rating: FeedbackRating) {
+        guard !isSubmittingFeedback else { return }
+        isSubmittingFeedback = true
+        feedbackErrorMessage = nil
+        let record = appState.lastCompletedRecord
+        let transcript = appState.currentTranscript
+        let samples = appState.lastSessionAudioSamples
+
+        Task {
+            do {
+                _ = try await appState.feedbackService.submitUsingStoredConsent(
+                    historyItemID: record?.id,
+                    rating: rating,
+                    transcript: transcript,
+                    correctedText: nil,
+                    audioSamples16kHz: samples,
+                    modelID: record?.modelId ?? appState.modelManager.activePack?.id ?? PackDisplayHelper.lightPackID,
+                    modelVersion: record?.modelVersion ?? appState.modelManager.activePack?.config.version,
+                    source: record?.source ?? .mic,
+                    durationMs: record?.durationMs ?? WAVCodec.durationMilliseconds(sampleCount: samples?.count ?? 0)
+                )
+                await appState.reloadHistory()
+                isSubmittingFeedback = false
+                appState.showToast(KomzStrings.override("feedback.thanks_toast"))
+                showOptionalCorrectionPrompt = (rating == .bad)
+            } catch let error as WAVCodecError {
+                isSubmittingFeedback = false
+                if case .audioTooLarge = error {
+                    feedbackErrorMessage = KomzStrings.override("feedback.error.audio_too_large")
+                } else {
+                    feedbackErrorMessage = error.localizedDescription
+                }
+            } catch let error as FeedbackError {
+                isSubmittingFeedback = false
+                if case .audioTooLarge = error {
+                    feedbackErrorMessage = KomzStrings.override("feedback.error.audio_too_large")
+                } else {
+                    feedbackErrorMessage = error.localizedDescription
+                }
+            } catch {
+                isSubmittingFeedback = false
+                feedbackErrorMessage = error.localizedDescription
+            }
+        }
     }
 
     // MARK: - Error (error-*)
@@ -705,9 +870,7 @@ struct TranscribeView: View {
         switch state {
         case .none: return ""
         case .localOnly: return KomzStrings.text("feedback.status.local_saved_title")
-        case .queued: return KomzStrings.text("feedback.status.queued_title")
-        case .sent: return KomzStrings.text("feedback.status.sent_title")
-        case .failed: return KomzStrings.text("feedback.status.unconfigured_title")
+        case .queued, .sent, .failed: return KomzStrings.override("feedback.status.sent_short")
         }
     }
 }

@@ -1,7 +1,162 @@
 import KomzCore
 import SwiftUI
 
-struct FeedbackSheetView: View {
+/// One-time privacy consent sheet shown only on the very first 👍 / 👎 tap.
+/// Once accepted, consent is persisted in `UserDefaults` (toggleable anytime in Settings)
+/// and subsequent 👍 / 👎 taps send immediately in 1 tap.
+struct FeedbackConsentSheetView: View {
+    @Environment(AppState.self) private var appState
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    let rating: FeedbackRating
+    let onAccept: () -> Void
+    let onDecline: () -> Void
+
+    @State private var showPrivacySheet: Bool = false
+
+    var body: some View {
+        VStack(spacing: KomzTheme.Spacing.space0) {
+            HStack(alignment: .center, spacing: KomzTheme.Spacing.space3) {
+                ZStack {
+                    Circle()
+                        .fill(KomzTheme.Colors.recordingSubtle)
+                        .frame(width: 44, height: 44)
+                    KomzIcon(.shieldCheck, size: 22)
+                        .foregroundStyle(KomzTheme.Colors.signature)
+                }
+                .accessibilityHidden(true)
+
+                Text(KomzStrings.override("feedback.consent.sheet_title"))
+                    .font(KomzTheme.Typography.title)
+                    .tracking(KomzTheme.Tracking.title)
+                    .foregroundStyle(KomzTheme.Colors.textPrimary)
+                    .lineLimit(2)
+
+                Spacer()
+
+                Button {
+                    onDecline()
+                    dismiss()
+                } label: {
+                    KomzIcon(.x, size: KomzTheme.Sizes.iconSm)
+                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+                        .frame(width: KomzTheme.Sizes.minTouchTarget, height: KomzTheme.Sizes.minTouchTarget)
+                        .background(KomzTheme.Colors.surfaceVariant, in: Circle())
+                }
+                .buttonStyle(KomzPressButtonStyle())
+                .accessibilityLabel(KomzStrings.text("a11y.close_sheet"))
+                .accessibilityIdentifier("feedback_consent_close_button")
+            }
+            .padding(.horizontal, KomzTheme.Spacing.space5)
+            .padding(.top, KomzTheme.Spacing.space5)
+            .padding(.bottom, KomzTheme.Spacing.space3)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space4) {
+                    Text(KomzStrings.override("feedback.consent.sheet_body"))
+                        .font(KomzTheme.Typography.body)
+                        .foregroundStyle(KomzTheme.Colors.textSecondary)
+                        .lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Button {
+                        showPrivacySheet = true
+                    } label: {
+                        Text(KomzStrings.text("feedback.consent.privacy_link"))
+                            .underline()
+                            .font(KomzTheme.Typography.callout)
+                            .fontWeight(.medium)
+                            .foregroundStyle(KomzTheme.Colors.textPrimary)
+                            .frame(minHeight: 36, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("feedback_consent_privacy_link")
+                }
+                .padding(.horizontal, KomzTheme.Spacing.space5)
+                .padding(.top, KomzTheme.Spacing.space1)
+                .padding(.bottom, KomzTheme.Spacing.space4)
+            }
+
+            consentActionBar
+        }
+        .background(KomzTheme.Colors.surface.ignoresSafeArea())
+        .sheet(isPresented: $showPrivacySheet) {
+            NavigationStack {
+                PrivacyView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(KomzStrings.text("privacy.close")) {
+                                showPrivacySheet = false
+                            }
+                        }
+                    }
+            }
+            .presentationCornerRadius(KomzTheme.Radius.lg)
+            .preferredColorScheme(appState.appearance.colorScheme)
+        }
+    }
+
+    private var consentActionBar: some View {
+        Group {
+            if horizontalSizeClass == .regular {
+                HStack(spacing: KomzTheme.Spacing.space3) {
+                    declineButton
+                    acceptButton
+                }
+            } else {
+                VStack(spacing: KomzTheme.Spacing.space2 + 2) {
+                    acceptButton
+                    declineButton
+                }
+            }
+        }
+        .padding(.horizontal, KomzTheme.Spacing.space5)
+        .padding(.top, KomzTheme.Spacing.space3)
+        .padding(.bottom, KomzTheme.Spacing.space4)
+        .background(KomzTheme.Colors.surface)
+    }
+
+    private var acceptButton: some View {
+        Button {
+            onAccept()
+            dismiss()
+        } label: {
+            Text(KomzStrings.override("feedback.consent.accept_and_send"))
+                .font(KomzTheme.Typography.callout)
+                .fontWeight(.semibold)
+                .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: KomzTheme.Sizes.buttonHeight)
+                .background(KomzTheme.Colors.accent, in: Capsule())
+        }
+        .buttonStyle(KomzPressButtonStyle())
+        .accessibilityIdentifier("feedback_consent_accept_button")
+    }
+
+    private var declineButton: some View {
+        Button {
+            onDecline()
+            dismiss()
+        } label: {
+            Text(KomzStrings.override("feedback.consent.not_now"))
+                .font(KomzTheme.Typography.callout)
+                .fontWeight(.semibold)
+                .foregroundStyle(KomzTheme.Colors.textPrimary)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: KomzTheme.Sizes.buttonHeight)
+                .background(KomzTheme.Colors.surfaceVariant, in: Capsule())
+        }
+        .buttonStyle(KomzPressButtonStyle())
+        .accessibilityIdentifier("feedback_consent_decline_button")
+    }
+}
+
+/// Optional text correction sheet opened only when the user taps "Corriger le texte"
+/// after their negative rating has already been sent in 1 tap.
+struct FeedbackCorrectionSheetView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -9,41 +164,66 @@ struct FeedbackSheetView: View {
     let record: TranscriptionRecord?
     let transcript: String
     let audioSamples: [Float]?
+    let onSubmitted: () -> Void
 
-    @State private var rating: FeedbackRating
     @State private var correctedText: String
-    @State private var consentAccepted: Bool = false
     @State private var isSubmitting: Bool = false
     @State private var errorMessage: String?
-    @State private var showPrivacySheet: Bool = false
 
     init(
-        initialRating: FeedbackRating,
         record: TranscriptionRecord?,
         transcript: String,
-        audioSamples: [Float]?
+        audioSamples: [Float]?,
+        onSubmitted: @escaping () -> Void
     ) {
         self.record = record
         self.transcript = transcript
         self.audioSamples = audioSamples
-        _rating = State(initialValue: initialRating)
+        self.onSubmitted = onSubmitted
         _correctedText = State(initialValue: record?.correctedText ?? transcript)
+    }
+
+    private var canSubmit: Bool {
+        !isSubmitting && !correctedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
         VStack(spacing: KomzTheme.Spacing.space0) {
-            sheetHeader
+            HStack(alignment: .center, spacing: KomzTheme.Spacing.space3) {
+                Text(KomzStrings.override("feedback.correction_sheet.title"))
+                    .font(KomzTheme.Typography.title)
+                    .tracking(KomzTheme.Tracking.title)
+                    .foregroundStyle(KomzTheme.Colors.textPrimary)
+                    .lineLimit(2)
+
+                Spacer()
+
+                Button {
+                    dismiss()
+                } label: {
+                    KomzIcon(.x, size: KomzTheme.Sizes.iconSm)
+                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+                        .frame(width: KomzTheme.Sizes.minTouchTarget, height: KomzTheme.Sizes.minTouchTarget)
+                        .background(KomzTheme.Colors.surfaceVariant, in: Circle())
+                }
+                .buttonStyle(KomzPressButtonStyle())
+                .accessibilityLabel(KomzStrings.text("a11y.close_sheet"))
+                .accessibilityIdentifier("feedback_correction_close_button")
+            }
+            .padding(.horizontal, KomzTheme.Spacing.space5)
+            .padding(.top, KomzTheme.Spacing.space5)
+            .padding(.bottom, KomzTheme.Spacing.space2)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: KomzTheme.Spacing.space4) {
                     VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
-                        Text(KomzStrings.text("feedback.correct_text.label"))
+                        Text(KomzStrings.override("feedback.correction_sheet.label"))
                             .font(KomzTheme.Typography.caption)
                             .fontWeight(.semibold)
                             .foregroundStyle(KomzTheme.Colors.textSecondary)
 
                         TextEditor(text: $correctedText)
-                            .frame(minHeight: 100)
+                            .frame(minHeight: 130)
                             .font(KomzTheme.Typography.body)
                             .foregroundStyle(KomzTheme.Colors.textPrimary)
                             .padding(KomzTheme.Spacing.space3)
@@ -59,58 +239,6 @@ struct FeedbackSheetView: View {
                             .accessibilityIdentifier("feedback_corrected_text_editor")
                     }
 
-                    VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
-                        Button {
-                            consentAccepted.toggle()
-                        } label: {
-                            HStack(alignment: .top, spacing: KomzTheme.Spacing.space3) {
-                                KomzCheckboxView(isChecked: consentAccepted)
-                                    .padding(.top, 2)
-
-                                Text(KomzStrings.text("feedback.consent.label"))
-                                    .font(KomzTheme.Typography.callout)
-                                    .foregroundStyle(KomzTheme.Colors.textPrimary)
-                                    .multilineTextAlignment(.leading)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(KomzStrings.text("a11y.consent_checkbox"))
-                        .accessibilityValue(consentAccepted ? "1" : "0")
-                        .accessibilityAddTraits(consentAccepted ? [.isSelected] : [])
-                        .accessibilityIdentifier("feedback_consent_toggle")
-
-                        Button {
-                            showPrivacySheet = true
-                        } label: {
-                            Text(KomzStrings.text("feedback.consent.privacy_link"))
-                                .underline()
-                                .font(KomzTheme.Typography.callout)
-                                .fontWeight(.medium)
-                                .foregroundStyle(KomzTheme.Colors.textPrimary)
-                                .padding(.leading, 36)
-                                .frame(minHeight: 36, alignment: .leading)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    .padding(KomzTheme.Spacing.space4)
-                    .background(
-                        KomzTheme.Colors.surfaceVariant,
-                        in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
-                    )
-
-                    if !consentAccepted {
-                        Text(KomzStrings.text("feedback.consent.local_note"))
-                            .font(KomzTheme.Typography.caption)
-                            .foregroundStyle(KomzTheme.Colors.textSecondary)
-                    } else if !appState.feedbackService.isServerConfigured {
-                        Text(KomzStrings.text("feedback.status.unconfigured_body"))
-                            .font(KomzTheme.Typography.caption)
-                            .foregroundStyle(KomzTheme.Colors.textSecondary)
-                    }
-
                     if let errorMessage {
                         Text(errorMessage)
                             .font(KomzTheme.Typography.callout)
@@ -122,65 +250,21 @@ struct FeedbackSheetView: View {
                 .padding(.bottom, KomzTheme.Spacing.space5)
             }
 
-            feedbackActionBar
+            correctionActionBar
         }
         .background(KomzTheme.Colors.surface.ignoresSafeArea())
-        .sheet(isPresented: $showPrivacySheet) {
-            NavigationStack {
-                PrivacyView()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button(KomzStrings.text("privacy.close")) {
-                                showPrivacySheet = false
-                            }
-                        }
-                    }
-            }
-            .presentationCornerRadius(KomzTheme.Radius.lg)
-        }
     }
 
-    private var sheetHeader: some View {
-        HStack(alignment: .center, spacing: KomzTheme.Spacing.space3) {
-            Text(
-                rating == .good
-                    ? KomzStrings.text("feedback.sheet.title_good")
-                    : KomzStrings.text("feedback.sheet.title_bad")
-            )
-            .font(KomzTheme.Typography.title)
-            .tracking(KomzTheme.Tracking.title)
-            .foregroundStyle(KomzTheme.Colors.textPrimary)
-            .lineLimit(2)
-
-            Spacer()
-
-            Button {
-                dismiss()
-            } label: {
-                KomzIcon(.x, size: KomzTheme.Sizes.iconSm)
-                    .foregroundStyle(KomzTheme.Colors.textPrimary)
-                    .frame(width: KomzTheme.Sizes.minTouchTarget, height: KomzTheme.Sizes.minTouchTarget)
-                    .background(KomzTheme.Colors.surfaceVariant, in: Circle())
-            }
-            .buttonStyle(KomzPressButtonStyle())
-            .accessibilityLabel(KomzStrings.text("a11y.close_sheet"))
-            .accessibilityIdentifier("feedback_close_button")
-        }
-        .padding(.horizontal, KomzTheme.Spacing.space5)
-        .padding(.top, KomzTheme.Spacing.space5)
-        .padding(.bottom, KomzTheme.Spacing.space2)
-    }
-
-    private var feedbackActionBar: some View {
+    private var correctionActionBar: some View {
         Group {
             if horizontalSizeClass == .regular {
                 HStack(spacing: KomzTheme.Spacing.space3) {
                     cancelButton
-                    primarySubmitButton
+                    submitButton
                 }
             } else {
                 VStack(spacing: KomzTheme.Spacing.space2 + 2) {
-                    primarySubmitButton
+                    submitButton
                     cancelButton
                 }
             }
@@ -191,9 +275,9 @@ struct FeedbackSheetView: View {
         .background(KomzTheme.Colors.surface)
     }
 
-    private var primarySubmitButton: some View {
+    private var submitButton: some View {
         Button {
-            submit()
+            submitCorrection()
         } label: {
             HStack {
                 Spacer()
@@ -201,26 +285,22 @@ struct FeedbackSheetView: View {
                     ProgressView()
                         .tint(KomzTheme.Colors.textOnAccent)
                 } else {
-                    Text(
-                        consentAccepted
-                            ? KomzStrings.text("feedback.send")
-                            : KomzStrings.text("feedback.save_local")
-                    )
-                    .font(KomzTheme.Typography.callout)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(KomzTheme.Colors.textOnAccent)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    Text(KomzStrings.override("feedback.correction_sheet.send"))
+                        .font(KomzTheme.Typography.callout)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
                 Spacer()
             }
             .frame(maxWidth: .infinity)
             .frame(minHeight: KomzTheme.Sizes.buttonHeight)
-            .background(KomzTheme.Colors.accent, in: Capsule())
+            .background(KomzTheme.Colors.accent.opacity(canSubmit ? 1.0 : 0.45), in: Capsule())
         }
         .buttonStyle(KomzPressButtonStyle())
-        .disabled(isSubmitting)
-        .accessibilityIdentifier("feedback_submit_button")
+        .disabled(!canSubmit)
+        .accessibilityIdentifier("feedback_correction_submit_button")
     }
 
     private var cancelButton: some View {
@@ -236,43 +316,30 @@ struct FeedbackSheetView: View {
                 .background(KomzTheme.Colors.surfaceVariant, in: Capsule())
         }
         .buttonStyle(KomzPressButtonStyle())
-        .accessibilityLabel(KomzStrings.text("a11y.close_sheet"))
-        .accessibilityIdentifier("feedback_cancel_button")
+        .accessibilityIdentifier("feedback_correction_cancel_button")
     }
 
-    private func submit() {
+    private func submitCorrection() {
         isSubmitting = true
         errorMessage = nil
 
         Task {
             do {
-                let result = try await appState.feedbackService.submitFeedback(
+                _ = try await appState.feedbackService.submitUsingStoredConsent(
                     historyItemID: record?.id,
-                    rating: rating,
+                    rating: .bad,
                     transcript: transcript,
                     correctedText: correctedText,
-                    consentAccepted: consentAccepted,
                     audioSamples16kHz: audioSamples,
-                    modelID: record?.modelId ?? appState.modelManager.activePack?.id ?? "unknown",
+                    modelID: record?.modelId ?? appState.modelManager.activePack?.id ?? PackDisplayHelper.lightPackID,
                     modelVersion: record?.modelVersion ?? appState.modelManager.activePack?.config.version,
                     source: record?.source ?? .mic,
                     durationMs: record?.durationMs ?? WAVCodec.durationMilliseconds(sampleCount: audioSamples?.count ?? 0)
                 )
 
                 await appState.reloadHistory()
-
-                switch result {
-                case .savedLocallyOnly:
-                    appState.showToast(KomzStrings.text("feedback.status.local_saved_title"))
-                case .uploadedImmediately:
-                    appState.showToast(KomzStrings.text("feedback.status.sent_title"))
-                case .queuedOffline:
-                    appState.showToast(KomzStrings.text("feedback.status.queued_title"))
-                case .queuedServerNotConfigured:
-                    appState.showToast(KomzStrings.text("feedback.status.unconfigured_title"))
-                }
-
                 isSubmitting = false
+                onSubmitted()
                 dismiss()
             } catch {
                 isSubmitting = false

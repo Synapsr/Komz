@@ -14,16 +14,23 @@ public enum FeedbackSubmitResult: Sendable, Equatable {
 @Observable
 public final class FeedbackService {
     private static let clientIDKey = "komz.anonymousClientId"
-    private static let feedbackURLOverrideKey = "komz.feedbackURLOverride"
+    private static let consentAcceptedKey = "komz.feedbackConsentAccepted"
 
     public private(set) var pendingCount: Int = 0
     public private(set) var isSyncing: Bool = false
     public private(set) var isNetworkReachable: Bool = true
     public private(set) var lastSyncNote: String?
 
-    public var feedbackURLOverride: String {
+    /// Persisted one-time consent flag. Defaults to `false` until the user explicitly accepts.
+    /// Can be toggled anytime in Settings. Revoking consent immediately stops uploads and clears pending items.
+    public var hasAcceptedConsent: Bool {
         didSet {
-            UserDefaults.standard.set(feedbackURLOverride, forKey: Self.feedbackURLOverrideKey)
+            userDefaults.set(hasAcceptedConsent, forKey: Self.consentAcceptedKey)
+            if !hasAcceptedConsent {
+                Task {
+                    await clearPendingQueueAfterConsentRevoked()
+                }
+            }
         }
     }
 
@@ -31,6 +38,7 @@ public final class FeedbackService {
     public let appVersion: String
     public let clientID: String
 
+    private let userDefaults: UserDefaults
     private let queueStore: FeedbackQueueStore
     private let uploader: FeedbackUploader
     private let historyStore: TranscriptionHistoryStore
@@ -40,22 +48,24 @@ public final class FeedbackService {
     public init(
         queueStore: FeedbackQueueStore,
         historyStore: TranscriptionHistoryStore,
-        buildFeedbackURL: String,
+        buildFeedbackURL: String = AppConfiguration.defaultFeedbackURL,
         appVersion: String,
-        transport: any HTTPTransportProtocol = URLSessionHTTPTransport()
+        transport: any HTTPTransportProtocol = URLSessionHTTPTransport(),
+        userDefaults: UserDefaults = .standard
     ) {
+        self.userDefaults = userDefaults
         self.queueStore = queueStore
         self.historyStore = historyStore
         self.uploader = FeedbackUploader(queueStore: queueStore, transport: transport)
         self.buildFeedbackURL = buildFeedbackURL
         self.appVersion = appVersion
-        self.feedbackURLOverride = UserDefaults.standard.string(forKey: Self.feedbackURLOverrideKey) ?? ""
+        self.hasAcceptedConsent = userDefaults.bool(forKey: Self.consentAcceptedKey)
 
-        if let existing = UserDefaults.standard.string(forKey: Self.clientIDKey), !existing.isEmpty {
+        if let existing = userDefaults.string(forKey: Self.clientIDKey), !existing.isEmpty {
             self.clientID = existing
         } else {
             let created = UUID().uuidString.lowercased()
-            UserDefaults.standard.set(created, forKey: Self.clientIDKey)
+            userDefaults.set(created, forKey: Self.clientIDKey)
             self.clientID = created
         }
 
@@ -66,8 +76,7 @@ public final class FeedbackService {
     }
 
     public var effectiveFeedbackURL: String {
-        let override = feedbackURLOverride.trimmingCharacters(in: .whitespacesAndNewlines)
-        return override.isEmpty ? buildFeedbackURL.trimmingCharacters(in: .whitespacesAndNewlines) : override
+        buildFeedbackURL.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     public var isServerConfigured: Bool {
@@ -76,6 +85,60 @@ public final class FeedbackService {
 
     public func refreshPendingCount() async {
         pendingCount = await queueStore.pendingCount()
+    }
+
+    /// Records the user's one-time consent decision and immediately submits the pending feedback.
+    public func acceptConsentAndSubmit(
+        historyItemID: UUID?,
+        rating: FeedbackRating,
+        transcript: String,
+        correctedText: String? = nil,
+        audioSamples16kHz: [Float]?,
+        modelID: String,
+        modelVersion: String?,
+        source: TranscriptionSource,
+        durationMs: Int
+    ) async throws -> FeedbackSubmitResult {
+        hasAcceptedConsent = true
+        return try await submitFeedback(
+            historyItemID: historyItemID,
+            rating: rating,
+            transcript: transcript,
+            correctedText: correctedText,
+            consentAccepted: true,
+            audioSamples16kHz: audioSamples16kHz,
+            modelID: modelID,
+            modelVersion: modelVersion,
+            source: source,
+            durationMs: durationMs
+        )
+    }
+
+    /// Submits feedback using the stored one-time consent preference.
+    /// If `hasAcceptedConsent` is `false`, nothing leaves the device.
+    public func submitUsingStoredConsent(
+        historyItemID: UUID?,
+        rating: FeedbackRating,
+        transcript: String,
+        correctedText: String? = nil,
+        audioSamples16kHz: [Float]?,
+        modelID: String,
+        modelVersion: String?,
+        source: TranscriptionSource,
+        durationMs: Int
+    ) async throws -> FeedbackSubmitResult {
+        try await submitFeedback(
+            historyItemID: historyItemID,
+            rating: rating,
+            transcript: transcript,
+            correctedText: correctedText,
+            consentAccepted: hasAcceptedConsent,
+            audioSamples16kHz: audioSamples16kHz,
+            modelID: modelID,
+            modelVersion: modelVersion,
+            source: source,
+            durationMs: durationMs
+        )
     }
 
     /// Handles a user feedback submission.
@@ -159,7 +222,7 @@ public final class FeedbackService {
             return .queuedServerNotConfigured
         }
 
-        let outcomes = await flushQueue(forceAll: false)
+        let outcomes = await flushQueueInternal(forceAll: false, requireStoredConsent: false)
         if let outcome = outcomes.first(where: { $0.itemID == queuedItem.id }) {
             switch outcome.status {
             case .uploaded:
@@ -175,6 +238,28 @@ public final class FeedbackService {
 
     @discardableResult
     public func flushQueue(forceAll: Bool = false) async -> [FeedbackUploadOutcome] {
+        await flushQueueInternal(forceAll: forceAll, requireStoredConsent: true)
+    }
+
+    /// Explicitly removes all queued offline audio/metadata when the user revokes sharing consent.
+    public func clearPendingQueueAfterConsentRevoked() async {
+        let queued = await queueStore.allItems()
+        for item in queued {
+            if let historyID = item.historyItemID {
+                try? await historyStore.updateFeedbackState(recordID: historyID, state: .localOnly)
+            }
+        }
+        try? await queueStore.clearAll()
+        await refreshPendingCount()
+    }
+
+    private func flushQueueInternal(
+        forceAll: Bool,
+        requireStoredConsent: Bool
+    ) async -> [FeedbackUploadOutcome] {
+        if requireStoredConsent && !hasAcceptedConsent {
+            return []
+        }
         guard !isSyncing else { return [] }
         isSyncing = true
         defer { isSyncing = false }
@@ -205,6 +290,7 @@ public final class FeedbackService {
     }
 
     public func onAppDidBecomeActive() {
+        guard hasAcceptedConsent else { return }
         Task {
             await flushQueue(forceAll: false)
         }
@@ -216,7 +302,7 @@ public final class FeedbackService {
                 guard let self else { return }
                 let wasReachable = self.isNetworkReachable
                 self.isNetworkReachable = reachable
-                if reachable && (!wasReachable || self.pendingCount > 0) {
+                if self.hasAcceptedConsent && reachable && (!wasReachable || self.pendingCount > 0) {
                     await self.flushQueue(forceAll: false)
                 }
             }

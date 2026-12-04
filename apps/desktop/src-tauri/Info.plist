@@ -6,6 +6,7 @@
   <string>Komz utilise votre microphone pour transcrire votre voix hors ligne sur cet ordinateur. / Komz uses your microphone to transcribe your speech offline on this computer.</string>
   <key>CFBundleLocalizations</key>
   <array>
+    <string>br</string>
     <string>fr</string>
     <string>en</string>
   </array>

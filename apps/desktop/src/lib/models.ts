@@ -6,11 +6,6 @@ export const DEFAULT_PACK_ID = "komz-mini-v3";
 export const DEFAULT_FEEDBACK_URL = "https://feedback.komz.synapsr.io";
 export const MODELS_PAGE_URL = "https://komz.synapsr.io/models";
 
-const LEGACY_FRENCH_PACK_IDS = new Set([
-  "fr-fastconformer-115m-int8",
-  "fr-parakeet-tdt-0.6b-v3-int8",
-]);
-
 export const FALLBACK_CATALOG: Catalog = {
   version: 1,
   vad: {
@@ -60,8 +55,11 @@ export const FALLBACK_CATALOG: Catalog = {
 
 export type PackTier = "mini" | "pro" | null;
 
-export function isLegacyFrenchPackId(packId: string): boolean {
-  return LEGACY_FRENCH_PACK_IDS.has(packId);
+export function isUnknownLegacyPackId(
+  packId: string,
+  catalog: Catalog = FALLBACK_CATALOG,
+): boolean {
+  return !catalog.packs.some((p) => p.id === packId);
 }
 
 export function inferPackTier(pack: { id: string; tier?: string | null }): PackTier {
@@ -69,8 +67,8 @@ export function inferPackTier(pack: { id: string; tier?: string | null }): PackT
   if (normalizedTier === "mini") return "mini";
   if (normalizedTier === "pro") return "pro";
   const lowerId = pack.id.toLowerCase();
-  if (lowerId.includes("mini") || lowerId.includes("fastconformer")) return "mini";
-  if (lowerId.includes("pro") || lowerId.includes("parakeet")) return "pro";
+  if (lowerId.includes("mini")) return "mini";
+  if (lowerId.includes("pro")) return "pro";
   return null;
 }
 
@@ -226,7 +224,6 @@ export function isCatalogPackUpdateForInstalled(
   if (!tier) return false;
   return installedPacks.some(
     (inst) =>
-      !isLegacyFrenchPackId(inst.id) &&
       inferPackTier(inst) === tier &&
       comparePackVersions(catalogPack, inst) > 0,
   );
@@ -234,7 +231,7 @@ export function isCatalogPackUpdateForInstalled(
 
 /**
  * Detects an available 1-click update for the currently active voice (OTA v4+, in-place bump,
- * or gentle migration from a legacy temporary French pack to `komz-mini-v3`).
+ * or gentle migration from an unknown legacy pack absent from the current OTA catalog).
  */
 export function findAvailableVoiceUpdate(
   catalog: Catalog,
@@ -243,26 +240,17 @@ export function findAvailableVoiceUpdate(
 ): AvailableVoiceUpdate | null {
   if (!activePack) return null;
 
-  if (isLegacyFrenchPackId(activePack.id)) {
-    const defaultPack = selectDefaultPack(catalog.packs);
-    if (defaultPack) {
+  // 1. Same pack ID with a newer version string
+  const sameId = catalog.packs.find((c) => c.id === activePack.id);
+  if (sameId) {
+    if (comparePackVersions(sameId, activePack) > 0) {
       return {
-        targetPack: defaultPack,
+        targetPack: sameId,
         currentPack: activePack,
-        isLegacyMigration: true,
+        isLegacyMigration: false,
       };
     }
     return null;
-  }
-
-  // 1. Same pack ID with a newer version string
-  const sameId = catalog.packs.find((c) => c.id === activePack.id);
-  if (sameId && comparePackVersions(sameId, activePack) > 0) {
-    return {
-      targetPack: sameId,
-      currentPack: activePack,
-      isLegacyMigration: false,
-    };
   }
 
   // 2. Newer generation in the same tier (e.g. komz-mini-v3 -> komz-mini-v4)
@@ -282,6 +270,19 @@ export function findAvailableVoiceUpdate(
         targetPack: newerInTier,
         currentPack: activePack,
         isLegacyMigration: false,
+      };
+    }
+    return null;
+  }
+
+  // 3. Unknown / retired legacy pack absent from the current OTA catalog
+  if (isUnknownLegacyPackId(activePack.id, catalog)) {
+    const defaultPack = selectDefaultPack(catalog.packs);
+    if (defaultPack && !installedPacks.some((inst) => inst.id === defaultPack.id)) {
+      return {
+        targetPack: defaultPack,
+        currentPack: activePack,
+        isLegacyMigration: true,
       };
     }
   }

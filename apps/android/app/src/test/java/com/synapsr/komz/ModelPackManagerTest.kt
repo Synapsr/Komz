@@ -33,23 +33,25 @@ class ModelPackManagerTest {
     @Test
     fun installFromTarBz2ArchiveFlattensSubfolderAndWritesConfigJson() {
         val modelsRoot = tempFolder.newFolder("models")
-        val archiveFile = File(tempFolder.root, "nested-light.tar.bz2")
+        val archiveFile = File(tempFolder.root, "nested-mini.tar.bz2")
         createTestTarBz2(
             archiveFile,
             mapOf(
-                "./sherpa-onnx-nemo-fast-conformer/encoder.int8.onnx" to "ENCODER_BYTES".toByteArray(),
-                "./sherpa-onnx-nemo-fast-conformer/decoder.int8.onnx" to "DECODER_BYTES".toByteArray(),
-                "./sherpa-onnx-nemo-fast-conformer/joiner.int8.onnx" to "JOINER_BYTES".toByteArray(),
-                "./sherpa-onnx-nemo-fast-conformer/tokens.txt" to "<blk> 0\nbonjour 1\n".toByteArray(),
-                "./sherpa-onnx-nemo-fast-conformer/test_wavs/fr.wav" to "IGNORED".toByteArray()
+                "./komz-mini-archive/encoder.int8.onnx" to "ENCODER_BYTES".toByteArray(),
+                "./komz-mini-archive/decoder.int8.onnx" to "DECODER_BYTES".toByteArray(),
+                "./komz-mini-archive/joiner.int8.onnx" to "JOINER_BYTES".toByteArray(),
+                "./komz-mini-archive/tokens.txt" to "<blk> 0\ndemat 1\n".toByteArray(),
+                "./komz-mini-archive/test_wavs/sample.wav" to "IGNORED".toByteArray()
             )
         )
 
         val sha256 = ModelPackManager.computeSha256Hex(archiveFile)
         val pack = ModelPack(
-            id = "fr-fastconformer-115m-int8",
-            name = "Light — temporary French model",
-            language = "fr",
+            id = "komz-mini-v3",
+            name = "Komz Mini v3 — Breton (Recommended)",
+            language = "br",
+            tier = "mini",
+            version = "3.0",
             featureDim = 80,
             downloadSize = archiveFile.length(),
             archive = PackArchive(format = "tar.bz2", url = "https://example.org/m.tar.bz2", sha256 = sha256)
@@ -68,7 +70,7 @@ class ModelPackManagerTest {
         assertTrue(File(installed.directory, "joiner.int8.onnx").isFile)
         assertTrue(File(installed.directory, "tokens.txt").isFile)
         assertTrue(File(installed.directory, "config.json").isFile)
-        assertFalse(File(installed.directory, "fr.wav").exists())
+        assertFalse(File(installed.directory, "sample.wav").exists())
     }
 
     @Test

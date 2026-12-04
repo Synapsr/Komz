@@ -179,9 +179,9 @@ class ModelCatalogTest {
         val dummyDir = File(".")
 
         val legacyInstalled = InstalledModelPack(
-            id = "fr-fastconformer-115m-int8",
+            id = "legacy-pack-v1",
             directory = dummyDir,
-            config = ModelPackConfig(id = "fr-fastconformer-115m-int8", name = "Old French", language = "fr"),
+            config = ModelPackConfig(id = "legacy-pack-v1", name = "Legacy Pack", language = "br"),
             diskSizeBytes = 107_000_000L
         )
         val miniV3Installed = InstalledModelPack(

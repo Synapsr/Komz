@@ -160,8 +160,6 @@ public enum KomzFormatters {
 public enum PackDisplayHelper {
     public static let lightPackID = "komz-mini-v3"
     public static let proPackID = "komz-pro-v3"
-    public static let legacyLightPackID = "fr-fastconformer-115m-int8"
-    public static let legacyProPackID = "fr-parakeet-tdt-0.6b-v3-int8"
 
     public static func isMiniTier(_ pack: ModelPackDescriptor) -> Bool {
         pack.id == lightPackID || pack.resolvedTier == "mini"
@@ -186,9 +184,6 @@ public enum PackDisplayHelper {
     }
 
     public static func displayName(packID: String, config: ModelPackConfig?, locale: Locale = KomzStrings.activeLocale) -> String {
-        if packID == legacyLightPackID || packID == legacyProPackID {
-            return KomzStrings.override("packs.legacy.name")
-        }
         let tier = config?.tier?.lowercased()
         let lowerID = packID.lowercased()
         if packID == lightPackID || tier == "mini" || lowerID.hasPrefix("komz-mini") {
@@ -197,7 +192,10 @@ public enum PackDisplayHelper {
         if packID == proPackID || tier == "pro" || lowerID.hasPrefix("komz-pro") {
             return KomzStrings.override("packs.pro.name")
         }
-        return config?.localizedName(for: locale) ?? packID
+        if let localized = config?.localizedName(for: locale), !localized.isEmpty, localized != packID {
+            return localized
+        }
+        return KomzStrings.override("packs.legacy.name")
     }
 
     public static func fullDisplayName(for pack: ModelPackDescriptor, locale: Locale = KomzStrings.activeLocale) -> String {

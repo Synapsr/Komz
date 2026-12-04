@@ -14,15 +14,9 @@ pub const FALLBACK_CATALOG_URL: &str =
 /// Default Breton model pack ID selected out of the box.
 pub const DEFAULT_PACK_ID: &str = "komz-mini-v3";
 
-/// Legacy temporary French pack IDs from pre-v3 builds (used for gentle migration).
-pub const LEGACY_FRENCH_PACK_IDS: [&str; 2] = [
-    "fr-fastconformer-115m-int8",
-    "fr-parakeet-tdt-0.6b-v3-int8",
-];
-
-/// Returns true if `pack_id` corresponds to a legacy temporary French model pack.
-pub fn is_legacy_french_pack_id(pack_id: &str) -> bool {
-    LEGACY_FRENCH_PACK_IDS.contains(&pack_id)
+/// Returns true if `pack_id` is absent from the embedded catalog (e.g. an unknown or retired legacy pack).
+pub fn is_legacy_pack_id(pack_id: &str) -> bool {
+    Catalog::embedded().find_pack(pack_id).is_none()
 }
 
 /// Embedded default model catalog matching `models/catalog.json`.
@@ -354,9 +348,9 @@ mod tests {
             "https://raw.githubusercontent.com/Synapsr/Komz/main/models/catalog.json"
         );
         assert_eq!(DEFAULT_PACK_ID, "komz-mini-v3");
-        assert!(is_legacy_french_pack_id("fr-fastconformer-115m-int8"));
-        assert!(is_legacy_french_pack_id("fr-parakeet-tdt-0.6b-v3-int8"));
-        assert!(!is_legacy_french_pack_id("komz-mini-v3"));
+        assert!(is_legacy_pack_id("legacy-pack-v1"));
+        assert!(!is_legacy_pack_id("komz-mini-v3"));
+        assert!(!is_legacy_pack_id("komz-pro-v3"));
     }
 
     #[test]

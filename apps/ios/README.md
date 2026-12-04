@@ -79,11 +79,11 @@ xcodebuild test \
   CODE_SIGNING_ALLOWED=NO
 ```
 
-### Local ASR Integration Test (real Light pack + French WAV)
+### Local ASR Integration Test (real Komz Mini v3 pack + sample WAV)
 `ASRIntegrationTests` runs automatically when `TEST_RUNNER_KOMZ_TEST_MODEL_DIR` and `TEST_RUNNER_KOMZ_TEST_WAV_PATH` point to an unpacked model folder and WAV file (otherwise it skips cleanly):
 ```bash
-TEST_RUNNER_KOMZ_TEST_MODEL_DIR=/path/to/fr-fastconformer-115m-int8 \
-TEST_RUNNER_KOMZ_TEST_WAV_PATH=/path/to/fr-french.wav \
+TEST_RUNNER_KOMZ_TEST_MODEL_DIR=/path/to/komz-mini-v3 \
+TEST_RUNNER_KOMZ_TEST_WAV_PATH=/path/to/sample.wav \
 xcodebuild test \
   -project Komz.xcodeproj \
   -scheme Komz \

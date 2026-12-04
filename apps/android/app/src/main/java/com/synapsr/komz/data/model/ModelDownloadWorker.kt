@@ -301,13 +301,16 @@ class ModelDownloadWorker(
                 throw IOException("Unsupported model pack format for ${pack.id}")
             }
 
-            // Activate automatically if no active pack is set yet, if migrating from a legacy pack,
+            // Activate automatically if no active pack is set yet, if migrating from an unknown legacy pack,
             // or if this pack upgrades the active pack's tier (e.g. komz-mini-v3 -> komz-mini-v4).
             val currentActiveId = container.preferences.activeModelPackId
             val currentTier = currentActiveId?.let { ModelCatalogRepository.inferTier(null, it) }
             val downloadedTier = ModelCatalogRepository.inferTier(pack.tier, pack.id)
+            val currentIsLegacy = currentActiveId != null &&
+                ModelCatalogRepository.isLegacyPackId(currentActiveId) &&
+                currentTier == null
             val shouldAutoActivate = currentActiveId.isNullOrBlank() ||
-                currentActiveId in ModelCatalogRepository.LEGACY_PACK_IDS ||
+                currentIsLegacy ||
                 (currentTier != null && currentTier == downloadedTier)
             if (shouldAutoActivate) {
                 container.preferences.activeModelPackId = pack.id

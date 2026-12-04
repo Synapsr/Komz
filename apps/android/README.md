@@ -81,7 +81,7 @@ Covers embedded/remote catalog parsing, `config.json` defaults, atomic `tar.bz2`
 
 `KomzEndToEndInstrumentedTest` runs:
 1. Full UI test for transcript rendering, clipboard Copy, Feedback sheet default-unchecked consent, editable correction, and multipart upload to a local `MockWebServer`.
-2. Real `sherpa-onnx` v2.0.3 + Silero VAD transcription of `fr-french.wav` when the Light pack (`fr-fastconformer-115m-int8`) is installed in `filesDir/models/` or pushed to `/sdcard/Android/data/io.synapsr.komz/files/models/fr-fastconformer-115m-int8/` (skipped gracefully via `Assume.assumeTrue` if absent).
+2. Real `sherpa-onnx` v2.0.3 + Silero VAD transcription of `fr-french.wav` when the Komz Mini v3 pack (`komz-mini-v3`) is installed in `filesDir/models/` or pushed to `/sdcard/Android/data/io.synapsr.komz/files/models/komz-mini-v3/` (skipped gracefully via `Assume.assumeTrue` if absent).
 
 ## Rotation & Background Behavior
 

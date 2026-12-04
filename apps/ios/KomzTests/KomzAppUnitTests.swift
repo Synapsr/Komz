@@ -460,15 +460,15 @@ final class KomzAppUnitTests: XCTestCase {
         )
         XCTAssertEqual(manager.defaultPack?.id, "komz-mini-v3")
 
-        // 1. Legacy French pack installed -> graceful migration proposes komz-mini-v3 without crashing.
-        let legacyDir = manager.modelsRoot.appendingPathComponent("fr-fastconformer-115m-int8", isDirectory: true)
+        // 1. Unknown legacy pack installed -> graceful migration proposes komz-mini-v3 without crashing.
+        let legacyDir = manager.modelsRoot.appendingPathComponent("legacy-pack-v1", isDirectory: true)
         try FileManager.default.createDirectory(at: legacyDir, withIntermediateDirectories: true)
         for filename in ModelPackContract.requiredFilenames {
             try Data("legacy".utf8).write(to: legacyDir.appendingPathComponent(filename))
         }
-        try ModelPackConfig(id: "fr-fastconformer-115m-int8", name: "Legacy FR", language: "fr", featureDim: 80).write(to: legacyDir)
+        try ModelPackConfig(id: "legacy-pack-v1", name: "Legacy Pack", language: "br", featureDim: 80).write(to: legacyDir)
         manager.reloadInstalledPacks()
-        XCTAssertTrue(manager.hasLegacyTemporaryPackOnly)
+        XCTAssertTrue(manager.hasLegacyPackOnly)
         XCTAssertEqual(manager.availableUpdatePack?.id, "komz-mini-v3")
 
         // 2. Install komz-mini-v3 -> no update available while catalog is v3.
@@ -481,7 +481,7 @@ final class KomzAppUnitTests: XCTestCase {
         try ModelPackConfig.fromCatalogPack(miniV3).write(to: v3Dir)
         manager.reloadInstalledPacks()
         manager.setActivePack(id: "komz-mini-v3")
-        XCTAssertFalse(manager.hasLegacyTemporaryPackOnly)
+        XCTAssertFalse(manager.hasLegacyPackOnly)
         XCTAssertNil(manager.availableUpdatePack)
 
         // 3. Silent OTA refresh from fallback mirror delivers v4 -> app detects 1-tap update automatically.

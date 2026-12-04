@@ -111,7 +111,7 @@ Each line in `metadata.jsonl` contains:
   "text": "Corrected text if provided, otherwise transcript",
   "transcript": "Original model output",
   "rating": "bad",
-  "model_id": "fr-fastconformer-115m-int8",
+  "model_id": "komz-mini-v3",
   "duration": 3.42,
   "platform": "ios",
   "created_at": "2026-12-02T20:15:00.000Z"

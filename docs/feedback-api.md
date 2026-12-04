@@ -52,8 +52,8 @@ Uploads one consented recording and its transcription metadata.
   "rating": "bad",
   "transcript": "Demat deoc'h",
   "correctedText": "Demat deoc'h, penaos emañ ar bed ?",
-  "modelId": "fr-fastconformer-115m-int8",
-  "modelVersion": "1.0.0",
+  "modelId": "komz-mini-v3",
+  "modelVersion": "3.0",
   "source": "mic",
   "durationMs": 2450,
   "locale": "fr-FR",
@@ -106,7 +106,7 @@ CLIENT_ID=$(uuidgen)
 curl -i -X POST "http://localhost:3000/v1/feedback" \
   -H "Idempotency-Key: ${IDEMPOTENCY_KEY}" \
   -F "audio=@sample_16k_mono.wav;type=audio/wav" \
-  -F "metadata={\"clientId\":\"${CLIENT_ID}\",\"rating\":\"bad\",\"transcript\":\"Demat\",\"correctedText\":\"Demat deoc'h !\",\"modelId\":\"fr-fastconformer-115m-int8\",\"modelVersion\":\"1.0.0\",\"source\":\"mic\",\"durationMs\":1000,\"locale\":\"fr-FR\",\"app\":{\"platform\":\"linux\",\"version\":\"0.1.0\"},\"consent\":{\"accepted\":true,\"version\":\"2026-12-01\",\"acceptedAt\":\"2026-12-02T20:15:00Z\"}}"
+  -F "metadata={\"clientId\":\"${CLIENT_ID}\",\"rating\":\"bad\",\"transcript\":\"Demat\",\"correctedText\":\"Demat deoc'h !\",\"modelId\":\"komz-mini-v3\",\"modelVersion\":\"3.0\",\"source\":\"mic\",\"durationMs\":1000,\"locale\":\"fr-FR\",\"app\":{\"platform\":\"linux\",\"version\":\"0.1.0\"},\"consent\":{\"accepted\":true,\"version\":\"2026-12-01\",\"acceptedAt\":\"2026-12-02T20:15:00Z\"}}"
 ```
 
 Repeating the exact same command with the same `Idempotency-Key` returns `200 OK` with the same `{"id": "..."}`.

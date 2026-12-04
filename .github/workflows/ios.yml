@@ -162,40 +162,33 @@ jobs:
         working-directory: apps/ios/Packages/KomzCore
         run: swift test
 
-      - name: Cache Light ASR model for integration test
+      - name: Cache Komz Mini v3 ASR model for integration test
         id: light-model-cache
         uses: actions/cache@v4
         with:
-          path: apps/ios/test-models/fr-fastconformer-115m-int8
-          key: ios-light-model-fr-fastconformer-115m-int8-v1
+          path: apps/ios/test-models/komz-mini-v3
+          key: ios-model-komz-mini-v3-v1
 
-      - name: Prepare Light ASR model & French test WAV
+      - name: Prepare Komz Mini v3 ASR model for integration test
         if: steps.light-model-cache.outputs.cache-hit != 'true'
         run: |
-          mkdir -p apps/ios/test-models/fr-fastconformer-115m-int8
-          TMP_ARCHIVE="$(mktemp -d)/light.tar.bz2"
-          TMP_EXTRACT="$(mktemp -d)"
-          curl -fL --retry 3 -o "${TMP_ARCHIVE}" \
-            "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8.tar.bz2"
-          tar -xjf "${TMP_ARCHIVE}" -C "${TMP_EXTRACT}"
-          SRC_DIR="$(find "${TMP_EXTRACT}" -maxdepth 2 -name "encoder.int8.onnx" -exec dirname {} \; | head -n 1)"
-          cp "${SRC_DIR}/encoder.int8.onnx" apps/ios/test-models/fr-fastconformer-115m-int8/
-          cp "${SRC_DIR}/decoder.int8.onnx" apps/ios/test-models/fr-fastconformer-115m-int8/
-          cp "${SRC_DIR}/joiner.int8.onnx" apps/ios/test-models/fr-fastconformer-115m-int8/
-          cp "${SRC_DIR}/tokens.txt" apps/ios/test-models/fr-fastconformer-115m-int8/
-          cp "${SRC_DIR}/test_wavs/fr-french.wav" apps/ios/test-models/fr-fastconformer-115m-int8/fr-french.wav
-          cat > apps/ios/test-models/fr-fastconformer-115m-int8/config.json << 'EOF'
+          mkdir -p apps/ios/test-models/komz-mini-v3
+          for f in encoder.int8.onnx decoder.int8.onnx joiner.int8.onnx tokens.txt; do
+            curl -fL --retry 3 -o "apps/ios/test-models/komz-mini-v3/${f}" \
+              "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/${f}"
+          done
+          cat > apps/ios/test-models/komz-mini-v3/config.json << 'EOF'
           {
-            "id": "fr-fastconformer-115m-int8",
-            "name": "Light — temporary French model",
-            "language": "fr",
+            "id": "komz-mini-v3",
+            "name": "Komz Mini v3 — Breton (Recommended)",
+            "language": "br",
+            "version": "3.0",
             "featureDim": 80,
             "sampleRate": 16000,
             "modelType": "nemo_transducer",
             "numThreads": 2
           }
           EOF
-          rm -rf "$(dirname "${TMP_ARCHIVE}")" "${TMP_EXTRACT}"
 
       - name: Generate Xcode project with XcodeGen
         working-directory: apps/ios
@@ -204,8 +197,8 @@ jobs:
       - name: Run iOS unit & ASR integration tests on Simulator
         working-directory: apps/ios
         env:
-          TEST_RUNNER_KOMZ_TEST_MODEL_DIR: ${{ github.workspace }}/apps/ios/test-models/fr-fastconformer-115m-int8
-          TEST_RUNNER_KOMZ_TEST_WAV_PATH: ${{ github.workspace }}/apps/ios/test-models/fr-fastconformer-115m-int8/fr-french.wav
+          TEST_RUNNER_KOMZ_TEST_MODEL_DIR: ${{ github.workspace }}/apps/ios/test-models/komz-mini-v3
+          TEST_RUNNER_KOMZ_TEST_WAV_PATH: ${{ github.workspace }}/apps/android/app/src/androidTest/assets/fr-french.wav
         run: |
           xcodebuild test \
             -project Komz.xcodeproj \

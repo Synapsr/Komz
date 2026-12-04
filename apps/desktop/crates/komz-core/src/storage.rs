@@ -416,7 +416,7 @@ mod tests {
     fn legacy_settings_json_defaults_feedback_consent_to_false() {
         let tmp = tempdir().unwrap();
         let legacy_json = r#"{
-          "activePackId": "fr-fastconformer-115m-int8",
+          "activePackId": "komz-mini-v3",
           "uiLanguage": "fr",
           "theme": "system",
           "onboardingCompleted": true,

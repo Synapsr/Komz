@@ -32,16 +32,18 @@ jobs:
       tag: ${{ steps.meta.outputs.tag }}
       version: ${{ steps.meta.outputs.version }}
       prerelease: ${{ steps.meta.outputs.prerelease }}
+      checkout_ref: ${{ steps.meta.outputs.checkout_ref }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Resolve release tag and version
+      - name: Resolve release tag, version & checkout ref
         id: meta
         shell: bash
         env:
           INPUT_TAG: ${{ inputs.tag }}
           INPUT_PRERELEASE: ${{ inputs.prerelease }}
         run: |
+          set -euo pipefail
           conf_version="$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")"
           if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
             if [ -n "${INPUT_TAG}" ]; then
@@ -59,10 +61,26 @@ jobs:
             fi
           fi
           version="${tag#v}"
-          echo "Resolved release tag=${tag}, version=${version}, prerelease=${prerelease}"
+
+          # If the requested tag already exists on origin (e.g. re-running a release via
+          # workflow_dispatch to re-sign assets), check out that exact tag commit instead
+          # of building the dispatch branch head.
+          if git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null 2>&1; then
+            git fetch --no-tags --depth=1 origin "refs/tags/${tag}:refs/tags/${tag}"
+            checkout_ref="$(git rev-parse "refs/tags/${tag}^{commit}")"
+            if [ "${checkout_ref}" != "${GITHUB_SHA}" ]; then
+              echo "Tag ${tag} exists at ${checkout_ref}; checking out tagged commit for build."
+              git checkout --detach "${checkout_ref}"
+            fi
+          else
+            checkout_ref="${GITHUB_SHA}"
+          fi
+
+          echo "Resolved release tag=${tag}, version=${version}, prerelease=${prerelease}, checkout_ref=${checkout_ref}"
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "prerelease=${prerelease}" >> "$GITHUB_OUTPUT"
+          echo "checkout_ref=${checkout_ref}" >> "$GITHUB_OUTPUT"
 
       - uses: pnpm/action-setup@v4
         with:
@@ -117,6 +135,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.frontend.outputs.checkout_ref }}
 
       - name: Install Linux Tauri & audio dependencies
         if: matrix.platform == 'linux'
@@ -479,6 +499,7 @@ jobs:
           TAG: ${{ needs.frontend.outputs.tag }}
           VERSION: ${{ needs.frontend.outputs.version }}
           PRERELEASE: ${{ needs.frontend.outputs.prerelease }}
+          CHECKOUT_REF: ${{ needs.frontend.outputs.checkout_ref }}
           MACOS_SIGNED: ${{ steps.meta.outputs.macos_signed }}
           GPG_SIGNED: ${{ steps.gpg_sign.outputs.signed }}
         run: |
@@ -545,7 +566,7 @@ jobs:
             echo "Creating new GitHub Release ${TAG}..."
             gh release create "${TAG}" release-assets/* \
               --repo "${GITHUB_REPOSITORY}" \
-              --target "${GITHUB_SHA}" \
+              --target "${CHECKOUT_REF}" \
               --title "Komz ${TAG}" \
               --notes-file release-notes.md \
               "${prerelease_create_args[@]}"

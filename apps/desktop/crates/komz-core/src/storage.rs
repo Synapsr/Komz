@@ -70,13 +70,17 @@ fn default_theme() -> String {
     "system".to_string()
 }
 
-pub fn default_feedback_url() -> String {
-    option_env!("KOMZ_FEEDBACK_URL")
+fn resolve_feedback_url(override_url: Option<&str>) -> String {
+    override_url
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .unwrap_or(DEFAULT_FEEDBACK_URL)
         .trim_end_matches('/')
         .to_string()
+}
+
+pub fn default_feedback_url() -> String {
+    resolve_feedback_url(option_env!("KOMZ_FEEDBACK_URL"))
 }
 
 fn generate_client_id() -> String {
@@ -346,11 +350,26 @@ mod tests {
     #[test]
     fn default_feedback_url_is_production_komz_server() {
         assert_eq!(DEFAULT_FEEDBACK_URL, "https://feedback.komz.synapsr.io");
-        assert_eq!(default_feedback_url(), "https://feedback.komz.synapsr.io");
+        assert_eq!(resolve_feedback_url(None), "https://feedback.komz.synapsr.io");
         assert_eq!(
-            AppSettings::default().feedback_url,
+            resolve_feedback_url(Some("   ")),
             "https://feedback.komz.synapsr.io"
         );
+        assert_eq!(
+            resolve_feedback_url(Some(" https://staging.example.org/ ")),
+            "https://staging.example.org"
+        );
+
+        let expected = resolve_feedback_url(option_env!("KOMZ_FEEDBACK_URL"));
+        assert_eq!(default_feedback_url(), expected);
+        assert_eq!(AppSettings::default().feedback_url, expected);
+        if option_env!("KOMZ_FEEDBACK_URL")
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .is_none()
+        {
+            assert_eq!(default_feedback_url(), "https://feedback.komz.synapsr.io");
+        }
     }
 
     #[test]
@@ -367,7 +386,7 @@ mod tests {
         fs::write(tmp.path().join("settings.json"), legacy_json).unwrap();
         let store = LocalStore::new(tmp.path().to_path_buf()).unwrap();
         let loaded = store.load_settings().unwrap();
-        assert_eq!(loaded.feedback_url, "https://feedback.komz.synapsr.io");
+        assert_eq!(loaded.feedback_url, default_feedback_url());
     }
 
     #[test]

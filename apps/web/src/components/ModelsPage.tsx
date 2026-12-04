@@ -1,9 +1,13 @@
 import {
   ARCHIVE_ROWS,
   BENCHMARK_ROWS,
+  CATALOG_METRICS,
   CPU_SPEED_CHART,
   DIALECT_WER_CHART,
+  HUGGINGFACE_COLLECTION_URL,
+  LINEUP_SPECS,
   MODEL_SIZE_CHART,
+  ROADMAP_CATALOG_MODELS,
   type ChartBarEntry,
 } from '../data/modelsData';
 import { LINKS, t, type Locale, type TranslationKey } from '../i18n/translations';
@@ -125,81 +129,95 @@ export function ModelsPage({
   route,
   onNavigate,
 }: ModelsPageProps) {
-  const heroStats: Array<{ valueKey: TranslationKey; detailKey: TranslationKey }> = [
-    { valueKey: 'models.hero.stat1.value', detailKey: 'models.hero.stat1.detail' },
-    { valueKey: 'models.hero.stat2.value', detailKey: 'models.hero.stat2.detail' },
-    { valueKey: 'models.hero.stat3.value', detailKey: 'models.hero.stat3.detail' },
+  const heroStats: Array<{ id: string; value: string; detail: string }> = [
+    {
+      id: 'lighter',
+      value: t(locale, 'models.hero.stat1.value', { ratio: String(CATALOG_METRICS.sizeRatio) }),
+      detail: t(locale, 'models.hero.stat1.detail', {
+        miniSize: CATALOG_METRICS.miniSize[locale],
+        baselineSize: CATALOG_METRICS.baselineSizeGb[locale],
+      }),
+    },
+    {
+      id: 'faster',
+      value: t(locale, 'models.hero.stat2.value', { ratio: String(CATALOG_METRICS.cpuRatio) }),
+      detail: t(locale, 'models.hero.stat2.detail', {
+        miniCpu: CATALOG_METRICS.miniCpuFactor[locale],
+      }),
+    },
+    {
+      id: 'hallucination',
+      value: t(locale, 'models.hero.stat3.value'),
+      detail: t(locale, 'models.hero.stat3.detail'),
+    },
   ];
 
   const lineupCards = [
     {
-      id: 'mini' as const,
-      featured: true,
+      spec: LINEUP_SPECS.mini,
       icon: CpuIcon,
       statusKind: 'stable' as const,
-      nameKey: 'models.mini.name' as TranslationKey,
-      badgeKey: 'models.mini.badge' as TranslationKey,
-      statusKey: 'models.mini.status' as TranslationKey,
-      metaKey: 'models.mini.meta' as TranslationKey,
-      summaryKey: 'models.mini.summary' as TranslationKey,
-      kpis: [
-        { valueKey: 'models.mini.kpi1.value' as TranslationKey, labelKey: 'models.mini.kpi1.label' as TranslationKey },
-        { valueKey: 'models.mini.kpi2.value' as TranslationKey, labelKey: 'models.mini.kpi2.label' as TranslationKey },
-        { valueKey: 'models.mini.kpi3.value' as TranslationKey, labelKey: 'models.mini.kpi3.label' as TranslationKey },
+      badge: t(locale, 'models.mini.badge'),
+      status: t(locale, 'models.mini.status'),
+      meta: t(locale, 'models.mini.meta', { params: LINEUP_SPECS.mini.params }),
+      summary: t(locale, 'models.mini.summary', {
+        sizeRatio: String(CATALOG_METRICS.sizeRatio),
+        cpuRatio: String(CATALOG_METRICS.cpuRatio),
+      }),
+      kpiLabels: [
+        t(locale, 'models.mini.kpi1.label'),
+        t(locale, 'models.mini.kpi2.label'),
+        t(locale, 'models.mini.kpi3.label'),
       ],
       points: [
-        'models.mini.p1',
-        'models.mini.p2',
-        'models.mini.p3',
-        'models.mini.p4',
-      ] as TranslationKey[],
-      formats: ['sherpa-onnx', 'onnx-asr', 'NeMo'],
+        t(locale, 'models.mini.p1'),
+        t(locale, 'models.mini.p2', { radioFr: CATALOG_METRICS.miniRadioFr[locale] }),
+        t(locale, 'models.mini.p3'),
+        t(locale, 'models.mini.p4', {
+          delta: CATALOG_METRICS.miniDialectDelta[locale],
+          publicGold: CATALOG_METRICS.miniPublicGoldWer[locale],
+        }),
+      ],
     },
     {
-      id: 'pro' as const,
-      featured: false,
+      spec: LINEUP_SPECS.pro,
       icon: GlobeIcon,
       statusKind: 'stable' as const,
-      nameKey: 'models.pro.name' as TranslationKey,
-      badgeKey: 'models.pro.badge' as TranslationKey,
-      statusKey: 'models.pro.status' as TranslationKey,
-      metaKey: 'models.pro.meta' as TranslationKey,
-      summaryKey: 'models.pro.summary' as TranslationKey,
-      kpis: [
-        { valueKey: 'models.pro.kpi1.value' as TranslationKey, labelKey: 'models.pro.kpi1.label' as TranslationKey },
-        { valueKey: 'models.pro.kpi2.value' as TranslationKey, labelKey: 'models.pro.kpi2.label' as TranslationKey },
-        { valueKey: 'models.pro.kpi3.value' as TranslationKey, labelKey: 'models.pro.kpi3.label' as TranslationKey },
+      badge: t(locale, 'models.pro.badge'),
+      status: t(locale, 'models.pro.status'),
+      meta: t(locale, 'models.pro.meta', { params: LINEUP_SPECS.pro.params }),
+      summary: t(locale, 'models.pro.summary'),
+      kpiLabels: [
+        t(locale, 'models.pro.kpi1.label'),
+        t(locale, 'models.pro.kpi2.label'),
+        t(locale, 'models.pro.kpi3.label'),
       ],
       points: [
-        'models.pro.p1',
-        'models.pro.p2',
-        'models.pro.p3',
-        'models.pro.p4',
-      ] as TranslationKey[],
-      formats: ['sherpa-onnx', 'onnx-asr', 'NeMo'],
+        t(locale, 'models.pro.p1'),
+        t(locale, 'models.pro.p2', { publicGoldCer: CATALOG_METRICS.proPublicGoldCer[locale] }),
+        t(locale, 'models.pro.p3', { radioFr: CATALOG_METRICS.proRadioFr[locale] }),
+        t(locale, 'models.pro.p4', { cv22Cer: CATALOG_METRICS.proCv22Cer[locale] }),
+      ],
     },
     {
-      id: 'max' as const,
-      featured: false,
+      spec: LINEUP_SPECS.max,
       icon: ServerIcon,
       statusKind: 'training' as const,
-      nameKey: 'models.max.name' as TranslationKey,
-      badgeKey: 'models.max.badge' as TranslationKey,
-      statusKey: 'models.max.status' as TranslationKey,
-      metaKey: 'models.max.meta' as TranslationKey,
-      summaryKey: 'models.max.summary' as TranslationKey,
-      kpis: [
-        { valueKey: 'models.max.kpi1.value' as TranslationKey, labelKey: 'models.max.kpi1.label' as TranslationKey },
-        { valueKey: 'models.max.kpi2.value' as TranslationKey, labelKey: 'models.max.kpi2.label' as TranslationKey },
-        { valueKey: 'models.max.kpi3.value' as TranslationKey, labelKey: 'models.max.kpi3.label' as TranslationKey },
+      badge: t(locale, 'models.max.badge'),
+      status: t(locale, 'models.max.status'),
+      meta: t(locale, 'models.max.meta', { params: LINEUP_SPECS.max.params }),
+      summary: t(locale, 'models.max.summary'),
+      kpiLabels: [
+        t(locale, 'models.max.kpi1.label'),
+        t(locale, 'models.max.kpi2.label'),
+        t(locale, 'models.max.kpi3.label'),
       ],
       points: [
-        'models.max.p1',
-        'models.max.p2',
-        'models.max.p3',
-        'models.max.p4',
-      ] as TranslationKey[],
-      formats: ['faster-whisper', 'CTranslate2'],
+        t(locale, 'models.max.p1'),
+        t(locale, 'models.max.p2'),
+        t(locale, 'models.max.p3'),
+        t(locale, 'models.max.p4'),
+      ],
     },
   ];
 
@@ -245,27 +263,37 @@ export function ModelsPage({
   const roadmapSteps = [
     {
       number: '01',
-      active: true,
-      titleKey: 'models.roadmap.step1.title' as TranslationKey,
-      statusKey: 'models.roadmap.step1.status' as TranslationKey,
-      specKey: 'models.roadmap.step1.spec' as TranslationKey,
-      bodyKey: 'models.roadmap.step1.body' as TranslationKey,
+      active: ROADMAP_CATALOG_MODELS.maxV4.status === 'training',
+      title: ROADMAP_CATALOG_MODELS.maxV4.name,
+      status: t(locale, 'models.roadmap.step1.status'),
+      spec: t(locale, 'models.roadmap.step1.spec', {
+        params: CATALOG_METRICS.maxParams,
+        sizeInt8: CATALOG_METRICS.maxSizeInt8[locale],
+        sizeFp16: CATALOG_METRICS.maxSizeFp16Gb[locale],
+      }),
+      body: t(locale, 'models.roadmap.step1.body'),
     },
     {
       number: '02',
-      active: false,
-      titleKey: 'models.roadmap.step2.title' as TranslationKey,
-      statusKey: 'models.roadmap.step2.status' as TranslationKey,
-      specKey: 'models.roadmap.step2.spec' as TranslationKey,
-      bodyKey: 'models.roadmap.step2.body' as TranslationKey,
+      active: ROADMAP_CATALOG_MODELS.miniV4.status === 'training',
+      title: ROADMAP_CATALOG_MODELS.miniV4.name,
+      status: t(locale, 'models.roadmap.step2.status'),
+      spec: t(locale, 'models.roadmap.step2.spec', {
+        params: CATALOG_METRICS.miniV4Params,
+        sizeInt8: CATALOG_METRICS.miniV4Size[locale],
+      }),
+      body: t(locale, 'models.roadmap.step2.body'),
     },
     {
       number: '03',
-      active: false,
-      titleKey: 'models.roadmap.step3.title' as TranslationKey,
-      statusKey: 'models.roadmap.step3.status' as TranslationKey,
-      specKey: 'models.roadmap.step3.spec' as TranslationKey,
-      bodyKey: 'models.roadmap.step3.body' as TranslationKey,
+      active: ROADMAP_CATALOG_MODELS.proV4.status === 'training',
+      title: ROADMAP_CATALOG_MODELS.proV4.name,
+      status: t(locale, 'models.roadmap.step3.status'),
+      spec: t(locale, 'models.roadmap.step3.spec', {
+        params: CATALOG_METRICS.proV4Params,
+        sizeInt8: CATALOG_METRICS.proV4Size[locale],
+      }),
+      body: t(locale, 'models.roadmap.step3.body'),
     },
   ];
 
@@ -304,15 +332,27 @@ export function ModelsPage({
                 {t(locale, 'models.hero.subtitle')}
               </p>
 
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                <a
+                  href={HUGGINGFACE_COLLECTION_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 bg-white/15 px-5 py-2.5 text-[14px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/24 active:scale-[0.98]"
+                >
+                  <span>{t(locale, 'models.hero.collectionCta')}</span>
+                  <ArrowUpRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </a>
+              </div>
+
               {/* 3 headline proof points in a clean frosted-glass bar */}
-              <div className="mx-auto mt-9 grid max-w-[820px] grid-cols-1 divide-y divide-white/15 rounded-[22px] border border-white/20 bg-black/18 backdrop-blur-md sm:mt-11 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              <div className="mx-auto mt-8 grid max-w-[820px] grid-cols-1 divide-y divide-white/15 rounded-[22px] border border-white/20 bg-black/18 backdrop-blur-md sm:mt-10 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                 {heroStats.map((stat) => (
-                  <div key={stat.valueKey} className="px-5 py-4 sm:px-6 sm:py-5">
+                  <div key={stat.id} className="px-5 py-4 sm:px-6 sm:py-5">
                     <p className="text-[22px] leading-[1.15] font-semibold tracking-[-0.028em] text-white tabular-nums sm:text-[26px]">
-                      {t(locale, stat.valueKey)}
+                      {stat.value}
                     </p>
                     <p className="mt-1 text-[13px] font-medium text-white/80">
-                      {t(locale, stat.detailKey)}
+                      {stat.detail}
                     </p>
                   </div>
                 ))}
@@ -346,12 +386,13 @@ export function ModelsPage({
         <div className="mt-8 grid grid-cols-1 gap-5 sm:mt-10 lg:grid-cols-3 lg:gap-6">
           {lineupCards.map((card) => {
             const Icon = card.icon;
+            const { spec } = card;
             return (
               <article
-                key={card.id}
-                data-model-card={card.id}
+                key={spec.id}
+                data-model-card={spec.id}
                 className={`flex flex-col justify-between rounded-[26px] p-5 sm:p-7 ${
-                  card.featured
+                  spec.featured
                     ? 'bg-[var(--surface)] shadow-[var(--shadow-md)] ring-2 ring-[var(--signature)]'
                     : 'bg-[var(--surface-variant)]'
                 }`}
@@ -361,7 +402,7 @@ export function ModelsPage({
                   <div className="flex items-center justify-between gap-3">
                     <div
                       className={`flex h-11 w-11 items-center justify-center rounded-full shadow-[var(--shadow-sm)] ${
-                        card.featured
+                        spec.featured
                           ? 'bg-[var(--signature-subtle)] text-[var(--signature)]'
                           : 'bg-[var(--bg)] text-[var(--text-primary)]'
                       }`}
@@ -384,7 +425,7 @@ export function ModelsPage({
                             : 'komz-live-dot bg-[#d98a2b]'
                         }`}
                       />
-                      <span>{t(locale, card.statusKey)}</span>
+                      <span>{card.status}</span>
                     </span>
                   </div>
 
@@ -392,36 +433,36 @@ export function ModelsPage({
                   <div className="mt-4 sm:mt-5">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${
-                        card.featured
+                        spec.featured
                           ? 'bg-[var(--signature)] text-[var(--text-on-signature)]'
                           : 'bg-[var(--bg)] text-[var(--text-secondary)]'
                       }`}
                     >
-                      {card.featured && <StarIcon className="h-3 w-3 shrink-0" />}
-                      <span>{t(locale, card.badgeKey)}</span>
+                      {spec.featured && <StarIcon className="h-3 w-3 shrink-0" />}
+                      <span>{card.badge}</span>
                     </span>
                   </div>
 
                   {/* Model name & meta */}
                   <h3 className="mt-3.5 text-[23px] leading-[1.2] font-semibold tracking-[-0.026em] text-[var(--text-primary)] sm:mt-4 sm:text-[24px]">
-                    {t(locale, card.nameKey)}
+                    {spec.name}
                   </h3>
                   <p className="mt-1 text-[13px] font-medium text-[var(--text-secondary)]">
-                    {t(locale, card.metaKey)}
+                    {card.meta}
                   </p>
                   <p className="mt-3 text-[14px] leading-[1.58] text-[var(--text-secondary)]">
-                    {t(locale, card.summaryKey)}
+                    {card.summary}
                   </p>
 
                   {/* 3 KPIs */}
                   <dl className="mt-5 grid grid-cols-3 gap-1.5 rounded-[18px] bg-[var(--bg)] px-2.5 py-3">
-                    {card.kpis.map((kpi) => (
-                      <div key={kpi.valueKey} className="min-w-0">
+                    {spec.kpis.map((kpi, index) => (
+                      <div key={kpi.id} className="min-w-0">
                         <dt className="text-[10.5px] font-medium whitespace-nowrap text-[var(--text-secondary)]">
-                          {t(locale, kpi.labelKey)}
+                          {card.kpiLabels[index]}
                         </dt>
                         <dd className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] whitespace-nowrap text-[var(--text-primary)] tabular-nums sm:text-[13.5px]">
-                          {t(locale, kpi.valueKey)}
+                          {kpi.value[locale]}
                         </dd>
                       </div>
                     ))}
@@ -429,25 +470,25 @@ export function ModelsPage({
 
                   {/* Feature bullets */}
                   <ul className="mt-5 space-y-2.5">
-                    {card.points.map((pointKey) => (
+                    {card.points.map((pointText) => (
                       <li
-                        key={pointKey}
+                        key={pointText}
                         className="flex items-start gap-2.5 text-[14px] leading-[1.48] text-[var(--text-secondary)]"
                       >
                         <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--signature)]" />
-                        <span>{t(locale, pointKey)}</span>
+                        <span>{pointText}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                {/* Formats footer */}
+                {/* Formats & Hugging Face footer */}
                 <div className="mt-6 border-t border-[var(--border)] pt-4">
                   <p className="text-[11px] font-semibold tracking-[0.03em] text-[var(--text-secondary)] uppercase">
                     {t(locale, 'models.lineup.formatsLabel')}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    {card.formats.map((format) => (
+                    {spec.formats.map((format) => (
                       <span
                         key={format}
                         className="rounded-full bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] ring-1 ring-[var(--border)]"
@@ -455,6 +496,28 @@ export function ModelsPage({
                         {format}
                       </span>
                     ))}
+                  </div>
+
+                  <div className="mt-4">
+                    {spec.huggingfaceUrl ? (
+                      <a
+                        href={spec.huggingfaceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`group inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-semibold transition-all active:scale-[0.98] ${
+                          spec.featured
+                            ? 'bg-[var(--accent)] text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)]'
+                            : 'bg-[var(--bg)] text-[var(--text-primary)] ring-1 ring-[var(--border)] hover:bg-[var(--surface-pressed)]'
+                        }`}
+                      >
+                        <span>{t(locale, 'models.lineup.huggingfaceCta')}</span>
+                        <ArrowUpRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </a>
+                    ) : (
+                      <span className="inline-flex min-h-[42px] w-full items-center justify-center rounded-full bg-[var(--bg)]/70 px-4 py-2 text-[13px] font-medium text-[var(--text-secondary)]">
+                        {t(locale, 'models.lineup.huggingfaceSoon')}
+                      </span>
+                    )}
                   </div>
                 </div>
               </article>
@@ -490,21 +553,27 @@ export function ModelsPage({
             locale={locale}
             title={t(locale, 'models.benchmarks.chart1.title')}
             hint={t(locale, 'models.benchmarks.chart1.hint')}
-            highlight={t(locale, 'models.benchmarks.chart1.highlight')}
+            highlight={t(locale, 'models.benchmarks.chart1.highlight', {
+              ratio: String(CATALOG_METRICS.cpuRatio),
+            })}
             entries={CPU_SPEED_CHART}
           />
           <BenchmarkBarCard
             locale={locale}
             title={t(locale, 'models.benchmarks.chart2.title')}
             hint={t(locale, 'models.benchmarks.chart2.hint')}
-            highlight={t(locale, 'models.benchmarks.chart2.highlight')}
+            highlight={t(locale, 'models.benchmarks.chart2.highlight', {
+              ratio: String(CATALOG_METRICS.sizeRatio),
+            })}
             entries={MODEL_SIZE_CHART}
           />
           <BenchmarkBarCard
             locale={locale}
             title={t(locale, 'models.benchmarks.chart3.title')}
             hint={t(locale, 'models.benchmarks.chart3.hint')}
-            highlight={t(locale, 'models.benchmarks.chart3.highlight')}
+            highlight={t(locale, 'models.benchmarks.chart3.highlight', {
+              delta: CATALOG_METRICS.miniDialectDelta[locale],
+            })}
             entries={DIALECT_WER_CHART}
           />
         </div>
@@ -699,6 +768,9 @@ export function ModelsPage({
                     <th scope="col" className="px-4 py-2.5">
                       {t(locale, 'models.table.radioFr')}
                     </th>
+                    <th scope="col" className="px-4 py-2.5">
+                      {t(locale, 'models.table.repository')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)] text-[var(--text-secondary)]">
@@ -715,6 +787,21 @@ export function ModelsPage({
                       <td className="px-4 py-3 whitespace-nowrap">{row.publicGold[locale]}</td>
                       <td className="px-4 py-3 whitespace-nowrap">{row.cv22[locale]}</td>
                       <td className="px-4 py-3 whitespace-nowrap">{row.radioFr[locale]}</td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        {row.huggingfaceUrl ? (
+                          <a
+                            href={row.huggingfaceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="group inline-flex items-center gap-1 font-semibold text-[var(--signature)] transition-opacity hover:opacity-80"
+                          >
+                            <span>{t(locale, 'models.lineup.huggingfaceCta')}</span>
+                            <ArrowUpRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                          </a>
+                        ) : (
+                          <span>—</span>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -828,7 +915,9 @@ export function ModelsPage({
               <div className="mt-6 space-y-4">
                 <div className="rounded-[20px] bg-[var(--bg)] p-5">
                   <span className="inline-flex rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)] tabular-nums">
-                    {t(locale, 'models.corpus.bilingual.badge')}
+                    {t(locale, 'models.corpus.bilingual.badge', {
+                      radioFr: CATALOG_METRICS.miniRadioFr[locale],
+                    })}
                   </span>
                   <h4 className="mt-3 text-[16px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
                     {t(locale, 'models.corpus.bilingual.title')}
@@ -904,18 +993,18 @@ export function ModelsPage({
                         className="komz-live-dot h-1.5 w-1.5 rounded-full bg-[var(--signature)]"
                       />
                     )}
-                    <span>{t(locale, step.statusKey)}</span>
+                    <span>{step.status}</span>
                   </span>
                 </div>
 
                 <h3 className="mt-4 text-[21px] leading-[1.24] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
-                  {t(locale, step.titleKey)}
+                  {step.title}
                 </h3>
                 <p className="mt-1.5 font-mono text-[12px] text-[var(--text-secondary)]">
-                  {t(locale, step.specKey)}
+                  {step.spec}
                 </p>
                 <p className="mt-3.5 text-[14px] leading-[1.6] text-[var(--text-secondary)]">
-                  {t(locale, step.bodyKey)}
+                  {step.body}
                 </p>
               </div>
             </li>
@@ -951,6 +1040,16 @@ export function ModelsPage({
               >
                 <span>{t(locale, 'models.contribute.selaouCta')}</span>
                 <ArrowUpRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </a>
+
+              <a
+                href={HUGGINGFACE_COLLECTION_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--bg)] px-4 py-2 text-[14px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-pressed)]"
+              >
+                <span>{t(locale, 'models.contribute.huggingfaceCta')}</span>
+                <ArrowUpRightIcon className="h-3.5 w-3.5 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
 
               <a

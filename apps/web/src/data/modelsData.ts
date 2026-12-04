@@ -1,10 +1,343 @@
+import rawModelsCatalog from '../../public/models-catalog.json';
 import type { Locale } from '../i18n/translations';
+
+export interface CatalogTier {
+  id: 'mini' | 'pro' | 'max';
+  name: string;
+  tagline: string;
+  architecture: string;
+  formats: readonly string[];
+}
+
+export interface CatalogBaseline {
+  id: string;
+  name: string;
+  params_m: number;
+  size_mb: number;
+  speed_cpu_x: number;
+  speed_gpu_x: number;
+  benchmarks: {
+    selaou_gold_wer: number;
+    selaou_gold_cer: number;
+    public_gold_wer: number;
+    public_gold_cer: number;
+    cv22_test_wer: number;
+    cv22_test_cer: number;
+  };
+}
+
+export interface CatalogModelBenchmarks {
+  selaou_gold_wer_int8?: number;
+  selaou_gold_cer_int8?: number;
+  selaou_gold_wer_bf16?: number;
+  selaou_gold_cer_bf16?: number;
+  selaou_gold_wer_fp32?: number;
+  public_gold_wer_int8?: number;
+  public_gold_cer_int8?: number;
+  public_gold_wer_bf16?: number;
+  public_gold_cer_bf16?: number;
+  cv22_test_wer_int8?: number;
+  cv22_test_cer_int8?: number;
+  cv22_test_wer_bf16?: number;
+  cv22_test_cer_bf16?: number;
+  french_radio_wer?: number;
+}
+
+export interface CatalogModel {
+  id: string;
+  name: string;
+  tier: 'mini' | 'pro' | 'max';
+  version: string;
+  status: 'available' | 'legacy' | 'training' | 'planned';
+  recommended: boolean;
+  params_m: number;
+  tokenizer: string;
+  training_data: string;
+  size_mb_int8: number;
+  size_mb_fp16?: number;
+  size_mb_fp32?: number;
+  speed_cpu_sherpa_x?: number;
+  speed_cpu_onnx_x?: number;
+  speed_gpu_bf16_x?: number;
+  repetition_loops?: number;
+  benchmarks?: CatalogModelBenchmarks;
+  huggingface_repo?: string;
+  huggingface_url?: string;
+  target?: string;
+  feature_dim?: number;
+  recommended_for?: readonly string[];
+}
+
+export interface ModelsCatalog {
+  brand: string;
+  site: string;
+  language: string;
+  updated_at: string;
+  tiers: readonly CatalogTier[];
+  reference_baseline: CatalogBaseline;
+  models: readonly CatalogModel[];
+  huggingface_collection: string;
+  huggingface_namespace: string;
+}
+
+export const MODELS_CATALOG = rawModelsCatalog as unknown as ModelsCatalog;
+
+export const HUGGINGFACE_COLLECTION_URL = MODELS_CATALOG.huggingface_collection;
+
+function localized(fr: string, en: string): Record<Locale, string> {
+  return { fr, en };
+}
+
+function formatNumber(value: number, locale: Locale, decimals: number): string {
+  const [rawInt, frac] = value.toFixed(decimals).split('.');
+  const isNegative = rawInt.startsWith('-');
+  const digits = isNegative ? rawInt.slice(1) : rawInt;
+  const sep = locale === 'fr' ? ' ' : ',';
+  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+  const signed = isNegative ? `-${grouped}` : grouped;
+  if (!frac) return signed;
+  return `${signed}${locale === 'fr' ? ',' : '.'}${frac}`;
+}
+
+function formatSpeedFactor(value: number, locale: Locale): string {
+  if (value >= 100) {
+    return `${formatNumber(Math.round(value), locale, 0)}×`;
+  }
+  const decimals = Number.isInteger(value) ? 0 : 1;
+  return `${formatNumber(value, locale, decimals)}×`;
+}
+
+function formatSpeed(value: number, locale: Locale): string {
+  return `${formatSpeedFactor(value, locale)} RT`;
+}
+
+function formatSizeMb(valueMb: number, locale: Locale, prefix = ''): string {
+  const decimals = Number.isInteger(valueMb) ? 0 : 1;
+  const unit = locale === 'fr' ? 'Mo' : 'MB';
+  return `${prefix}${formatNumber(valueMb, locale, decimals)} ${unit}`;
+}
+
+function formatSizeGb(valueMb: number, locale: Locale): string {
+  const unit = locale === 'fr' ? 'Go' : 'GB';
+  return `${formatNumber(valueMb / 1000, locale, 1)} ${unit}`;
+}
+
+function formatPercent(value: number, locale: Locale, decimals = 2): string {
+  const formatted = formatNumber(value, locale, decimals);
+  return locale === 'fr' ? `${formatted} %` : `${formatted}%`;
+}
+
+function formatRadioFrPercent(value: number, locale: Locale): string {
+  const decimals = Math.round(value * 100) % 10 === 0 ? 1 : 2;
+  return formatPercent(value, locale, decimals);
+}
+
+function formatWerCer(wer: number, cer: number | undefined, locale: Locale): string {
+  if (cer === undefined) {
+    return formatPercent(wer, locale);
+  }
+  return `${formatPercent(wer, locale)} / ${formatPercent(cer, locale)}`;
+}
+
+function formatDeltaPts(diff: number, locale: Locale): string {
+  const sign = diff > 0 ? '+' : '';
+  return `${sign}${formatNumber(diff, locale, 1)} pts`;
+}
+
+function requireModel(id: string): CatalogModel {
+  const found = MODELS_CATALOG.models.find((m) => m.id === id);
+  if (!found) {
+    throw new Error(`Missing model "${id}" in models-catalog.json`);
+  }
+  return found;
+}
+
+function requireTier(id: CatalogTier['id']): CatalogTier {
+  const found = MODELS_CATALOG.tiers.find((tier) => tier.id === id);
+  if (!found) {
+    throw new Error(`Missing tier "${id}" in models-catalog.json`);
+  }
+  return found;
+}
+
+const baseline = MODELS_CATALOG.reference_baseline;
+const miniV3 = requireModel('komz-mini-v3');
+const proV3 = requireModel('komz-pro-v3');
+const maxV4 = requireModel('komz-max-v4');
+const miniV4 = requireModel('komz-mini-v4');
+const proV4 = requireModel('komz-pro-v4');
+
+const miniTier = requireTier('mini');
+const proTier = requireTier('pro');
+const maxTier = requireTier('max');
+
+const miniCpuSpeed = miniV3.speed_cpu_sherpa_x ?? 0;
+const miniGpuSpeed = miniV3.speed_gpu_bf16_x ?? 0;
+const proCpuSpeed = proV3.speed_cpu_sherpa_x ?? 0;
+const proGpuSpeed = proV3.speed_gpu_bf16_x ?? 0;
+
+const sizeRatio = Math.round(baseline.size_mb / miniV3.size_mb_int8);
+const cpuRatio = Math.round(miniCpuSpeed / baseline.speed_cpu_x);
+
+const miniBench = miniV3.benchmarks!;
+const proBench = proV3.benchmarks!;
+
+const miniPublicGoldWer = miniBench.public_gold_wer_int8!;
+const proPublicGoldWer = proBench.public_gold_wer_bf16 ?? proBench.public_gold_wer_int8!;
+const proPublicGoldCer = proBench.public_gold_cer_bf16 ?? proBench.public_gold_cer_int8!;
+const miniDialectDelta = miniPublicGoldWer - baseline.benchmarks.public_gold_wer;
+
+export interface CatalogMetricsSummary {
+  sizeRatio: number;
+  cpuRatio: number;
+  miniSize: Record<Locale, string>;
+  baselineSizeGb: Record<Locale, string>;
+  miniCpuFactor: Record<Locale, string>;
+  miniCpuSpeed: Record<Locale, string>;
+  miniGpuSpeed: Record<Locale, string>;
+  miniRadioFr: Record<Locale, string>;
+  miniPublicGoldWer: Record<Locale, string>;
+  miniDialectDelta: Record<Locale, string>;
+  proSize: Record<Locale, string>;
+  proCpuSpeed: Record<Locale, string>;
+  proGpuSpeed: Record<Locale, string>;
+  proPublicGoldCer: Record<Locale, string>;
+  proRadioFr: Record<Locale, string>;
+  proCv22Cer: Record<Locale, string>;
+  maxSizeInt8: Record<Locale, string>;
+  maxSizeFp16Gb: Record<Locale, string>;
+  maxParams: string;
+  miniV4Size: Record<Locale, string>;
+  miniV4Params: string;
+  proV4Size: Record<Locale, string>;
+  proV4Params: string;
+}
+
+export const CATALOG_METRICS: CatalogMetricsSummary = {
+  sizeRatio,
+  cpuRatio,
+  miniSize: localized(formatSizeMb(miniV3.size_mb_int8, 'fr'), formatSizeMb(miniV3.size_mb_int8, 'en')),
+  baselineSizeGb: localized(formatSizeGb(baseline.size_mb, 'fr'), formatSizeGb(baseline.size_mb, 'en')),
+  miniCpuFactor: localized(formatSpeedFactor(miniCpuSpeed, 'fr'), formatSpeedFactor(miniCpuSpeed, 'en')),
+  miniCpuSpeed: localized(formatSpeed(miniCpuSpeed, 'fr'), formatSpeed(miniCpuSpeed, 'en')),
+  miniGpuSpeed: localized(formatSpeed(miniGpuSpeed, 'fr'), formatSpeed(miniGpuSpeed, 'en')),
+  miniRadioFr: localized(
+    formatRadioFrPercent(miniBench.french_radio_wer!, 'fr'),
+    formatRadioFrPercent(miniBench.french_radio_wer!, 'en')
+  ),
+  miniPublicGoldWer: localized(
+    formatPercent(miniPublicGoldWer, 'fr'),
+    formatPercent(miniPublicGoldWer, 'en')
+  ),
+  miniDialectDelta: localized(
+    formatDeltaPts(miniDialectDelta, 'fr'),
+    formatDeltaPts(miniDialectDelta, 'en')
+  ),
+  proSize: localized(formatSizeMb(proV3.size_mb_int8, 'fr'), formatSizeMb(proV3.size_mb_int8, 'en')),
+  proCpuSpeed: localized(formatSpeed(proCpuSpeed, 'fr'), formatSpeed(proCpuSpeed, 'en')),
+  proGpuSpeed: localized(formatSpeed(proGpuSpeed, 'fr'), formatSpeed(proGpuSpeed, 'en')),
+  proPublicGoldCer: localized(
+    formatPercent(proPublicGoldCer, 'fr'),
+    formatPercent(proPublicGoldCer, 'en')
+  ),
+  proRadioFr: localized(
+    formatRadioFrPercent(proBench.french_radio_wer!, 'fr'),
+    formatRadioFrPercent(proBench.french_radio_wer!, 'en')
+  ),
+  proCv22Cer: localized(
+    formatPercent(proBench.cv22_test_cer_bf16!, 'fr'),
+    formatPercent(proBench.cv22_test_cer_bf16!, 'en')
+  ),
+  maxSizeInt8: localized(
+    formatSizeMb(maxV4.size_mb_int8, 'fr', '~'),
+    formatSizeMb(maxV4.size_mb_int8, 'en', '~')
+  ),
+  maxSizeFp16Gb: localized(
+    formatSizeGb(maxV4.size_mb_fp16 ?? 1620, 'fr'),
+    formatSizeGb(maxV4.size_mb_fp16 ?? 1620, 'en')
+  ),
+  maxParams: `${maxV4.params_m}M`,
+  miniV4Size: localized(
+    formatSizeMb(miniV4.size_mb_int8, 'fr'),
+    formatSizeMb(miniV4.size_mb_int8, 'en')
+  ),
+  miniV4Params: `${miniV4.params_m}M`,
+  proV4Size: localized(
+    formatSizeMb(proV4.size_mb_int8, 'fr', '~'),
+    formatSizeMb(proV4.size_mb_int8, 'en', '~')
+  ),
+  proV4Params: `${proV4.params_m}M`,
+};
+
+export interface LineupModelSpec {
+  id: 'mini' | 'pro' | 'max';
+  catalogId: string;
+  name: string;
+  params: string;
+  status: CatalogModel['status'];
+  featured: boolean;
+  formats: readonly string[];
+  huggingfaceUrl?: string;
+  kpis: readonly {
+    id: string;
+    value: Record<Locale, string>;
+  }[];
+}
+
+export const LINEUP_SPECS: Record<'mini' | 'pro' | 'max', LineupModelSpec> = {
+  mini: {
+    id: 'mini',
+    catalogId: miniV3.id,
+    name: miniV3.name,
+    params: `${miniV3.params_m}M`,
+    status: miniV3.status,
+    featured: miniV3.recommended,
+    formats: miniTier.formats,
+    huggingfaceUrl: miniV3.huggingface_url,
+    kpis: [
+      { id: 'size', value: CATALOG_METRICS.miniSize },
+      { id: 'cpu', value: CATALOG_METRICS.miniCpuSpeed },
+      { id: 'gpu', value: CATALOG_METRICS.miniGpuSpeed },
+    ],
+  },
+  pro: {
+    id: 'pro',
+    catalogId: proV3.id,
+    name: proV3.name,
+    params: `${proV3.params_m}M`,
+    status: proV3.status,
+    featured: false,
+    formats: proTier.formats,
+    huggingfaceUrl: proV3.huggingface_url,
+    kpis: [
+      { id: 'size', value: CATALOG_METRICS.proSize },
+      { id: 'cpu', value: CATALOG_METRICS.proCpuSpeed },
+      { id: 'gpu', value: CATALOG_METRICS.proGpuSpeed },
+    ],
+  },
+  max: {
+    id: 'max',
+    catalogId: maxV4.id,
+    name: maxV4.name,
+    params: `${maxV4.params_m}M`,
+    status: maxV4.status,
+    featured: false,
+    formats: maxTier.formats,
+    huggingfaceUrl: maxV4.huggingface_url,
+    kpis: [
+      { id: 'int8', value: CATALOG_METRICS.maxSizeInt8 },
+      { id: 'fp16', value: CATALOG_METRICS.maxSizeFp16Gb },
+      { id: 'params', value: localized(`${maxV4.params_m}M`, `${maxV4.params_m}M`) },
+    ],
+  },
+};
 
 export interface BenchmarkRow {
   id: 'mini-v3' | 'pro-v3' | 'whisper-baseline';
   name: string;
   isFeatured?: boolean;
   isBaseline?: boolean;
+  huggingfaceUrl?: string;
   params: string;
   size: Record<Locale, string>;
   cpu: Record<Locale, string>;
@@ -21,7 +354,7 @@ export interface BenchmarkRow {
 }
 
 export interface ArchiveRow {
-  id: 'mini-v1' | 'pro-v2';
+  id: string;
   name: string;
   params: string;
   size: Record<Locale, string>;
@@ -30,6 +363,7 @@ export interface ArchiveRow {
   publicGold: Record<Locale, string>;
   cv22: Record<Locale, string>;
   radioFr: Record<Locale, string>;
+  huggingfaceUrl?: string;
 }
 
 export interface ChartBarEntry {
@@ -44,226 +378,193 @@ export interface ChartBarEntry {
 export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
   {
     id: 'mini-v3',
-    name: 'Komz Mini v3',
-    isFeatured: true,
-    params: '115M',
-    size: {
-      fr: '136,5 Mo (INT8)',
-      en: '136.5 MB (INT8)',
-    },
-    cpu: {
-      fr: '86× RT',
-      en: '86× RT',
-    },
-    cpuDetail: {
-      fr: '4 cœurs',
-      en: '4 cores',
-    },
-    gpu: {
-      fr: '1 459× RT',
-      en: '1,459× RT',
-    },
-    selaouGold: {
-      fr: '19,02 %',
-      en: '19.02%',
-    },
-    selaouGoldNote: {
-      fr: 'BF16 : 18,76 %',
-      en: 'BF16: 18.76%',
-    },
-    publicGold: {
-      fr: '46,00 %',
-      en: '46.00%',
-    },
-    publicGoldNote: {
-      fr: '-6,2 pts vs Whisper',
-      en: '-6.2 pts vs Whisper',
-    },
-    cv22: {
-      fr: '22,52 % / 10,10 %',
-      en: '22.52% / 10.10%',
-    },
-    cv22Note: {
-      fr: 'BF16 : 21,50 % / 9,24 %',
-      en: 'BF16: 21.50% / 9.24%',
-    },
-    radioFr: {
-      fr: '10,71 %',
-      en: '10.71%',
-    },
-    hallucinations: 'zero',
+    name: miniV3.name,
+    isFeatured: miniV3.recommended,
+    huggingfaceUrl: miniV3.huggingface_url,
+    params: `${miniV3.params_m}M`,
+    size: localized(
+      `${formatSizeMb(miniV3.size_mb_int8, 'fr')} (INT8)`,
+      `${formatSizeMb(miniV3.size_mb_int8, 'en')} (INT8)`
+    ),
+    cpu: CATALOG_METRICS.miniCpuSpeed,
+    cpuDetail: localized('4 cœurs', '4 cores'),
+    gpu: CATALOG_METRICS.miniGpuSpeed,
+    selaouGold: localized(
+      formatPercent(miniBench.selaou_gold_wer_int8!, 'fr'),
+      formatPercent(miniBench.selaou_gold_wer_int8!, 'en')
+    ),
+    selaouGoldNote:
+      miniBench.selaou_gold_wer_bf16 !== undefined
+        ? localized(
+            `BF16 : ${formatPercent(miniBench.selaou_gold_wer_bf16, 'fr')}`,
+            `BF16: ${formatPercent(miniBench.selaou_gold_wer_bf16, 'en')}`
+          )
+        : undefined,
+    publicGold: CATALOG_METRICS.miniPublicGoldWer,
+    publicGoldNote: localized(
+      `${formatDeltaPts(miniDialectDelta, 'fr')} vs Whisper`,
+      `${formatDeltaPts(miniDialectDelta, 'en')} vs Whisper`
+    ),
+    cv22: localized(
+      formatWerCer(miniBench.cv22_test_wer_int8!, miniBench.cv22_test_cer_int8, 'fr'),
+      formatWerCer(miniBench.cv22_test_wer_int8!, miniBench.cv22_test_cer_int8, 'en')
+    ),
+    cv22Note:
+      miniBench.cv22_test_wer_bf16 !== undefined
+        ? localized(
+            `BF16 : ${formatWerCer(miniBench.cv22_test_wer_bf16, miniBench.cv22_test_cer_bf16, 'fr')}`,
+            `BF16: ${formatWerCer(miniBench.cv22_test_wer_bf16, miniBench.cv22_test_cer_bf16, 'en')}`
+          )
+        : undefined,
+    radioFr: CATALOG_METRICS.miniRadioFr,
+    hallucinations: miniV3.repetition_loops === 0 ? 'zero' : 'none',
   },
   {
     id: 'pro-v3',
-    name: 'Komz Pro v3',
-    params: '627M',
-    size: {
-      fr: '670,6 Mo (INT8)',
-      en: '670.6 MB (INT8)',
-    },
-    cpu: {
-      fr: '23× RT',
-      en: '23× RT',
-    },
-    cpuDetail: {
-      fr: '4 cœurs',
-      en: '4 cores',
-    },
-    gpu: {
-      fr: '540× RT',
-      en: '540× RT',
-    },
-    selaouGold: {
-      fr: '21,11 %',
-      en: '21.11%',
-    },
-    selaouGoldNote: {
-      fr: 'BF16 · CER 10,47 %',
-      en: 'BF16 · CER 10.47%',
-    },
-    publicGold: {
-      fr: '47,14 %',
-      en: '47.14%',
-    },
-    publicGoldNote: {
-      fr: 'CER 24,14 % (meilleur)',
-      en: 'CER 24.14% (best)',
-    },
-    cv22: {
-      fr: '26,33 % / 10,74 %',
-      en: '26.33% / 10.74%',
-    },
-    radioFr: {
-      fr: '~11 %',
-      en: '~11%',
-    },
-    hallucinations: 'zero',
+    name: proV3.name,
+    huggingfaceUrl: proV3.huggingface_url,
+    params: `${proV3.params_m}M`,
+    size: localized(
+      `${formatSizeMb(proV3.size_mb_int8, 'fr')} (INT8)`,
+      `${formatSizeMb(proV3.size_mb_int8, 'en')} (INT8)`
+    ),
+    cpu: CATALOG_METRICS.proCpuSpeed,
+    cpuDetail: localized('4 cœurs', '4 cores'),
+    gpu: CATALOG_METRICS.proGpuSpeed,
+    selaouGold: localized(
+      formatPercent(proBench.selaou_gold_wer_bf16!, 'fr'),
+      formatPercent(proBench.selaou_gold_wer_bf16!, 'en')
+    ),
+    selaouGoldNote:
+      proBench.selaou_gold_cer_bf16 !== undefined
+        ? localized(
+            `BF16 · CER ${formatPercent(proBench.selaou_gold_cer_bf16, 'fr')}`,
+            `BF16 · CER ${formatPercent(proBench.selaou_gold_cer_bf16, 'en')}`
+          )
+        : undefined,
+    publicGold: localized(
+      formatPercent(proPublicGoldWer, 'fr'),
+      formatPercent(proPublicGoldWer, 'en')
+    ),
+    publicGoldNote: localized(
+      `CER ${formatPercent(proPublicGoldCer, 'fr')} (meilleur)`,
+      `CER ${formatPercent(proPublicGoldCer, 'en')} (best)`
+    ),
+    cv22: localized(
+      formatWerCer(proBench.cv22_test_wer_bf16!, proBench.cv22_test_cer_bf16, 'fr'),
+      formatWerCer(proBench.cv22_test_wer_bf16!, proBench.cv22_test_cer_bf16, 'en')
+    ),
+    radioFr: CATALOG_METRICS.proRadioFr,
+    hallucinations: proV3.repetition_loops === 0 ? 'zero' : 'none',
   },
   {
     id: 'whisper-baseline',
-    name: 'bretagne-whisper-ct2',
+    name: baseline.id,
     isBaseline: true,
-    params: '809M',
-    size: {
-      fr: '1 620 Mo (FP16)',
-      en: '1,620 MB (FP16)',
-    },
-    cpu: {
-      fr: '2,6× RT',
-      en: '2.6× RT',
-    },
-    cpuDetail: {
-      fr: '8 cœurs',
-      en: '8 cores',
-    },
-    gpu: {
-      fr: '55× RT',
-      en: '55× RT',
-    },
-    selaouGold: {
-      fr: '15,10 %',
-      en: '15.10%',
-    },
-    publicGold: {
-      fr: '52,21 %',
-      en: '52.21%',
-    },
-    cv22: {
-      fr: '17,14 % / 11,79 %',
-      en: '17.14% / 11.79%',
-    },
-    radioFr: {
-      fr: '—',
-      en: '—',
-    },
+    params: `${baseline.params_m}M`,
+    size: localized(
+      `${formatSizeMb(baseline.size_mb, 'fr')} (FP16)`,
+      `${formatSizeMb(baseline.size_mb, 'en')} (FP16)`
+    ),
+    cpu: localized(
+      formatSpeed(baseline.speed_cpu_x, 'fr'),
+      formatSpeed(baseline.speed_cpu_x, 'en')
+    ),
+    cpuDetail: localized('8 cœurs', '8 cores'),
+    gpu: localized(
+      formatSpeed(baseline.speed_gpu_x, 'fr'),
+      formatSpeed(baseline.speed_gpu_x, 'en')
+    ),
+    selaouGold: localized(
+      formatPercent(baseline.benchmarks.selaou_gold_wer, 'fr'),
+      formatPercent(baseline.benchmarks.selaou_gold_wer, 'en')
+    ),
+    publicGold: localized(
+      formatPercent(baseline.benchmarks.public_gold_wer, 'fr'),
+      formatPercent(baseline.benchmarks.public_gold_wer, 'en')
+    ),
+    cv22: localized(
+      formatWerCer(baseline.benchmarks.cv22_test_wer, baseline.benchmarks.cv22_test_cer, 'fr'),
+      formatWerCer(baseline.benchmarks.cv22_test_wer, baseline.benchmarks.cv22_test_cer, 'en')
+    ),
+    radioFr: localized('—', '—'),
     hallucinations: 'none',
   },
 ] as const;
 
-export const ARCHIVE_ROWS: readonly ArchiveRow[] = [
-  {
-    id: 'mini-v1',
-    name: 'Komz Mini v1',
-    params: '115M',
-    size: {
-      fr: '136,5 Mo',
-      en: '136.5 MB',
-    },
-    cpu: {
-      fr: '75× RT',
-      en: '75× RT',
-    },
-    selaouGold: {
-      fr: '21,70 %',
-      en: '21.70%',
-    },
-    publicGold: {
-      fr: '50,62 %',
-      en: '50.62%',
-    },
-    cv22: {
-      fr: '27,25 % / 12,45 %',
-      en: '27.25% / 12.45%',
-    },
-    radioFr: {
-      fr: '11,85 %',
-      en: '11.85%',
-    },
-  },
-  {
-    id: 'pro-v2',
-    name: 'Komz Pro v2',
-    params: '627M',
-    size: {
-      fr: '670,6 Mo',
-      en: '670.6 MB',
-    },
-    cpu: {
-      fr: '19× RT',
-      en: '19× RT',
-    },
-    selaouGold: {
-      fr: '26,60 %',
-      en: '26.60%',
-    },
-    publicGold: {
-      fr: '56,32 %',
-      en: '56.32%',
-    },
-    cv22: {
-      fr: '45,12 % / 22,39 %',
-      en: '45.12% / 22.39%',
-    },
-    radioFr: {
-      fr: '11,66 %',
-      en: '11.66%',
-    },
-  },
-] as const;
+export const ARCHIVE_ROWS: readonly ArchiveRow[] = MODELS_CATALOG.models
+  .filter((model) => model.status === 'legacy')
+  .map((model) => {
+    const bench = model.benchmarks ?? {};
+    const selaouWer = bench.selaou_gold_wer_bf16 ?? bench.selaou_gold_wer_int8;
+    const publicWer = bench.public_gold_wer_int8 ?? bench.public_gold_wer_bf16;
+    const cv22Wer = bench.cv22_test_wer_int8 ?? bench.cv22_test_wer_bf16;
+    const cv22Cer = bench.cv22_test_cer_int8 ?? bench.cv22_test_cer_bf16;
+    const cpuSpeed = model.speed_cpu_sherpa_x;
+
+    return {
+      id: model.id,
+      name: model.name,
+      params: `${model.params_m}M`,
+      size: localized(
+        formatSizeMb(model.size_mb_int8, 'fr'),
+        formatSizeMb(model.size_mb_int8, 'en')
+      ),
+      cpu:
+        cpuSpeed !== undefined
+          ? localized(formatSpeed(cpuSpeed, 'fr'), formatSpeed(cpuSpeed, 'en'))
+          : localized('—', '—'),
+      selaouGold:
+        selaouWer !== undefined
+          ? localized(formatPercent(selaouWer, 'fr'), formatPercent(selaouWer, 'en'))
+          : localized('—', '—'),
+      publicGold:
+        publicWer !== undefined
+          ? localized(formatPercent(publicWer, 'fr'), formatPercent(publicWer, 'en'))
+          : localized('—', '—'),
+      cv22:
+        cv22Wer !== undefined
+          ? localized(formatWerCer(cv22Wer, cv22Cer, 'fr'), formatWerCer(cv22Wer, cv22Cer, 'en'))
+          : localized('—', '—'),
+      radioFr:
+        bench.french_radio_wer !== undefined
+          ? localized(
+              formatRadioFrPercent(bench.french_radio_wer, 'fr'),
+              formatRadioFrPercent(bench.french_radio_wer, 'en')
+            )
+          : localized('—', '—'),
+      huggingfaceUrl: model.huggingface_url,
+    };
+  });
+
+const maxCpuSpeed = Math.max(miniCpuSpeed, proCpuSpeed, baseline.speed_cpu_x);
 
 export const CPU_SPEED_CHART: readonly ChartBarEntry[] = [
   {
     id: 'mini-v3',
-    label: 'Komz Mini v3',
-    valueLabel: { fr: '86× RT', en: '86× RT' },
-    subLabel: { fr: '4 cœurs', en: '4 cores' },
-    percent: 100,
+    label: miniV3.name,
+    valueLabel: CATALOG_METRICS.miniCpuSpeed,
+    subLabel: localized('4 cœurs', '4 cores'),
+    percent: Number(((miniCpuSpeed / maxCpuSpeed) * 100).toFixed(1)),
     tone: 'primary',
   },
   {
     id: 'pro-v3',
-    label: 'Komz Pro v3',
-    valueLabel: { fr: '23× RT', en: '23× RT' },
-    subLabel: { fr: '4 cœurs', en: '4 cores' },
-    percent: 26.7,
+    label: proV3.name,
+    valueLabel: CATALOG_METRICS.proCpuSpeed,
+    subLabel: localized('4 cœurs', '4 cores'),
+    percent: Number(((proCpuSpeed / maxCpuSpeed) * 100).toFixed(1)),
     tone: 'secondary',
   },
   {
     id: 'whisper-baseline',
-    label: 'bretagne-whisper-ct2',
-    valueLabel: { fr: '2,6× RT', en: '2.6× RT' },
-    subLabel: { fr: '8 cœurs', en: '8 cores' },
-    percent: 4,
+    label: baseline.id,
+    valueLabel: localized(
+      formatSpeed(baseline.speed_cpu_x, 'fr'),
+      formatSpeed(baseline.speed_cpu_x, 'en')
+    ),
+    subLabel: localized('8 cœurs', '8 cores'),
+    percent: Math.max(4, Number(((baseline.speed_cpu_x / maxCpuSpeed) * 100).toFixed(1))),
     tone: 'baseline',
   },
 ] as const;
@@ -271,51 +572,71 @@ export const CPU_SPEED_CHART: readonly ChartBarEntry[] = [
 export const MODEL_SIZE_CHART: readonly ChartBarEntry[] = [
   {
     id: 'mini-v3',
-    label: 'Komz Mini v3',
-    valueLabel: { fr: '136,5 Mo', en: '136.5 MB' },
-    subLabel: { fr: 'INT8', en: 'INT8' },
-    percent: 8.4,
+    label: miniV3.name,
+    valueLabel: CATALOG_METRICS.miniSize,
+    subLabel: localized('INT8', 'INT8'),
+    percent: Number(((miniV3.size_mb_int8 / baseline.size_mb) * 100).toFixed(1)),
     tone: 'primary',
   },
   {
     id: 'pro-v3',
-    label: 'Komz Pro v3',
-    valueLabel: { fr: '670,6 Mo', en: '670.6 MB' },
-    subLabel: { fr: 'INT8', en: 'INT8' },
-    percent: 41.4,
+    label: proV3.name,
+    valueLabel: CATALOG_METRICS.proSize,
+    subLabel: localized('INT8', 'INT8'),
+    percent: Number(((proV3.size_mb_int8 / baseline.size_mb) * 100).toFixed(1)),
     tone: 'secondary',
   },
   {
     id: 'whisper-baseline',
-    label: 'bretagne-whisper-ct2',
-    valueLabel: { fr: '1 620 Mo', en: '1,620 MB' },
-    subLabel: { fr: 'FP16', en: 'FP16' },
+    label: baseline.id,
+    valueLabel: localized(
+      formatSizeMb(baseline.size_mb, 'fr'),
+      formatSizeMb(baseline.size_mb, 'en')
+    ),
+    subLabel: localized('FP16', 'FP16'),
     percent: 100,
     tone: 'baseline',
   },
 ] as const;
 
+const WER_CHART_SCALE_MAX = 60;
+
 export const DIALECT_WER_CHART: readonly ChartBarEntry[] = [
   {
     id: 'mini-v3',
-    label: 'Komz Mini v3',
-    valueLabel: { fr: '46,00 %', en: '46.00%' },
-    percent: 76.7,
+    label: miniV3.name,
+    valueLabel: CATALOG_METRICS.miniPublicGoldWer,
+    percent: Number(((miniPublicGoldWer / WER_CHART_SCALE_MAX) * 100).toFixed(1)),
     tone: 'primary',
   },
   {
     id: 'pro-v3',
-    label: 'Komz Pro v3',
-    valueLabel: { fr: '47,14 %', en: '47.14%' },
-    subLabel: { fr: 'CER 24,14 %', en: 'CER 24.14%' },
-    percent: 78.6,
+    label: proV3.name,
+    valueLabel: localized(
+      formatPercent(proPublicGoldWer, 'fr'),
+      formatPercent(proPublicGoldWer, 'en')
+    ),
+    subLabel: localized(
+      `CER ${formatPercent(proPublicGoldCer, 'fr')}`,
+      `CER ${formatPercent(proPublicGoldCer, 'en')}`
+    ),
+    percent: Number(((proPublicGoldWer / WER_CHART_SCALE_MAX) * 100).toFixed(1)),
     tone: 'secondary',
   },
   {
     id: 'whisper-baseline',
-    label: 'bretagne-whisper-ct2',
-    valueLabel: { fr: '52,21 %', en: '52.21%' },
-    percent: 87,
+    label: baseline.id,
+    valueLabel: localized(
+      formatPercent(baseline.benchmarks.public_gold_wer, 'fr'),
+      formatPercent(baseline.benchmarks.public_gold_wer, 'en')
+    ),
+    percent: Number(((baseline.benchmarks.public_gold_wer / WER_CHART_SCALE_MAX) * 100).toFixed(1)),
     tone: 'baseline',
   },
 ] as const;
+
+export const ROADMAP_CATALOG_MODELS = {
+  maxV4,
+  miniV4,
+  proV4,
+} as const;

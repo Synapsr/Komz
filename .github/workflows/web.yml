@@ -5,12 +5,14 @@ on:
     branches: [main]
     paths:
       - 'apps/web/**'
+      - 'models/catalog.json'
       - 'design/icon/**'
       - 'design/tokens.json'
       - '.github/workflows/web.yml'
   pull_request:
     paths:
       - 'apps/web/**'
+      - 'models/catalog.json'
       - 'design/icon/**'
       - 'design/tokens.json'
       - '.github/workflows/web.yml'
@@ -38,9 +40,19 @@ jobs:
           cache-dependency-path: apps/web/pnpm-lock.yaml
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Verify catalog.json sync and public layout
+        run: |
+          cmp -s ../../models/catalog.json public/catalog.json
+          test ! -e public/models
       - name: Typecheck
         run: pnpm typecheck
       - name: Run tests
         run: pnpm test
       - name: Build production bundle
         run: pnpm build
+      - name: Verify static JSON assets in dist
+        run: |
+          test -f dist/catalog.json
+          test -f dist/models-catalog.json
+          test -f dist/serve.json
+          test ! -e dist/models

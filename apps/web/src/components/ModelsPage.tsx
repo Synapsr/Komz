@@ -116,7 +116,8 @@ export function ModelsPage({
     {
       spec: LINEUP_SPECS.max,
       icon: ServerIcon,
-      statusKind: 'training' as const,
+      statusKind:
+        LINEUP_SPECS.max.status === 'available' ? ('stable' as const) : ('training' as const),
       badge: t(locale, 'models.max.badge'),
       status: t(locale, 'models.max.status'),
       meta: t(locale, 'models.max.meta', { params: LINEUP_SPECS.max.params }),
@@ -127,10 +128,24 @@ export function ModelsPage({
         t(locale, 'models.max.kpi3.label'),
       ],
       points: [
-        t(locale, 'models.max.p1'),
-        t(locale, 'models.max.p2'),
-        t(locale, 'models.max.p3'),
-        t(locale, 'models.max.p4'),
+        t(locale, 'models.max.p1', {
+          selaouWer: CATALOG_METRICS.maxSelaouWer[locale],
+          selaouCer: CATALOG_METRICS.maxSelaouCer[locale],
+          selaouFp16: CATALOG_METRICS.maxSelaouWerFp16[locale],
+        }),
+        t(locale, 'models.max.p2', {
+          publicGoldWer: CATALOG_METRICS.maxPublicGoldWer[locale],
+          publicGoldCer: CATALOG_METRICS.maxPublicGoldCer[locale],
+          delta: CATALOG_METRICS.maxDialectDelta[locale],
+        }),
+        t(locale, 'models.max.p3', {
+          cv22Wer: CATALOG_METRICS.maxCv22Wer[locale],
+          cv22Cer: CATALOG_METRICS.maxCv22Cer[locale],
+          delta: CATALOG_METRICS.maxCv22Delta[locale],
+        }),
+        t(locale, 'models.max.p4', {
+          gpuInt8: CATALOG_METRICS.maxGpuInt8Speed[locale],
+        }),
       ],
     },
   ];
@@ -177,6 +192,7 @@ export function ModelsPage({
   const roadmapSteps = [
     {
       number: '01',
+      done: ROADMAP_CATALOG_MODELS.maxV4.status === 'available',
       active: ROADMAP_CATALOG_MODELS.maxV4.status === 'training',
       title: ROADMAP_CATALOG_MODELS.maxV4.name,
       status: t(locale, 'models.roadmap.step1.status'),
@@ -185,10 +201,16 @@ export function ModelsPage({
         sizeInt8: CATALOG_METRICS.maxSizeInt8[locale],
         sizeFp16: CATALOG_METRICS.maxSizeFp16Gb[locale],
       }),
-      body: t(locale, 'models.roadmap.step1.body'),
+      body: t(locale, 'models.roadmap.step1.body', {
+        selaouWer: CATALOG_METRICS.maxSelaouWer[locale],
+        publicGoldWer: CATALOG_METRICS.maxPublicGoldWer[locale],
+        cv22Wer: CATALOG_METRICS.maxCv22Wer[locale],
+      }),
+      huggingfaceUrl: ROADMAP_CATALOG_MODELS.maxV4.huggingface_url,
     },
     {
       number: '02',
+      done: ROADMAP_CATALOG_MODELS.miniV4.status === 'available',
       active: ROADMAP_CATALOG_MODELS.miniV4.status === 'training',
       title: ROADMAP_CATALOG_MODELS.miniV4.name,
       status: t(locale, 'models.roadmap.step2.status'),
@@ -197,9 +219,11 @@ export function ModelsPage({
         sizeInt8: CATALOG_METRICS.miniV4Size[locale],
       }),
       body: t(locale, 'models.roadmap.step2.body'),
+      huggingfaceUrl: ROADMAP_CATALOG_MODELS.miniV4.huggingface_url,
     },
     {
       number: '03',
+      done: ROADMAP_CATALOG_MODELS.proV4.status === 'available',
       active: ROADMAP_CATALOG_MODELS.proV4.status === 'training',
       title: ROADMAP_CATALOG_MODELS.proV4.name,
       status: t(locale, 'models.roadmap.step3.status'),
@@ -208,6 +232,7 @@ export function ModelsPage({
         sizeInt8: CATALOG_METRICS.proV4Size[locale],
       }),
       body: t(locale, 'models.roadmap.step3.body'),
+      huggingfaceUrl: ROADMAP_CATALOG_MODELS.proV4.huggingface_url,
     },
   ];
 
@@ -538,6 +563,17 @@ export function ModelsPage({
                             {t(locale, 'models.benchmarks.recommendedTag')}
                           </span>
                         )}
+                        {row.huggingfaceUrl && row.huggingfaceRepo && (
+                          <a
+                            href={row.huggingfaceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-0.5 font-mono text-[10px] font-medium whitespace-nowrap text-[var(--signature)] transition-opacity hover:opacity-80"
+                          >
+                            <span>{row.huggingfaceRepo}</span>
+                            <ArrowUpRightIcon className="h-3 w-3 shrink-0" />
+                          </a>
+                        )}
                         {row.isBaseline && (
                           <span className="text-[10px] font-normal whitespace-nowrap text-[var(--text-secondary)]">
                             {t(locale, 'models.benchmarks.baselineTag')}
@@ -563,8 +599,15 @@ export function ModelsPage({
                         {row.cpuDetail[locale]}
                       </div>
                     </td>
-                    <td className="px-2 py-3.5 font-medium whitespace-nowrap text-[var(--text-primary)]">
-                      {row.gpu[locale]}
+                    <td className="px-2 py-3.5 whitespace-nowrap">
+                      <div className="font-medium text-[var(--text-primary)]">
+                        {row.gpu[locale]}
+                      </div>
+                      {row.gpuDetail && (
+                        <div className="text-[10px] text-[var(--text-secondary)]">
+                          {row.gpuDetail[locale]}
+                        </div>
+                      )}
                     </td>
                     <td className="px-2 py-3.5 whitespace-nowrap">
                       <div className="font-semibold text-[var(--text-primary)]">
@@ -856,7 +899,7 @@ export function ModelsPage({
             <li
               key={step.number}
               className={`flex flex-col justify-between rounded-[24px] p-6 ${
-                step.active
+                step.done || step.active
                   ? 'bg-[var(--surface)] shadow-[var(--shadow-sm)] ring-1 ring-[var(--signature)]/45'
                   : 'bg-[var(--surface-variant)]'
               }`}
@@ -868,17 +911,19 @@ export function ModelsPage({
                   </span>
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${
-                      step.active
+                      step.done || step.active
                         ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]'
                         : 'bg-[var(--bg)] text-[var(--text-secondary)]'
                     }`}
                   >
-                    {step.active && (
+                    {step.done ? (
+                      <CheckIcon className="h-3 w-3 shrink-0 text-[var(--signature)]" />
+                    ) : step.active ? (
                       <span
                         aria-hidden="true"
                         className="komz-live-dot h-1.5 w-1.5 rounded-full bg-[var(--signature)]"
                       />
-                    )}
+                    ) : null}
                     <span>{step.status}</span>
                   </span>
                 </div>
@@ -893,6 +938,20 @@ export function ModelsPage({
                   {step.body}
                 </p>
               </div>
+
+              {step.huggingfaceUrl && (
+                <div className="mt-5 border-t border-[var(--border)] pt-4">
+                  <a
+                    href={step.huggingfaceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--signature)] transition-opacity hover:opacity-80"
+                  >
+                    <span>{t(locale, 'models.compare.openHfRepo')}</span>
+                    <ArrowUpRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </a>
+                </div>
+              )}
             </li>
           ))}
         </ol>

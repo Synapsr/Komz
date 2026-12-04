@@ -137,9 +137,15 @@ describe('routing and ModelsPage', () => {
     expect(text).toContain('13,0 %');
 
     expect(text).toContain('Komz Max v4');
-    expect(text).toContain('~830 Mo');
-    expect(text).toContain('1,6 Go');
+    expect(text).toContain('819 Mo');
+    expect(text).toContain('1,62 Go');
+    expect(text).toContain('66,2× RT');
+    expect(text).toContain('50,2× RT');
     expect(text).toContain('809M');
+    expect(text).toContain('14,48 %');
+    expect(text).toContain('45,53 %');
+    expect(text).toContain('4,91 % / 1,10 %');
+    expect(text).not.toContain('En entraînement GPU');
 
     // Transparent benchmarks & external baseline
     expect(text).toContain('bretagne-whisper-ct2');
@@ -186,6 +192,7 @@ describe('routing and ModelsPage', () => {
     expect(hrefs).toContain(HUGGINGFACE_COLLECTION_URL);
     expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v3');
     expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v3');
+    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-max-v4');
     expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v1');
     expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v2');
     expect(hrefs).toContain(LINKS.selaou);
@@ -275,7 +282,7 @@ describe('routing and ModelsPage', () => {
     expect(text).not.toContain('en cours d’apprentissage');
   });
 
-  it('renders the interactive 7-model LLM comparison module across all 5 tabs with zero invented scores', () => {
+  it('renders the interactive 8-model LLM comparison module across all 5 tabs with Komz Max v4 #1 and zero invented scores', () => {
     window.history.replaceState(null, '', '/fr/models/');
     const { container, getByRole } = render(<App />);
 
@@ -283,7 +290,7 @@ describe('routing and ModelsPage', () => {
     expect(moduleEl).not.toBeNull();
 
     // Exact measured datasets invariants
-    expect(COMPARISON_MODELS).toHaveLength(7);
+    expect(COMPARISON_MODELS).toHaveLength(8);
     expect(getCpuSpeedModels().map((m) => m.id)).toEqual([
       'komz-mini-v3',
       'komz-pro-v3',
@@ -295,10 +302,12 @@ describe('routing and ModelsPage', () => {
       'wav2vec2-xlsr-br',
       'komz-pro-v3',
       'w2v-bert-br',
+      'komz-max-v4',
       'bretagne-whisper-ct2',
       'whisper-small-br',
     ]);
     expect(getDialectModels().map((m) => m.id)).toEqual([
+      'komz-max-v4',
       'komz-mini-v3',
       'komz-pro-v3',
       'bretagne-whisper-ct2',
@@ -306,25 +315,40 @@ describe('routing and ModelsPage', () => {
     expect(getParetoFrontierModels().map((m) => m.id)).toEqual([
       'vosk-br',
       'komz-mini-v3',
-      'bretagne-whisper-ct2',
+      'komz-max-v4',
     ]);
 
-    // Default tab: Selaou Gold shows all 7 models
-    expect(moduleEl?.querySelectorAll('[data-comparison-bar]')).toHaveLength(7);
+    // Default tab: Selaou Gold shows all 8 models with Komz Max v4 #1
+    const selaouBars = Array.from(moduleEl?.querySelectorAll('[data-comparison-bar]') ?? []).map(
+      (el) => el.getAttribute('data-comparison-bar')
+    );
+    expect(selaouBars).toHaveLength(8);
+    expect(selaouBars[0]).toBe('komz-max-v4');
+    expect(moduleEl?.textContent).toContain('Komz Max v4');
     expect(moduleEl?.textContent).toContain('Vosk BR');
     expect(moduleEl?.textContent).toContain('Whisper Small');
     expect(moduleEl?.textContent).toContain('W2V-BERT 2.0');
     expect(moduleEl?.textContent).toContain('Wav2Vec2 XLS-R');
 
+    // Default inspector shows Komz Max v4 with HF repo link and "Non mesuré" CPU
+    const inspector = moduleEl?.querySelector('[data-model-inspector]');
+    expect(inspector?.textContent).toContain('Komz Max v4');
+    expect(inspector?.textContent).toContain('Synapsr/komz-max-v4');
+    expect(inspector?.textContent).toContain('14,48 % WER');
+    expect(inspector?.textContent).toContain('Non mesuré');
+    expect(inspector?.querySelector('a')?.getAttribute('href')).toBe(
+      'https://huggingface.co/Synapsr/komz-max-v4'
+    );
+
     // Switch WER -> CER on Selaou Gold
     fireEvent.click(getByRole('button', { name: 'CER (%)' }));
+    expect(moduleEl?.textContent).toContain('7,7 %');
     expect(moduleEl?.textContent).toContain('10,2 %');
 
     // Click Vosk BR bar and verify inspector displays exact HF repo and "Non mesuré" for GPU
     const voskBar = moduleEl?.querySelector('[data-comparison-bar="vosk-br"]');
     expect(voskBar).not.toBeNull();
     fireEvent.click(voskBar!);
-    const inspector = moduleEl?.querySelector('[data-model-inspector]');
     expect(inspector?.textContent).toContain('Vosk Breton');
     expect(inspector?.textContent).toContain('gweltou/vosk-model-br-26.01');
     expect(inspector?.textContent).toContain('Non mesuré');
@@ -332,19 +356,20 @@ describe('routing and ModelsPage', () => {
       'https://huggingface.co/gweltou/vosk-model-br-26.01'
     );
 
-    // Tab 2: Pareto scatter plot (all 7 points)
+    // Tab 2: Pareto scatter plot (all 8 points)
     fireEvent.click(getByRole('tab', { name: 'Qualité / Taille' }));
     expect(moduleEl?.querySelector('[data-pareto-chart]')).not.toBeNull();
-    expect(moduleEl?.querySelectorAll('[data-pareto-point]')).toHaveLength(7);
+    expect(moduleEl?.querySelectorAll('[data-pareto-point]')).toHaveLength(8);
 
-    // Tab 3: CPU speed (only the 4 CPU-measured models, zero fabricated bars)
+    // Tab 3: CPU speed (only the 4 CPU-measured models, Komz Max v4 omitted — zero fabricated bars)
     fireEvent.click(getByRole('tab', { name: 'Vitesse CPU' }));
     const cpuBars = Array.from(moduleEl?.querySelectorAll('[data-comparison-bar]') ?? []).map(
       (el) => el.getAttribute('data-comparison-bar')
     );
     expect(cpuBars).toEqual(['komz-mini-v3', 'komz-pro-v3', 'vosk-br', 'bretagne-whisper-ct2']);
+    expect(cpuBars).not.toContain('komz-max-v4');
 
-    // Tab 4: GPU speed (only the 6 GPU-measured models, Vosk omitted)
+    // Tab 4: GPU speed (7 GPU-measured models including Komz Max v4 ahead of Whisper, Vosk omitted)
     fireEvent.click(getByRole('tab', { name: 'Vitesse GPU' }));
     const gpuBars = Array.from(moduleEl?.querySelectorAll('[data-comparison-bar]') ?? []).map(
       (el) => el.getAttribute('data-comparison-bar')
@@ -354,17 +379,21 @@ describe('routing and ModelsPage', () => {
       'wav2vec2-xlsr-br',
       'komz-pro-v3',
       'w2v-bert-br',
+      'komz-max-v4',
       'bretagne-whisper-ct2',
       'whisper-small-br',
     ]);
     expect(gpuBars).not.toContain('vosk-br');
 
-    // Tab 5: Dialects & CV22 (only the 3 models evaluated on Public Gold & CV22)
+    // Tab 5: Dialects & CV22 (4 models evaluated on Public Gold & CV22, Komz Max v4 #1 on both)
     fireEvent.click(getByRole('tab', { name: 'Dialectes & CV22' }));
     expect(moduleEl?.querySelector('[data-dialects-chart]')).not.toBeNull();
-    expect(moduleEl?.querySelectorAll('[data-dialect-bar]')).toHaveLength(12); // 4 groups × 3 models
+    expect(moduleEl?.querySelectorAll('[data-dialect-bar]')).toHaveLength(16); // 4 groups × 4 models
+    expect(moduleEl?.textContent).toContain('45,5 %');
     expect(moduleEl?.textContent).toContain('46,0 %');
     expect(moduleEl?.textContent).toContain('52,2 %');
+    expect(moduleEl?.textContent).toContain('4,9 %');
+    expect(moduleEl?.textContent).toContain('1,1 %');
     expect(moduleEl?.textContent).toContain('10,1 %');
     expect(moduleEl?.textContent).toContain('11,8 %');
   });

@@ -113,15 +113,19 @@ final class KomzAppUnitTests: XCTestCase {
 
     @MainActor
     func testFeedbackServiceWithoutConsentNeverSendsNetworkRequest() async throws {
+        let suiteName = "io.synapsr.komz.test.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
         let history = try TranscriptionHistoryStore(baseDirectory: tempRoot)
         let queue = try FeedbackQueueStore(baseDirectory: tempRoot)
         let transport = CountingMockTransport(statusCode: 201)
 
         let record = TranscriptionRecord(
-            transcript: "Bonjour",
+            transcript: "Demat",
             source: .mic,
             durationMs: 1000,
-            modelId: "fr-fastconformer-115m-int8"
+            modelId: "komz-mini-v3"
         )
         try await history.add(record)
 
@@ -130,18 +134,20 @@ final class KomzAppUnitTests: XCTestCase {
             historyStore: history,
             buildFeedbackURL: "https://feedback.komz.bzh",
             appVersion: "0.1.0",
-            transport: transport
+            transport: transport,
+            userDefaults: defaults
         )
 
-        let result = try await service.submitFeedback(
+        XCTAssertFalse(service.hasAcceptedConsent, "Feedback consent must default to false")
+
+        let result = try await service.submitUsingStoredConsent(
             historyItemID: record.id,
             rating: .bad,
-            transcript: "Bonjour",
-            correctedText: "Bonjour !",
-            consentAccepted: false,
+            transcript: "Demat",
+            correctedText: "Demat !",
             audioSamples16kHz: [Float](repeating: 0.1, count: 16_000),
-            modelID: "fr-fastconformer-115m-int8",
-            modelVersion: nil,
+            modelID: "komz-mini-v3",
+            modelVersion: "3.0",
             source: .mic,
             durationMs: 1000
         )
@@ -159,6 +165,10 @@ final class KomzAppUnitTests: XCTestCase {
 
     @MainActor
     func testFeedbackServiceWithConsentUploadsAndUpdatesHistoryState() async throws {
+        let suiteName = "io.synapsr.komz.test.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
         let history = try TranscriptionHistoryStore(baseDirectory: tempRoot)
         let queue = try FeedbackQueueStore(baseDirectory: tempRoot)
         let transport = CountingMockTransport(statusCode: 201)
@@ -167,7 +177,7 @@ final class KomzAppUnitTests: XCTestCase {
             transcript: "Kenavo",
             source: .mic,
             durationMs: 1000,
-            modelId: "fr-fastconformer-115m-int8"
+            modelId: "komz-mini-v3"
         )
         try await history.add(record)
 
@@ -176,7 +186,8 @@ final class KomzAppUnitTests: XCTestCase {
             historyStore: history,
             buildFeedbackURL: "https://feedback.komz.bzh",
             appVersion: "0.1.0",
-            transport: transport
+            transport: transport,
+            userDefaults: defaults
         )
 
         let result = try await service.submitFeedback(
@@ -186,8 +197,8 @@ final class KomzAppUnitTests: XCTestCase {
             correctedText: "Kenavo",
             consentAccepted: true,
             audioSamples16kHz: [Float](repeating: 0.1, count: 16_000),
-            modelID: "fr-fastconformer-115m-int8",
-            modelVersion: "1.0",
+            modelID: "komz-mini-v3",
+            modelVersion: "3.0",
             source: .mic,
             durationMs: 1000
         )
@@ -200,6 +211,222 @@ final class KomzAppUnitTests: XCTestCase {
 
         let savedRecords = await history.allRecords()
         XCTAssertEqual(savedRecords.first?.feedbackState, .sent)
+    }
+
+    @MainActor
+    func testOneTimeConsentPersistsEnablesOneTapFeedbackAndOptionalCorrection() async throws {
+        let suiteName = "io.synapsr.komz.test.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let history = try TranscriptionHistoryStore(baseDirectory: tempRoot)
+        let queue = try FeedbackQueueStore(baseDirectory: tempRoot)
+        let transport = CountingMockTransport(statusCode: 201)
+
+        let record = TranscriptionRecord(
+            transcript: "Demat Brest",
+            source: .mic,
+            durationMs: 1200,
+            modelId: "komz-mini-v3",
+            modelVersion: "3.0"
+        )
+        try await history.add(record)
+
+        let service = FeedbackService(
+            queueStore: queue,
+            historyStore: history,
+            buildFeedbackURL: "https://feedback.komz.bzh",
+            appVersion: "0.1.0",
+            transport: transport,
+            userDefaults: defaults
+        )
+
+        // 1. First tap on thumbs-down: user accepts one-time consent -> negative feedback sent immediately without forcing correction.
+        let firstResult = try await service.acceptConsentAndSubmit(
+            historyItemID: record.id,
+            rating: .bad,
+            transcript: "Demat Brest",
+            correctedText: nil,
+            audioSamples16kHz: [Float](repeating: 0.1, count: 16_000),
+            modelID: "komz-mini-v3",
+            modelVersion: "3.0",
+            source: .mic,
+            durationMs: 1200
+        )
+        XCTAssertEqual(firstResult, .uploadedImmediately)
+        XCTAssertTrue(service.hasAcceptedConsent)
+        let countAfterFirst = await transport.requestCount
+        XCTAssertEqual(countAfterFirst, 1)
+
+        // 2. Optional follow-up correction sends immediately using persisted consent.
+        let correctionResult = try await service.submitUsingStoredConsent(
+            historyItemID: record.id,
+            rating: .bad,
+            transcript: "Demat Brest",
+            correctedText: "Demat e Brest !",
+            audioSamples16kHz: [Float](repeating: 0.1, count: 16_000),
+            modelID: "komz-mini-v3",
+            modelVersion: "3.0",
+            source: .mic,
+            durationMs: 1200
+        )
+        XCTAssertEqual(correctionResult, .uploadedImmediately)
+        let countAfterCorrection = await transport.requestCount
+        XCTAssertEqual(countAfterCorrection, 2)
+
+        // 3. Re-creating FeedbackService reloads persisted consent from UserDefaults.
+        let reloadedService = FeedbackService(
+            queueStore: queue,
+            historyStore: history,
+            buildFeedbackURL: "https://feedback.komz.bzh",
+            appVersion: "0.1.0",
+            transport: transport,
+            userDefaults: defaults
+        )
+        XCTAssertTrue(reloadedService.hasAcceptedConsent)
+
+        // 4. Revoking consent in Settings guarantees zero further uploads.
+        reloadedService.hasAcceptedConsent = false
+        let revokedResult = try await reloadedService.submitUsingStoredConsent(
+            historyItemID: record.id,
+            rating: .good,
+            transcript: "Demat Brest",
+            correctedText: nil,
+            audioSamples16kHz: [Float](repeating: 0.1, count: 16_000),
+            modelID: "komz-mini-v3",
+            modelVersion: "3.0",
+            source: .mic,
+            durationMs: 1200
+        )
+        XCTAssertEqual(revokedResult, .savedLocallyOnly)
+        let countAfterRevoke = await transport.requestCount
+        XCTAssertEqual(countAfterRevoke, 2)
+    }
+
+    func testAppConfigurationDefaultsToOTACatalogURL() {
+        let emptyConfig = AppConfiguration(infoDictionary: [:], applicationSupportDirectory: tempRoot)
+        XCTAssertEqual(emptyConfig.catalogURL, "https://komz.synapsr.io/catalog.json")
+        XCTAssertEqual(
+            emptyConfig.fallbackCatalogURL,
+            "https://raw.githubusercontent.com/Synapsr/Komz/main/models/catalog.json"
+        )
+
+        let unexpandedConfig = AppConfiguration(
+            infoDictionary: ["KOMZ_CATALOG_URL": "$(KOMZ_CATALOG_URL)"],
+            applicationSupportDirectory: tempRoot
+        )
+        XCTAssertEqual(unexpandedConfig.catalogURL, "https://komz.synapsr.io/catalog.json")
+
+        let bundleConfig = AppConfiguration(bundle: .main)
+        XCTAssertEqual(bundleConfig.catalogURL, "https://komz.synapsr.io/catalog.json")
+    }
+
+    @MainActor
+    func testModelDownloadManagerOTAFallbackV4UpdateAndLegacyMigration() async throws {
+        let suiteName = "io.synapsr.komz.models.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let manager = ModelDownloadManager(
+            baseDirectory: tempRoot,
+            buildCatalogURL: "",
+            userDefaults: defaults
+        )
+        XCTAssertEqual(manager.effectiveCatalogURLString, "https://komz.synapsr.io/catalog.json")
+        XCTAssertEqual(
+            manager.catalogCandidateURLs.map(\.absoluteString),
+            [
+                "https://komz.synapsr.io/catalog.json",
+                "https://raw.githubusercontent.com/Synapsr/Komz/main/models/catalog.json",
+            ]
+        )
+        XCTAssertEqual(manager.defaultPack?.id, "komz-mini-v3")
+
+        // 1. Legacy French pack installed -> graceful migration proposes komz-mini-v3 without crashing.
+        let legacyDir = manager.modelsRoot.appendingPathComponent("fr-fastconformer-115m-int8", isDirectory: true)
+        try FileManager.default.createDirectory(at: legacyDir, withIntermediateDirectories: true)
+        for filename in ModelPackContract.requiredFilenames {
+            try Data("legacy".utf8).write(to: legacyDir.appendingPathComponent(filename))
+        }
+        try ModelPackConfig(id: "fr-fastconformer-115m-int8", name: "Legacy FR", language: "fr", featureDim: 80).write(to: legacyDir)
+        manager.reloadInstalledPacks()
+        XCTAssertTrue(manager.hasLegacyTemporaryPackOnly)
+        XCTAssertEqual(manager.availableUpdatePack?.id, "komz-mini-v3")
+
+        // 2. Install komz-mini-v3 -> no update available while catalog is v3.
+        let v3Dir = manager.modelsRoot.appendingPathComponent("komz-mini-v3", isDirectory: true)
+        try FileManager.default.createDirectory(at: v3Dir, withIntermediateDirectories: true)
+        for filename in ModelPackContract.requiredFilenames {
+            try Data("v3".utf8).write(to: v3Dir.appendingPathComponent(filename))
+        }
+        let miniV3 = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-mini-v3" }))
+        try ModelPackConfig.fromCatalogPack(miniV3).write(to: v3Dir)
+        manager.reloadInstalledPacks()
+        manager.setActivePack(id: "komz-mini-v3")
+        XCTAssertFalse(manager.hasLegacyTemporaryPackOnly)
+        XCTAssertNil(manager.availableUpdatePack)
+
+        // 3. Silent OTA refresh from fallback mirror delivers v4 -> app detects 1-tap update automatically.
+        let v4Pack = ModelPackDescriptor(
+            id: "komz-mini-v4",
+            name: "Komz Mini v4 — Breton",
+            language: "br",
+            tier: "mini",
+            version: "4.0",
+            featureDim: 80,
+            downloadSize: 138_000_000,
+            recommendedFor: ["mobile", "desktop"],
+            huggingfaceUrl: URL(string: "https://huggingface.co/Synapsr/komz-mini-v4")!
+        )
+        let v4Catalog = ModelCatalog(version: 1, vad: ModelCatalog.embeddedDefault.vad, packs: [v4Pack])
+        await manager.refreshCatalogIfConfigured(force: true) { url in
+            if url.absoluteString == "https://komz.synapsr.io/catalog.json" {
+                throw URLError(.timedOut)
+            }
+            return v4Catalog
+        }
+        XCTAssertEqual(manager.catalog.packs.first?.id, "komz-mini-v4")
+        XCTAssertEqual(manager.availableUpdatePack?.id, "komz-mini-v4")
+        XCTAssertTrue(manager.isUpdateAvailable(for: v4Pack))
+    }
+
+    func testPackDisplayHelperAndSizeFormattingUseNonTechnicalBretonCopy() throws {
+        XCTAssertEqual(PackDisplayHelper.lightPackID, "komz-mini-v3")
+        XCTAssertEqual(PackDisplayHelper.proPackID, "komz-pro-v3")
+
+        let mini = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-mini-v3" }))
+        let pro = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-pro-v3" }))
+
+        let miniName = PackDisplayHelper.displayName(for: mini)
+        let proName = PackDisplayHelper.displayName(for: pro)
+        XCTAssertEqual(miniName, "Komz Mini")
+        XCTAssertEqual(proName, "Komz Pro")
+
+        let allCopy = [
+            miniName,
+            proName,
+            PackDisplayHelper.description(for: mini) ?? "",
+            PackDisplayHelper.description(for: pro) ?? "",
+            PackDisplayHelper.badge(for: mini) ?? "",
+        ].joined(separator: " ")
+
+        for forbidden in ["Parakeet", "FastConformer", "INT8", "featureDim", "sherpa-onnx", "temporaire", "temporary"] {
+            XCTAssertFalse(
+                allCopy.localizedCaseInsensitiveContains(forbidden),
+                "Consumer UI copy must not contain technical/legacy term '\(forbidden)'"
+            )
+        }
+
+        let fr = Locale(identifier: "fr_FR")
+        let en = Locale(identifier: "en_US")
+        XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: fr), "~136 Mo")
+        XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: fr), "~670 Mo")
+        XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: en), "~136 MB")
+        XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: en), "~670 MB")
+        XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: fr), "136,5 Mo")
+        XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: fr), "670,6 Mo")
+        XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: en), "136.5 MB")
+        XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: en), "670.6 MB")
     }
 
     func testAudioFileImporterResamples44kHzWAVTo16kHzMono() async throws {

@@ -92,7 +92,7 @@ final class ModelPackInstallerTests: XCTestCase {
         }
     }
 
-    func testInstallFromPerFilePackAndDelete() throws {
+    func testInstallFromPerFilePackVerifiesSHA256AndDelete() throws {
         let downloadsDir = tempRoot.appendingPathComponent("dl", isDirectory: true)
         try FileManager.default.createDirectory(at: downloadsDir, withIntermediateDirectories: true)
 
@@ -103,32 +103,89 @@ final class ModelPackInstallerTests: XCTestCase {
             let content = Data("payload-\(name)".utf8)
             let url = downloadsDir.appendingPathComponent(name)
             try content.write(to: url)
+            let sha = try installer.sha256Hex(of: url)
             fileMap[name] = url
             descriptors.append(
                 ModelFileDescriptor(
                     name: name,
                     size: Int64(content.count),
-                    url: URL(string: "https://example.org/\(name)")!
+                    url: URL(string: "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/\(name)")!,
+                    sha256: sha
                 )
             )
         }
 
         let pack = ModelPackDescriptor(
-            id: "fr-parakeet-tdt-0.6b-v3-int8",
-            name: "Pro Test",
-            language: "fr",
+            id: "komz-pro-v3",
+            name: "Komz Pro v3",
+            language: "br",
+            tier: "pro",
+            version: "3.0",
             featureDim: 128,
             downloadSize: 100,
+            huggingfaceUrl: URL(string: "https://huggingface.co/Synapsr/komz-pro-v3")!,
             files: descriptors
         )
 
         let modelsRoot = try installer.ensureModelsRoot(at: tempRoot)
         let installed = try installer.installFromDownloadedFiles(fileMap: fileMap, pack: pack, modelsRoot: modelsRoot)
+        XCTAssertEqual(installed.id, "komz-pro-v3")
+        XCTAssertEqual(installed.config.language, "br")
+        XCTAssertEqual(installed.config.tier, "pro")
+        XCTAssertEqual(installed.config.version, "3.0")
         XCTAssertEqual(installed.config.featureDim, 128)
+        XCTAssertEqual(installed.config.sampleRate, 16_000)
+        XCTAssertEqual(installed.config.modelType, "nemo_transducer")
         XCTAssertEqual(installer.listInstalledPacks(in: modelsRoot).count, 1)
 
         try installer.deletePack(id: pack.id, in: modelsRoot)
         XCTAssertTrue(installer.listInstalledPacks(in: modelsRoot).isEmpty)
+    }
+
+    func testInstallFromPerFilePackRejectsTamperedFileBeforeActivation() throws {
+        let downloadsDir = tempRoot.appendingPathComponent("dl-bad", isDirectory: true)
+        try FileManager.default.createDirectory(at: downloadsDir, withIntermediateDirectories: true)
+
+        var fileMap: [String: URL] = [:]
+        var descriptors: [ModelFileDescriptor] = []
+
+        for name in ModelPackContract.requiredFilenames {
+            let content = Data("payload-\(name)".utf8)
+            let url = downloadsDir.appendingPathComponent(name)
+            try content.write(to: url)
+            let expectedSHA = name == ModelPackContract.joinerFilename
+                ? "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                : try installer.sha256Hex(of: url)
+            fileMap[name] = url
+            descriptors.append(
+                ModelFileDescriptor(
+                    name: name,
+                    size: Int64(content.count),
+                    url: URL(string: "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/\(name)")!,
+                    sha256: expectedSHA
+                )
+            )
+        }
+
+        let pack = ModelPackDescriptor(
+            id: "komz-mini-v3",
+            name: "Komz Mini v3",
+            language: "br",
+            tier: "mini",
+            version: "3.0",
+            featureDim: 80,
+            downloadSize: 100,
+            files: descriptors
+        )
+
+        let modelsRoot = try installer.ensureModelsRoot(at: tempRoot)
+        XCTAssertThrowsError(try installer.installFromDownloadedFiles(fileMap: fileMap, pack: pack, modelsRoot: modelsRoot)) { error in
+            guard case ModelPackError.checksumMismatch(let file, _, _) = error else {
+                return XCTFail("Expected checksumMismatch, got \(error)")
+            }
+            XCTAssertEqual(file, ModelPackContract.joinerFilename)
+        }
+        XCTAssertTrue(installer.listInstalledPacks(in: modelsRoot).isEmpty, "Failed SHA-256 install must never activate pack")
     }
 
     func testImportCustomFolderValidatesContract() throws {

@@ -21,8 +21,8 @@ final class KomzUITests: XCTestCase {
 
     @MainActor
     func testResultFeedbackHistoryAndSettingsLightAndDark() {
-        runResultAndTabsCapture(themeFlag: "-UITestLight", suffix: "light", verifySubmitLocal: true)
-        runResultAndTabsCapture(themeFlag: "-UITestDark", suffix: "dark", verifySubmitLocal: false)
+        runResultAndTabsCapture(themeFlag: "-UITestLight", suffix: "light", verifyFeedbackFlow: true)
+        runResultAndTabsCapture(themeFlag: "-UITestDark", suffix: "dark", verifyFeedbackFlow: false)
     }
 
     @MainActor
@@ -35,8 +35,8 @@ final class KomzUITests: XCTestCase {
         XCTAssertTrue(primaryCTA.waitForExistence(timeout: 10))
         XCTAssertTrue(primaryCTA.isHittable, "Sticky onboarding primary CTA must be immediately visible without scrolling")
         XCTAssertTrue(
-            primaryCTA.label.contains("107 Mo"),
-            "Onboarding download CTA should display rounded SI size '107 Mo', got '\(primaryCTA.label)'"
+            primaryCTA.label.contains("Komz Mini"),
+            "Onboarding primary CTA should propose 'Komz Mini', got '\(primaryCTA.label)'"
         )
         sleep(1)
         attachScreenshot(name: "onboarding-choose-pack-\(suffix)", app: app)
@@ -47,8 +47,19 @@ final class KomzUITests: XCTestCase {
 
         let sheetInstallButton = app.buttons["other_model_install_button"]
         XCTAssertTrue(sheetInstallButton.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["import_model_folder_button"].exists, "Custom model folder import must not be shown")
+        XCTAssertEqual(app.textFields.count, 0, "Model selector must not expose any catalog URL text field")
         sleep(1)
         attachScreenshot(name: "onboarding-other-model-\(suffix)", app: app)
+
+        // Verify discreet info sheet (ⓘ) opens and closes cleanly
+        let infoButton = app.buttons["model_info_button_komz-mini-v3"]
+        XCTAssertTrue(infoButton.waitForExistence(timeout: 5))
+        infoButton.tap()
+        let infoCloseButton = app.buttons["model_info_close_button"]
+        XCTAssertTrue(infoCloseButton.waitForExistence(timeout: 5))
+        infoCloseButton.tap()
+        XCTAssertTrue(sheetInstallButton.waitForExistence(timeout: 5))
 
         app.terminate()
     }
@@ -100,7 +111,7 @@ final class KomzUITests: XCTestCase {
     }
 
     @MainActor
-    private func runResultAndTabsCapture(themeFlag: String, suffix: String, verifySubmitLocal: Bool) {
+    private func runResultAndTabsCapture(themeFlag: String, suffix: String, verifyFeedbackFlow: Bool) {
         let app = XCUIApplication()
         app.launchArguments = ["-UITestSeedDemo", "-UITestFR", themeFlag, "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
@@ -110,7 +121,7 @@ final class KomzUITests: XCTestCase {
         sleep(1)
         attachScreenshot(name: "result-\(suffix)", app: app)
 
-        // History tab (captured before local feedback submission so seeded pending badge stays visible)
+        // History tab
         let tabHistory = app.buttons["tab_history"]
         XCTAssertTrue(tabHistory.waitForExistence(timeout: 5))
         tabHistory.tap()
@@ -120,24 +131,27 @@ final class KomzUITests: XCTestCase {
         sleep(1)
         attachScreenshot(name: "history-list-\(suffix)", app: app)
 
-        // Settings tab
+        // Settings tab (clean, no technical URL fields)
         let tabSettings = app.buttons["tab_settings"]
         XCTAssertTrue(tabSettings.waitForExistence(timeout: 5))
         tabSettings.tap()
 
         let modelManagerLink = app.buttons["settings_model_manager_link"]
         XCTAssertTrue(modelManagerLink.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields.count, 0, "Settings must not expose technical server or catalog URL fields")
         sleep(1)
         attachScreenshot(name: "settings-packs-\(suffix)", app: app)
 
-        // Voice packs manager
+        // Breton voice manager (clean, no custom folder import or catalog URL)
         modelManagerLink.tap()
         let modelManagerTitle = app.staticTexts["model_manager_title"]
         XCTAssertTrue(modelManagerTitle.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["import_model_folder_button"].exists, "Custom model folder import must be removed from UI")
+        XCTAssertEqual(app.textFields.count, 0, "Voice manager must not expose any catalog URL field")
         sleep(1)
         attachScreenshot(name: "settings-packs-manager-\(suffix)", app: app)
 
-        // Return to Result tab and open Feedback sheet
+        // Return to Result tab and exercise one-time consent + 1-tap feedback + optional correction
         let tabRecord = app.buttons["tab_record"]
         XCTAssertTrue(tabRecord.waitForExistence(timeout: 5))
         tabRecord.tap()
@@ -147,27 +161,53 @@ final class KomzUITests: XCTestCase {
         XCTAssertTrue(thumbsDown.waitForExistence(timeout: 5))
         thumbsDown.tap()
 
-        let consentToggle = app.buttons["feedback_consent_toggle"]
-        XCTAssertTrue(consentToggle.waitForExistence(timeout: 5))
-        // Strict privacy rule: consent MUST be unchecked by default
-        XCTAssertEqual(consentToggle.value as? String, "0", "Feedback consent checkbox must be unchecked by default")
-
-        // Verify stacked action pair on iPhone: primary submit button is above cancel button
-        let submitButton = app.buttons["feedback_submit_button"]
-        let cancelButton = app.buttons["feedback_cancel_button"]
-        XCTAssertTrue(submitButton.waitForExistence(timeout: 5))
-        XCTAssertTrue(cancelButton.waitForExistence(timeout: 5))
+        // First tap shows the one-time consent card
+        let acceptButton = app.buttons["feedback_consent_accept_button"]
+        let declineButton = app.buttons["feedback_consent_decline_button"]
+        XCTAssertTrue(acceptButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(declineButton.waitForExistence(timeout: 5))
         XCTAssertLessThan(
-            submitButton.frame.maxY,
-            cancelButton.frame.minY,
-            "Feedback sheet actions must be stacked vertically on iPhone (primary above cancel)"
+            acceptButton.frame.maxY,
+            declineButton.frame.minY,
+            "Consent sheet actions must be stacked vertically on iPhone (accept above decline)"
         )
         sleep(1)
-        attachScreenshot(name: "feedback-unchecked-\(suffix)", app: app)
+        attachScreenshot(name: "feedback-consent-\(suffix)", app: app)
 
-        if verifySubmitLocal {
-            submitButton.tap()
+        if verifyFeedbackFlow {
+            // 1. Declining consent sends nothing and does not open the correction prompt
+            declineButton.tap()
             XCTAssertTrue(transcript.waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["feedback_correct_text_button"].exists)
+
+            // 2. Tapping 👎 again prompts consent once more; accepting sends immediately & shows optional correction prompt
+            thumbsDown.tap()
+            XCTAssertTrue(acceptButton.waitForExistence(timeout: 5))
+            acceptButton.tap()
+
+            let correctButton = app.buttons["feedback_correct_text_button"]
+            let dismissCorrectionButton = app.buttons["feedback_dismiss_correction_button"]
+            XCTAssertTrue(correctButton.waitForExistence(timeout: 5))
+            XCTAssertTrue(dismissCorrectionButton.waitForExistence(timeout: 5))
+
+            // 3. Tapping "Corriger le texte" opens the pre-filled correction editor
+            correctButton.tap()
+            let correctionSubmit = app.buttons["feedback_correction_submit_button"]
+            let correctionCancel = app.buttons["feedback_correction_cancel_button"]
+            XCTAssertTrue(correctionSubmit.waitForExistence(timeout: 5))
+            XCTAssertTrue(correctionCancel.waitForExistence(timeout: 5))
+            correctionCancel.tap()
+
+            // 4. Subsequent tap on 👍 sends immediately in 1 tap with NO consent popup
+            let thumbsUp = app.buttons["feedback_thumbs_up_button"]
+            XCTAssertTrue(thumbsUp.waitForExistence(timeout: 5))
+            thumbsUp.tap()
+            XCTAssertFalse(
+                acceptButton.waitForExistence(timeout: 1),
+                "Consent sheet must never reappear after user has accepted once"
+            )
+        } else {
+            declineButton.tap()
         }
 
         app.terminate()

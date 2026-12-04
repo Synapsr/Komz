@@ -1,16 +1,13 @@
 import KomzCore
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct ModelManagerView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
-    @State private var isImportingFolder = false
-    @State private var importError: String?
     @State private var packPendingDeletion: InstalledModelPack?
-    @State private var catalogURLDraft: String = ""
+    @State private var infoSheetPack: ModelPackDescriptor?
 
-    private var customInstalledPacks: [InstalledModelPack] {
+    private var legacyInstalledPacks: [InstalledModelPack] {
         let catalogIDs = Set(appState.modelManager.catalog.packs.map(\.id))
         return appState.modelManager.installedPacks.filter { !catalogIDs.contains($0.id) }
     }
@@ -29,7 +26,7 @@ struct ModelManagerView: View {
                 .buttonStyle(KomzPressButtonStyle())
                 .accessibilityLabel(KomzStrings.text("a11y.back"))
 
-                Text(KomzStrings.text("packs.title"))
+                Text(KomzStrings.override("packs.title"))
                     .font(KomzTheme.Typography.title)
                     .tracking(KomzTheme.Tracking.title)
                     .foregroundStyle(KomzTheme.Colors.textPrimary)
@@ -43,10 +40,15 @@ struct ModelManagerView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: KomzTheme.Spacing.space4) {
-                    Text(KomzStrings.text("packs.temp_banner"))
+                    Text(KomzStrings.override("packs.subtitle"))
                         .font(KomzTheme.Typography.callout)
                         .foregroundStyle(KomzTheme.Colors.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
+
+                    if let updatePack = appState.modelManager.availableUpdatePack,
+                       !appState.modelManager.state(for: updatePack.id).isBusy {
+                        updateAvailableBanner(for: updatePack)
+                    }
 
                     if appState.modelManager.isOnCellular {
                         HStack(alignment: .top, spacing: KomzTheme.Spacing.space3) {
@@ -69,132 +71,31 @@ struct ModelManagerView: View {
                             pack: pack,
                             installedPack: appState.modelManager.installedPacks.first(where: { $0.id == pack.id }),
                             isActive: appState.modelManager.activePack?.id == pack.id,
+                            hasUpdate: appState.modelManager.isUpdateAvailable(for: pack),
                             onActivate: {
                                 appState.switchActivePack(id: pack.id)
                             },
                             onDelete: { installed in
                                 packPendingDeletion = installed
+                            },
+                            onShowInfo: {
+                                infoSheetPack = pack
                             }
                         )
                     }
 
-                    ForEach(customInstalledPacks) { customPack in
-                        CustomInstalledPackCard(
-                            pack: customPack,
-                            isActive: appState.modelManager.activePack?.id == customPack.id,
+                    ForEach(legacyInstalledPacks) { legacyPack in
+                        LegacyInstalledPackCard(
+                            pack: legacyPack,
+                            isActive: appState.modelManager.activePack?.id == legacyPack.id,
                             onActivate: {
-                                appState.switchActivePack(id: customPack.id)
+                                appState.switchActivePack(id: legacyPack.id)
                             },
                             onDelete: {
-                                packPendingDeletion = customPack
+                                packPendingDeletion = legacyPack
                             }
                         )
                     }
-
-                    VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
-                        Text(KomzStrings.text("packs.import_folder.title"))
-                            .font(KomzTheme.Typography.headline)
-                            .tracking(KomzTheme.Tracking.headline)
-                            .foregroundStyle(KomzTheme.Colors.textPrimary)
-
-                        Text(KomzStrings.text("packs.import_folder.description"))
-                            .font(KomzTheme.Typography.callout)
-                            .foregroundStyle(KomzTheme.Colors.textSecondary)
-
-                        Button {
-                            isImportingFolder = true
-                        } label: {
-                            HStack(spacing: KomzTheme.Spacing.space2) {
-                                KomzIcon(.folderOpen, size: KomzTheme.Sizes.iconSm)
-                                Text(KomzStrings.text("packs.import_folder.cta"))
-                            }
-                            .font(KomzTheme.Typography.callout)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(KomzTheme.Colors.textPrimary)
-                            .padding(.horizontal, KomzTheme.Spacing.space5)
-                            .frame(minHeight: KomzTheme.Sizes.minTouchTarget)
-                            .background(KomzTheme.Colors.background, in: Capsule())
-                        }
-                        .buttonStyle(KomzPressButtonStyle())
-                        .accessibilityIdentifier("import_model_folder_button")
-
-                        if let importError {
-                            Text(importError)
-                                .font(KomzTheme.Typography.caption)
-                                .foregroundStyle(KomzTheme.Colors.danger)
-                        }
-
-                        Text(KomzStrings.text("errors.invalid_model_folder.body"))
-                            .font(KomzTheme.Typography.caption)
-                            .foregroundStyle(KomzTheme.Colors.textSecondary)
-                    }
-                    .padding(KomzTheme.Spacing.space4)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        KomzTheme.Colors.surfaceVariant,
-                        in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
-                    )
-
-                    VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
-                        Text(KomzStrings.override("settings.catalog_url.label"))
-                            .font(KomzTheme.Typography.callout)
-                            .fontWeight(.medium)
-                            .foregroundStyle(KomzTheme.Colors.textPrimary)
-
-                        TextField(
-                            text: $catalogURLDraft,
-                            prompt: Text(verbatim: "https://example.org/catalog.json")
-                        ) {
-                            Text(KomzStrings.override("settings.catalog_url.label"))
-                        }
-                        .font(KomzTheme.Typography.callout)
-                        .foregroundStyle(KomzTheme.Colors.textPrimary)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .padding(.horizontal, KomzTheme.Spacing.space4)
-                        .frame(minHeight: KomzTheme.Sizes.minTouchTarget)
-                        .background(
-                            KomzTheme.Colors.background,
-                            in: RoundedRectangle(cornerRadius: KomzTheme.Radius.sm, style: .continuous)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: KomzTheme.Radius.sm, style: .continuous)
-                                .stroke(KomzTheme.Colors.controlBorder, lineWidth: 1.5)
-                        )
-                        .onChange(of: catalogURLDraft) { _, newValue in
-                            appState.modelManager.remoteCatalogURLOverride = newValue
-                        }
-
-                        if !catalogURLDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            Button {
-                                Task {
-                                    await appState.modelManager.refreshCatalogIfConfigured()
-                                }
-                            } label: {
-                                HStack(spacing: KomzTheme.Spacing.space2) {
-                                    if appState.modelManager.isRefreshingCatalog {
-                                        ProgressView()
-                                            .controlSize(.small)
-                                    }
-                                    Text(KomzStrings.override("settings.catalog_url.refresh"))
-                                        .font(KomzTheme.Typography.callout)
-                                        .fontWeight(.semibold)
-                                }
-                                .foregroundStyle(KomzTheme.Colors.textPrimary)
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: 44)
-                                .background(KomzTheme.Colors.background, in: Capsule())
-                            }
-                            .buttonStyle(KomzPressButtonStyle())
-                        }
-                    }
-                    .padding(KomzTheme.Spacing.space4)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        KomzTheme.Colors.surfaceVariant,
-                        in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
-                    )
                 }
                 .padding(.horizontal, KomzTheme.Spacing.space5)
                 .padding(.top, KomzTheme.Spacing.space2)
@@ -203,34 +104,12 @@ struct ModelManagerView: View {
         }
         .background(KomzTheme.Colors.background)
         .toolbar(.hidden, for: .navigationBar)
-        .onAppear {
-            catalogURLDraft = appState.modelManager.remoteCatalogURLOverride
-        }
-        .fileImporter(
-            isPresented: $isImportingFolder,
-            allowedContentTypes: [.folder],
-            allowsMultipleSelection: false
-        ) { result in
-            switch result {
-            case .success(let urls):
-                guard let url = urls.first else { return }
-                importError = nil
-                Task {
-                    do {
-                        let imported = try await appState.modelManager.importCustomFolder(from: url)
-                        appState.showToast(
-                            KomzStrings.overrideFormat(
-                                "packs.import_folder.success",
-                                PackDisplayHelper.displayName(for: imported)
-                            )
-                        )
-                    } catch {
-                        importError = error.localizedDescription
-                    }
-                }
-            case .failure(let error):
-                importError = error.localizedDescription
-            }
+        .sheet(item: $infoSheetPack) { pack in
+            ModelPackInfoSheet(pack: pack)
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(KomzTheme.Radius.lg)
+                .preferredColorScheme(appState.appearance.colorScheme)
         }
         .confirmationDialog(
             packPendingDeletion.map {
@@ -262,6 +141,52 @@ struct ModelManagerView: View {
             }
         }
     }
+
+    private func updateAvailableBanner(for pack: ModelPackDescriptor) -> some View {
+        let packName = PackDisplayHelper.displayName(for: pack)
+        let isLegacyMigration = appState.modelManager.hasLegacyTemporaryPackOnly
+        let title = isLegacyMigration
+            ? KomzStrings.override("packs.legacy_banner.title")
+            : KomzStrings.override("packs.update_banner.title")
+        let bodyText = isLegacyMigration
+            ? KomzStrings.overrideFormat("packs.legacy_banner.body", packName)
+            : KomzStrings.overrideFormat("packs.update_banner.body", packName)
+
+        return VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
+            Text(title)
+                .font(KomzTheme.Typography.headline)
+                .tracking(KomzTheme.Tracking.headline)
+                .foregroundStyle(KomzTheme.Colors.textOnRecordingSubtle)
+
+            Text(bodyText)
+                .font(KomzTheme.Typography.callout)
+                .foregroundStyle(KomzTheme.Colors.textOnRecordingSubtle)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button {
+                appState.modelManager.startOrResumeDownload(for: pack, activateOnCompletion: true)
+            } label: {
+                HStack(spacing: KomzTheme.Spacing.space2) {
+                    KomzIcon(.downloadSimple, size: KomzTheme.Sizes.iconSm)
+                    Text(KomzStrings.override("packs.update_banner.cta"))
+                }
+                .font(KomzTheme.Typography.callout)
+                .fontWeight(.semibold)
+                .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                .padding(.horizontal, KomzTheme.Spacing.space5)
+                .frame(minHeight: KomzTheme.Sizes.minTouchTarget)
+                .background(KomzTheme.Colors.accent, in: Capsule())
+            }
+            .buttonStyle(KomzPressButtonStyle())
+            .accessibilityIdentifier("model_update_banner_cta")
+        }
+        .padding(KomzTheme.Spacing.space4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            KomzTheme.Colors.recordingSubtle,
+            in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+        )
+    }
 }
 
 private struct UnifiedPackCard: View {
@@ -269,22 +194,43 @@ private struct UnifiedPackCard: View {
     let pack: ModelPackDescriptor
     let installedPack: InstalledModelPack?
     let isActive: Bool
+    let hasUpdate: Bool
     let onActivate: () -> Void
     let onDelete: (InstalledModelPack) -> Void
+    let onShowInfo: () -> Void
 
     var body: some View {
         let state = appState.modelManager.state(for: pack.id)
         let packName = PackDisplayHelper.displayName(for: pack)
-        let sizeText = KomzFormatters.byteCount(pack.downloadSize)
+        let subtleSize = KomzFormatters.approximateSize(pack.downloadSize)
 
         VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
-            HStack(alignment: .center, spacing: KomzTheme.Spacing.space3) {
-                Text("\(packName) · \(sizeText)")
+            HStack(alignment: .center, spacing: KomzTheme.Spacing.space2) {
+                Text(packName)
                     .font(KomzTheme.Typography.headline)
                     .tracking(KomzTheme.Tracking.headline)
                     .foregroundStyle(KomzTheme.Colors.textPrimary)
 
-                Spacer(minLength: KomzTheme.Spacing.space2)
+                if let badge = PackDisplayHelper.badge(for: pack), !isActive {
+                    Text(badge)
+                        .font(KomzTheme.Typography.allo(11, weight: .semibold, relativeTo: .caption2))
+                        .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                        .padding(.horizontal, KomzTheme.Spacing.space2 + 2)
+                        .padding(.vertical, 3)
+                        .background(KomzTheme.Colors.accent, in: Capsule())
+                }
+
+                Spacer(minLength: KomzTheme.Spacing.space1)
+
+                Button(action: onShowInfo) {
+                    KomzIcon(.info, size: 18)
+                        .foregroundStyle(KomzTheme.Colors.textSecondary)
+                        .frame(width: 32, height: 32)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(KomzStrings.overrideFormat("packs.info.a11y", packName))
+                .accessibilityIdentifier("model_info_button_\(pack.id)")
 
                 statusBadge
             }
@@ -295,9 +241,31 @@ private struct UnifiedPackCard: View {
                     .foregroundStyle(KomzTheme.Colors.textSecondary)
             }
 
+            Text(subtleSize)
+                .font(KomzTheme.Typography.allo(11, weight: .regular, relativeTo: .caption2))
+                .foregroundStyle(KomzTheme.Colors.textSecondary.opacity(0.8))
+                .monospacedDigit()
+
             switch state {
             case .idle:
-                if let installed = installedPack, !isActive {
+                if hasUpdate {
+                    Button {
+                        appState.modelManager.startOrResumeDownload(for: pack, activateOnCompletion: true)
+                    } label: {
+                        HStack(spacing: KomzTheme.Spacing.space2) {
+                            KomzIcon(.downloadSimple, size: KomzTheme.Sizes.iconSm)
+                            Text(KomzStrings.override("packs.action.update"))
+                        }
+                        .font(KomzTheme.Typography.callout)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                        .padding(.horizontal, KomzTheme.Spacing.space5)
+                        .frame(minHeight: KomzTheme.Sizes.minTouchTarget)
+                        .background(KomzTheme.Colors.accent, in: Capsule())
+                    }
+                    .buttonStyle(KomzPressButtonStyle())
+                    .accessibilityIdentifier("model_update_button_\(pack.id)")
+                } else if let installed = installedPack, !isActive {
                     HStack(spacing: KomzTheme.Spacing.space2) {
                         Button(action: onActivate) {
                             Text(KomzStrings.text("packs.action.set_active"))
@@ -344,11 +312,11 @@ private struct UnifiedPackCard: View {
                     .buttonStyle(KomzPressButtonStyle())
                 } else if installedPack == nil {
                     Button {
-                        appState.modelManager.startOrResumeDownload(for: pack)
+                        appState.modelManager.startOrResumeDownload(for: pack, activateOnCompletion: true)
                     } label: {
                         HStack(spacing: KomzTheme.Spacing.space2) {
                             KomzIcon(.downloadSimple, size: KomzTheme.Sizes.iconSm)
-                            Text(KomzStrings.format("packs.action.download", sizeText))
+                            Text(KomzStrings.override("packs.action.install"))
                         }
                         .font(KomzTheme.Typography.callout)
                         .fontWeight(.semibold)
@@ -358,6 +326,7 @@ private struct UnifiedPackCard: View {
                         .background(KomzTheme.Colors.accent, in: Capsule())
                     }
                     .buttonStyle(KomzPressButtonStyle())
+                    .accessibilityIdentifier("model_install_button_\(pack.id)")
                 }
 
             case .downloading(let progress, _, _):
@@ -392,7 +361,7 @@ private struct UnifiedPackCard: View {
                     KomzProgressBar(value: progress)
                     HStack(spacing: KomzTheme.Spacing.space2) {
                         Button {
-                            appState.modelManager.startOrResumeDownload(for: pack)
+                            appState.modelManager.startOrResumeDownload(for: pack, activateOnCompletion: true)
                         } label: {
                             Text(KomzStrings.text("onboarding.downloading.resume"))
                                 .font(KomzTheme.Typography.callout)
@@ -435,7 +404,7 @@ private struct UnifiedPackCard: View {
                         .font(KomzTheme.Typography.caption)
                         .foregroundStyle(KomzTheme.Colors.danger)
                     Button {
-                        appState.modelManager.startOrResumeDownload(for: pack)
+                        appState.modelManager.startOrResumeDownload(for: pack, activateOnCompletion: true)
                     } label: {
                         Text(KomzStrings.text("packs.action.retry"))
                             .font(KomzTheme.Typography.callout)
@@ -459,6 +428,7 @@ private struct UnifiedPackCard: View {
             RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
                 .stroke(isActive ? KomzTheme.Colors.accent : Color.clear, lineWidth: 2)
         )
+        .accessibilityIdentifier("model_pack_card_\(pack.id)")
     }
 
     @ViewBuilder
@@ -494,7 +464,7 @@ private struct UnifiedPackCard: View {
     }
 }
 
-private struct CustomInstalledPackCard: View {
+private struct LegacyInstalledPackCard: View {
     let pack: InstalledModelPack
     let isActive: Bool
     let onActivate: () -> Void
@@ -504,13 +474,13 @@ private struct CustomInstalledPackCard: View {
         VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
             HStack(alignment: .top, spacing: KomzTheme.Spacing.space3) {
                 VStack(alignment: .leading, spacing: KomzTheme.Spacing.space1) {
-                    Text(PackDisplayHelper.fullDisplayName(packID: pack.id, config: pack.config))
+                    Text(PackDisplayHelper.displayName(for: pack))
                         .font(KomzTheme.Typography.headline)
                         .foregroundStyle(KomzTheme.Colors.textPrimary)
 
-                    Text("\(pack.config.language.uppercased()) · \(KomzFormatters.byteCount(pack.diskSizeBytes))")
-                        .font(KomzTheme.Typography.caption)
-                        .foregroundStyle(KomzTheme.Colors.textSecondary)
+                    Text(KomzFormatters.approximateSize(pack.diskSizeBytes))
+                        .font(KomzTheme.Typography.allo(11, weight: .regular, relativeTo: .caption2))
+                        .foregroundStyle(KomzTheme.Colors.textSecondary.opacity(0.8))
                 }
 
                 Spacer()

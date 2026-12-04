@@ -25,7 +25,9 @@ public struct ModelPackConfig: Codable, Sendable, Equatable {
     public let name: String
     public let names: [String: String]?
     public let language: String
+    public let tier: String?
     public let version: String?
+    public let huggingfaceUrl: URL?
     public let featureDim: Int
     public let sampleRate: Int
     public let modelType: String
@@ -35,8 +37,10 @@ public struct ModelPackConfig: Codable, Sendable, Equatable {
         id: String,
         name: String,
         names: [String: String]? = nil,
-        language: String = "fr",
+        language: String = "br",
+        tier: String? = nil,
         version: String? = nil,
+        huggingfaceUrl: URL? = nil,
         featureDim: Int = ModelPackContract.defaultFeatureDim,
         sampleRate: Int = ModelPackContract.defaultSampleRate,
         modelType: String = ModelPackContract.defaultModelType,
@@ -46,7 +50,9 @@ public struct ModelPackConfig: Codable, Sendable, Equatable {
         self.name = name
         self.names = names
         self.language = language
+        self.tier = tier
         self.version = version
+        self.huggingfaceUrl = huggingfaceUrl
         self.featureDim = featureDim
         self.sampleRate = sampleRate
         self.modelType = modelType
@@ -62,7 +68,9 @@ public struct ModelPackConfig: Codable, Sendable, Equatable {
         case name
         case names
         case language
+        case tier
         case version
+        case huggingfaceUrl
         case featureDim
         case sampleRate
         case modelType
@@ -74,8 +82,15 @@ public struct ModelPackConfig: Codable, Sendable, Equatable {
         self.id = try container.decodeIfPresent(String.self, forKey: .id) ?? ""
         self.name = try container.decodeIfPresent(String.self, forKey: .name) ?? ""
         self.names = try container.decodeIfPresent([String: String].self, forKey: .names)
-        self.language = try container.decodeIfPresent(String.self, forKey: .language) ?? "fr"
+        self.language = try container.decodeIfPresent(String.self, forKey: .language) ?? "br"
+        self.tier = try container.decodeIfPresent(String.self, forKey: .tier)
         self.version = try container.decodeIfPresent(String.self, forKey: .version)
+        if let hfString = try container.decodeIfPresent(String.self, forKey: .huggingfaceUrl) {
+            let trimmed = hfString.trimmingCharacters(in: .whitespacesAndNewlines)
+            self.huggingfaceUrl = trimmed.isEmpty ? nil : URL(string: trimmed)
+        } else {
+            self.huggingfaceUrl = nil
+        }
         self.featureDim = try container.decodeIfPresent(Int.self, forKey: .featureDim) ?? ModelPackContract.defaultFeatureDim
         self.sampleRate = try container.decodeIfPresent(Int.self, forKey: .sampleRate) ?? ModelPackContract.defaultSampleRate
         self.modelType = try container.decodeIfPresent(String.self, forKey: .modelType) ?? ModelPackContract.defaultModelType
@@ -91,7 +106,9 @@ public struct ModelPackConfig: Codable, Sendable, Equatable {
             name: pack.name,
             names: pack.names,
             language: pack.language,
+            tier: pack.tier,
             version: pack.version,
+            huggingfaceUrl: pack.huggingfaceUrl,
             featureDim: pack.featureDim,
             sampleRate: ModelPackContract.defaultSampleRate,
             modelType: ModelPackContract.defaultModelType,
@@ -119,7 +136,9 @@ public struct ModelPackConfig: Codable, Sendable, Equatable {
             name: decoded.name.isEmpty ? resolvedName : decoded.name,
             names: decoded.names,
             language: decoded.language,
+            tier: decoded.tier,
             version: decoded.version,
+            huggingfaceUrl: decoded.huggingfaceUrl,
             featureDim: decoded.featureDim,
             sampleRate: decoded.sampleRate,
             modelType: decoded.modelType,

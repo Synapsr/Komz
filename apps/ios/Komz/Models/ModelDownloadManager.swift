@@ -92,7 +92,10 @@ internal final class DownloadDelegateBridge: NSObject, URLSessionDownloadDelegat
 @Observable
 public final class ModelDownloadManager {
     private static let activePackKey = "komz.activeModelPackId"
-    private static let remoteCatalogURLKey = "komz.remoteCatalogURL"
+    public static let legacyTemporaryPackIDs: Set<String> = [
+        "fr-fastconformer-115m-int8",
+        "fr-parakeet-tdt-0.6b-v3-int8",
+    ]
 
     public private(set) var catalog: ModelCatalog = .embeddedDefault
     public private(set) var installedPacks: [InstalledModelPack] = []
@@ -100,18 +103,14 @@ public final class ModelDownloadManager {
     public private(set) var downloadStates: [String: PackDownloadState] = [:]
     public private(set) var isOnCellular: Bool = false
     public private(set) var isRefreshingCatalog: Bool = false
-    public private(set) var catalogStatusMessage: String?
-
-    public var remoteCatalogURLOverride: String {
-        didSet {
-            UserDefaults.standard.set(remoteCatalogURLOverride, forKey: Self.remoteCatalogURLKey)
-        }
-    }
+    public private(set) var lastCatalogRefreshDate: Date?
 
     public let modelsRoot: URL
     private let installer = ModelPackInstaller()
     private let diskChecker = DiskSpaceChecker()
     private let buildCatalogURL: String
+    private let fallbackCatalogURL: String
+    private let userDefaults: UserDefaults
 
     private let pathMonitor = NWPathMonitor()
     private let pathQueue = DispatchQueue(label: "io.synapsr.komz.modelnetwork")
@@ -122,6 +121,7 @@ public final class ModelDownloadManager {
     private struct ActiveDownloadContext {
         let pack: ModelPackDescriptor
         let fileQueue: [(name: String, url: URL, expectedBytes: Int64)]
+        let activateOnCompletion: Bool
         var currentFileIndex: Int
         var completedBytesBeforeCurrentFile: Int64
         var downloadedFiles: [String: URL]
@@ -130,11 +130,17 @@ public final class ModelDownloadManager {
 
     private var activeContexts: [String: ActiveDownloadContext] = [:]
     private var taskIDToPackID: [Int: String] = [:]
-    private var resumeDataByPack: [String: (fileIndex: Int, resumeData: Data, completedBytes: Int64, downloadedFiles: [String: URL])] = [:]
+    private var resumeDataByPack: [String: (fileIndex: Int, resumeData: Data, completedBytes: Int64, downloadedFiles: [String: URL], activateOnCompletion: Bool)] = [:]
 
-    public init(baseDirectory: URL, buildCatalogURL: String = "") {
+    public init(
+        baseDirectory: URL,
+        buildCatalogURL: String = ModelCatalog.defaultCatalogURLString,
+        fallbackCatalogURL: String = ModelCatalog.fallbackCatalogURLString,
+        userDefaults: UserDefaults = .standard
+    ) {
         self.buildCatalogURL = buildCatalogURL
-        self.remoteCatalogURLOverride = UserDefaults.standard.string(forKey: Self.remoteCatalogURLKey) ?? ""
+        self.fallbackCatalogURL = fallbackCatalogURL
+        self.userDefaults = userDefaults
         self.modelsRoot = (try? installer.ensureModelsRoot(at: baseDirectory))
             ?? baseDirectory.appendingPathComponent("Models", isDirectory: true)
 
@@ -154,12 +160,41 @@ public final class ModelDownloadManager {
         if let activePackID, let found = installedPacks.first(where: { $0.id == activePackID }) {
             return found
         }
-        return installedPacks.first
+        return preferredInstalledPack()
     }
 
     public var effectiveCatalogURLString: String {
-        let trimmedOverride = remoteCatalogURLOverride.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmedOverride.isEmpty ? buildCatalogURL : trimmedOverride
+        let trimmed = buildCatalogURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? ModelCatalog.defaultCatalogURLString : trimmed
+    }
+
+    public var catalogCandidateURLs: [URL] {
+        var urls: [URL] = []
+        if let primary = URL(string: effectiveCatalogURLString) {
+            urls.append(primary)
+        }
+        let trimmedFallback = fallbackCatalogURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedFallback.isEmpty,
+           let fallback = URL(string: trimmedFallback),
+           !urls.contains(fallback) {
+            urls.append(fallback)
+        }
+        return urls
+    }
+
+    public var defaultPack: ModelPackDescriptor? {
+        catalog.packs.first(where: { $0.id == PackDisplayHelper.lightPackID })
+            ?? catalog.packs.first(where: { $0.resolvedTier == "mini" })
+            ?? catalog.packs.first(where: { $0.isRecommendedForMobile })
+            ?? catalog.packs.first
+    }
+
+    public var hasLegacyTemporaryPackOnly: Bool {
+        !installedPacks.isEmpty && installedPacks.allSatisfy { Self.legacyTemporaryPackIDs.contains($0.id) }
+    }
+
+    public func isLegacyPack(_ packID: String) -> Bool {
+        Self.legacyTemporaryPackIDs.contains(packID)
     }
 
     public func isInstalled(packID: String) -> Bool {
@@ -170,15 +205,60 @@ public final class ModelDownloadManager {
         downloadStates[packID] ?? .idle
     }
 
+    /// Returns `true` when `pack` represents a newer version or generation than what the user
+    /// currently has installed (for the same pack ID, same tier, or migrating from a legacy French pack).
+    public func isUpdateAvailable(for pack: ModelPackDescriptor) -> Bool {
+        if let installedSameID = installedPacks.first(where: { $0.id == pack.id }) {
+            if let remoteVersion = pack.version, !remoteVersion.isEmpty,
+               let installedVersion = installedSameID.config.version, !installedVersion.isEmpty {
+                return remoteVersion != installedVersion
+            }
+            return false
+        }
+
+        if let packTier = pack.resolvedTier {
+            let hasOlderSameTier = installedPacks.contains { installed in
+                let installedTier = installed.config.tier?.lowercased()
+                    ?? Self.inferTier(from: installed.id)
+                return installedTier == packTier && installed.id != pack.id
+            }
+            if hasOlderSameTier {
+                return true
+            }
+        }
+
+        if hasLegacyTemporaryPackOnly, pack.id == defaultPack?.id {
+            return true
+        }
+
+        return false
+    }
+
+    /// First catalog pack that offers a 1-tap update for the user's currently installed voice.
+    public var availableUpdatePack: ModelPackDescriptor? {
+        if hasLegacyTemporaryPackOnly {
+            return defaultPack
+        }
+        if let active = activePack {
+            let activeTier = active.config.tier?.lowercased() ?? Self.inferTier(from: active.id)
+            if let matchingTierUpdate = catalog.packs.first(where: { pack in
+                pack.resolvedTier == activeTier && isUpdateAvailable(for: pack)
+            }) {
+                return matchingTierUpdate
+            }
+        }
+        return catalog.packs.first(where: { isUpdateAvailable(for: $0) })
+    }
+
     public func reloadInstalledPacks() {
         installedPacks = installer.listInstalledPacks(in: modelsRoot)
-        let savedID = UserDefaults.standard.string(forKey: Self.activePackKey)
+        let savedID = userDefaults.string(forKey: Self.activePackKey)
         if let savedID, installedPacks.contains(where: { $0.id == savedID }) {
             activePackID = savedID
         } else {
-            activePackID = installedPacks.first?.id
+            activePackID = preferredInstalledPack()?.id
             if let activePackID {
-                UserDefaults.standard.set(activePackID, forKey: Self.activePackKey)
+                userDefaults.set(activePackID, forKey: Self.activePackKey)
             }
         }
     }
@@ -186,27 +266,38 @@ public final class ModelDownloadManager {
     public func setActivePack(id: String) {
         guard installedPacks.contains(where: { $0.id == id }) else { return }
         activePackID = id
-        UserDefaults.standard.set(id, forKey: Self.activePackKey)
+        userDefaults.set(id, forKey: Self.activePackKey)
     }
 
-    public func refreshCatalogIfConfigured() async {
-        let raw = effectiveCatalogURLString.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !raw.isEmpty, let url = URL(string: raw) else {
+    /// Silently refreshes the model catalog from the primary OTA URL, falling back to the
+    /// GitHub raw mirror and finally keeping `.embeddedDefault` when offline.
+    public func refreshCatalogIfConfigured(
+        force: Bool = false,
+        fetcher: (@Sendable (URL) async throws -> ModelCatalog)? = nil
+    ) async {
+        if !force,
+           let last = lastCatalogRefreshDate,
+           Date().timeIntervalSince(last) < 1800 {
+            return
+        }
+        let urls = catalogCandidateURLs
+        guard !urls.isEmpty else {
             catalog = .embeddedDefault
             return
         }
         isRefreshingCatalog = true
         defer { isRefreshingCatalog = false }
-        do {
-            catalog = try await ModelCatalog.fetchRemote(from: url)
-            catalogStatusMessage = nil
-        } catch {
-            catalog = .embeddedDefault
-            catalogStatusMessage = error.localizedDescription
+
+        let resolvedFetcher: @Sendable (URL) async throws -> ModelCatalog = fetcher ?? { url in
+            try await ModelCatalog.fetchRemote(from: url)
+        }
+        if let remoteCatalog = await ModelCatalog.fetchRemoteWithFallback(urls: urls, fetcher: resolvedFetcher) {
+            catalog = remoteCatalog
+            lastCatalogRefreshDate = Date()
         }
     }
 
-    public func startOrResumeDownload(for pack: ModelPackDescriptor) {
+    public func startOrResumeDownload(for pack: ModelPackDescriptor, activateOnCompletion: Bool = true) {
         // Check disk space first
         do {
             try diskChecker.ensureSufficientSpace(requiredBytes: pack.requiredDiskSpaceBytes, at: modelsRoot)
@@ -229,6 +320,7 @@ public final class ModelDownloadManager {
             var context = ActiveDownloadContext(
                 pack: pack,
                 fileQueue: fileQueue,
+                activateOnCompletion: saved.activateOnCompletion || activateOnCompletion,
                 currentFileIndex: saved.fileIndex,
                 completedBytesBeforeCurrentFile: saved.completedBytes,
                 downloadedFiles: saved.downloadedFiles,
@@ -251,6 +343,7 @@ public final class ModelDownloadManager {
         let context = ActiveDownloadContext(
             pack: pack,
             fileQueue: fileQueue,
+            activateOnCompletion: activateOnCompletion,
             currentFileIndex: 0,
             completedBytesBeforeCurrentFile: 0,
             downloadedFiles: [:],
@@ -277,6 +370,7 @@ public final class ModelDownloadManager {
         let currentFileIndex = context.currentFileIndex
         let completedBytesBeforeCurrentFile = context.completedBytesBeforeCurrentFile
         let downloadedFiles = context.downloadedFiles
+        let activateOnCompletion = context.activateOnCompletion
 
         Self.cancelDownloadTask(task) { [weak self] resumeData in
             Task { @MainActor [weak self] in
@@ -286,7 +380,8 @@ public final class ModelDownloadManager {
                         fileIndex: currentFileIndex,
                         resumeData: resumeData,
                         completedBytes: completedBytesBeforeCurrentFile,
-                        downloadedFiles: downloadedFiles
+                        downloadedFiles: downloadedFiles,
+                        activateOnCompletion: activateOnCompletion
                     )
                     self.downloadStates[packID] = .paused(progress: currentProgress, canResume: true)
                 } else {
@@ -333,23 +428,17 @@ public final class ModelDownloadManager {
         reloadInstalledPacks()
     }
 
-    public func importCustomFolder(from folderURL: URL) async throws -> InstalledModelPack {
-        let accessed = folderURL.startAccessingSecurityScopedResource()
-        defer {
-            if accessed {
-                folderURL.stopAccessingSecurityScopedResource()
-            }
-        }
+    private func preferredInstalledPack() -> InstalledModelPack? {
+        installedPacks.first(where: { $0.id == PackDisplayHelper.lightPackID })
+            ?? installedPacks.first(where: { !Self.legacyTemporaryPackIDs.contains($0.id) })
+            ?? installedPacks.first
+    }
 
-        let root = modelsRoot
-        let packInstaller = installer
-        let imported = try await Task.detached(priority: .userInitiated) {
-            try packInstaller.importCustomFolder(from: folderURL, modelsRoot: root)
-        }.value
-
-        reloadInstalledPacks()
-        setActivePack(id: imported.id)
-        return imported
+    private static func inferTier(from packID: String) -> String? {
+        let lower = packID.lowercased()
+        if lower.contains("mini") || lower.contains("fastconformer") { return "mini" }
+        if lower.contains("pro") || lower.contains("parakeet") { return "pro" }
+        return nil
     }
 
     private func launchCurrentFileTask(for packID: String) {
@@ -416,7 +505,11 @@ public final class ModelDownloadManager {
             launchCurrentFileTask(for: packID)
         } else {
             activeContexts.removeValue(forKey: packID)
-            installDownloadedPack(context.pack, downloadedFiles: context.downloadedFiles)
+            installDownloadedPack(
+                context.pack,
+                downloadedFiles: context.downloadedFiles,
+                activateOnCompletion: context.activateOnCompletion
+            )
         }
     }
 
@@ -436,7 +529,8 @@ public final class ModelDownloadManager {
                 fileIndex: context.currentFileIndex,
                 resumeData: resumeData,
                 completedBytes: context.completedBytesBeforeCurrentFile,
-                downloadedFiles: context.downloadedFiles
+                downloadedFiles: context.downloadedFiles,
+                activateOnCompletion: context.activateOnCompletion
             )
         } else {
             cleanupDownloadedTempFiles(context.downloadedFiles)
@@ -444,7 +538,11 @@ public final class ModelDownloadManager {
         downloadStates[packID] = .failed(error.localizedDescription)
     }
 
-    private func installDownloadedPack(_ pack: ModelPackDescriptor, downloadedFiles: [String: URL]) {
+    private func installDownloadedPack(
+        _ pack: ModelPackDescriptor,
+        downloadedFiles: [String: URL],
+        activateOnCompletion: Bool
+    ) {
         downloadStates[pack.id] = .installing
         let root = modelsRoot
         let packInstaller = installer
@@ -472,7 +570,7 @@ public final class ModelDownloadManager {
 
                 cleanupDownloadedTempFiles(downloadedFiles)
                 reloadInstalledPacks()
-                if activePackID == nil {
+                if activateOnCompletion || activePackID == nil || activePackID.map({ self.isLegacyPack($0) }) == true {
                     setActivePack(id: installed.id)
                 }
                 downloadStates[pack.id] = .idle

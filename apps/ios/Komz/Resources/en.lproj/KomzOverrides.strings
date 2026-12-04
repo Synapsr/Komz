@@ -1,7 +1,64 @@
-/* Small local overrides for iOS-only keys not in design/strings/ */
+/* iOS localized strings & overrides for Komz Breton v3 */
+"onboarding.breton_badge" = "Breton · 100% offline on your device";
+"onboarding.install_cta" = "Install %@";
+"onboarding.wifi_hint_size" = "One-time download (%@) · Wi-Fi recommended";
+"onboarding.choose_pack.title" = "Choose a voice";
+"onboarding.choose_pack.other_model" = "Choose another voice";
 "onboarding.choose_pack.skip" = "Set up later";
-"main.tap_to_install_pack" = "Tap to download a pack";
-"packs.import_folder.success" = "Imported pack \"%@\"";
-"settings.feedback_retry_now" = "Retry pending uploads now";
-"settings.catalog_url.label" = "Remote catalog URL (optional)";
-"settings.catalog_url.refresh" = "Refresh catalog";
+"onboarding.done.subtitle" = "%@ is ready. Komz now transcribes Breton offline.";
+
+"main.tap_to_install_pack" = "Tap to install the Breton voice";
+
+"packs.title" = "Breton voice";
+"packs.subtitle" = "Choose the voice installed on your device. Everything then works offline.";
+"packs.mini.name" = "Komz Mini";
+"packs.mini.badge" = "Recommended";
+"packs.mini.description" = "Fast and light, ideal for everyday use";
+"packs.mini.language" = "Breton (br)";
+"packs.pro.name" = "Komz Pro";
+"packs.pro.description" = "Advanced version, Breton + 25 languages";
+"packs.pro.language" = "Breton + 25 languages (br)";
+"packs.legacy.name" = "Previous model";
+"packs.action.install" = "Install";
+"packs.action.update" = "Update";
+"packs.update_banner.title" = "Update available";
+"packs.update_banner.body" = "%@ is ready. Update in one tap for the latest improvements.";
+"packs.update_banner.cta" = "Update";
+"packs.legacy_banner.title" = "Switch to the Breton voice";
+"packs.legacy_banner.body" = "%@ is available for offline Breton transcription.";
+
+"packs.info.a11y" = "Details for %@";
+"packs.info.title" = "Model details";
+"packs.info.generation" = "Generation";
+"packs.info.identifier" = "Identifier";
+"packs.info.exact_size" = "Exact size";
+"packs.info.language" = "Language";
+"packs.info.huggingface_link" = "View model card";
+"packs.info.models_page_link" = "Explore Komz models";
+"packs.info.close" = "Close";
+
+"settings.section.voice" = "Breton voice";
+"settings.voice.update_badge" = "Update";
+"settings.section.feedback_sharing" = "Voice feedback sharing";
+"settings.feedback_sharing.toggle" = "Share my feedback";
+"settings.feedback_sharing.helper" = "Your audio clip and rating help improve open Breton speech recognition, with no account or tracking.";
+"settings.feedback_sharing.anonymous_id" = "Anonymous ID";
+"settings.feedback_sharing.copied_id" = "ID copied";
+"settings.feedback_retry_now" = "Send now";
+"settings.about.body" = "Komz is open-source software (Apache-2.0) created by Synapsr & Lumy to make Breton voice transcription accessible to everyone, 100% offline.";
+
+"feedback.thumb_good" = "Good";
+"feedback.thumb_bad" = "Needs work";
+"feedback.thanks_toast" = "Thanks!";
+"feedback.correction_sent_toast" = "Thanks for your correction!";
+"feedback.status.sent_short" = "Thanks for your feedback";
+"feedback.consent.sheet_title" = "Help improve Breton?";
+"feedback.consent.sheet_body" = "Your audio clip and rating help improve open Breton speech recognition. No account or tracking, changeable anytime in Settings.";
+"feedback.consent.accept_and_send" = "Accept and send";
+"feedback.consent.not_now" = "Not now";
+"feedback.correction_prompt.text" = "Thanks! Want to correct the text to help us even more? (optional)";
+"feedback.correction_prompt.cta" = "Correct text";
+"feedback.correction_prompt.dismiss" = "No thanks";
+"feedback.correction_sheet.title" = "Correct the text";
+"feedback.correction_sheet.label" = "Corrected text";
+"feedback.correction_sheet.send" = "Send correction";

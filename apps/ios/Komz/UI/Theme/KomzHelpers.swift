@@ -26,7 +26,7 @@ public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// Helper for looking up strings from `design/generated/ios/Localizable.xcstrings`
-/// and the tiny `KomzOverrides.strings` table for iOS-only / pending keys.
+/// and the `KomzOverrides.strings` table for iOS-specific / updated copy.
 public enum KomzStrings {
     private static let languageKey = "komz.appLanguage"
 
@@ -82,6 +82,10 @@ public enum KomzStrings {
     public static func overrideFormat(_ key: String, _ arg1: String) -> String {
         String.localizedStringWithFormat(override(key), arg1)
     }
+
+    public static func overrideFormat(_ key: String, _ arg1: String, _ arg2: String) -> String {
+        String.localizedStringWithFormat(override(key), arg1, arg2)
+    }
 }
 
 public enum KomzFormatters {
@@ -98,6 +102,36 @@ public enum KomzFormatters {
 
     public static func byteCount(_ bytes: Int64, locale: Locale = KomzStrings.activeLocale) -> String {
         ByteSizeFormatter.format(bytes, locale: locale)
+    }
+
+    /// Subtle approximate size label for non-technical model cards (e.g. `~136 Mo`, `~670 Mo`).
+    public static func approximateSize(_ bytes: Int64, locale: Locale = KomzStrings.activeLocale) -> String {
+        let safeBytes = max(0, bytes)
+        let isFrench = locale.language.languageCode?.identifier.lowercased() == "fr"
+        if safeBytes >= 1_000_000 && safeBytes < 1_000_000_000 {
+            let megabytes = safeBytes / 1_000_000
+            return isFrench ? "~\(megabytes) Mo" : "~\(megabytes) MB"
+        }
+        return "~\(ByteSizeFormatter.format(safeBytes, locale: locale))"
+    }
+
+    /// Exact size label with one decimal place for the model info sheet (e.g. `136,5 Mo`, `670,6 Mo`).
+    public static func exactMegabytes(_ bytes: Int64, locale: Locale = KomzStrings.activeLocale) -> String {
+        let safeBytes = max(0, bytes)
+        let isFrench = locale.language.languageCode?.identifier.lowercased() == "fr"
+        if safeBytes < 1_000_000 {
+            return ByteSizeFormatter.format(safeBytes, locale: locale)
+        }
+        let value = Double(safeBytes) / 1_000_000.0
+        let formatter = NumberFormatter()
+        formatter.locale = locale
+        formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = false
+        formatter.minimumFractionDigits = 1
+        formatter.maximumFractionDigits = 1
+        formatter.roundingMode = .halfUp
+        let formatted = formatter.string(from: NSNumber(value: value)) ?? String(format: "%.1f", value)
+        return isFrench ? "\(formatted) Mo" : "\(formatted) MB"
     }
 
     public static func relativeDateHeader(_ date: Date, locale: Locale = KomzStrings.activeLocale) -> String {
@@ -122,20 +156,29 @@ public enum KomzFormatters {
     }
 }
 
-/// Resolves localized display names, badges, and descriptions for voice packs.
+/// Resolves consumer-friendly localized display names, badges, and descriptions for Breton voice packs.
 public enum PackDisplayHelper {
-    public static let lightPackID = "fr-fastconformer-115m-int8"
-    public static let proPackID = "fr-parakeet-tdt-0.6b-v3-int8"
+    public static let lightPackID = "komz-mini-v3"
+    public static let proPackID = "komz-pro-v3"
+    public static let legacyLightPackID = "fr-fastconformer-115m-int8"
+    public static let legacyProPackID = "fr-parakeet-tdt-0.6b-v3-int8"
+
+    public static func isMiniTier(_ pack: ModelPackDescriptor) -> Bool {
+        pack.id == lightPackID || pack.resolvedTier == "mini"
+    }
+
+    public static func isProTier(_ pack: ModelPackDescriptor) -> Bool {
+        pack.id == proPackID || pack.resolvedTier == "pro"
+    }
 
     public static func displayName(for pack: ModelPackDescriptor, locale: Locale = KomzStrings.activeLocale) -> String {
-        switch pack.id {
-        case lightPackID:
-            return KomzStrings.text("packs.light.name")
-        case proPackID:
-            return KomzStrings.text("packs.pro.name")
-        default:
-            return pack.localizedName(for: locale)
+        if isMiniTier(pack) {
+            return KomzStrings.override("packs.mini.name")
         }
+        if isProTier(pack) {
+            return KomzStrings.override("packs.pro.name")
+        }
+        return pack.localizedName(for: locale)
     }
 
     public static func displayName(for installed: InstalledModelPack, locale: Locale = KomzStrings.activeLocale) -> String {
@@ -143,58 +186,53 @@ public enum PackDisplayHelper {
     }
 
     public static func displayName(packID: String, config: ModelPackConfig?, locale: Locale = KomzStrings.activeLocale) -> String {
-        switch packID {
-        case lightPackID:
-            return KomzStrings.text("packs.light.name")
-        case proPackID:
-            return KomzStrings.text("packs.pro.name")
-        default:
-            return config?.localizedName(for: locale) ?? packID
+        if packID == legacyLightPackID || packID == legacyProPackID {
+            return KomzStrings.override("packs.legacy.name")
         }
+        let tier = config?.tier?.lowercased()
+        let lowerID = packID.lowercased()
+        if packID == lightPackID || tier == "mini" || lowerID.hasPrefix("komz-mini") {
+            return KomzStrings.override("packs.mini.name")
+        }
+        if packID == proPackID || tier == "pro" || lowerID.hasPrefix("komz-pro") {
+            return KomzStrings.override("packs.pro.name")
+        }
+        return config?.localizedName(for: locale) ?? packID
     }
 
     public static func fullDisplayName(for pack: ModelPackDescriptor, locale: Locale = KomzStrings.activeLocale) -> String {
-        switch pack.id {
-        case lightPackID:
-            return KomzStrings.text("packs.light.full_name")
-        case proPackID:
-            return KomzStrings.text("packs.pro.full_name")
-        default:
-            return pack.localizedName(for: locale)
-        }
+        displayName(for: pack, locale: locale)
     }
 
     public static func fullDisplayName(packID: String, config: ModelPackConfig?, locale: Locale = KomzStrings.activeLocale) -> String {
-        switch packID {
-        case lightPackID:
-            return KomzStrings.text("packs.light.full_name")
-        case proPackID:
-            return KomzStrings.text("packs.pro.full_name")
-        default:
-            return config?.localizedName(for: locale) ?? packID
-        }
+        displayName(packID: packID, config: config, locale: locale)
     }
 
     public static func badge(for pack: ModelPackDescriptor) -> String? {
-        switch pack.id {
-        case lightPackID:
-            return KomzStrings.text("packs.light.badge")
-        case proPackID:
-            return KomzStrings.text("packs.pro.badge")
-        default:
-            return pack.isRecommendedForMobile ? KomzStrings.text("packs.light.badge") : nil
+        if isMiniTier(pack) || pack.isRecommendedForMobile {
+            return KomzStrings.override("packs.mini.badge")
         }
+        return nil
     }
 
     public static func description(for pack: ModelPackDescriptor) -> String? {
-        switch pack.id {
-        case lightPackID:
-            return KomzStrings.text("packs.light.description")
-        case proPackID:
-            return KomzStrings.text("packs.pro.description")
-        default:
-            return nil
+        if isMiniTier(pack) {
+            return KomzStrings.override("packs.mini.description")
         }
+        if isProTier(pack) {
+            return KomzStrings.override("packs.pro.description")
+        }
+        return nil
+    }
+
+    public static func languageLabel(for pack: ModelPackDescriptor) -> String {
+        if isProTier(pack) {
+            return KomzStrings.override("packs.pro.language")
+        }
+        if pack.language.lowercased() == "br" {
+            return KomzStrings.override("packs.mini.language")
+        }
+        return pack.language.uppercased()
     }
 }
 

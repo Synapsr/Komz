@@ -14,16 +14,18 @@ public enum FeedbackSubmitResult: Sendable, Equatable {
 @Observable
 public final class FeedbackService {
     private static let clientIDKey = "komz.anonymousClientId"
-    private static let feedbackURLOverrideKey = "komz.feedbackURLOverride"
+    private static let consentAcceptedKey = "komz.feedbackConsentAccepted"
 
     public private(set) var pendingCount: Int = 0
     public private(set) var isSyncing: Bool = false
     public private(set) var isNetworkReachable: Bool = true
     public private(set) var lastSyncNote: String?
 
-    public var feedbackURLOverride: String {
+    /// Persisted one-time consent flag. Defaults to `false` until the user explicitly accepts.
+    /// Can be toggled anytime in Settings.
+    public var hasAcceptedConsent: Bool {
         didSet {
-            UserDefaults.standard.set(feedbackURLOverride, forKey: Self.feedbackURLOverrideKey)
+            userDefaults.set(hasAcceptedConsent, forKey: Self.consentAcceptedKey)
         }
     }
 
@@ -31,6 +33,7 @@ public final class FeedbackService {
     public let appVersion: String
     public let clientID: String
 
+    private let userDefaults: UserDefaults
     private let queueStore: FeedbackQueueStore
     private let uploader: FeedbackUploader
     private let historyStore: TranscriptionHistoryStore
@@ -42,20 +45,22 @@ public final class FeedbackService {
         historyStore: TranscriptionHistoryStore,
         buildFeedbackURL: String,
         appVersion: String,
-        transport: any HTTPTransportProtocol = URLSessionHTTPTransport()
+        transport: any HTTPTransportProtocol = URLSessionHTTPTransport(),
+        userDefaults: UserDefaults = .standard
     ) {
+        self.userDefaults = userDefaults
         self.queueStore = queueStore
         self.historyStore = historyStore
         self.uploader = FeedbackUploader(queueStore: queueStore, transport: transport)
         self.buildFeedbackURL = buildFeedbackURL
         self.appVersion = appVersion
-        self.feedbackURLOverride = UserDefaults.standard.string(forKey: Self.feedbackURLOverrideKey) ?? ""
+        self.hasAcceptedConsent = userDefaults.bool(forKey: Self.consentAcceptedKey)
 
-        if let existing = UserDefaults.standard.string(forKey: Self.clientIDKey), !existing.isEmpty {
+        if let existing = userDefaults.string(forKey: Self.clientIDKey), !existing.isEmpty {
             self.clientID = existing
         } else {
             let created = UUID().uuidString.lowercased()
-            UserDefaults.standard.set(created, forKey: Self.clientIDKey)
+            userDefaults.set(created, forKey: Self.clientIDKey)
             self.clientID = created
         }
 
@@ -66,8 +71,7 @@ public final class FeedbackService {
     }
 
     public var effectiveFeedbackURL: String {
-        let override = feedbackURLOverride.trimmingCharacters(in: .whitespacesAndNewlines)
-        return override.isEmpty ? buildFeedbackURL.trimmingCharacters(in: .whitespacesAndNewlines) : override
+        buildFeedbackURL.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     public var isServerConfigured: Bool {
@@ -76,6 +80,60 @@ public final class FeedbackService {
 
     public func refreshPendingCount() async {
         pendingCount = await queueStore.pendingCount()
+    }
+
+    /// Records the user's one-time consent decision and immediately submits the pending feedback.
+    public func acceptConsentAndSubmit(
+        historyItemID: UUID?,
+        rating: FeedbackRating,
+        transcript: String,
+        correctedText: String? = nil,
+        audioSamples16kHz: [Float]?,
+        modelID: String,
+        modelVersion: String?,
+        source: TranscriptionSource,
+        durationMs: Int
+    ) async throws -> FeedbackSubmitResult {
+        hasAcceptedConsent = true
+        return try await submitFeedback(
+            historyItemID: historyItemID,
+            rating: rating,
+            transcript: transcript,
+            correctedText: correctedText,
+            consentAccepted: true,
+            audioSamples16kHz: audioSamples16kHz,
+            modelID: modelID,
+            modelVersion: modelVersion,
+            source: source,
+            durationMs: durationMs
+        )
+    }
+
+    /// Submits feedback using the stored one-time consent preference.
+    /// If `hasAcceptedConsent` is `false`, nothing leaves the device.
+    public func submitUsingStoredConsent(
+        historyItemID: UUID?,
+        rating: FeedbackRating,
+        transcript: String,
+        correctedText: String? = nil,
+        audioSamples16kHz: [Float]?,
+        modelID: String,
+        modelVersion: String?,
+        source: TranscriptionSource,
+        durationMs: Int
+    ) async throws -> FeedbackSubmitResult {
+        try await submitFeedback(
+            historyItemID: historyItemID,
+            rating: rating,
+            transcript: transcript,
+            correctedText: correctedText,
+            consentAccepted: hasAcceptedConsent,
+            audioSamples16kHz: audioSamples16kHz,
+            modelID: modelID,
+            modelVersion: modelVersion,
+            source: source,
+            durationMs: durationMs
+        )
     }
 
     /// Handles a user feedback submission.

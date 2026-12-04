@@ -2,6 +2,13 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
+import {
+  COMPARISON_MODELS,
+  getCpuSpeedModels,
+  getDialectModels,
+  getGpuSpeedModels,
+  getParetoFrontierModels,
+} from '../data/benchmarksComparison';
 import { HUGGINGFACE_COLLECTION_URL } from '../data/modelsData';
 import { LINKS, t } from '../i18n/translations';
 import { resolveRoute } from '../lib/router';
@@ -266,6 +273,100 @@ describe('routing and ModelsPage', () => {
     expect(text).toContain('Komz Mini v3');
     expect(text).toContain('Komz Pro v3');
     expect(text).not.toContain('en cours d’apprentissage');
+  });
+
+  it('renders the interactive 7-model LLM comparison module across all 5 tabs with zero invented scores', () => {
+    window.history.replaceState(null, '', '/fr/models/');
+    const { container, getByRole } = render(<App />);
+
+    const moduleEl = container.querySelector('[data-model-comparison-module]');
+    expect(moduleEl).not.toBeNull();
+
+    // Exact measured datasets invariants
+    expect(COMPARISON_MODELS).toHaveLength(7);
+    expect(getCpuSpeedModels().map((m) => m.id)).toEqual([
+      'komz-mini-v3',
+      'komz-pro-v3',
+      'vosk-br',
+      'bretagne-whisper-ct2',
+    ]);
+    expect(getGpuSpeedModels().map((m) => m.id)).toEqual([
+      'komz-mini-v3',
+      'wav2vec2-xlsr-br',
+      'komz-pro-v3',
+      'w2v-bert-br',
+      'bretagne-whisper-ct2',
+      'whisper-small-br',
+    ]);
+    expect(getDialectModels().map((m) => m.id)).toEqual([
+      'komz-mini-v3',
+      'komz-pro-v3',
+      'bretagne-whisper-ct2',
+    ]);
+    expect(getParetoFrontierModels().map((m) => m.id)).toEqual([
+      'vosk-br',
+      'komz-mini-v3',
+      'bretagne-whisper-ct2',
+    ]);
+
+    // Default tab: Selaou Gold shows all 7 models
+    expect(moduleEl?.querySelectorAll('[data-comparison-bar]')).toHaveLength(7);
+    expect(moduleEl?.textContent).toContain('Vosk BR');
+    expect(moduleEl?.textContent).toContain('Whisper Small');
+    expect(moduleEl?.textContent).toContain('W2V-BERT 2.0');
+    expect(moduleEl?.textContent).toContain('Wav2Vec2 XLS-R');
+
+    // Switch WER -> CER on Selaou Gold
+    fireEvent.click(getByRole('button', { name: 'CER (%)' }));
+    expect(moduleEl?.textContent).toContain('10,2 %');
+
+    // Click Vosk BR bar and verify inspector displays exact HF repo and "Non mesuré" for GPU
+    const voskBar = moduleEl?.querySelector('[data-comparison-bar="vosk-br"]');
+    expect(voskBar).not.toBeNull();
+    fireEvent.click(voskBar!);
+    const inspector = moduleEl?.querySelector('[data-model-inspector]');
+    expect(inspector?.textContent).toContain('Vosk Breton');
+    expect(inspector?.textContent).toContain('gweltou/vosk-model-br-26.01');
+    expect(inspector?.textContent).toContain('Non mesuré');
+    expect(inspector?.querySelector('a')?.getAttribute('href')).toBe(
+      'https://huggingface.co/gweltou/vosk-model-br-26.01'
+    );
+
+    // Tab 2: Pareto scatter plot (all 7 points)
+    fireEvent.click(getByRole('tab', { name: 'Qualité / Taille' }));
+    expect(moduleEl?.querySelector('[data-pareto-chart]')).not.toBeNull();
+    expect(moduleEl?.querySelectorAll('[data-pareto-point]')).toHaveLength(7);
+
+    // Tab 3: CPU speed (only the 4 CPU-measured models, zero fabricated bars)
+    fireEvent.click(getByRole('tab', { name: 'Vitesse CPU' }));
+    const cpuBars = Array.from(moduleEl?.querySelectorAll('[data-comparison-bar]') ?? []).map(
+      (el) => el.getAttribute('data-comparison-bar')
+    );
+    expect(cpuBars).toEqual(['komz-mini-v3', 'komz-pro-v3', 'vosk-br', 'bretagne-whisper-ct2']);
+
+    // Tab 4: GPU speed (only the 6 GPU-measured models, Vosk omitted)
+    fireEvent.click(getByRole('tab', { name: 'Vitesse GPU' }));
+    const gpuBars = Array.from(moduleEl?.querySelectorAll('[data-comparison-bar]') ?? []).map(
+      (el) => el.getAttribute('data-comparison-bar')
+    );
+    expect(gpuBars).toEqual([
+      'komz-mini-v3',
+      'wav2vec2-xlsr-br',
+      'komz-pro-v3',
+      'w2v-bert-br',
+      'bretagne-whisper-ct2',
+      'whisper-small-br',
+    ]);
+    expect(gpuBars).not.toContain('vosk-br');
+
+    // Tab 5: Dialects & CV22 (only the 3 models evaluated on Public Gold & CV22)
+    fireEvent.click(getByRole('tab', { name: 'Dialectes & CV22' }));
+    expect(moduleEl?.querySelector('[data-dialects-chart]')).not.toBeNull();
+    expect(moduleEl?.querySelectorAll('[data-dialect-bar]')).toHaveLength(12); // 4 groups × 3 models
+    expect(moduleEl?.textContent).toContain('46,0 %');
+    expect(moduleEl?.textContent).toContain('52,2 %');
+    expect(moduleEl?.textContent).toContain('10,1 %');
+    expect(moduleEl?.textContent).toContain('11,8 %');
   });
 
   it('contains zero legacy non-Komz model names and zero private local paths across apps/web/src', () => {

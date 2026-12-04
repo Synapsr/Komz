@@ -214,6 +214,10 @@ describe('SEO and GEO static assets', () => {
     expect(llmsFullTxt).toContain('Komz Mini v3');
     expect(llmsFullTxt).toContain('Komz Pro v3');
     expect(llmsFullTxt).toContain('Komz Max v4');
+    expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-max-v4');
+    expect(llmsFullTxt).toContain('14.48%');
+    expect(llmsFullTxt).toContain('45.53%');
+    expect(llmsFullTxt).toContain('4.91%');
     expect(llmsFullTxt).toContain('136.5 MB');
     expect(llmsFullTxt).toContain('86.3× RT');
     expect(llmsFullTxt).toContain('25.2× RT');

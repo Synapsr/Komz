@@ -244,7 +244,8 @@ const PARETO_LABEL_PLACEMENTS: Record<string, ParetoLabelPlacement> = {
   'vosk-br': { dx: 12, dy: 4, anchor: 'start' },
   'komz-mini-v3': { dx: 14, dy: 22, anchor: 'start' },
   'komz-pro-v3': { dx: -14, dy: 16, anchor: 'end' },
-  'bretagne-whisper-ct2': { dx: 4, dy: 24, anchor: 'end' },
+  'komz-max-v4': { dx: -12, dy: -22, anchor: 'end' },
+  'bretagne-whisper-ct2': { dx: 6, dy: 24, anchor: 'end' },
   'whisper-small-br': { dx: -12, dy: -8, anchor: 'end' },
   'w2v-bert-br': { dx: -12, dy: -10, anchor: 'end' },
   'wav2vec2-xlsr-br': { dx: -12, dy: 4, anchor: 'end' },
@@ -258,10 +259,10 @@ interface ParetoScatterPlotProps {
 
 function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotProps) {
   const width = 760;
-  const height = 360;
+  const height = 372;
   const padLeft = 74;
   const padRight = 32;
-  const padTop = 32;
+  const padTop = 42;
   const padBottom = 60;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
@@ -419,7 +420,7 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
           const cx = toX(model.sizeMb);
           const cy = toY(wer);
           const isKomz = model.family === 'komz';
-          const isMini = model.id === 'komz-mini-v3';
+          const isFrontierStar = model.id === 'komz-mini-v3' || model.id === 'komz-max-v4';
           const isSelected = model.id === selectedId;
           const placement = PARETO_LABEL_PLACEMENTS[model.id] ?? {
             dx: 10,
@@ -435,12 +436,12 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
               onMouseEnter={() => onSelect(model.id)}
               onClick={() => onSelect(model.id)}
             >
-              {isMini && <circle cx={cx} cy={cy} r={24} fill="url(#komz-pareto-glow)" />}
+              {isFrontierStar && <circle cx={cx} cy={cy} r={24} fill="url(#komz-pareto-glow)" />}
               {isSelected && (
                 <circle
                   cx={cx}
                   cy={cy}
-                  r={isMini ? 14 : 12}
+                  r={isFrontierStar ? 14 : 12}
                   fill="none"
                   stroke="var(--signature)"
                   strokeWidth={2}
@@ -450,7 +451,7 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
               <circle
                 cx={cx}
                 cy={cy}
-                r={isMini ? 9 : isKomz ? 7.5 : 6.5}
+                r={isFrontierStar ? 9 : isKomz ? 7.5 : 6.5}
                 fill={isKomz ? 'var(--signature)' : 'var(--text-secondary)'}
                 fillOpacity={isKomz ? 1 : 0.72}
                 stroke="var(--surface)"
@@ -550,7 +551,7 @@ function DialectsGroupedChart({ locale, selectedId, onSelect }: DialectsGroupedC
         {t(locale, 'models.compare.dialectsNote')}
       </p>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {groups.map((group) => {
           const values = models.map((m) => ({ model: m, value: group.getValue(m) }));
           const bestVal = Math.min(...values.map((v) => v.value));
@@ -558,19 +559,19 @@ function DialectsGroupedChart({ locale, selectedId, onSelect }: DialectsGroupedC
           return (
             <div
               key={group.id}
-              className="rounded-[20px] bg-[var(--surface-variant)] p-4"
+              className="rounded-[20px] bg-[var(--surface-variant)] p-4 sm:p-5"
             >
-              <p className="text-[12.5px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+              <p className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
                 {t(locale, group.labelKey)}
               </p>
 
-              <div className="mt-4 flex h-[170px] items-end justify-around gap-2.5 border-b border-[var(--border)] pb-1">
+              <div className="mt-4 flex h-[170px] items-end justify-around gap-3 border-b border-[var(--border)] pb-1">
                 {values.map(({ model, value }) => {
                   const isKomz = model.family === 'komz';
-                  const isMini = model.id === 'komz-mini-v3';
+                  const isFlagship = model.id === 'komz-max-v4' || model.id === 'komz-mini-v3';
                   const isBest = value === bestVal;
                   const isSelected = model.id === selectedId;
-                  const heightPct = Math.max(12, Math.min(100, (value / group.max) * 100));
+                  const heightPct = Math.max(8, Math.min(100, (value / group.max) * 100));
 
                   return (
                     <button
@@ -582,7 +583,7 @@ function DialectsGroupedChart({ locale, selectedId, onSelect }: DialectsGroupedC
                       className="group flex h-full flex-1 cursor-pointer flex-col items-center justify-end focus:outline-none"
                     >
                       <span
-                        className={`mb-1 text-[11px] font-semibold whitespace-nowrap tabular-nums ${
+                        className={`mb-1 text-[11.5px] font-semibold whitespace-nowrap tabular-nums ${
                           isBest && isKomz
                             ? 'text-[var(--signature)]'
                             : isBest
@@ -593,8 +594,8 @@ function DialectsGroupedChart({ locale, selectedId, onSelect }: DialectsGroupedC
                         {formatChartPercent(value, locale, 1)}
                       </span>
                       <div
-                        className={`w-full max-w-[44px] rounded-t-[10px] transition-all ${
-                          isMini
+                        className={`w-full max-w-[48px] rounded-t-[10px] transition-all ${
+                          isFlagship
                             ? 'bg-gradient-to-t from-[var(--signature)] to-[var(--signature-mid)]'
                             : isKomz
                               ? 'bg-[var(--signature)]/55'
@@ -611,21 +612,26 @@ function DialectsGroupedChart({ locale, selectedId, onSelect }: DialectsGroupedC
                 })}
               </div>
 
-              <div className="mt-2.5 grid grid-cols-3 gap-1 text-center">
+              <div
+                className="mt-2.5 grid gap-1 text-center"
+                style={{ gridTemplateColumns: `repeat(${values.length}, minmax(0, 1fr))` }}
+              >
                 {values.map(({ model }) => (
                   <span
                     key={model.id}
-                    className={`text-[10.5px] leading-[1.2] ${
+                    className={`text-[11px] leading-[1.2] ${
                       model.family === 'komz'
                         ? 'font-semibold text-[var(--text-primary)]'
                         : 'font-medium text-[var(--text-secondary)]'
                     }`}
                   >
-                    {model.id === 'komz-mini-v3'
-                      ? 'Mini v3'
-                      : model.id === 'komz-pro-v3'
-                        ? 'Pro v3'
-                        : 'Whisper'}
+                    {model.id === 'komz-max-v4'
+                      ? 'Max v4'
+                      : model.id === 'komz-mini-v3'
+                        ? 'Mini v3'
+                        : model.id === 'komz-pro-v3'
+                          ? 'Pro v3'
+                          : 'Whisper'}
                   </span>
                 ))}
               </div>
@@ -640,7 +646,7 @@ function DialectsGroupedChart({ locale, selectedId, onSelect }: DialectsGroupedC
 export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
   const [activeTab, setActiveTab] = useState<ComparisonTab>('selaou');
   const [selaouMetric, setSelaouMetric] = useState<ErrorMetric>('wer');
-  const [selectedModelId, setSelectedModelId] = useState<string>('komz-mini-v3');
+  const [selectedModelId, setSelectedModelId] = useState<string>('komz-max-v4');
 
   const selectedModel =
     COMPARISON_MODELS.find((m) => m.id === selectedModelId) ?? COMPARISON_MODELS[0];
@@ -924,6 +930,11 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
             </dt>
             <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
               {formatChartSize(selectedModel.sizeMb, locale)}
+              {selectedModel.sizeMbFp16 !== undefined && (
+                <span className="block text-[10.5px] font-normal text-[var(--text-secondary)]">
+                  FP16: {formatChartSize(selectedModel.sizeMbFp16, locale)}
+                </span>
+              )}
             </dd>
           </div>
           <div>
@@ -944,6 +955,11 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
               {selectedModel.speedGpuX !== null
                 ? `${formatChartSpeed(selectedModel.speedGpuX, locale)} RT`
                 : t(locale, 'models.compare.notMeasured')}
+              {selectedModel.speedGpuInt8X !== undefined && (
+                <span className="block text-[10.5px] font-normal text-[var(--text-secondary)]">
+                  INT8: {formatChartSpeed(selectedModel.speedGpuInt8X, locale)} RT
+                </span>
+              )}
             </dd>
           </div>
           <div>
@@ -957,6 +973,12 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
                 <span className="block text-[10.5px] font-normal text-[var(--text-secondary)]">
                   INT8: {formatChartPercent(selectedModel.selaouWer, locale, 2)} WER /{' '}
                   {formatChartPercent(selectedModel.selaouCer, locale, 2)} CER
+                </span>
+              )}
+              {selectedModel.selaouWerFp16 !== undefined && (
+                <span className="block text-[10.5px] font-normal text-[var(--text-secondary)]">
+                  FP16: {formatChartPercent(selectedModel.selaouWerFp16, locale, 2)} WER /{' '}
+                  {formatChartPercent(selectedModel.selaouCerFp16 ?? selectedModel.selaouCer, locale, 2)} CER
                 </span>
               )}
             </dd>

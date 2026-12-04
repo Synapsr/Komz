@@ -12,21 +12,30 @@ export interface ComparisonModel {
   repo: string;
   huggingfaceUrl: string;
   sizeMb: number;
+  sizeMbFp16?: number;
   speedCpuX: number | null;
   speedGpuX: number | null;
+  speedGpuInt8X?: number;
   selaouWer: number;
   selaouCer: number;
   selaouWerBf16?: number;
   selaouCerBf16?: number;
+  selaouWerFp16?: number;
+  selaouCerFp16?: number;
   publicGoldWer: number | null;
   publicGoldCer: number | null;
   publicGoldWerBf16?: number;
   publicGoldCerBf16?: number;
+  publicGoldWerFp16?: number;
+  publicGoldCerFp16?: number;
   cv22Wer: number | null;
   cv22Cer: number | null;
   cv22WerBf16?: number;
   cv22CerBf16?: number;
+  cv22WerFp16?: number;
+  cv22CerFp16?: number;
   hallucinationLoops?: number;
+  silenceMusicVad?: string;
 }
 
 export const BENCHMARK_DATASETS = {
@@ -36,6 +45,34 @@ export const BENCHMARK_DATASETS = {
 } as const;
 
 export const COMPARISON_MODELS: readonly ComparisonModel[] = [
+  {
+    id: 'komz-max-v4',
+    name: 'Komz Max v4',
+    shortName: 'Komz Max v4',
+    family: 'komz',
+    paramsM: 809,
+    architecture: 'Whisper Large-v3-Turbo (CT2 INT8 / FP16)',
+    repo: 'Synapsr/komz-max-v4',
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/komz-max-v4',
+    sizeMb: 819.1,
+    sizeMbFp16: 1622.9,
+    speedCpuX: null,
+    speedGpuX: 66.2,
+    speedGpuInt8X: 50.2,
+    selaouWer: 14.48,
+    selaouCer: 7.65,
+    selaouWerFp16: 14.46,
+    selaouCerFp16: 7.69,
+    publicGoldWer: 45.53,
+    publicGoldCer: 24.08,
+    publicGoldWerFp16: 46.03,
+    publicGoldCerFp16: 24.14,
+    cv22Wer: 4.91,
+    cv22Cer: 1.1,
+    cv22WerFp16: 5.11,
+    cv22CerFp16: 1.12,
+    silenceMusicVad: 'PASS',
+  },
   {
     id: 'komz-mini-v3',
     name: 'Komz Mini v3',

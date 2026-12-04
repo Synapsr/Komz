@@ -46,7 +46,7 @@ describe('catalog synchronization and static serving config', () => {
     expect(parsed.huggingface_collection).toMatch(/^https:\/\/huggingface\.co\/collections\/Synapsr\//);
 
     const available = parsed.models.filter((m) => m.status === 'available');
-    expect(available.map((m) => m.id)).toEqual(['komz-mini-v3', 'komz-pro-v3']);
+    expect(available.map((m) => m.id)).toEqual(['komz-mini-v3', 'komz-pro-v3', 'komz-max-v4']);
     for (const model of available) {
       expect(model.huggingface_url).toMatch(/^https:\/\/huggingface\.co\/Synapsr\/komz-/);
     }

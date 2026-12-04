@@ -347,14 +347,126 @@
       "name": "Komz Max v4",
       "tier": "max",
       "version": "4.0",
-      "status": "training",
-      "recommended": false,
+      "status": "available",
+      "recommended": true,
+      "git_tag": "v4-komz-max",
       "params_m": 809,
       "tokenizer": "Whisper Multilingual — 51 866 tokens",
-      "training_data": "301,9 h haute précision (76,2 h Gold humain pur + 220 h Tier-1 Platinum 6 radios + 6 h FR)",
-      "size_mb_int8": 830,
-      "size_mb_fp16": 1620,
-      "target": "Battre bretagne-whisper-ct2 sur 100 % des benchmarks + super-teacher v4"
+      "training_data": "301,9 h haute précision (76,2 h Gold humain pur + 220 h Tier-1 Platinum 6 radios + 6 h FR, 0 % fuite de test)",
+      "size_mb_int8": 819.1,
+      "size_mb_fp16": 1622.9,
+      "speed_gpu_fp16_x": 66.2,
+      "speed_gpu_int8_x": 50.2,
+      "repetition_loops": 1,
+      "benchmarks": {
+        "selaou_gold_wer_fp16": 14.46,
+        "selaou_gold_cer_fp16": 7.69,
+        "selaou_gold_wer_int8": 14.48,
+        "selaou_gold_cer_int8": 7.65,
+        "public_gold_wer_fp16": 46.03,
+        "public_gold_cer_fp16": 24.14,
+        "public_gold_wer_int8": 45.53,
+        "public_gold_cer_int8": 24.08,
+        "cv22_test_wer_fp16": 5.11,
+        "cv22_test_cer_fp16": 1.12,
+        "cv22_test_wer_int8": 4.91,
+        "cv22_test_cer_int8": 1.1,
+        "french_radio_wer": 26.77
+      },
+      "target": "Bat bretagne-whisper-ct2 sur 100 % des 3 benchmarks sacrés (FP16 et INT8 2× plus léger)",
+      "huggingface_repo": "Synapsr/komz-max-v4",
+      "huggingface_url": "https://huggingface.co/Synapsr/komz-max-v4",
+      "download": {
+        "sha256sums_url": "https://huggingface.co/Synapsr/komz-max-v4/resolve/main/sha256sums.txt",
+        "ctranslate2_fp16_files": [
+          {
+            "filename": "config.json",
+            "size_bytes": 2263,
+            "size_mb": 0.0,
+            "sha256": "b0253ea6c0d3bea6b1e19e91a02acfd3b53f4467362efcb5a3e6b16c9b3a9b7e",
+            "url": "https://huggingface.co/Synapsr/komz-max-v4/resolve/main/config.json"
+          },
+          {
+            "filename": "model.bin",
+            "size_bytes": 1617884929,
+            "size_mb": 1617.88,
+            "sha256": "d06418252a8a74009d011342bd01463140bb1397048b3bf86f35ba8019e0e680",
+            "url": "https://huggingface.co/Synapsr/komz-max-v4/resolve/main/model.bin"
+          },
+          {
+            "filename": "preprocessor_config.json",
+            "size_bytes": 316,
+            "size_mb": 0.0,
+            "sha256": "02051956d42fbab481cba9b17d28c2019c5e15cefde01699a0253e75a130d648",
+            "url": "https://huggingface.co/Synapsr/komz-max-v4/resolve/main/preprocessor_config.json"
+          },
+          {
+            "filename": "tokenizer.json",
+            "size_bytes": 3931381,
+            "size_mb": 3.93,
+            "sha256": "5c7f2b64154daa509b53a183ed6a529d870ba6aaf07938a4b2887487b92bd5d1",
+            "url": "https://huggingface.co/Synapsr/komz-max-v4/resolve/main/tokenizer.json"
+          },
+          {
+            "filename": "tokenizer_config.json",
+            "size_bytes": 2106,
+            "size_mb": 0.0,
+            "sha256": "32f4f5f32d0994ad2a06d7318eec912d5e7e3af8fa7c0c589ddfb1a08da2a040",
+            "url": "https://huggingface.co/Synapsr/komz-max-v4/resolve/main/tokenizer_config.json"
+          },
+          {
+            "filename": "vocabulary.json",
+            "size_bytes": 1068114,
+            "size_mb": 1.07,
+            "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1",
+            "url": "https://huggingface.co/Synapsr/komz-max-v4/resolve/main/vocabulary.json"
+          }
+        ],
+        "ctranslate2_int8_files": [
+          {
+            "filename": "int8/config.json",
+            "size_bytes": 2263,
+            "size_mb": 0.0,
+            "sha256": "b0253ea6c0d3bea6b1e19e91a02acfd3b53f4467362efcb5a3e6b16c9b3a9b7e",
+            "url": "https://huggingface.co/Synapsr/komz-max-v4/resolve/main/int8/config.json"
+          },
+          {
+            "filename": "int8/model.bin",
+            "size_bytes": 814054531,
+            "size_mb": 814.05,
+            "sha256": "e510756411b29d9e8e738c57dca5ec26af40b7c27dcff4f6d6815623aef2d1b4",
+            "url": "https://huggingface.co/Synapsr/komz-max-v4/resolve/main/int8/model.bin"
+          },
+          {
+            "filename": "int8/preprocessor_config.json",
+            "size_bytes": 316,
+            "size_mb": 0.0,
+            "sha256": "02051956d42fbab481cba9b17d28c2019c5e15cefde01699a0253e75a130d648",
+            "url": "https://huggingface.co/Synapsr/komz-max-v4/resolve/main/int8/preprocessor_config.json"
+          },
+          {
+            "filename": "int8/tokenizer.json",
+            "size_bytes": 3931381,
+            "size_mb": 3.93,
+            "sha256": "5c7f2b64154daa509b53a183ed6a529d870ba6aaf07938a4b2887487b92bd5d1",
+            "url": "https://huggingface.co/Synapsr/komz-max-v4/resolve/main/int8/tokenizer.json"
+          },
+          {
+            "filename": "int8/tokenizer_config.json",
+            "size_bytes": 2106,
+            "size_mb": 0.0,
+            "sha256": "32f4f5f32d0994ad2a06d7318eec912d5e7e3af8fa7c0c589ddfb1a08da2a040",
+            "url": "https://huggingface.co/Synapsr/komz-max-v4/resolve/main/int8/tokenizer_config.json"
+          },
+          {
+            "filename": "int8/vocabulary.json",
+            "size_bytes": 1068114,
+            "size_mb": 1.07,
+            "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1",
+            "url": "https://huggingface.co/Synapsr/komz-max-v4/resolve/main/int8/vocabulary.json"
+          }
+        ]
+      }
     },
     {
       "id": "komz-mini-v4",

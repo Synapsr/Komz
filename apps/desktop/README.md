@@ -64,7 +64,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-Optional build-time feedback server default URL:
+Optional build-time feedback server URL override (defaults to `https://feedback.komz.synapsr.io`):
 
 ```bash
 KOMZ_FEEDBACK_URL="https://feedback.example.org" pnpm tauri dev

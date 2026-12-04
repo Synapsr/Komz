@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createTranslator } from "./i18n";
 import {
   comparePackVersions,
+  DEFAULT_FEEDBACK_URL,
   DEFAULT_PACK_ID,
   FALLBACK_CATALOG,
   findAvailableVoiceUpdate,
@@ -22,6 +23,7 @@ import type { Catalog, InstalledPack } from "./types";
 describe("Breton v3 model helpers", () => {
   it("selects komz-mini-v3 by default and aligns fallback catalog", () => {
     expect(DEFAULT_PACK_ID).toBe("komz-mini-v3");
+    expect(DEFAULT_FEEDBACK_URL).toBe("https://feedback.komz.synapsr.io");
     const chosen = selectDefaultPack(FALLBACK_CATALOG.packs);
     expect(chosen?.id).toBe("komz-mini-v3");
     expect(chosen?.featureDim).toBe(80);

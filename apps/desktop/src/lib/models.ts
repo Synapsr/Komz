@@ -3,6 +3,7 @@ import { localizedPackName, type Translator } from "./i18n";
 import type { Catalog, InstalledPack, ModelPack, UiLanguage } from "./types";
 
 export const DEFAULT_PACK_ID = "komz-mini-v3";
+export const DEFAULT_FEEDBACK_URL = "https://feedback.komz.synapsr.io";
 export const MODELS_PAGE_URL = "https://komz.synapsr.io/models";
 
 const LEGACY_FRENCH_PACK_IDS = new Set([

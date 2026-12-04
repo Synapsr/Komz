@@ -293,7 +293,8 @@ impl FeedbackQueue {
         }
 
         let client = reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(60))
+            .connect_timeout(std::time::Duration::from_secs(5))
+            .timeout(std::time::Duration::from_secs(30))
             .user_agent(format!("Komz/{}", env!("CARGO_PKG_VERSION")))
             .build()?;
 
@@ -987,6 +988,36 @@ mod tests {
         let bodies = seen_bodies.lock().unwrap();
         assert_eq!(bodies.len(), 2);
         assert!(bodies[1].contains("Demat d'an holl !"));
+    }
+
+    #[tokio::test]
+    async fn flush_keeps_item_queued_when_server_unreachable() {
+        // Bind and immediately drop a loopback listener to obtain a guaranteed unreachable local port.
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let unreachable_addr = listener.local_addr().unwrap();
+        drop(listener);
+
+        let tmp = tempdir().unwrap();
+        let queue = FeedbackQueue::new(tmp.path().to_path_buf()).unwrap();
+        let queued = queue
+            .enqueue("h-offline".into(), &[0.05f32; 800], sample_metadata(true))
+            .unwrap();
+        assert!(Path::new(&queued.audio_path).is_file());
+
+        let report = queue
+            .flush(&format!("http://{unreachable_addr}"), true)
+            .await
+            .unwrap();
+        assert!(!report.unconfigured);
+        assert!(report.sent.is_empty());
+        assert!(report.failed_permanently.is_empty());
+        assert_eq!(report.remaining, 1);
+
+        let remaining = queue.list().unwrap();
+        assert_eq!(remaining.len(), 1);
+        assert_eq!(remaining[0].attempts, 1);
+        assert!(remaining[0].last_error.is_some());
+        assert!(Path::new(&queued.audio_path).is_file());
     }
 
     #[test]

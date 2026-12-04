@@ -12,7 +12,7 @@ export function formatNumber(
 
 export function formatBytes(bytes: number, lang: UiLanguage = "en"): string {
   const units =
-    lang === "fr" ? ["o", "ko", "Mo", "Go", "To"] : ["B", "KB", "MB", "GB", "TB"];
+    lang === "en" ? ["B", "KB", "MB", "GB", "TB"] : ["o", "ko", "Mo", "Go", "To"];
   if (!Number.isFinite(bytes) || bytes <= 0) {
     return `${formatNumber(0, lang)} ${units[0]}`;
   }

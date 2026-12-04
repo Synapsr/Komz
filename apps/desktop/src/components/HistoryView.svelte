@@ -325,9 +325,10 @@
 
   .list-head {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: var(--komz-space-3);
+    flex-wrap: wrap;
+    gap: 8px var(--komz-space-3);
   }
 
   .stack-xs {
@@ -408,7 +409,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--komz-space-3);
+    flex-wrap: wrap;
+    gap: 6px var(--komz-space-3);
     margin-bottom: var(--komz-space-6);
   }
 

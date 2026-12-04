@@ -1,4 +1,5 @@
-export type UiLanguage = "fr" | "en";
+export type UiLanguage = "fr" | "br" | "en";
+export type Locale = UiLanguage;
 export type ThemeMode = "system" | "light" | "dark";
 export type FeedbackRating = "good" | "bad";
 export type AudioSource = "mic" | "import";
@@ -13,6 +14,7 @@ export type FeedbackStatus =
 export interface AppSettings {
   activePackId: string | null;
   uiLanguage: UiLanguage;
+  uiLanguageExplicit?: boolean;
   theme: ThemeMode;
   inputDevice: string | null;
   feedbackUrl: string;

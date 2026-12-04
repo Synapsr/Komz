@@ -39,7 +39,7 @@
     submitFeedback,
     updateSettings,
   } from "./lib/api";
-  import { createTranslator, getLocaleCode } from "./lib/i18n";
+  import { createTranslator, detectInitialLanguage, getLocaleCode } from "./lib/i18n";
   import {
     applyLiveTranscriptEvent,
     EMPTY_LIVE_TRANSCRIPT,
@@ -65,11 +65,17 @@
 
   type Tab = "transcribe" | "history" | "settings";
 
+  const initialDetectedLanguage: UiLanguage =
+    typeof navigator !== "undefined"
+      ? detectInitialLanguage(navigator.languages?.length ? navigator.languages : navigator.language)
+      : "fr";
+
   let loading = $state(true);
   let tab = $state<Tab>("transcribe");
   let settings = $state<AppSettings>({
     activePackId: null,
-    uiLanguage: "fr",
+    uiLanguage: initialDetectedLanguage,
+    uiLanguageExplicit: false,
     theme: "system",
     inputDevice: null,
     feedbackUrl: DEFAULT_FEEDBACK_URL,
@@ -190,6 +196,20 @@
     if (isTauriRuntime()) {
       try {
         await refreshState();
+        // On first launch (before the user explicitly picked a language or completed onboarding),
+        // align the UI language with the system locale (br* -> br, fr* -> fr, else en).
+        if (!settings.uiLanguageExplicit && !settings.onboardingCompleted) {
+          const detected = detectInitialLanguage(
+            typeof navigator !== "undefined"
+              ? navigator.languages?.length
+                ? navigator.languages
+                : navigator.language
+              : null,
+          );
+          if (detected !== settings.uiLanguage) {
+            settings = await updateSettings({ uiLanguage: detected });
+          }
+        }
         unlisteners.push(
           await onAudioLevel((ev) => {
             if (isRecording || isStarting) {
@@ -962,13 +982,16 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
+    min-width: 0;
     min-height: var(--komz-size-min-touch-target);
+    padding: 4px 6px;
     border: none;
     background: transparent;
     color: var(--komz-color-text-secondary);
     font-size: 12px;
     line-height: 16px;
     font-weight: 500;
+    white-space: nowrap;
   }
 
   .tab-item.active {
@@ -1017,6 +1040,7 @@
       line-height: var(--komz-text-callout-line-height);
       font-weight: 500;
       text-align: left;
+      white-space: nowrap;
       transition:
         background-color var(--komz-duration-fast) var(--komz-easing-standard),
         color var(--komz-duration-fast) var(--komz-easing-standard);

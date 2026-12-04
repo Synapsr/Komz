@@ -117,7 +117,7 @@ export function packApproxSizeLabel(bytes: number, lang: UiLanguage): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
     return formatBytes(0, lang);
   }
-  const unit = lang === "fr" ? "Mo" : "MB";
+  const unit = lang === "en" ? "MB" : "Mo";
   if (bytes >= 100_000_000 && bytes < 1_000_000_000) {
     const mb = Math.floor(bytes / 1_000_000);
     return `~${formatNumber(mb, lang, { maximumFractionDigits: 0 })} ${unit}`;
@@ -134,7 +134,7 @@ export function packExactSizeLabel(bytes: number, lang: UiLanguage): string {
   }
   if (bytes >= 1_000_000 && bytes < 1_000_000_000) {
     const mb = bytes / 1_000_000;
-    const unit = lang === "fr" ? "Mo" : "MB";
+    const unit = lang === "en" ? "MB" : "Mo";
     return `${formatNumber(mb, lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${unit}`;
   }
   return formatBytes(bytes, lang);

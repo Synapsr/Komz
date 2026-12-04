@@ -123,7 +123,8 @@
   .info-title-row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 8px 10px;
     min-width: 0;
   }
 
@@ -153,10 +154,17 @@
     margin: 0;
   }
 
+  .info-row dt {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
   .info-row dd {
+    min-width: 0;
     text-align: right;
     color: var(--komz-color-text-primary);
     font-weight: 500;
+    word-break: break-word;
   }
 
   .mono {

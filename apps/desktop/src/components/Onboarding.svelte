@@ -481,7 +481,7 @@
               >
                 <div class="model-option-main">
                   <div class="model-option-top">
-                    <span class="t-headline">{name}</span>
+                    <span class="t-headline model-option-name">{name}</span>
                     {#if recommended}
                       <span class={isSelected ? "pill pill-ink" : "pill pill-surface"}>
                         {i18n.t("models.mini.badge")}
@@ -616,6 +616,7 @@
   .cta-subrow {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
@@ -726,7 +727,11 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--komz-space-2);
+    gap: 6px 8px;
+  }
+
+  .model-option-name {
+    white-space: nowrap;
   }
 
   .info-trigger {

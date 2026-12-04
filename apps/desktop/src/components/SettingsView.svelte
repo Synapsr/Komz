@@ -154,12 +154,10 @@
         <div class="surface-block pack-row" class:surface-selected={active}>
           <div class="pack-row-head">
             <div class="pack-title-group">
-              <span class="t-headline">{name}</span>
+              <span class="t-headline pack-name">{name}</span>
               {#if recommended}
                 <span class="pill pill-ink">{i18n.t("models.mini.badge")}</span>
               {/if}
-            </div>
-            <div class="pack-head-right">
               {#if hasUpdate}
                 <span class="pill pill-sea">{i18n.t("models.update_available_badge")}</span>
               {:else if active}
@@ -169,16 +167,18 @@
                 </span>
               {:else if installed}
                 <span class="pill pill-surface">{i18n.t("packs.status.installed")}</span>
+              {:else}
+                <span class="pill pill-surface">{i18n.t("packs.status.available")}</span>
               {/if}
-              <button
-                type="button"
-                class="info-trigger"
-                aria-label={i18n.t("models.info.button_a11y", { packName: name })}
-                onclick={() => (infoPack = pack)}
-              >
-                <Icon name="info" size={17} />
-              </button>
             </div>
+            <button
+              type="button"
+              class="info-trigger"
+              aria-label={i18n.t("models.info.button_a11y", { packName: name })}
+              onclick={() => (infoPack = pack)}
+            >
+              <Icon name="info" size={17} />
+            </button>
           </div>
 
           <div class="pack-desc-group">
@@ -536,7 +536,7 @@
         <div class="pref-item">
           <span class="t-callout strong">{i18n.t("settings.language.label")}</span>
           <div
-            class="segmented segmented-2"
+            class="segmented"
             role="radiogroup"
             aria-label={i18n.t("settings.language.label")}
           >
@@ -549,6 +549,16 @@
               onclick={() => onChangeLanguage("fr")}
             >
               {i18n.t("settings.language.fr")}
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={settings.uiLanguage === "br"}
+              class="segmented-item"
+              class:active={settings.uiLanguage === "br"}
+              onclick={() => onChangeLanguage("br")}
+            >
+              {i18n.t("settings.language.br")}
             </button>
             <button
               type="button"
@@ -679,7 +689,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--komz-space-3);
+    flex-wrap: wrap;
+    gap: 4px var(--komz-space-3);
   }
 
   .back-btn {
@@ -730,7 +741,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--komz-space-3);
+    flex-wrap: wrap;
+    gap: 10px var(--komz-space-3);
     transition: background-color var(--komz-duration-fast) var(--komz-easing-standard);
   }
 
@@ -742,6 +754,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+    flex: 1 1 140px;
     min-width: 0;
   }
 
@@ -750,6 +763,7 @@
     align-items: center;
     gap: 10px;
     flex-shrink: 0;
+    margin-left: auto;
   }
 
   .prefs-block {
@@ -766,25 +780,26 @@
 
   .segmented {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     background: var(--komz-color-surface-pressed);
     padding: 3px;
     border-radius: var(--komz-radius-full);
     gap: 3px;
   }
 
-  .segmented-2 {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   .segmented-item {
     min-height: 36px;
+    min-width: 0;
+    padding: 0 8px;
     border: none;
     background: transparent;
     border-radius: var(--komz-radius-full);
     font-size: 14px;
     font-weight: 500;
     color: var(--komz-color-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     transition:
       background-color var(--komz-duration-fast) var(--komz-easing-standard),
       color var(--komz-duration-fast) var(--komz-easing-standard);
@@ -966,24 +981,22 @@
 
   .pack-row-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: var(--komz-space-3);
+    gap: var(--komz-space-2);
   }
 
   .pack-title-group {
+    flex: 1;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px 8px;
     min-width: 0;
   }
 
-  .pack-head-right {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
+  .pack-name {
+    white-space: nowrap;
   }
 
   .pack-desc-group {
@@ -996,6 +1009,7 @@
     width: 30px;
     height: 30px;
     min-width: 30px;
+    flex-shrink: 0;
     border-radius: var(--komz-radius-full);
     border: none;
     background: transparent;

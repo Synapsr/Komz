@@ -33,6 +33,22 @@ All benchmark figures below come directly from https://komz.synapsr.io/models-ca
 | **Komz Max v4** | Training on GPU | Whisper Large-v3-Turbo (CTranslate2 / faster-whisper) | 809M | ~830 MB (INT8) / 1.6 GB (FP16) | Server / GPU | Server / GPU | Target < 12–13% | Target < 40% | Target < 14% | — | — | Coming soon |
 | bretagne-whisper-ct2 (External Baseline) | Reference | Whisper Large-v3-Turbo (CTranslate2) | 809M | 1,620 MB (FP16) | 2.6× RT (8 cores) | 54.9× RT | 15.10% | 52.21% | 17.14% / 11.79% | — | Autoregressive baseline | — |
 
+### Comparison vs. All Public Breton ASR Models (Selaou Gold, n = 410 real radio utterances)
+
+Evaluated unmodified on the exact same Selaou Gold human-verified radio benchmark (unmeasured axes left as `—`):
+
+| Model | Hugging Face Repo | Architecture | Params | Disk Size | CPU Speed | GPU Speed | Selaou Gold WER | Selaou Gold CER |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Bretagne Whisper | LumyAgency/bretagne-whisper-ct2 | Whisper Large-v3-Turbo | 809M | 1,620 MB | 2.6× RT | 54.9× RT | 15.10% | 8.51% |
+| **Komz Mini v3** | Synapsr/komz-mini-v3 | FastConformer INT8 | 115M | 136.5 MB | **86.3× RT** | **1,458.9× RT** | **19.02%** | **10.20%** |
+| **Komz Pro v3** | Synapsr/komz-pro-v3 | Parakeet-TDT INT8 / BF16 | 627M | 670.6 MB | **25.2× RT** | **539.8× RT** | **21.11% BF16** (23.69% INT8) | **10.47% BF16** (12.02% INT8) |
+| Vosk Breton | gweltou/vosk-model-br-26.01 | Kaldi CPU | — | 88 MB | 8.4× RT | — | 31.35% | 17.98% |
+| Whisper Small BR | gweltou/whisper-small-br_260315 | Whisper Small | 244M | 488 MB | — | 39.7× RT | 36.29% | 20.45% |
+| W2V-BERT 2.0 BR | gweltou/w2v-bert-2.0-br | W2V-BERT 2.0 CTC | 600M | 1,200 MB | — | 152.2× RT | 50.28% | 22.39% |
+| Wav2Vec2 XLS-R BR | gweltou/wav2vec2-xls-r-300m-br | Wav2Vec2 XLS-R CTC | 300M | 600 MB | — | 551.4× RT | 54.15% | 23.13% |
+
+Pareto frontier (Size vs. Selaou Gold WER): Vosk Breton (88 MB, 31.35%) → **Komz Mini v3 (136.5 MB, 19.02%)** → Bretagne Whisper (1,620 MB, 15.10%).
+
 ### Headline Comparisons (Komz Mini v3 vs bretagne-whisper-ct2 baseline)
 - **12× lighter**: 136.5 MB INT8 vs 1,620 MB FP16.
 - **33× faster on CPU**: 86.3× real-time on 4 CPU cores vs 2.6× real-time on 8 CPU cores.

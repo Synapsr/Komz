@@ -1,0 +1,284 @@
+import type { Locale } from '../i18n/translations';
+
+export type ComparisonModelFamily = 'komz' | 'external';
+
+export interface ComparisonModel {
+  id: string;
+  name: string;
+  shortName: string;
+  family: ComparisonModelFamily;
+  paramsM: number | null;
+  architecture: string;
+  repo: string;
+  huggingfaceUrl: string;
+  sizeMb: number;
+  speedCpuX: number | null;
+  speedGpuX: number | null;
+  selaouWer: number;
+  selaouCer: number;
+  selaouWerBf16?: number;
+  selaouCerBf16?: number;
+  publicGoldWer: number | null;
+  publicGoldCer: number | null;
+  publicGoldWerBf16?: number;
+  publicGoldCerBf16?: number;
+  cv22Wer: number | null;
+  cv22Cer: number | null;
+  cv22WerBf16?: number;
+  cv22CerBf16?: number;
+  hallucinationLoops?: number;
+}
+
+export const BENCHMARK_DATASETS = {
+  selaouGold: { n: 410 },
+  publicGold: { n: 600 },
+  cv22Test: { n: 1000 },
+} as const;
+
+export const COMPARISON_MODELS: readonly ComparisonModel[] = [
+  {
+    id: 'komz-mini-v3',
+    name: 'Komz Mini v3',
+    shortName: 'Komz Mini v3',
+    family: 'komz',
+    paramsM: 115,
+    architecture: 'FastConformer INT8',
+    repo: 'Synapsr/komz-mini-v3',
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/komz-mini-v3',
+    sizeMb: 136.5,
+    speedCpuX: 86.3,
+    speedGpuX: 1458.9,
+    selaouWer: 19.02,
+    selaouCer: 10.2,
+    publicGoldWer: 46.0,
+    publicGoldCer: 25.42,
+    cv22Wer: 22.52,
+    cv22Cer: 10.1,
+    hallucinationLoops: 0,
+  },
+  {
+    id: 'komz-pro-v3',
+    name: 'Komz Pro v3',
+    shortName: 'Komz Pro v3',
+    family: 'komz',
+    paramsM: 627,
+    architecture: 'Parakeet-TDT INT8',
+    repo: 'Synapsr/komz-pro-v3',
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/komz-pro-v3',
+    sizeMb: 670.6,
+    speedCpuX: 25.2,
+    speedGpuX: 539.8,
+    selaouWer: 23.69,
+    selaouCer: 12.02,
+    selaouWerBf16: 21.11,
+    selaouCerBf16: 10.47,
+    publicGoldWer: 54.26,
+    publicGoldCer: 29.78,
+    publicGoldWerBf16: 47.14,
+    publicGoldCerBf16: 24.14,
+    cv22Wer: 35.97,
+    cv22Cer: 17.11,
+    cv22WerBf16: 26.33,
+    cv22CerBf16: 10.74,
+    hallucinationLoops: 0,
+  },
+  {
+    id: 'bretagne-whisper-ct2',
+    name: 'Bretagne Whisper',
+    shortName: 'Bretagne Whisper',
+    family: 'external',
+    paramsM: 809,
+    architecture: 'Whisper Large-v3-Turbo',
+    repo: 'LumyAgency/bretagne-whisper-ct2',
+    huggingfaceUrl: 'https://huggingface.co/LumyAgency/bretagne-whisper-ct2',
+    sizeMb: 1620,
+    speedCpuX: 2.6,
+    speedGpuX: 54.9,
+    selaouWer: 15.1,
+    selaouCer: 8.51,
+    publicGoldWer: 52.21,
+    publicGoldCer: 29.79,
+    cv22Wer: 17.14,
+    cv22Cer: 11.79,
+  },
+  {
+    id: 'vosk-br',
+    name: 'Vosk Breton',
+    shortName: 'Vosk BR',
+    family: 'external',
+    paramsM: null,
+    architecture: 'Kaldi CPU',
+    repo: 'gweltou/vosk-model-br-26.01',
+    huggingfaceUrl: 'https://huggingface.co/gweltou/vosk-model-br-26.01',
+    sizeMb: 88,
+    speedCpuX: 8.4,
+    speedGpuX: null,
+    selaouWer: 31.35,
+    selaouCer: 17.98,
+    publicGoldWer: null,
+    publicGoldCer: null,
+    cv22Wer: null,
+    cv22Cer: null,
+  },
+  {
+    id: 'whisper-small-br',
+    name: 'Whisper Small BR',
+    shortName: 'Whisper Small',
+    family: 'external',
+    paramsM: 244,
+    architecture: 'Whisper Small',
+    repo: 'gweltou/whisper-small-br_260315',
+    huggingfaceUrl: 'https://huggingface.co/gweltou/whisper-small-br_260315',
+    sizeMb: 488,
+    speedCpuX: null,
+    speedGpuX: 39.7,
+    selaouWer: 36.29,
+    selaouCer: 20.45,
+    publicGoldWer: null,
+    publicGoldCer: null,
+    cv22Wer: null,
+    cv22Cer: null,
+  },
+  {
+    id: 'w2v-bert-br',
+    name: 'W2V-BERT 2.0 BR',
+    shortName: 'W2V-BERT 2.0',
+    family: 'external',
+    paramsM: 600,
+    architecture: 'W2V-BERT 2.0 CTC',
+    repo: 'gweltou/w2v-bert-2.0-br',
+    huggingfaceUrl: 'https://huggingface.co/gweltou/w2v-bert-2.0-br',
+    sizeMb: 1200,
+    speedCpuX: null,
+    speedGpuX: 152.2,
+    selaouWer: 50.28,
+    selaouCer: 22.39,
+    publicGoldWer: null,
+    publicGoldCer: null,
+    cv22Wer: null,
+    cv22Cer: null,
+  },
+  {
+    id: 'wav2vec2-xlsr-br',
+    name: 'Wav2Vec2 XLS-R BR',
+    shortName: 'Wav2Vec2 XLS-R',
+    family: 'external',
+    paramsM: 300,
+    architecture: 'Wav2Vec2 XLS-R CTC',
+    repo: 'gweltou/wav2vec2-xls-r-300m-br',
+    huggingfaceUrl: 'https://huggingface.co/gweltou/wav2vec2-xls-r-300m-br',
+    sizeMb: 600,
+    speedCpuX: null,
+    speedGpuX: 551.4,
+    selaouWer: 54.15,
+    selaouCer: 23.13,
+    publicGoldWer: null,
+    publicGoldCer: null,
+    cv22Wer: null,
+    cv22Cer: null,
+  },
+] as const;
+
+/** Best measured Selaou WER (uses BF16 for Komz Pro v3 when available, consistent with the main benchmark table). */
+export function getEffectiveSelaouWer(model: ComparisonModel): number {
+  return model.selaouWerBf16 ?? model.selaouWer;
+}
+
+export function getEffectiveSelaouCer(model: ComparisonModel): number {
+  return model.selaouCerBf16 ?? model.selaouCer;
+}
+
+export function getEffectivePublicGoldWer(model: ComparisonModel): number | null {
+  return model.publicGoldWerBf16 ?? model.publicGoldWer;
+}
+
+export function getEffectivePublicGoldCer(model: ComparisonModel): number | null {
+  return model.publicGoldCerBf16 ?? model.publicGoldCer;
+}
+
+export function getEffectiveCv22Wer(model: ComparisonModel): number | null {
+  return model.cv22WerBf16 ?? model.cv22Wer;
+}
+
+export function getEffectiveCv22Cer(model: ComparisonModel): number | null {
+  return model.cv22CerBf16 ?? model.cv22Cer;
+}
+
+export function getSelaouRankedModels(metric: 'wer' | 'cer'): readonly ComparisonModel[] {
+  return [...COMPARISON_MODELS].sort((a, b) => {
+    const valA = metric === 'wer' ? getEffectiveSelaouWer(a) : getEffectiveSelaouCer(a);
+    const valB = metric === 'wer' ? getEffectiveSelaouWer(b) : getEffectiveSelaouCer(b);
+    return valA - valB;
+  });
+}
+
+export function getCpuSpeedModels(): readonly ComparisonModel[] {
+  return COMPARISON_MODELS.filter(
+    (m): m is ComparisonModel & { speedCpuX: number } => m.speedCpuX !== null
+  ).sort((a, b) => b.speedCpuX - a.speedCpuX);
+}
+
+export function getGpuSpeedModels(): readonly ComparisonModel[] {
+  return COMPARISON_MODELS.filter(
+    (m): m is ComparisonModel & { speedGpuX: number } => m.speedGpuX !== null
+  ).sort((a, b) => b.speedGpuX - a.speedGpuX);
+}
+
+export function getDialectModels(): readonly ComparisonModel[] {
+  return COMPARISON_MODELS.filter(
+    (m) => m.publicGoldWer !== null && m.cv22Wer !== null
+  );
+}
+
+/**
+ * Returns the exact Pareto frontier on (sizeMb ascending, Selaou Gold WER ascending).
+ * A model is Pareto-optimal if no smaller model achieves an equal or lower WER.
+ */
+export function getParetoFrontierModels(): readonly ComparisonModel[] {
+  const bySize = [...COMPARISON_MODELS].sort((a, b) => a.sizeMb - b.sizeMb);
+  const frontier: ComparisonModel[] = [];
+  let bestWerSoFar = Infinity;
+
+  for (const model of bySize) {
+    const wer = getEffectiveSelaouWer(model);
+    if (wer < bestWerSoFar) {
+      frontier.push(model);
+      bestWerSoFar = wer;
+    }
+  }
+  return frontier;
+}
+
+function usesFrenchFormat(locale: Locale): boolean {
+  return locale === 'fr' || locale === 'br';
+}
+
+export function formatChartNumber(value: number, locale: Locale, decimals: number): string {
+  const [rawInt, frac] = value.toFixed(decimals).split('.');
+  const isNegative = rawInt.startsWith('-');
+  const digits = isNegative ? rawInt.slice(1) : rawInt;
+  const sep = usesFrenchFormat(locale) ? ' ' : ',';
+  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+  const signed = isNegative ? `-${grouped}` : grouped;
+  if (!frac) return signed;
+  return `${signed}${usesFrenchFormat(locale) ? ',' : '.'}${frac}`;
+}
+
+export function formatChartPercent(value: number, locale: Locale, decimals = 1): string {
+  const num = formatChartNumber(value, locale, decimals);
+  return usesFrenchFormat(locale) ? `${num} %` : `${num}%`;
+}
+
+export function formatChartSpeed(value: number, locale: Locale): string {
+  if (value >= 100) {
+    return `${formatChartNumber(Math.round(value), locale, 0)}×`;
+  }
+  const decimals = Number.isInteger(value) ? 0 : 1;
+  return `${formatChartNumber(value, locale, decimals)}×`;
+}
+
+export function formatChartSize(sizeMb: number, locale: Locale): string {
+  const decimals = Number.isInteger(sizeMb) ? 0 : 1;
+  const unit = usesFrenchFormat(locale) ? 'Mo' : 'MB';
+  return `${formatChartNumber(sizeMb, locale, decimals)} ${unit}`;
+}

@@ -2,13 +2,9 @@ import {
   ARCHIVE_ROWS,
   BENCHMARK_ROWS,
   CATALOG_METRICS,
-  CPU_SPEED_CHART,
-  DIALECT_WER_CHART,
   HUGGINGFACE_COLLECTION_URL,
   LINEUP_SPECS,
-  MODEL_SIZE_CHART,
   ROADMAP_CATALOG_MODELS,
-  type ChartBarEntry,
 } from '../data/modelsData';
 import { LINKS, t, type Locale, type TranslationKey } from '../i18n/translations';
 import type { AppRoute } from '../lib/router';
@@ -25,6 +21,7 @@ import {
   ShieldOfflineIcon,
   StarIcon,
 } from './Icons';
+import { ModelComparisonCharts } from './ModelComparisonCharts';
 import { SiteHeader } from './SiteHeader';
 import { SkySurface } from './SkySurface';
 import { SkyWord } from './SkyWord';
@@ -36,89 +33,6 @@ export interface ModelsPageProps {
   toggleTheme: () => void;
   route: AppRoute;
   onNavigate: (target: string) => void;
-}
-
-interface BenchmarkBarCardProps {
-  locale: Locale;
-  title: string;
-  hint: string;
-  highlight: string;
-  entries: readonly ChartBarEntry[];
-}
-
-function BenchmarkBarCard({
-  locale,
-  title,
-  hint,
-  highlight,
-  entries,
-}: BenchmarkBarCardProps) {
-  return (
-    <article className="flex flex-col justify-between rounded-[24px] bg-[var(--surface-variant)] p-6">
-      <div>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-[16px] leading-[1.3] font-semibold tracking-[-0.016em] text-[var(--text-primary)]">
-              {title}
-            </h3>
-            <p className="mt-0.5 text-[12px] font-medium text-[var(--text-secondary)]">{hint}</p>
-          </div>
-          <span className="shrink-0 rounded-full bg-[var(--signature-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-on-signature-subtle)]">
-            {highlight}
-          </span>
-        </div>
-
-        <div className="mt-6 space-y-4">
-          {entries.map((entry) => {
-            const barClass =
-              entry.tone === 'primary'
-                ? 'bg-gradient-to-r from-[var(--signature)] to-[var(--signature-mid)]'
-                : entry.tone === 'secondary'
-                  ? 'bg-[var(--signature)]/45'
-                  : 'bg-[var(--text-secondary)]/35';
-
-            return (
-              <div key={entry.id}>
-                <div className="flex items-baseline justify-between gap-2 text-[13px]">
-                  <span
-                    className={`truncate ${
-                      entry.tone === 'primary'
-                        ? 'font-semibold text-[var(--text-primary)]'
-                        : 'font-medium text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    {entry.label}
-                  </span>
-                  <span className="shrink-0 tabular-nums">
-                    <span
-                      className={
-                        entry.tone === 'primary'
-                          ? 'font-semibold text-[var(--signature)]'
-                          : 'font-semibold text-[var(--text-primary)]'
-                      }
-                    >
-                      {entry.valueLabel[locale]}
-                    </span>
-                    {entry.subLabel && (
-                      <span className="ml-1.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                        {entry.subLabel[locale]}
-                      </span>
-                    )}
-                  </span>
-                </div>
-                <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg)]">
-                  <div
-                    className={`h-full rounded-full transition-all ${barClass}`}
-                    style={{ width: `${entry.percent}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </article>
-  );
 }
 
 export function ModelsPage({
@@ -547,36 +461,8 @@ export function ModelsPage({
           </p>
         </div>
 
-        {/* 3 Visual horizontal bar comparisons */}
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:mt-9 lg:grid-cols-3">
-          <BenchmarkBarCard
-            locale={locale}
-            title={t(locale, 'models.benchmarks.chart1.title')}
-            hint={t(locale, 'models.benchmarks.chart1.hint')}
-            highlight={t(locale, 'models.benchmarks.chart1.highlight', {
-              ratio: String(CATALOG_METRICS.cpuRatio),
-            })}
-            entries={CPU_SPEED_CHART}
-          />
-          <BenchmarkBarCard
-            locale={locale}
-            title={t(locale, 'models.benchmarks.chart2.title')}
-            hint={t(locale, 'models.benchmarks.chart2.hint')}
-            highlight={t(locale, 'models.benchmarks.chart2.highlight', {
-              ratio: String(CATALOG_METRICS.sizeRatio),
-            })}
-            entries={MODEL_SIZE_CHART}
-          />
-          <BenchmarkBarCard
-            locale={locale}
-            title={t(locale, 'models.benchmarks.chart3.title')}
-            hint={t(locale, 'models.benchmarks.chart3.hint')}
-            highlight={t(locale, 'models.benchmarks.chart3.highlight', {
-              delta: CATALOG_METRICS.miniDialectDelta[locale],
-            })}
-            entries={DIALECT_WER_CHART}
-          />
-        </div>
+        {/* Flagship LLM-style multi-axis benchmark comparison across all 7 public Breton models */}
+        <ModelComparisonCharts locale={locale} />
 
         {/* Complete responsive benchmark table */}
         <div className="mt-7">

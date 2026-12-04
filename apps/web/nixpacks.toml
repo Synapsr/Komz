@@ -1,0 +1,18 @@
+# Nixpacks build and runtime configuration for the Komz static web app.
+# Build path / root directory: apps/web
+
+providers = []
+
+[phases.setup]
+nixPkgs = ["nodejs_22", "pnpm", "caddy"]
+
+[phases.install]
+dependsOn = ["setup"]
+cmds = ["pnpm install --frozen-lockfile"]
+
+[phases.build]
+dependsOn = ["install"]
+cmds = ["pnpm run build"]
+
+[start]
+cmd = "caddy run --config Caddyfile --adapter caddyfile"

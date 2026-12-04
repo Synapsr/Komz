@@ -4,11 +4,11 @@
 providers = []
 
 [phases.setup]
-nixPkgs = ["nodejs_22", "pnpm", "caddy"]
+nixPkgs = ["nodejs_22", "caddy"]
 
 [phases.install]
 dependsOn = ["setup"]
-cmds = ["pnpm install --frozen-lockfile"]
+cmds = ["npm install -g pnpm@12.23.0", "pnpm install --frozen-lockfile"]
 
 [phases.build]
 dependsOn = ["install"]

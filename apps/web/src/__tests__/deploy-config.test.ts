@@ -35,12 +35,16 @@ describe('deployment configuration', () => {
 
       expect(setup).toContain('nixPkgs');
       expect(setup).toContain('"nodejs_22"');
-      expect(setup).toContain('"pnpm"');
       expect(setup).toContain('"caddy"');
+      expect(setup).not.toContain('"pnpm"');
 
       expect(install).toContain('dependsOn');
       expect(install).toContain('"setup"');
+      expect(install).toContain('npm install -g pnpm@12.23.0');
       expect(install).toContain('pnpm install --frozen-lockfile');
+      expect(install.indexOf('npm install -g pnpm@12.23.0')).toBeLessThan(
+        install.indexOf('pnpm install --frozen-lockfile')
+      );
 
       expect(build).toContain('dependsOn');
       expect(build).toContain('"install"');

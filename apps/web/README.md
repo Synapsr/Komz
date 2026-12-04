@@ -32,6 +32,6 @@ The production build outputs a static site in `apps/web/dist/` ready for any sta
 `apps/web/nixpacks.toml` and `apps/web/Caddyfile` configure static deployment with Nixpacks and Caddy:
 
 - **Root / build directory**: `apps/web`
-- **Build**: installs dependencies with `pnpm install --frozen-lockfile` and builds the static bundle with `pnpm run build` into `dist/`
+- **Build**: installs `pnpm@12.23.0`, runs `pnpm install --frozen-lockfile`, and builds the static bundle with `pnpm run build` into `dist/`
 - **Serve**: starts Caddy via `caddy run --config Caddyfile --adapter caddyfile`
 - **Port**: listens on `PORT` when provided, defaulting to `80` (`:{$PORT:80}`)

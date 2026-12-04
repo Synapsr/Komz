@@ -1,6 +1,7 @@
 package com.synapsr.komz
 
 import com.synapsr.komz.asr.ModelPackConfig
+import com.synapsr.komz.data.model.DownloadChunkYieldException
 import com.synapsr.komz.data.model.InsufficientDiskSpaceException
 import com.synapsr.komz.data.model.ModelPack
 import com.synapsr.komz.data.model.ModelPackManager
@@ -299,6 +300,60 @@ class ModelPackManagerTest {
             assertEquals("bytes=10-", req.getHeader("Range"))
             assertEquals(fullPayload.size.toLong(), total)
             assertEquals(String(fullPayload), target.readText())
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun resumableFileDownloaderYieldsOnChunkBudgetAndResumesCleanly() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val fullPayload = ByteArray(150_000) { idx -> (idx % 251).toByte() }
+            val target = File(tempFolder.root, "chunked.bin")
+
+            // Chunk 1: full stream returned, downloader yields after reading first buffer (~64 KB)
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(200)
+                    .setBody(Buffer().write(fullPayload))
+            )
+
+            var reads = 0
+            try {
+                ResumableFileDownloader.downloadFileResumable(
+                    httpClient = OkHttpClient(),
+                    url = server.url("/large.bin").toString(),
+                    targetFile = target,
+                    shouldYieldChunk = { reads++ >= 1 }
+                ) { _, _ -> }
+                fail("Expected DownloadChunkYieldException")
+            } catch (_: DownloadChunkYieldException) {
+                // Expected chunk yield before WorkManager execution limit
+            }
+
+            val partialLen = target.length().toInt()
+            assertTrue("Expected partial bytes flushed to disk before yielding", partialLen in 1 until fullPayload.size)
+
+            // Chunk 2: WorkManager retry resumes seamlessly from Range: bytes=<partialLen>-
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(206)
+                    .setBody(Buffer().write(fullPayload.copyOfRange(partialLen, fullPayload.size)))
+            )
+
+            val finalTotal = ResumableFileDownloader.downloadFileResumable(
+                httpClient = OkHttpClient(),
+                url = server.url("/large.bin").toString(),
+                targetFile = target
+            ) { _, _ -> }
+
+            server.takeRequest() // first request
+            val resumeReq = server.takeRequest()
+            assertEquals("bytes=$partialLen-", resumeReq.getHeader("Range"))
+            assertEquals(fullPayload.size.toLong(), finalTotal)
+            assertTrue(fullPayload.contentEquals(target.readBytes()))
         } finally {
             server.shutdown()
         }

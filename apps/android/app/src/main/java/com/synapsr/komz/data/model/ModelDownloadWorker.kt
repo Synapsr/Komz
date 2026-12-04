@@ -8,10 +8,14 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.synapsr.komz.KomzApplication
@@ -30,6 +34,9 @@ import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 
 enum class DownloadPhase {
@@ -72,6 +79,8 @@ object ModelDownloadTracker {
     }
 }
 
+class DownloadChunkYieldException : IOException("Yielding download chunk for WorkManager continuation")
+
 /**
  * Resumable HTTP Range downloader helper, separated for direct JVM unit testing with MockWebServer.
  */
@@ -80,6 +89,7 @@ object ResumableFileDownloader {
         httpClient: OkHttpClient,
         url: String,
         targetFile: File,
+        shouldYieldChunk: () -> Boolean = { false },
         onBytesAdvanced: suspend (totalFileBytes: Long, expectedFileTotal: Long?) -> Unit
     ): Long = withContext(Dispatchers.IO) {
         targetFile.parentFile?.mkdirs()
@@ -118,6 +128,11 @@ object ResumableFileDownloader {
                     val buffer = ByteArray(64 * 1024)
                     while (true) {
                         coroutineContext.ensureActive()
+                        if (shouldYieldChunk()) {
+                            output.flush()
+                            onBytesAdvanced(writtenTotal, expectedTotal)
+                            throw DownloadChunkYieldException()
+                        }
                         val read = input.read(buffer)
                         if (read <= 0) break
                         output.write(buffer, 0, read)
@@ -165,27 +180,37 @@ class ModelDownloadWorker(
 
         val displayName = pack.localizedName()
         val notifId = notificationId(pack.id)
+        val chunkDeadlineMs = System.currentTimeMillis() + MAX_CHUNK_DURATION_MS
+        val shouldYieldChunk: () -> Boolean = { System.currentTimeMillis() >= chunkDeadlineMs }
+        explicitlyCancelledPacks.remove(pack.id)
 
         ensureNotificationChannel()
+
+        val workDir = File(packManager.downloadsDir, ModelPackManager.sanitizePackId(pack.id)).apply {
+            mkdirs()
+        }
+        val initialDownloadedBytes = computeExistingDownloadedBytes(pack, workDir)
 
         ModelDownloadTracker.update(
             ModelDownloadProgress(
                 packId = pack.id,
                 phase = DownloadPhase.DOWNLOADING,
-                downloadedBytes = 0L,
+                downloadedBytes = initialDownloadedBytes,
                 totalBytes = totalSize
             )
         )
 
-        val workDir = File(packManager.downloadsDir, ModelPackManager.sanitizePackId(pack.id)).apply {
-            mkdirs()
-        }
-
+        var keepNotificationForContinuation = false
         return try {
+            val initialPct = if (totalSize > 0L) {
+                ((initialDownloadedBytes * 100L) / totalSize).toInt().coerceIn(0, 100)
+            } else {
+                0
+            }
             updateNotificationSafe(
                 notifId = notifId,
                 title = applicationContext.getString(R.string.packs_download_notification_title, displayName),
-                percent = 0,
+                percent = initialPct,
                 indeterminate = totalSize <= 0L
             )
 
@@ -199,7 +224,8 @@ class ModelDownloadWorker(
                 ResumableFileDownloader.downloadFileResumable(
                     httpClient = httpClient,
                     url = archive.url,
-                    targetFile = partFile
+                    targetFile = partFile,
+                    shouldYieldChunk = shouldYieldChunk
                 ) { downloaded, expected ->
                     val denom = totalSize.takeIf { it > 0L } ?: expected ?: 0L
                     ModelDownloadTracker.update(
@@ -261,7 +287,8 @@ class ModelDownloadWorker(
                     ResumableFileDownloader.downloadFileResumable(
                         httpClient = httpClient,
                         url = fileSpec.url,
-                        targetFile = destFile
+                        targetFile = destFile,
+                        shouldYieldChunk = shouldYieldChunk
                     ) { fileDownloaded, _ ->
                         val aggregate = completedPreviousFilesBytes + fileDownloaded
                         ModelDownloadTracker.update(
@@ -335,14 +362,28 @@ class ModelDownloadWorker(
                 )
             )
             Result.success()
-        } catch (_: CancellationException) {
-            ModelDownloadTracker.update(
-                ModelDownloadProgress(
-                    packId = pack.id,
-                    phase = DownloadPhase.CANCELLED
+        } catch (_: DownloadChunkYieldException) {
+            // Bounded chunk completed safely before WorkManager's 10-minute execution cap;
+            // keep partial files on disk and ask WorkManager to resume via HTTP Range.
+            keepNotificationForContinuation = true
+            Result.retry()
+        } catch (e: CancellationException) {
+            val isExplicitUserCancel = explicitlyCancelledPacks.remove(pack.id) ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    stopReason == WorkInfo.STOP_REASON_CANCELLED_BY_APP)
+            if (isExplicitUserCancel) {
+                ModelDownloadTracker.update(
+                    ModelDownloadProgress(
+                        packId = pack.id,
+                        phase = DownloadPhase.CANCELLED
+                    )
                 )
-            )
-            Result.failure()
+                Result.failure()
+            } else {
+                // Preempted by OS / JobScheduler (e.g. constraint change or execution quota):
+                // keep partial files on disk and propagate cancellation so WorkManager reschedules.
+                throw e
+            }
         } catch (e: InsufficientDiskSpaceException) {
             val req = android.text.format.Formatter.formatShortFileSize(applicationContext, e.requiredBytes)
             val avail = android.text.format.Formatter.formatShortFileSize(applicationContext, e.availableBytes)
@@ -377,8 +418,18 @@ class ModelDownloadWorker(
             )
             Result.failure(Data.Builder().putString(KEY_ERROR, msg).build())
         } finally {
-            cancelNotificationSafe(notifId)
+            if (!keepNotificationForContinuation) {
+                cancelNotificationSafe(notifId)
+            }
         }
+    }
+
+    private fun computeExistingDownloadedBytes(pack: ModelPack, workDir: File): Long = when {
+        pack.isArchivePack -> File(workDir, "archive.tar.bz2.part").takeIf { it.isFile }?.length() ?: 0L
+        pack.isPerFilePack -> pack.files.orEmpty().sumOf { spec ->
+            File(workDir, spec.name).takeIf { it.isFile }?.length() ?: 0L
+        }
+        else -> 0L
     }
 
     private fun updateNotificationSafe(
@@ -427,8 +478,13 @@ class ModelDownloadWorker(
         const val KEY_ERROR = "error"
         private const val CHANNEL_ID = "komz_model_downloads"
         private const val NOTIFICATION_ID_BASE = 4100
+        // Yield cleanly before WorkManager's 10-minute standard worker execution limit
+        // so large downloads on slow links continue seamlessly via HTTP Range resumption.
+        private const val MAX_CHUNK_DURATION_MS = 8L * 60L * 1000L
 
         private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
+        private val explicitlyCancelledPacks: MutableSet<String> =
+            Collections.newSetFromMap(ConcurrentHashMap())
 
         private fun notificationId(packId: String): Int =
             NOTIFICATION_ID_BASE + (packId.hashCode() and 0x0FFF)
@@ -436,11 +492,17 @@ class ModelDownloadWorker(
         fun workName(packId: String): String = "model_download_$packId"
 
         fun enqueue(context: Context, pack: ModelPack) {
+            explicitlyCancelledPacks.remove(pack.id)
             val input = Data.Builder()
                 .putString(KEY_PACK_JSON, json.encodeToString(ModelPack.serializer(), pack))
                 .build()
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
             val request = OneTimeWorkRequestBuilder<ModelDownloadWorker>()
                 .setInputData(input)
+                .setConstraints(constraints)
+                .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(
                 workName(pack.id),
@@ -450,6 +512,7 @@ class ModelDownloadWorker(
         }
 
         fun cancel(context: Context, packId: String) {
+            explicitlyCancelledPacks.add(packId)
             WorkManager.getInstance(context).cancelUniqueWork(workName(packId))
             runCatching {
                 context.getSystemService(NotificationManager::class.java)

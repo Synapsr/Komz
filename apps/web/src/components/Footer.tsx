@@ -1,10 +1,16 @@
 import type { MouseEvent } from 'react';
-import { LINKS, t, type Locale } from '../i18n/translations';
+import { LINKS, SUPPORTED_LOCALES, t, type Locale } from '../i18n/translations';
 import type { ThemeMode } from '../lib/theme';
 import { DownloadIcon, GitHubIcon, MoonIcon, StarIcon, SunIcon } from './Icons';
 import { KomzMark } from './KomzLogo';
 import { SkySurface } from './SkySurface';
 import { SkyWord } from './SkyWord';
+
+const LOCALE_TITLES: Record<Locale, string> = {
+  fr: 'Français',
+  br: 'Brezhoneg',
+  en: 'English',
+};
 
 export interface FooterProps {
   locale: Locale;
@@ -143,30 +149,22 @@ export function Footer({ locale, setLocale, theme, toggleTheme, onNavigate }: Fo
                   aria-label={t(locale, 'nav.switchLang')}
                   className="inline-flex items-center rounded-full border border-white/20 bg-black/15 p-0.5 text-[12px] font-semibold backdrop-blur-md"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setLocale('fr')}
-                    aria-pressed={locale === 'fr'}
-                    className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
-                      locale === 'fr'
-                        ? 'bg-white text-[#0A0A0B]'
-                        : 'text-white/85 hover:text-white'
-                    }`}
-                  >
-                    FR
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLocale('en')}
-                    aria-pressed={locale === 'en'}
-                    className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
-                      locale === 'en'
-                        ? 'bg-white text-[#0A0A0B]'
-                        : 'text-white/85 hover:text-white'
-                    }`}
-                  >
-                    EN
-                  </button>
+                  {SUPPORTED_LOCALES.map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      title={LOCALE_TITLES[code]}
+                      onClick={() => setLocale(code)}
+                      aria-pressed={locale === code}
+                      className={`cursor-pointer rounded-full px-2.5 py-1 uppercase transition-colors ${
+                        locale === code
+                          ? 'bg-white text-[#0A0A0B]'
+                          : 'text-white/85 hover:text-white'
+                      }`}
+                    >
+                      {code.toUpperCase()}
+                    </button>
+                  ))}
                 </div>
 
                 <button

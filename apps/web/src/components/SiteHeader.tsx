@@ -1,9 +1,15 @@
 import type { MouseEvent } from 'react';
-import { t, type Locale } from '../i18n/translations';
+import { SUPPORTED_LOCALES, t, type Locale } from '../i18n/translations';
 import type { AppRoute } from '../lib/router';
 import type { ThemeMode } from '../lib/theme';
 import { MoonIcon, SunIcon } from './Icons';
 import { KomzMark } from './KomzLogo';
+
+const LOCALE_TITLES: Record<Locale, string> = {
+  fr: 'Français',
+  br: 'Brezhoneg',
+  en: 'English',
+};
 
 export interface SiteHeaderProps {
   locale: Locale;
@@ -39,17 +45,17 @@ export function SiteHeader({
   const isModels = route === 'models';
 
   return (
-    <header className="mx-auto flex max-w-[1100px] items-center justify-between gap-2 px-4 pt-4 sm:gap-3 sm:px-8 sm:pt-6">
+    <header className="mx-auto flex max-w-[1100px] items-center justify-between gap-1.5 px-3.5 pt-4 sm:gap-3 sm:px-8 sm:pt-6">
       <a
         href="/"
         onClick={handleLinkClick('/')}
-        className="inline-flex shrink-0 items-center gap-2 rounded-full py-1 pr-1.5 text-white transition-opacity hover:opacity-90 sm:gap-2.5 sm:pr-2"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-full py-1 pr-1 text-white transition-opacity hover:opacity-90 sm:gap-2.5 sm:pr-2"
       >
-        <KomzMark size={30} className="shadow-sm" />
-        <span className="text-[18px] font-semibold tracking-[-0.028em] sm:text-[19px]">Komz</span>
+        <KomzMark size={28} className="shadow-sm sm:h-[30px] sm:w-[30px]" />
+        <span className="text-[17px] font-semibold tracking-[-0.028em] sm:text-[19px]">Komz</span>
       </a>
 
-      <nav aria-label="Navigation" className="flex items-center gap-1.5 sm:gap-2">
+      <nav aria-label="Navigation" className="flex items-center gap-1 sm:gap-2">
         <a
           href="/#download"
           onClick={handleLinkClick('/#download')}
@@ -63,7 +69,7 @@ export function SiteHeader({
           href="/models"
           onClick={handleLinkClick('/models')}
           aria-current={isModels ? 'page' : undefined}
-          className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors sm:px-3.5 sm:text-[14px] ${
+          className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition-colors sm:px-3.5 sm:text-[14px] ${
             isModels
               ? 'bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-md'
               : 'border border-white/20 bg-black/15 text-white/95 backdrop-blur-md hover:bg-white/18 hover:text-white sm:border-transparent sm:bg-transparent sm:text-white/88 sm:backdrop-blur-none sm:hover:bg-white/12'
@@ -88,32 +94,26 @@ export function SiteHeader({
           {t(locale, 'nav.about')}
         </a>
 
-        {/* FR / EN language switcher (FR default, no machine-translated Breton) */}
+        {/* FR · BR · EN language switcher */}
         <div
           role="group"
           aria-label={t(locale, 'nav.switchLang')}
-          className="ml-0.5 inline-flex shrink-0 items-center rounded-full border border-white/20 bg-black/15 p-0.5 text-[12px] font-semibold backdrop-blur-md sm:ml-1"
+          className="ml-0.5 inline-flex shrink-0 items-center rounded-full border border-white/20 bg-black/15 p-0.5 text-[11px] font-semibold backdrop-blur-md sm:ml-1 sm:text-[12px]"
         >
-          <button
-            type="button"
-            onClick={() => setLocale('fr')}
-            aria-pressed={locale === 'fr'}
-            className={`cursor-pointer rounded-full px-2 py-1 transition-colors sm:px-2.5 ${
-              locale === 'fr' ? 'bg-white text-[#0A0A0B]' : 'text-white/85 hover:text-white'
-            }`}
-          >
-            FR
-          </button>
-          <button
-            type="button"
-            onClick={() => setLocale('en')}
-            aria-pressed={locale === 'en'}
-            className={`cursor-pointer rounded-full px-2 py-1 transition-colors sm:px-2.5 ${
-              locale === 'en' ? 'bg-white text-[#0A0A0B]' : 'text-white/85 hover:text-white'
-            }`}
-          >
-            EN
-          </button>
+          {SUPPORTED_LOCALES.map((code) => (
+            <button
+              key={code}
+              type="button"
+              title={LOCALE_TITLES[code]}
+              onClick={() => setLocale(code)}
+              aria-pressed={locale === code}
+              className={`cursor-pointer rounded-full px-1.5 py-1 uppercase transition-colors sm:px-2.5 ${
+                locale === code ? 'bg-white text-[#0A0A0B]' : 'text-white/85 hover:text-white'
+              }`}
+            >
+              {code.toUpperCase()}
+            </button>
+          ))}
         </div>
 
         {/* Light / Dark theme toggle */}

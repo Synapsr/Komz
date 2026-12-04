@@ -84,19 +84,31 @@ export const MODELS_CATALOG = rawModelsCatalog as unknown as ModelsCatalog;
 
 export const HUGGINGFACE_COLLECTION_URL = MODELS_CATALOG.huggingface_collection;
 
-function localized(fr: string, en: string): Record<Locale, string> {
-  return { fr, en };
+function localized(fr: string, en: string, br: string = fr): Record<Locale, string> {
+  return { fr, br, en };
+}
+
+function localizedBy(fn: (locale: Locale) => string): Record<Locale, string> {
+  return {
+    fr: fn('fr'),
+    br: fn('br'),
+    en: fn('en'),
+  };
+}
+
+function usesFrenchNumberStyle(locale: Locale): boolean {
+  return locale === 'fr' || locale === 'br';
 }
 
 function formatNumber(value: number, locale: Locale, decimals: number): string {
   const [rawInt, frac] = value.toFixed(decimals).split('.');
   const isNegative = rawInt.startsWith('-');
   const digits = isNegative ? rawInt.slice(1) : rawInt;
-  const sep = locale === 'fr' ? ' ' : ',';
+  const sep = usesFrenchNumberStyle(locale) ? ' ' : ',';
   const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
   const signed = isNegative ? `-${grouped}` : grouped;
   if (!frac) return signed;
-  return `${signed}${locale === 'fr' ? ',' : '.'}${frac}`;
+  return `${signed}${usesFrenchNumberStyle(locale) ? ',' : '.'}${frac}`;
 }
 
 function formatSpeedFactor(value: number, locale: Locale): string {
@@ -113,18 +125,18 @@ function formatSpeed(value: number, locale: Locale): string {
 
 function formatSizeMb(valueMb: number, locale: Locale, prefix = ''): string {
   const decimals = Number.isInteger(valueMb) ? 0 : 1;
-  const unit = locale === 'fr' ? 'Mo' : 'MB';
+  const unit = usesFrenchNumberStyle(locale) ? 'Mo' : 'MB';
   return `${prefix}${formatNumber(valueMb, locale, decimals)} ${unit}`;
 }
 
 function formatSizeGb(valueMb: number, locale: Locale): string {
-  const unit = locale === 'fr' ? 'Go' : 'GB';
+  const unit = usesFrenchNumberStyle(locale) ? 'Go' : 'GB';
   return `${formatNumber(valueMb / 1000, locale, 1)} ${unit}`;
 }
 
 function formatPercent(value: number, locale: Locale, decimals = 2): string {
   const formatted = formatNumber(value, locale, decimals);
-  return locale === 'fr' ? `${formatted} %` : `${formatted}%`;
+  return usesFrenchNumberStyle(locale) ? `${formatted} %` : `${formatted}%`;
 }
 
 function formatRadioFrPercent(value: number, locale: Locale): string {
@@ -387,33 +399,32 @@ export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
       `${formatSizeMb(miniV3.size_mb_int8, 'en')} (INT8)`
     ),
     cpu: CATALOG_METRICS.miniCpuSpeed,
-    cpuDetail: localized('4 cœurs', '4 cores'),
+    cpuDetail: localized('4 cœurs', '4 cores', '4 c’halon'),
     gpu: CATALOG_METRICS.miniGpuSpeed,
-    selaouGold: localized(
-      formatPercent(miniBench.selaou_gold_wer_int8!, 'fr'),
-      formatPercent(miniBench.selaou_gold_wer_int8!, 'en')
-    ),
+    selaouGold: localizedBy((locale) => formatPercent(miniBench.selaou_gold_wer_int8!, locale)),
     selaouGoldNote:
       miniBench.selaou_gold_wer_bf16 !== undefined
         ? localized(
             `BF16 : ${formatPercent(miniBench.selaou_gold_wer_bf16, 'fr')}`,
-            `BF16: ${formatPercent(miniBench.selaou_gold_wer_bf16, 'en')}`
+            `BF16: ${formatPercent(miniBench.selaou_gold_wer_bf16, 'en')}`,
+            `BF16 : ${formatPercent(miniBench.selaou_gold_wer_bf16, 'br')}`
           )
         : undefined,
     publicGold: CATALOG_METRICS.miniPublicGoldWer,
     publicGoldNote: localized(
       `${formatDeltaPts(miniDialectDelta, 'fr')} vs Whisper`,
-      `${formatDeltaPts(miniDialectDelta, 'en')} vs Whisper`
+      `${formatDeltaPts(miniDialectDelta, 'en')} vs Whisper`,
+      `${formatDeltaPts(miniDialectDelta, 'br')} e-keñver Whisper`
     ),
-    cv22: localized(
-      formatWerCer(miniBench.cv22_test_wer_int8!, miniBench.cv22_test_cer_int8, 'fr'),
-      formatWerCer(miniBench.cv22_test_wer_int8!, miniBench.cv22_test_cer_int8, 'en')
+    cv22: localizedBy((locale) =>
+      formatWerCer(miniBench.cv22_test_wer_int8!, miniBench.cv22_test_cer_int8, locale)
     ),
     cv22Note:
       miniBench.cv22_test_wer_bf16 !== undefined
         ? localized(
             `BF16 : ${formatWerCer(miniBench.cv22_test_wer_bf16, miniBench.cv22_test_cer_bf16, 'fr')}`,
-            `BF16: ${formatWerCer(miniBench.cv22_test_wer_bf16, miniBench.cv22_test_cer_bf16, 'en')}`
+            `BF16: ${formatWerCer(miniBench.cv22_test_wer_bf16, miniBench.cv22_test_cer_bf16, 'en')}`,
+            `BF16 : ${formatWerCer(miniBench.cv22_test_wer_bf16, miniBench.cv22_test_cer_bf16, 'br')}`
           )
         : undefined,
     radioFr: CATALOG_METRICS.miniRadioFr,
@@ -424,35 +435,23 @@ export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
     name: proV3.name,
     huggingfaceUrl: proV3.huggingface_url,
     params: `${proV3.params_m}M`,
-    size: localized(
-      `${formatSizeMb(proV3.size_mb_int8, 'fr')} (INT8)`,
-      `${formatSizeMb(proV3.size_mb_int8, 'en')} (INT8)`
-    ),
+    size: localizedBy((locale) => `${formatSizeMb(proV3.size_mb_int8, locale)} (INT8)`),
     cpu: CATALOG_METRICS.proCpuSpeed,
-    cpuDetail: localized('4 cœurs', '4 cores'),
+    cpuDetail: localized('4 cœurs', '4 cores', '4 c’halon'),
     gpu: CATALOG_METRICS.proGpuSpeed,
-    selaouGold: localized(
-      formatPercent(proBench.selaou_gold_wer_bf16!, 'fr'),
-      formatPercent(proBench.selaou_gold_wer_bf16!, 'en')
-    ),
+    selaouGold: localizedBy((locale) => formatPercent(proBench.selaou_gold_wer_bf16!, locale)),
     selaouGoldNote:
       proBench.selaou_gold_cer_bf16 !== undefined
-        ? localized(
-            `BF16 · CER ${formatPercent(proBench.selaou_gold_cer_bf16, 'fr')}`,
-            `BF16 · CER ${formatPercent(proBench.selaou_gold_cer_bf16, 'en')}`
-          )
+        ? localizedBy((locale) => `BF16 · CER ${formatPercent(proBench.selaou_gold_cer_bf16!, locale)}`)
         : undefined,
-    publicGold: localized(
-      formatPercent(proPublicGoldWer, 'fr'),
-      formatPercent(proPublicGoldWer, 'en')
-    ),
+    publicGold: localizedBy((locale) => formatPercent(proPublicGoldWer, locale)),
     publicGoldNote: localized(
       `CER ${formatPercent(proPublicGoldCer, 'fr')} (meilleur)`,
-      `CER ${formatPercent(proPublicGoldCer, 'en')} (best)`
+      `CER ${formatPercent(proPublicGoldCer, 'en')} (best)`,
+      `CER ${formatPercent(proPublicGoldCer, 'br')} (gwellañ)`
     ),
-    cv22: localized(
-      formatWerCer(proBench.cv22_test_wer_bf16!, proBench.cv22_test_cer_bf16, 'fr'),
-      formatWerCer(proBench.cv22_test_wer_bf16!, proBench.cv22_test_cer_bf16, 'en')
+    cv22: localizedBy((locale) =>
+      formatWerCer(proBench.cv22_test_wer_bf16!, proBench.cv22_test_cer_bf16, locale)
     ),
     radioFr: CATALOG_METRICS.proRadioFr,
     hallucinations: proV3.repetition_loops === 0 ? 'zero' : 'none',
@@ -462,15 +461,9 @@ export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
     name: baseline.id,
     isBaseline: true,
     params: `${baseline.params_m}M`,
-    size: localized(
-      `${formatSizeMb(baseline.size_mb, 'fr')} (FP16)`,
-      `${formatSizeMb(baseline.size_mb, 'en')} (FP16)`
-    ),
-    cpu: localized(
-      formatSpeed(baseline.speed_cpu_x, 'fr'),
-      formatSpeed(baseline.speed_cpu_x, 'en')
-    ),
-    cpuDetail: localized('8 cœurs', '8 cores'),
+    size: localizedBy((locale) => `${formatSizeMb(baseline.size_mb, locale)} (FP16)`),
+    cpu: localizedBy((locale) => formatSpeed(baseline.speed_cpu_x, locale)),
+    cpuDetail: localized('8 cœurs', '8 cores', '8 kalon'),
     gpu: localized(
       formatSpeed(baseline.speed_gpu_x, 'fr'),
       formatSpeed(baseline.speed_gpu_x, 'en')
@@ -544,7 +537,7 @@ export const CPU_SPEED_CHART: readonly ChartBarEntry[] = [
     id: 'mini-v3',
     label: miniV3.name,
     valueLabel: CATALOG_METRICS.miniCpuSpeed,
-    subLabel: localized('4 cœurs', '4 cores'),
+    subLabel: localized('4 cœurs', '4 cores', '4 c’halon'),
     percent: Number(((miniCpuSpeed / maxCpuSpeed) * 100).toFixed(1)),
     tone: 'primary',
   },
@@ -552,18 +545,15 @@ export const CPU_SPEED_CHART: readonly ChartBarEntry[] = [
     id: 'pro-v3',
     label: proV3.name,
     valueLabel: CATALOG_METRICS.proCpuSpeed,
-    subLabel: localized('4 cœurs', '4 cores'),
+    subLabel: localized('4 cœurs', '4 cores', '4 c’halon'),
     percent: Number(((proCpuSpeed / maxCpuSpeed) * 100).toFixed(1)),
     tone: 'secondary',
   },
   {
     id: 'whisper-baseline',
     label: baseline.id,
-    valueLabel: localized(
-      formatSpeed(baseline.speed_cpu_x, 'fr'),
-      formatSpeed(baseline.speed_cpu_x, 'en')
-    ),
-    subLabel: localized('8 cœurs', '8 cores'),
+    valueLabel: localizedBy((locale) => formatSpeed(baseline.speed_cpu_x, locale)),
+    subLabel: localized('8 cœurs', '8 cores', '8 kalon'),
     percent: Math.max(4, Number(((baseline.speed_cpu_x / maxCpuSpeed) * 100).toFixed(1))),
     tone: 'baseline',
   },

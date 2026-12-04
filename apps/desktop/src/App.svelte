@@ -45,7 +45,11 @@
     EMPTY_LIVE_TRANSCRIPT,
     type LiveTranscriptState,
   } from "./lib/liveTranscript";
-  import { FALLBACK_CATALOG, findAvailableVoiceUpdate } from "./lib/models";
+  import {
+    DEFAULT_FEEDBACK_URL,
+    FALLBACK_CATALOG,
+    findAvailableVoiceUpdate,
+  } from "./lib/models";
   import type {
     AppBootstrapState,
     AppSettings,
@@ -68,7 +72,7 @@
     uiLanguage: "fr",
     theme: "system",
     inputDevice: null,
-    feedbackUrl: "",
+    feedbackUrl: DEFAULT_FEEDBACK_URL,
     catalogUrl: "",
     onboardingCompleted: false,
     feedbackConsentAccepted: false,

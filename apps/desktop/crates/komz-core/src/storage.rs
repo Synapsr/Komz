@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 
 pub const DEFAULT_CONSENT_VERSION: &str = "2026-12-01";
+pub const DEFAULT_FEEDBACK_URL: &str = "https://feedback.komz.synapsr.io";
 pub const MAX_HISTORY_ITEMS: usize = 500;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -69,12 +70,17 @@ fn default_theme() -> String {
     "system".to_string()
 }
 
-fn default_feedback_url() -> String {
-    option_env!("KOMZ_FEEDBACK_URL")
-        .unwrap_or("")
-        .trim()
+fn resolve_feedback_url(override_url: Option<&str>) -> String {
+    override_url
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(DEFAULT_FEEDBACK_URL)
         .trim_end_matches('/')
         .to_string()
+}
+
+pub fn default_feedback_url() -> String {
+    resolve_feedback_url(option_env!("KOMZ_FEEDBACK_URL"))
 }
 
 fn generate_client_id() -> String {
@@ -212,8 +218,16 @@ impl LocalStore {
         }
         let raw = fs::read_to_string(&p)?;
         let mut settings: AppSettings = serde_json::from_str(&raw)?;
+        let mut changed = false;
         if settings.client_id.trim().is_empty() {
             settings.client_id = generate_client_id();
+            changed = true;
+        }
+        if settings.feedback_url.trim().is_empty() {
+            settings.feedback_url = default_feedback_url();
+            changed = true;
+        }
+        if changed {
             write_json_atomic(&p, &settings)?;
         }
         Ok(settings)
@@ -332,6 +346,48 @@ pub(crate) fn write_json_atomic<T: Serialize + ?Sized>(path: &Path, value: &T) -
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    #[test]
+    fn default_feedback_url_is_production_komz_server() {
+        assert_eq!(DEFAULT_FEEDBACK_URL, "https://feedback.komz.synapsr.io");
+        assert_eq!(resolve_feedback_url(None), "https://feedback.komz.synapsr.io");
+        assert_eq!(
+            resolve_feedback_url(Some("   ")),
+            "https://feedback.komz.synapsr.io"
+        );
+        assert_eq!(
+            resolve_feedback_url(Some(" https://staging.example.org/ ")),
+            "https://staging.example.org"
+        );
+
+        let expected = resolve_feedback_url(option_env!("KOMZ_FEEDBACK_URL"));
+        assert_eq!(default_feedback_url(), expected);
+        assert_eq!(AppSettings::default().feedback_url, expected);
+        if option_env!("KOMZ_FEEDBACK_URL")
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .is_none()
+        {
+            assert_eq!(default_feedback_url(), "https://feedback.komz.synapsr.io");
+        }
+    }
+
+    #[test]
+    fn legacy_settings_json_migrates_empty_feedback_url_to_default() {
+        let tmp = tempdir().unwrap();
+        let legacy_json = r#"{
+          "activePackId": "komz-mini-v3",
+          "uiLanguage": "fr",
+          "theme": "system",
+          "feedbackUrl": "",
+          "onboardingCompleted": true,
+          "clientId": "legacy-id"
+        }"#;
+        fs::write(tmp.path().join("settings.json"), legacy_json).unwrap();
+        let store = LocalStore::new(tmp.path().to_path_buf()).unwrap();
+        let loaded = store.load_settings().unwrap();
+        assert_eq!(loaded.feedback_url, default_feedback_url());
+    }
 
     #[test]
     fn settings_persists_anonymous_client_id_and_feedback_consent() {

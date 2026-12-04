@@ -5,9 +5,7 @@ use komz_core::asr::{
 };
 use komz_core::audio::decode_audio_file_to_16k;
 use komz_core::catalog::{available_disk_space, is_legacy_french_pack_id, Catalog};
-use komz_core::feedback::{
-    build_feedback_metadata, initial_status_after_flush, QueueFlushReport,
-};
+use komz_core::feedback::{build_feedback_metadata, QueueFlushReport};
 use komz_core::installer::{
     delete_pack as core_delete_pack, install_pack, list_installed_packs, InstalledPack,
 };
@@ -617,42 +615,65 @@ pub async fn submit_feedback(
         .enqueue_wav_file(history_id.clone(), &wav_path, metadata)
         .map_err(|e| e.to_string())?;
 
-    let report = state
-        .feedback_queue
-        .flush(&settings.feedback_url, true)
-        .await
-        .map_err(|e| e.to_string())?;
-
-    let status = initial_status_after_flush(&history_id, &report);
-
-    for sent_id in &report.sent {
-        let _ = state
-            .store
-            .update_history_feedback_status(sent_id, FeedbackStatus::Sent);
-    }
-    for failed_id in &report.failed_permanently {
-        let _ = state
-            .store
-            .update_history_feedback_status(failed_id, FeedbackStatus::Failed);
-    }
+    let pending_count = state.feedback_queue.list().map(|q| q.len()).unwrap_or(1);
+    let server_unconfigured = settings.feedback_url.trim().is_empty();
+    let initial_status = if server_unconfigured {
+        FeedbackStatus::Unconfigured
+    } else {
+        FeedbackStatus::Queued
+    };
 
     let updated = state
         .store
-        .update_history_feedback(&history_id, rating, normalized_correction, status)
+        .update_history_feedback(&history_id, rating, normalized_correction, initial_status)
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "Transcription item not found.".to_string())?;
 
     let _ = app.emit(
         "feedback:queue_updated",
-        FeedbackQueueEvent {
-            pending_count: report.remaining,
-        },
+        FeedbackQueueEvent { pending_count },
     );
+
+    // Flush in the background so offline/unreachable servers never block the UI.
+    if !server_unconfigured {
+        let bg_state = state.inner().clone();
+        let bg_app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Ok(fresh_settings) = bg_state.store.load_settings() {
+                if fresh_settings.feedback_consent_accepted
+                    && !fresh_settings.feedback_url.trim().is_empty()
+                {
+                    if let Ok(report) = bg_state
+                        .feedback_queue
+                        .flush(&fresh_settings.feedback_url, true)
+                        .await
+                    {
+                        for sent_id in &report.sent {
+                            let _ = bg_state
+                                .store
+                                .update_history_feedback_status(sent_id, FeedbackStatus::Sent);
+                        }
+                        for failed_id in &report.failed_permanently {
+                            let _ = bg_state
+                                .store
+                                .update_history_feedback_status(failed_id, FeedbackStatus::Failed);
+                        }
+                        let _ = bg_app.emit(
+                            "feedback:queue_updated",
+                            FeedbackQueueEvent {
+                                pending_count: report.remaining,
+                            },
+                        );
+                    }
+                }
+            }
+        });
+    }
 
     Ok(FeedbackSubmitResponse {
         history_item: updated,
-        pending_count: report.remaining,
-        server_unconfigured: report.unconfigured,
+        pending_count,
+        server_unconfigured,
     })
 }
 

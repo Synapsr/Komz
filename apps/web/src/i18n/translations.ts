@@ -5,6 +5,12 @@ export const SUPPORTED_LOCALES: readonly Locale[] = ['fr', 'en'] as const;
 export const LINKS = {
   github: 'https://github.com/Synapsr/Komz',
   synapsr: 'https://github.com/Synapsr',
+  synapsrSite: 'https://synapsr.io',
+  lumySite: 'https://lumy.bzh',
+  lumyRadio: 'https://lumyradio.fr/',
+  lumyCloud: 'https://lumy.cloud/',
+  synapseBreton: 'https://synapse.radios.bzh/',
+  selaou: 'https://selaou.radios.bzh/',
   releases: 'https://github.com/Synapsr/Komz/releases',
   ios: 'https://github.com/Synapsr/Komz/tree/main/apps/ios',
   androidPlayTest: 'https://play.google.com/apps/internaltest/4700694919290139458',
@@ -22,6 +28,7 @@ export const translations = {
 
     'nav.download': 'Télécharger',
     'nav.openSource': 'Code libre',
+    'nav.about': 'Qui sommes-nous',
     'nav.toggleThemeToDark': 'Passer en thème sombre',
     'nav.toggleThemeToLight': 'Passer en thème clair',
     'nav.switchLang': 'Changer la langue',
@@ -114,6 +121,29 @@ export const translations = {
     'openSource.link4.title': 'Contribuer & traduction bretonne',
     'openSource.link4.meta': 'CONTRIBUTING.md',
 
+    'about.eyebrow': 'Qui sommes-nous',
+    'about.title': 'Porté par Synapsr et Lumy, à Brest.',
+    'about.subtitle':
+      'Une même équipe brestoise réunie autour de l’open source, de l’IA éthique et du souverain pour préserver et faire vivre la langue bretonne.',
+    'about.synapsr.name': 'Synapsr',
+    'about.synapsr.domain': 'synapsr.io',
+    'about.synapsr.badge': 'Brest · Open source & IA éthique',
+    'about.synapsr.description':
+      'Laboratoire tech et collectif open source à Brest dédié aux produits libres et à une IA éthique et collaborative, développés publiquement avec la communauté.',
+    'about.synapsr.github': 'GitHub Synapsr',
+    'about.lumy.name': 'Lumy',
+    'about.lumy.domain': 'lumy.bzh',
+    'about.lumy.badge': 'Brest · Agence web, SaaS & cloud',
+    'about.lumy.description':
+      'Agence technique brestoise dédiée aux plateformes web et SaaS complexes, créatrice de LumyRadio (20+ radios associatives bretonnes) et LumyCloud (cloud souverain français).',
+    'about.lumy.radio': 'LumyRadio',
+    'about.lumy.cloud': 'LumyCloud',
+    'about.initiative.title': 'Issu du projet d’IA bretonne open source',
+    'about.initiative.body':
+      'Grâce aux ~27 000 heures d’audio en breton de 20+ radios associatives partenaires (LumyRadio) et aux annotations collaboratives sur Selaou, l’équipe entraîne des modèles bretons libres — que Komz met dans votre poche, 100 % hors ligne.',
+    'about.initiative.synapseCta': 'Découvrir synapse.radios.bzh',
+    'about.initiative.selaouCta': 'Annoter sur Selaou',
+
     'footer.titleBefore': 'Votre voix, votre appareil, ',
     'footer.titleHighlight': 'en toute liberté',
     'footer.titleAfter': '.',
@@ -121,10 +151,11 @@ export const translations = {
       'Gratuit, hors ligne et open source — construit à Brest pour faire vivre le breton au quotidien.',
     'footer.ctaDownload': 'Télécharger Komz',
     'footer.ctaGithub': 'GitHub',
+    'footer.linkAbout': 'Qui sommes-nous',
     'footer.linkGithub': 'GitHub',
     'footer.linkPrivacy': 'Confidentialité',
     'footer.linkContributing': 'Contribuer',
-    'footer.madeBy': 'Synapsr — Brest',
+    'footer.madeBy': 'Synapsr & Lumy — Brest',
   },
   en: {
     'meta.title': 'Komz — Offline, open-source Breton speech-to-text',
@@ -133,6 +164,7 @@ export const translations = {
 
     'nav.download': 'Download',
     'nav.openSource': 'Open source',
+    'nav.about': 'About',
     'nav.toggleThemeToDark': 'Switch to dark theme',
     'nav.toggleThemeToLight': 'Switch to light theme',
     'nav.switchLang': 'Switch language',
@@ -225,6 +257,29 @@ export const translations = {
     'openSource.link4.title': 'Contribute & Breton translation',
     'openSource.link4.meta': 'CONTRIBUTING.md',
 
+    'about.eyebrow': 'Who we are',
+    'about.title': 'Built by Synapsr and Lumy, in Brest.',
+    'about.subtitle':
+      'One Brest-based team united around open source, ethical AI, and digital sovereignty to preserve and support the Breton language.',
+    'about.synapsr.name': 'Synapsr',
+    'about.synapsr.domain': 'synapsr.io',
+    'about.synapsr.badge': 'Brest · Open source & ethical AI',
+    'about.synapsr.description':
+      'A Brest-based tech lab and open-source collective building free software and ethical, collaborative AI openly with the community.',
+    'about.synapsr.github': 'Synapsr on GitHub',
+    'about.lumy.name': 'Lumy',
+    'about.lumy.domain': 'lumy.bzh',
+    'about.lumy.badge': 'Brest · Web, SaaS & sovereign cloud',
+    'about.lumy.description':
+      'A Brest technical agency building complex web and SaaS platforms, and creator of LumyRadio (used by 20+ Breton community radios) and LumyCloud (French sovereign cloud).',
+    'about.lumy.radio': 'LumyRadio',
+    'about.lumy.cloud': 'LumyCloud',
+    'about.initiative.title': 'Part of the open-source Breton AI initiative',
+    'about.initiative.body':
+      'Powered by ~27,000 hours of Breton audio from over 20 community radio partners (LumyRadio) and collaborative speaker annotations on Selaou, the team trains open Breton transcription models — which Komz puts in your pocket, 100% offline.',
+    'about.initiative.synapseCta': 'Explore synapse.radios.bzh',
+    'about.initiative.selaouCta': 'Annotate on Selaou',
+
     'footer.titleBefore': 'Your voice, your device, ',
     'footer.titleHighlight': 'completely free',
     'footer.titleAfter': '.',
@@ -232,10 +287,11 @@ export const translations = {
       'Free, offline, and open source — built in Brest to bring Breton speech-to-text to everyday life.',
     'footer.ctaDownload': 'Download Komz',
     'footer.ctaGithub': 'GitHub',
+    'footer.linkAbout': 'About',
     'footer.linkGithub': 'GitHub',
     'footer.linkPrivacy': 'Privacy',
     'footer.linkContributing': 'Contribute',
-    'footer.madeBy': 'Synapsr — Brest',
+    'footer.madeBy': 'Synapsr & Lumy — Brest',
   },
 } as const;
 

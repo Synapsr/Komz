@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { AboutSection } from './components/AboutSection';
 import { DownloadSection } from './components/DownloadSection';
 import { Footer } from './components/Footer';
 import { Hero } from './components/Hero';
@@ -26,6 +27,7 @@ export function App() {
         <SimplicitySection locale={locale} />
         <DownloadSection locale={locale} platform={platform} />
         <OpenSourceSection locale={locale} />
+        <AboutSection locale={locale} />
       </main>
       <Footer
         locale={locale}

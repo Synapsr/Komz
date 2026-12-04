@@ -62,3 +62,4 @@
 "feedback.correction_sheet.title" = "Correct the text";
 "feedback.correction_sheet.label" = "Corrected text";
 "feedback.correction_sheet.send" = "Send correction";
+"feedback.error.audio_too_large" = "This recording is too long to send as feedback (max ~13 min).";

@@ -22,10 +22,15 @@ public final class FeedbackService {
     public private(set) var lastSyncNote: String?
 
     /// Persisted one-time consent flag. Defaults to `false` until the user explicitly accepts.
-    /// Can be toggled anytime in Settings.
+    /// Can be toggled anytime in Settings. Revoking consent immediately stops uploads and clears pending items.
     public var hasAcceptedConsent: Bool {
         didSet {
             userDefaults.set(hasAcceptedConsent, forKey: Self.consentAcceptedKey)
+            if !hasAcceptedConsent && oldValue {
+                Task {
+                    await clearPendingQueueAfterConsentRevoked()
+                }
+            }
         }
     }
 
@@ -217,7 +222,7 @@ public final class FeedbackService {
             return .queuedServerNotConfigured
         }
 
-        let outcomes = await flushQueue(forceAll: false)
+        let outcomes = await flushQueueInternal(forceAll: false, requireStoredConsent: false)
         if let outcome = outcomes.first(where: { $0.itemID == queuedItem.id }) {
             switch outcome.status {
             case .uploaded:
@@ -233,6 +238,28 @@ public final class FeedbackService {
 
     @discardableResult
     public func flushQueue(forceAll: Bool = false) async -> [FeedbackUploadOutcome] {
+        await flushQueueInternal(forceAll: forceAll, requireStoredConsent: true)
+    }
+
+    /// Explicitly removes all queued offline audio/metadata when the user revokes sharing consent.
+    public func clearPendingQueueAfterConsentRevoked() async {
+        let queued = await queueStore.allItems()
+        for item in queued {
+            if let historyID = item.historyItemID {
+                try? await historyStore.updateFeedbackState(recordID: historyID, state: .localOnly)
+            }
+        }
+        try? await queueStore.clearAll()
+        await refreshPendingCount()
+    }
+
+    private func flushQueueInternal(
+        forceAll: Bool,
+        requireStoredConsent: Bool
+    ) async -> [FeedbackUploadOutcome] {
+        if requireStoredConsent && !hasAcceptedConsent {
+            return []
+        }
         guard !isSyncing else { return [] }
         isSyncing = true
         defer { isSyncing = false }
@@ -263,6 +290,7 @@ public final class FeedbackService {
     }
 
     public func onAppDidBecomeActive() {
+        guard hasAcceptedConsent else { return }
         Task {
             await flushQueue(forceAll: false)
         }
@@ -274,7 +302,7 @@ public final class FeedbackService {
                 guard let self else { return }
                 let wasReachable = self.isNetworkReachable
                 self.isNetworkReachable = reachable
-                if reachable && (!wasReachable || self.pendingCount > 0) {
+                if self.hasAcceptedConsent && reachable && (!wasReachable || self.pendingCount > 0) {
                     await self.flushQueue(forceAll: false)
                 }
             }

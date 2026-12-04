@@ -62,3 +62,4 @@
 "feedback.correction_sheet.title" = "Corriger le texte";
 "feedback.correction_sheet.label" = "Texte corrigé";
 "feedback.correction_sheet.send" = "Envoyer la correction";
+"feedback.error.audio_too_large" = "Cet enregistrement est trop long pour être envoyé en retour (max. ~13 min).";

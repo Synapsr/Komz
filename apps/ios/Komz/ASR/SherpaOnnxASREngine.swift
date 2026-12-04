@@ -169,12 +169,12 @@ public actor SherpaOnnxASREngine: ASREngineProtocol {
     @discardableResult
     public func loadModel(at directory: URL) throws -> ModelPackConfig {
         let standardized = directory.standardizedFileURL
-        if loadedDirectory == standardized, let existingConfig = loadedConfig, recognizer != nil {
+        let files = try installer.validateModelDirectory(standardized)
+        let config = files.config
+        if loadedDirectory == standardized, let existingConfig = loadedConfig, existingConfig == config, recognizer != nil {
             return existingConfig
         }
 
-        let files = try installer.validateModelDirectory(standardized)
-        let config = files.config
         let resolvedThreads = Self.resolveThreadCount(configuredThreads: config.numThreads)
 
         let createdRecognizer: SherpaOnnxOfflineRecognizer = autoreleasepool {

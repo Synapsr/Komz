@@ -285,8 +285,38 @@ final class KomzAppUnitTests: XCTestCase {
         )
         XCTAssertTrue(reloadedService.hasAcceptedConsent)
 
-        // 4. Revoking consent in Settings guarantees zero further uploads.
+        // 4. Revoking consent in Settings stops & clears any queued offline uploads and guarantees zero further uploads.
+        let offlineQueueService = FeedbackService(
+            queueStore: queue,
+            historyStore: history,
+            buildFeedbackURL: "",
+            appVersion: "0.1.0",
+            transport: transport,
+            userDefaults: defaults
+        )
+        let queuedResult = try await offlineQueueService.submitUsingStoredConsent(
+            historyItemID: record.id,
+            rating: .good,
+            transcript: "Demat Brest",
+            correctedText: nil,
+            audioSamples16kHz: [Float](repeating: 0.1, count: 16_000),
+            modelID: "komz-mini-v3",
+            modelVersion: "3.0",
+            source: .mic,
+            durationMs: 1200
+        )
+        XCTAssertEqual(queuedResult, .queuedServerNotConfigured)
+        let pendingBeforeRevoke = await queue.pendingCount()
+        XCTAssertEqual(pendingBeforeRevoke, 1)
+
         reloadedService.hasAcceptedConsent = false
+        await reloadedService.clearPendingQueueAfterConsentRevoked()
+        let pendingAfterRevoke = await queue.pendingCount()
+        XCTAssertEqual(pendingAfterRevoke, 0, "Revoking consent must clear queued offline feedback items")
+
+        let flushAfterRevoke = await reloadedService.flushQueue(forceAll: true)
+        XCTAssertTrue(flushAfterRevoke.isEmpty)
+
         let revokedResult = try await reloadedService.submitUsingStoredConsent(
             historyItemID: record.id,
             rating: .good,

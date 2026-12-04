@@ -104,6 +104,7 @@ public final class ModelDownloadManager {
     public private(set) var isOnCellular: Bool = false
     public private(set) var isRefreshingCatalog: Bool = false
     public private(set) var lastCatalogRefreshDate: Date?
+    public var onPackInstalled: ((InstalledModelPack) -> Void)?
 
     public let modelsRoot: URL
     private let installer = ModelPackInstaller()
@@ -573,6 +574,7 @@ public final class ModelDownloadManager {
                 if activateOnCompletion || activePackID == nil || activePackID.map({ self.isLegacyPack($0) }) == true {
                     setActivePack(id: installed.id)
                 }
+                onPackInstalled?(installed)
                 downloadStates[pack.id] = .idle
             } catch {
                 cleanupDownloadedTempFiles(downloadedFiles)

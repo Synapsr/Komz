@@ -13,6 +13,7 @@ struct TranscribeView: View {
     @State private var showOptionalCorrectionPrompt = false
     @State private var showCorrectionSheet = false
     @State private var isSubmittingFeedback = false
+    @State private var feedbackErrorMessage: String?
     @State private var showModelSheet = false
 
     var body: some View {
@@ -52,6 +53,7 @@ struct TranscribeView: View {
         }
         .onChange(of: appState.lastCompletedRecord?.id) { _, _ in
             showOptionalCorrectionPrompt = false
+            feedbackErrorMessage = nil
         }
         .sheet(item: $pendingConsentRating) { rating in
             FeedbackConsentSheetView(
@@ -518,6 +520,26 @@ struct TranscribeView: View {
 
                 inlineFeedbackStrip
 
+                if let feedbackErrorMessage {
+                    HStack(alignment: .top, spacing: KomzTheme.Spacing.space2) {
+                        KomzIcon(.warningCircle, size: 16)
+                            .foregroundStyle(KomzTheme.Colors.danger)
+                            .padding(.top, 1)
+                        Text(feedbackErrorMessage)
+                            .font(KomzTheme.Typography.caption)
+                            .foregroundStyle(KomzTheme.Colors.textOnDangerSubtle)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, KomzTheme.Spacing.space4)
+                    .padding(.vertical, KomzTheme.Spacing.space3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        KomzTheme.Colors.dangerSubtle,
+                        in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+                    )
+                    .accessibilityIdentifier("feedback_error_message")
+                }
+
                 if showOptionalCorrectionPrompt {
                     optionalCorrectionPromptCard
                         .transition(.opacity.combined(with: .move(edge: .bottom)))
@@ -686,6 +708,7 @@ struct TranscribeView: View {
     private func sendOneTapFeedback(rating: FeedbackRating) {
         guard !isSubmittingFeedback else { return }
         isSubmittingFeedback = true
+        feedbackErrorMessage = nil
         let record = appState.lastCompletedRecord
         let transcript = appState.currentTranscript
         let samples = appState.lastSessionAudioSamples
@@ -707,8 +730,23 @@ struct TranscribeView: View {
                 isSubmittingFeedback = false
                 appState.showToast(KomzStrings.override("feedback.thanks_toast"))
                 showOptionalCorrectionPrompt = (rating == .bad)
+            } catch let error as WAVCodecError {
+                isSubmittingFeedback = false
+                if case .audioTooLarge = error {
+                    feedbackErrorMessage = KomzStrings.override("feedback.error.audio_too_large")
+                } else {
+                    feedbackErrorMessage = error.localizedDescription
+                }
+            } catch let error as FeedbackError {
+                isSubmittingFeedback = false
+                if case .audioTooLarge = error {
+                    feedbackErrorMessage = KomzStrings.override("feedback.error.audio_too_large")
+                } else {
+                    feedbackErrorMessage = error.localizedDescription
+                }
             } catch {
                 isSubmittingFeedback = false
+                feedbackErrorMessage = error.localizedDescription
             }
         }
     }

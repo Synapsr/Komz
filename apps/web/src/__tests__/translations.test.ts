@@ -40,4 +40,46 @@ describe('translations', () => {
       'Download for Linux'
     );
   });
+
+  it('keeps public-facing sections free of developer jargon in FR and EN', () => {
+    const publicPrefixes = ['hero.', 'preview.', 'simplicity.', 'download.'] as const;
+    const forbiddenTerms: Array<{ label: string; pattern: RegExp }> = [
+      { label: 'SwiftUI', pattern: /\bSwiftUI\b/i },
+      { label: 'Swift', pattern: /\bSwift\b/i },
+      { label: 'Kotlin', pattern: /\bKotlin\b/i },
+      { label: 'Jetpack Compose', pattern: /\bJetpack Compose\b/i },
+      { label: 'Tauri', pattern: /\bTauri\b/i },
+      { label: 'komz-cli', pattern: /\bkomz-cli\b/i },
+      { label: 'CLI', pattern: /\bCLI\b/i },
+      { label: 'sherpa-onnx', pattern: /\bsherpa-onnx\b/i },
+      { label: 'Silero', pattern: /\bSilero\b/i },
+      { label: 'builds', pattern: /\bbuilds\b/i },
+      { label: 'Releases', pattern: /\bReleases\b/ },
+      { label: 'compilation', pattern: /\bcompilation\b/i },
+      { label: 'pack', pattern: /\bpack\b/i },
+      { label: 'télémétrie', pattern: /\btélémétrie\b/i },
+      { label: 'telemetry', pattern: /\btelemetry\b/i },
+      { label: 'plateforme', pattern: /\bplateforme\b/i },
+      { label: 'platform', pattern: /\bplatform\b/i },
+      { label: 'iOS', pattern: /\biOS\b/ },
+    ];
+
+    const publicKeys = (Object.keys(translations.fr) as TranslationKey[]).filter((key) =>
+      publicPrefixes.some((prefix) => key.startsWith(prefix))
+    );
+
+    expect(publicKeys.length).toBeGreaterThan(0);
+
+    for (const locale of SUPPORTED_LOCALES) {
+      for (const key of publicKeys) {
+        const rendered = translations[locale][key].replace(/\{[a-zA-Z0-9_]+\}/g, '');
+        for (const { label, pattern } of forbiddenTerms) {
+          expect(
+            pattern.test(rendered),
+            `forbidden jargon "${label}" found in ${locale}.${key}: "${translations[locale][key]}"`
+          ).toBe(false);
+        }
+      }
+    }
+  });
 });

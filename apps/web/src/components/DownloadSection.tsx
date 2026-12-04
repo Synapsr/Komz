@@ -15,7 +15,7 @@ export function DownloadSection({ locale, platform }: DownloadSectionProps) {
       id: 'ios' as const,
       icon: AppleIcon,
       name: t(locale, 'download.ios.name'),
-      stack: t(locale, 'download.ios.stack'),
+      subtitle: t(locale, 'download.ios.subtitle'),
       status: t(locale, 'download.ios.status'),
       description: t(locale, 'download.ios.description'),
       primary: {
@@ -28,7 +28,7 @@ export function DownloadSection({ locale, platform }: DownloadSectionProps) {
       id: 'android' as const,
       icon: AndroidIcon,
       name: t(locale, 'download.android.name'),
-      stack: t(locale, 'download.android.stack'),
+      subtitle: t(locale, 'download.android.subtitle'),
       status: t(locale, 'download.android.status'),
       description: t(locale, 'download.android.description'),
       primary: {
@@ -44,7 +44,7 @@ export function DownloadSection({ locale, platform }: DownloadSectionProps) {
       id: 'desktop' as const,
       icon: DesktopIcon,
       name: t(locale, 'download.desktop.name'),
-      stack: t(locale, 'download.desktop.stack'),
+      subtitle: t(locale, 'download.desktop.subtitle'),
       status: t(locale, 'download.desktop.status'),
       description: t(locale, 'download.desktop.description'),
       primary: {
@@ -111,7 +111,7 @@ export function DownloadSection({ locale, platform }: DownloadSectionProps) {
                   {card.name}
                 </h3>
                 <p className="mt-1 text-[13px] font-medium text-[var(--text-secondary)]">
-                  {card.stack}
+                  {card.subtitle}
                 </p>
 
                 <p className="mt-3 inline-flex rounded-full bg-[var(--bg)] px-3 py-1 text-[12px] font-medium text-[var(--text-secondary)]">
@@ -151,7 +151,7 @@ export function DownloadSection({ locale, platform }: DownloadSectionProps) {
         })}
       </div>
 
-      {/* Honest transparency note about temporary French models & upcoming open Breton pack */}
+      {/* Honest transparency note about temporary French voice and upcoming Breton voice */}
       <div className="mt-7 rounded-[22px] bg-[var(--surface-variant)] px-6 py-5 sm:px-7 sm:py-6">
         <div className="flex items-start gap-3">
           <span

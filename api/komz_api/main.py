@@ -1,0 +1,151 @@
+"""FastAPI application factory, lifespan management, CORS, and OpenAI-compatible error handling."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from komz_api import __version__
+from komz_api.config import Settings
+from komz_api.db import Repository, SQLiteRepository
+from komz_api.engines.router import InferenceRouter
+from komz_api.errors import APIError, format_error_payload
+from komz_api.routes import access, admin, audio, health, models, usage
+
+logger = logging.getLogger(__name__)
+
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    repository: Repository | None = None,
+) -> FastAPI:
+    """Create and configure a Komz Cloud API FastAPI instance."""
+    resolved_settings = settings or Settings.from_env()
+    repo: Repository = repository or SQLiteRepository(resolved_settings.db_path)
+    inference_router = InferenceRouter(resolved_settings)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        logging.basicConfig(
+            level=getattr(logging, resolved_settings.log_level, logging.INFO),
+            format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+        )
+        repo.initialize()
+        logger.info(
+            "Komz Cloud API v%s started (backend=%s, db=%s, max_concurrent_jobs=%d)",
+            __version__,
+            resolved_settings.inference_backend,
+            resolved_settings.db_path,
+            resolved_settings.max_concurrent_jobs,
+        )
+        try:
+            yield
+        finally:
+            repo.close()
+            logger.info("Komz Cloud API shut down cleanly")
+
+    app = FastAPI(
+        title="Komz Cloud API",
+        version=__version__,
+        description=(
+            "Official cloud inference API for Komz Breton & multilingual Speech-to-Text "
+            "(Komz Max v4, Komz Mini v4, Komz Pro v3) and upcoming Breton Text-to-Speech "
+            "(komz-tts-v1). 100% compatible with the OpenAI Audio API."
+        ),
+        lifespan=lifespan,
+    )
+
+    app.state.settings = resolved_settings
+    app.state.repo = repo
+    app.state.inference_router = inference_router
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=resolved_settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["*"],
+        expose_headers=[
+            "Retry-After",
+            "X-RateLimit-Limit",
+            "X-RateLimit-Remaining",
+            "X-RateLimit-Reset",
+            "X-Quota-Seconds-Limit",
+            "X-Quota-Seconds-Used",
+        ],
+    )
+
+    @app.exception_handler(APIError)
+    async def _handle_api_error(_request: Request, exc: APIError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=exc.to_dict(),
+            headers=exc.headers,
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def _handle_validation_error(
+        _request: Request,
+        exc: RequestValidationError,
+    ) -> JSONResponse:
+        first_err = exc.errors()[0] if exc.errors() else {}
+        loc = ".".join(str(part) for part in first_err.get("loc", []) if part != "body")
+        msg = first_err.get("msg", "Request validation failed.")
+        detail = f"{loc}: {msg}" if loc else msg
+        return JSONResponse(
+            status_code=422,
+            content=format_error_payload(
+                detail,
+                error_type="invalid_request_error",
+                code="validation_error",
+                param=loc or None,
+            ),
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _handle_http_exception(
+        _request: Request,
+        exc: StarletteHTTPException,
+    ) -> JSONResponse:
+        err_type = "invalid_request_error" if exc.status_code < 500 else "server_error"
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=format_error_payload(
+                str(exc.detail),
+                error_type=err_type,
+                code=f"http_{exc.status_code}",
+            ),
+            headers=exc.headers or None,
+        )
+
+    @app.exception_handler(Exception)
+    async def _handle_unexpected_error(_request: Request, exc: Exception) -> JSONResponse:
+        logger.exception("Unhandled exception in Komz Cloud API: %s", exc)
+        return JSONResponse(
+            status_code=500,
+            content=format_error_payload(
+                "An unexpected internal server error occurred.",
+                error_type="server_error",
+                code="internal_server_error",
+            ),
+        )
+
+    app.include_router(health.router)
+    app.include_router(models.router)
+    app.include_router(audio.router)
+    app.include_router(usage.router)
+    app.include_router(access.router)
+    app.include_router(admin.router)
+
+    return app
+
+
+app = create_app()

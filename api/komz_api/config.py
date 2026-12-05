@@ -1,0 +1,207 @@
+"""Runtime configuration for Komz Cloud API loaded from environment variables."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Literal
+
+DEFAULT_CORS_ORIGINS: tuple[str, ...] = (
+    "https://komz.synapsr.io",
+    "https://console.komz.synapsr.io",
+    "http://localhost:3000",
+    "http://localhost:5173",
+)
+
+
+def _env_str(name: str, default: str = "", *, fallback_name: str | None = None) -> str:
+    value = os.environ.get(name)
+    if value is not None:
+        return value.strip()
+    if fallback_name is not None:
+        fb = os.environ.get(fallback_name)
+        if fb is not None:
+            return fb.strip()
+    return default
+
+
+def _env_int(name: str, default: int, *, fallback_name: str | None = None) -> int:
+    raw = _env_str(name, "", fallback_name=fallback_name)
+    if not raw:
+        return default
+    try:
+        return int(raw)
+    except ValueError as exc:
+        raise ValueError(f"Environment variable {name} must be an integer, got {raw!r}") from exc
+
+
+def _env_optional_int(
+    name: str, default: int | None, *, fallback_name: str | None = None
+) -> int | None:
+    raw = _env_str(name, "", fallback_name=fallback_name)
+    if not raw:
+        return default
+    if raw.lower() in {"none", "null", "unlimited"}:
+        return None
+    try:
+        return int(raw)
+    except ValueError as exc:
+        raise ValueError(
+            f"Environment variable {name} must be an integer or 'unlimited', got {raw!r}"
+        ) from exc
+
+
+def _env_bool(name: str, default: bool, *, fallback_name: str | None = None) -> bool:
+    raw = _env_str(name, "", fallback_name=fallback_name)
+    if not raw:
+        return default
+    return raw.lower() in {"1", "true", "yes", "on"}
+
+
+def _parse_csv(raw: str, default: tuple[str, ...]) -> list[str]:
+    if not raw:
+        return list(default)
+    items = [item.strip() for item in raw.split(",") if item.strip()]
+    return items or list(default)
+
+
+@dataclass(frozen=True)
+class TierQuotaDefaults:
+    """Default quotas for an API key tier."""
+
+    rate_limit_per_hour: int
+    monthly_audio_seconds_limit: int | None
+    max_file_size_mb: int
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Application settings with safe defaults for local dev, CI, and production."""
+
+    host: str = "0.0.0.0"
+    port: int = 8000
+    env: str = "production"
+    log_level: str = "INFO"
+    public_url: str = "https://api.komz.synapsr.io"
+
+    db_path: Path = Path("./data/komz_api.db")
+    models_cache_dir: Path = Path("./data/models")
+
+    cors_origins: list[str] = field(default_factory=lambda: list(DEFAULT_CORS_ORIGINS))
+    admin_token: str = ""
+    trust_proxy_headers: bool = True
+
+    inference_backend: Literal["auto", "real", "mock"] = "auto"
+    max_concurrent_jobs: int = 4
+    whisper_device: Literal["auto", "cuda", "cpu"] = "auto"
+    whisper_compute_type: Literal["auto", "float16", "int8_float16", "int8"] = "auto"
+    sherpa_threads: int = 4
+
+    access_request_rate_limit_per_hour: int = 5
+
+    community_free_rate_limit_per_hour: int = 60
+    community_free_monthly_seconds: int | None = 18000  # 300 min / 5 h
+    community_free_max_file_mb: int = 25
+
+    commercial_rate_limit_per_hour: int = 1000
+    commercial_monthly_seconds: int | None = 3600000  # 1000 h (or None = unlimited)
+    commercial_max_file_mb: int = 100
+
+    def tier_defaults(self, tier: str) -> TierQuotaDefaults:
+        if tier == "community_free":
+            return TierQuotaDefaults(
+                rate_limit_per_hour=self.community_free_rate_limit_per_hour,
+                monthly_audio_seconds_limit=self.community_free_monthly_seconds,
+                max_file_size_mb=self.community_free_max_file_mb,
+            )
+        if tier == "commercial":
+            return TierQuotaDefaults(
+                rate_limit_per_hour=self.commercial_rate_limit_per_hour,
+                monthly_audio_seconds_limit=self.commercial_monthly_seconds,
+                max_file_size_mb=self.commercial_max_file_mb,
+            )
+        raise ValueError(f"Unsupported tier: {tier!r}")
+
+    @classmethod
+    def from_env(cls) -> Settings:
+        backend_raw = _env_str(
+            "KOMZ_INFERENCE_BACKEND",
+            "auto",
+            fallback_name="KOMZ_API_INFERENCE_BACKEND",
+        ).lower()
+        if backend_raw not in {"auto", "real", "mock"}:
+            raise ValueError(
+                f"KOMZ_INFERENCE_BACKEND must be 'auto', 'real', or 'mock', got {backend_raw!r}"
+            )
+
+        whisper_device_raw = _env_str("KOMZ_API_WHISPER_DEVICE", "auto").lower()
+        if whisper_device_raw not in {"auto", "cuda", "cpu"}:
+            raise ValueError(
+                f"KOMZ_API_WHISPER_DEVICE must be 'auto', 'cuda', or 'cpu', "
+                f"got {whisper_device_raw!r}"
+            )
+
+        whisper_compute_raw = _env_str("KOMZ_API_WHISPER_COMPUTE_TYPE", "auto").lower()
+        if whisper_compute_raw not in {"auto", "float16", "int8_float16", "int8"}:
+            raise ValueError(
+                "KOMZ_API_WHISPER_COMPUTE_TYPE must be one of "
+                "'auto', 'float16', 'int8_float16', 'int8', "
+                f"got {whisper_compute_raw!r}"
+            )
+
+        cors_raw = _env_str(
+            "KOMZ_CORS_ORIGINS",
+            "",
+            fallback_name="KOMZ_API_CORS_ORIGINS",
+        )
+        max_jobs = max(
+            1,
+            _env_int(
+                "KOMZ_MAX_CONCURRENT_JOBS",
+                4,
+                fallback_name="KOMZ_API_MAX_CONCURRENT_JOBS",
+            ),
+        )
+        sherpa_threads = max(1, _env_int("KOMZ_API_SHERPA_THREADS", 4))
+
+        return cls(
+            host=_env_str("KOMZ_API_HOST", "0.0.0.0"),
+            port=_env_int("KOMZ_API_PORT", 8000),
+            env=_env_str("KOMZ_API_ENV", "production"),
+            log_level=_env_str("KOMZ_API_LOG_LEVEL", "INFO").upper(),
+            public_url=_env_str("KOMZ_API_PUBLIC_URL", "https://api.komz.synapsr.io"),
+            db_path=Path(_env_str("KOMZ_API_DB_PATH", "./data/komz_api.db")),
+            models_cache_dir=Path(
+                _env_str(
+                    "KOMZ_MODELS_CACHE_DIR",
+                    "./data/models",
+                    fallback_name="KOMZ_API_MODELS_CACHE_DIR",
+                )
+            ),
+            cors_origins=_parse_csv(cors_raw, DEFAULT_CORS_ORIGINS),
+            admin_token=_env_str("KOMZ_API_ADMIN_TOKEN", ""),
+            trust_proxy_headers=_env_bool("KOMZ_API_TRUST_PROXY_HEADERS", True),
+            inference_backend=backend_raw,  # type: ignore[arg-type]
+            max_concurrent_jobs=max_jobs,
+            whisper_device=whisper_device_raw,  # type: ignore[arg-type]
+            whisper_compute_type=whisper_compute_raw,  # type: ignore[arg-type]
+            sherpa_threads=sherpa_threads,
+            access_request_rate_limit_per_hour=max(
+                1, _env_int("KOMZ_API_ACCESS_REQUEST_RATE_LIMIT_PER_HOUR", 5)
+            ),
+            community_free_rate_limit_per_hour=max(
+                1, _env_int("KOMZ_API_FREE_RATE_LIMIT_PER_HOUR", 60)
+            ),
+            community_free_monthly_seconds=_env_optional_int(
+                "KOMZ_API_FREE_MONTHLY_SECONDS", 18000
+            ),
+            community_free_max_file_mb=max(1, _env_int("KOMZ_API_FREE_MAX_FILE_MB", 25)),
+            commercial_rate_limit_per_hour=max(
+                1, _env_int("KOMZ_API_COMMERCIAL_RATE_LIMIT_PER_HOUR", 1000)
+            ),
+            commercial_monthly_seconds=_env_optional_int(
+                "KOMZ_API_COMMERCIAL_MONTHLY_SECONDS", 3600000
+            ),
+            commercial_max_file_mb=max(1, _env_int("KOMZ_API_COMMERCIAL_MAX_FILE_MB", 100)),
+        )

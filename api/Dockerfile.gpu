@@ -1,0 +1,62 @@
+# syntax=docker/dockerfile:1
+
+FROM nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04 AS runtime
+
+ARG INSTALL_EXTRAS=whisper,sherpa
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    KOMZ_API_HOST=0.0.0.0 \
+    KOMZ_API_PORT=8000 \
+    KOMZ_API_DB_PATH=/data/komz_api.db \
+    KOMZ_MODELS_CACHE_DIR=/cache/models \
+    KOMZ_API_WHISPER_DEVICE=cuda \
+    KOMZ_API_WHISPER_COMPUTE_TYPE=float16 \
+    HF_HOME=/cache/models/hf
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        software-properties-common \
+        ca-certificates \
+        ffmpeg \
+        libsndfile1 \
+    && add-apt-repository -y ppa:deadsnakes/ppa \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+        python3.11 \
+        python3.11-venv \
+        python3.11-distutils \
+        curl \
+    && curl -fsSL https://bootstrap.pypa.io/get-pip.py | python3.11 \
+    && ln -sf /usr/bin/python3.11 /usr/local/bin/python \
+    && ln -sf /usr/bin/python3.11 /usr/local/bin/python3 \
+    && apt-get purge -y --auto-remove curl software-properties-common \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd --system komz \
+    && useradd --system --gid komz --create-home --home-dir /home/komz komz \
+    && mkdir -p /app /data /cache/models \
+    && chown -R komz:komz /app /data /cache
+
+WORKDIR /app
+
+COPY --chown=komz:komz pyproject.toml README.md ./
+COPY --chown=komz:komz komz_api ./komz_api
+
+RUN python -m pip install --upgrade pip \
+    && if [ -n "$INSTALL_EXTRAS" ]; then \
+         pip install ".[${INSTALL_EXTRAS}]"; \
+       else \
+         pip install .; \
+       fi
+
+USER komz
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD python -c "import os, urllib.request; port = os.environ.get('KOMZ_API_PORT', '8000'); r = urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=4); raise SystemExit(0 if r.status == 200 else 1)"
+
+CMD ["sh", "-c", "uvicorn komz_api.main:app --host ${KOMZ_API_HOST:-0.0.0.0} --port ${KOMZ_API_PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]

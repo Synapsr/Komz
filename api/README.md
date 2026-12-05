@@ -1,0 +1,193 @@
+# Komz Cloud API (`api/`)
+
+Official cloud speech inference backend for **Komz** (`https://api.komz.synapsr.io`).
+
+- **Free for open-source and non-commercial projects** (`community_free` tier): API key granted on request with generous fair-use quotas (`60 req/h`, `18,000 s/month` / 5 h audio, `25 MB` max file size) and access to the entire Komz lineup.
+- **Scalable commercial usage on request** (`commercial` tier): custom high or unlimited quotas, GPU priority for **Komz Max v4**, and multi-worker horizontal scaling.
+- **100% OpenAI Audio API compatible**: drop-in replacement for `openai` Python/JS SDKs and `curl` on `POST /v1/audio/transcriptions` and `GET /v1/models`.
+- **Breton TTS roadmap ready**: exposes the stable `POST /v1/audio/speech` contract and `komz-tts-v1` model (`501 Not Implemented` until release).
+
+---
+
+## Served Models
+
+| Model ID | Alias | Engine | Params / Size | Speed & Highlights | Status |
+| --- | --- | --- | --- | --- | --- |
+| `komz-max-v4` | `komz-max` | `faster_whisper` (`Synapsr/komz-max-v4`) | 809M · 819 MB INT8 / 1.62 GB FP16 | GPU FP16 66.2× RT (CPU INT8 fallback) · **14.48% Selaou WER**, **4.91% CV22 WER** | Available |
+| `komz-mini-v4` | `komz-mini` | `sherpa_onnx` (`Synapsr/komz-mini-v4`) | 115M · 177.8 MB | CPU **125.5× RT** · **#1 Public Gold (44.48% WER)** | Available |
+| `komz-pro-v3` | `komz-pro` | `sherpa_onnx` (`Synapsr/komz-pro-v3`) | 627M · 670.6 MB | CPU **25.2× RT** · **Breton + 25 European languages** | Available |
+| `komz-tts-v1` | `komz-tts` | Roadmap Breton Neural TTS | — | Expressive Breton speech synthesis (`/v1/audio/speech`) | Coming soon |
+
+All ASR outputs are returned **verbatim** in UTF-8, preserving Breton orthography (`c'h`, `ñ`, `ù`, `ê`, `é`, `è`, `à`), punctuation, and capitalization untouched.
+
+---
+
+## Quickstart with OpenAI SDKs & `curl`
+
+### Python (`openai` SDK)
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.komz.synapsr.io/v1",
+    api_key="kmz_live_your_key_here",
+)
+
+# List available Komz models
+for model in client.models.list():
+    print(model.id)
+
+# Transcribe Breton audio
+with open("sample.wav", "rb") as audio_file:
+    transcript = client.audio.transcriptions.create(
+        model="komz-max-v4",
+        file=audio_file,
+        language="br",
+        response_format="verbose_json",
+    )
+
+print(transcript.text)
+```
+
+### Node.js / TypeScript (`openai` SDK)
+
+```ts
+import fs from "node:fs";
+import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "https://api.komz.synapsr.io/v1",
+  apiKey: process.env.KOMZ_API_KEY,
+});
+
+const transcript = await client.audio.transcriptions.create({
+  model: "komz-mini-v4",
+  file: fs.createReadStream("sample.wav"),
+  language: "br",
+});
+
+console.log(transcript.text);
+```
+
+### `curl`
+
+```bash
+curl -sS https://api.komz.synapsr.io/v1/audio/transcriptions \
+  -H "Authorization: Bearer kmz_live_your_key_here" \
+  -F "file=@sample.wav" \
+  -F "model=komz-max-v4" \
+  -F "language=br" \
+  -F "response_format=json"
+```
+
+Supported `response_format` values: `json`, `verbose_json`, `text`, `srt`, `vtt`.
+API keys can be passed either via `Authorization: Bearer <key>` or `X-API-Key: <key>`.
+
+---
+
+## API Endpoints
+
+### Public & OpenAI-Compatible
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/health` | None | Liveness/readiness check (DB status, backend mode, available ASR models) |
+| `GET` | `/v1/models` | None | OpenAI-compatible list of Komz models (including `komz-tts-v1` roadmap entry) |
+| `GET` | `/v1/models/{model_id}` | None | Single model metadata (supports aliases `komz-max`, `komz-mini`, `komz-pro`) |
+| `POST` | `/v1/audio/transcriptions` | API key | OpenAI-compatible audio transcription (`json`, `verbose_json`, `text`, `srt`, `vtt`) |
+| `POST` | `/v1/audio/speech` | API key | Breton TTS roadmap contract (returns clean `501 Not Implemented` JSON) |
+| `GET` | `/v1/me/usage` | API key | Current key tier, quota limits, hourly rate status, monthly consumption & per-model breakdown |
+| `POST` | `/v1/access-requests` | Public (IP rate-limited) | Request an open-source/non-commercial free key or a commercial scalable key |
+
+### Admin API (`KOMZ_API_ADMIN_TOKEN`)
+
+Pass `Authorization: Bearer $KOMZ_API_ADMIN_TOKEN` or `X-Admin-Token: $KOMZ_API_ADMIN_TOKEN`.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/v1/admin/access-requests` | List access requests (optional `?status=pending\|approved\|rejected`) |
+| `POST` | `/v1/admin/access-requests/{id}/approve` | Approve request, mint API key with tier/custom quotas, return secret **once** |
+| `POST` | `/v1/admin/access-requests/{id}/reject` | Reject a pending access request with optional `review_note` |
+| `POST` | `/v1/admin/keys` | Create an API key directly (`community_free` or `commercial`) and return secret **once** |
+| `GET` | `/v1/admin/keys` | List keys (prefixes, tiers, status, current month usage — hashes/secrets never returned) |
+| `DELETE` | `/v1/admin/keys/{id}` | Immediately revoke an API key |
+| `GET` | `/v1/admin/usage` | Platform-wide monthly usage stats (`?month=YYYY-MM`) by model, tier, and top keys |
+
+### Quota & Rate-Limit Headers
+
+Every transcription response (and `429 Too Many Requests` error) includes:
+
+- `X-RateLimit-Limit` / `X-RateLimit-Remaining` / `X-RateLimit-Reset`
+- `X-Quota-Seconds-Limit` (`unlimited` when uncapped) / `X-Quota-Seconds-Used`
+- `Retry-After` (on `429` responses)
+
+All error responses use the OpenAI error envelope:
+
+```json
+{
+  "error": {
+    "message": "Monthly audio quota exceeded ...",
+    "type": "rate_limit_error",
+    "code": "monthly_quota_exceeded"
+  }
+}
+```
+
+---
+
+## Local Development & Testing
+
+```bash
+cd api
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+
+# Run linter and test suite (uses KOMZ_INFERENCE_BACKEND=mock automatically in fixtures)
+ruff check .
+pytest -v
+
+# Start local server with deterministic mock inference
+KOMZ_INFERENCE_BACKEND=mock KOMZ_API_ADMIN_TOKEN=dev-admin-token \
+  uvicorn komz_api.main:app --reload --port 8000
+```
+
+To run real local inference weights:
+
+```bash
+pip install -e ".[whisper,sherpa]"
+KOMZ_INFERENCE_BACKEND=auto KOMZ_API_ADMIN_TOKEN=dev-admin-token \
+  uvicorn komz_api.main:app --port 8000
+```
+
+---
+
+## Deployment (CPU, GPU & Horizontal Scaling)
+
+### Docker Compose (CPU profile)
+
+Ideal for serving `komz-mini-v4` (125.5× RT CPU), `komz-pro-v3` (25.2× RT CPU), and CPU INT8 fallback for `komz-max-v4`:
+
+```bash
+cd api
+cp .env.example .env
+# Edit KOMZ_API_ADMIN_TOKEN in .env
+docker compose --profile cpu up -d --build
+```
+
+### Docker Compose (GPU CUDA profile)
+
+Recommended for production `komz-max-v4` workloads (FP16 66.2× RT on NVIDIA GPUs — Easypanel GPU, RunPod, or dedicated CUDA hosts):
+
+```bash
+cd api
+cp .env.example .env
+docker compose --profile gpu up -d --build
+```
+
+### Horizontal Scaling Notes
+
+- **Concurrency per container**: tune `KOMZ_MAX_CONCURRENT_JOBS` to match available CPU cores or GPU VRAM (`4` on CPU hosts, `8`+ on A10G/L4/L40S/A100 GPUs).
+- **Shared model cache**: mount `KOMZ_MODELS_CACHE_DIR` on persistent storage so replicas skip repeated Hugging Face downloads.
+- **Database persistence**: SQLite runs in WAL mode by default (`KOMZ_API_DB_PATH=/data/komz_api.db`), suitable for single-node deployments. For multi-node active-active scaling behind a load balancer, implement the `Repository` protocol in `komz_api/db.py` backed by PostgreSQL while keeping all route, auth, and quota code unchanged.

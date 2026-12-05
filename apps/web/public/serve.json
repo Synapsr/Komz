@@ -79,6 +79,70 @@
     {
       "source": "/modeles/",
       "destination": "/modeles/index.html"
+    },
+    {
+      "source": "/fr/cloud",
+      "destination": "/fr/cloud/index.html"
+    },
+    {
+      "source": "/fr/cloud/",
+      "destination": "/fr/cloud/index.html"
+    },
+    {
+      "source": "/fr/api",
+      "destination": "/fr/cloud/index.html"
+    },
+    {
+      "source": "/fr/api/",
+      "destination": "/fr/cloud/index.html"
+    },
+    {
+      "source": "/br/cloud",
+      "destination": "/br/cloud/index.html"
+    },
+    {
+      "source": "/br/cloud/",
+      "destination": "/br/cloud/index.html"
+    },
+    {
+      "source": "/br/api",
+      "destination": "/br/cloud/index.html"
+    },
+    {
+      "source": "/br/api/",
+      "destination": "/br/cloud/index.html"
+    },
+    {
+      "source": "/en/cloud",
+      "destination": "/en/cloud/index.html"
+    },
+    {
+      "source": "/en/cloud/",
+      "destination": "/en/cloud/index.html"
+    },
+    {
+      "source": "/en/api",
+      "destination": "/en/cloud/index.html"
+    },
+    {
+      "source": "/en/api/",
+      "destination": "/en/cloud/index.html"
+    },
+    {
+      "source": "/cloud",
+      "destination": "/cloud/index.html"
+    },
+    {
+      "source": "/cloud/",
+      "destination": "/cloud/index.html"
+    },
+    {
+      "source": "/api",
+      "destination": "/cloud/index.html"
+    },
+    {
+      "source": "/api/",
+      "destination": "/cloud/index.html"
     }
   ],
   "headers": [

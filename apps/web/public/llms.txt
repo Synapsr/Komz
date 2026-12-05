@@ -12,6 +12,17 @@ Komz transcribes spoken Breton (and Breton/French code-switching) directly on iP
 - [Modèles Komz — Français](https://komz.synapsr.io/fr/models/): Complete benchmarks, architectures, corpus details, and v4 roadmap in French.
 - [Patromoù Komz — Brezhoneg](https://komz.synapsr.io/br/models/): Complete model catalog, benchmarks, dialects, and roadmap in Breton.
 - [Komz Models — English](https://komz.synapsr.io/en/models/): Complete benchmarks, architectures, corpus details, and v4 roadmap in English.
+- [Komz Cloud & API — Français](https://komz.synapsr.io/fr/cloud/): OpenAI SDK-compatible Breton speech API (`https://api.komz.synapsr.io`), free open-source/non-commercial tier, scalable commercial hosting, and upcoming Breton TTS.
+- [Komz Kload & API — Brezhoneg](https://komz.synapsr.io/br/cloud/): Breton Cloud API page (`https://api.komz.synapsr.io`), free tier for open-source and non-commercial projects, scalable commercial infrastructure, and Komz TTS roadmap.
+- [Komz Cloud & API — English](https://komz.synapsr.io/en/cloud/): Managed Breton Speech-to-Text API (`https://api.komz.synapsr.io`), developer console (`https://console.komz.synapsr.io`), free open-source access, and custom commercial hosting.
+
+## Komz Cloud API
+
+- **API Endpoint**: `https://api.komz.synapsr.io/v1/audio/transcriptions` (OpenAI SDK compatible).
+- **Developer Console**: `https://console.komz.synapsr.io`.
+- **Open Source & Non-Commercial (Free, €0)**: Free API key on request with generous fair-use quota (300 min/month, 60 req/h, 25 MB/file) for open-source projects, researchers, schools, community radios, and Breton non-profits.
+- **Commercial & Scalable (Custom)**: Managed high-availability GPU/CPU infrastructure (autoscaled GPU for Komz Max v4 + ultra-fast CPU for Komz Mini v4 and Komz Pro v3), custom quotas, SLA, and sovereign deployment via `contact@synapsr.io`.
+- **Roadmap**: Komz TTS (natural Breton speech synthesis via `/v1/audio/speech`, coming soon).
 
 ## Machine-Readable Catalogs & Extended Reference
 

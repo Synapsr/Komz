@@ -137,3 +137,23 @@ A: For mobile and CPU devices, **Komz Mini v4** (115M params, 177.8 MB INT8, htt
 
 **Q: Where can developers download the open Breton ASR weights?**
 A: All open weights (ONNX / sherpa-onnx / onnx-asr / NeMo for Mini & Pro, and CTranslate2 FP16/INT8 / faster-whisper / Transformers for Komz Max v4) are published under the official Hugging Face collection at https://huggingface.co/collections/Synapsr/komz-breton-speech-to-text-6b12d00fc342c49b1d325f03, and machine-readable manifests are served at https://komz.synapsr.io/catalog.json and https://komz.synapsr.io/models-catalog.json.
+
+---
+
+## 7. Komz Cloud API (`https://api.komz.synapsr.io`)
+
+Komz also provides a managed, OpenAI SDK-compatible speech API for developers, researchers, community radios, and commercial teams, presented in French, Breton, and English at:
+- https://komz.synapsr.io/fr/cloud/
+- https://komz.synapsr.io/br/cloud/
+- https://komz.synapsr.io/en/cloud/
+
+- **Base URL**: `https://api.komz.synapsr.io/v1` (`POST /v1/audio/transcriptions`)
+- **Developer Console**: `https://console.komz.synapsr.io`
+- **Access & Pricing**:
+  - **Open Source & Non-Commercial — Free (€0)**: Free API key on request with generous fair-use quota (300 minutes / 5 hours of audio per month, 60 requests/hour, 25 MB/file, no credit card) for open-source projects, researchers, schools, community radios, and Breton non-profits.
+  - **Commercial & Scalable — Custom on request**: Managed high-availability infrastructure with dedicated or autoscaled GPU for **Komz Max v4** and ultra-fast CPU for **Komz Mini v4** and **Komz Pro v3**, custom quotas, SLA, and sovereign French deployment via `contact@synapsr.io` or the `/cloud` access request form.
+- **Served Models**:
+  - `komz-max-v4`: GPU 66.2× RT (FP16), #1 on Selaou Gold (14.48% WER) and Common Voice 22 (4.91% WER).
+  - `komz-mini-v4`: CPU 125.5× RT, #1 overall on 6-dialect Public Gold (44.48% WER), 0 hallucination loops.
+  - `komz-pro-v3`: 25 European languages + Breton, 540× RT GPU / 25.2× RT CPU.
+  - **Komz TTS (Breton Speech Synthesis — Coming soon)**: Planned natural Breton text-to-speech via `/v1/audio/speech` (OpenAI SDK compatible).

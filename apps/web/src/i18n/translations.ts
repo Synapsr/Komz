@@ -22,6 +22,9 @@ export const LINKS = {
   modelContract: 'https://github.com/Synapsr/Komz/blob/main/docs/model-contract.md',
   privacy: 'https://github.com/Synapsr/Komz/blob/main/docs/privacy.md',
   contributing: 'https://github.com/Synapsr/Komz/blob/main/CONTRIBUTING.md',
+  cloudApi: 'https://api.komz.synapsr.io',
+  cloudConsole: 'https://console.komz.synapsr.io',
+  contactEmail: 'mailto:contact@synapsr.io',
 } as const;
 
 export const translations = {
@@ -33,6 +36,8 @@ export const translations = {
     'nav.download': 'Télécharger',
     'nav.models': 'Nos modèles',
     'nav.modelsShort': 'Modèles',
+    'nav.cloud': 'Cloud & API',
+    'nav.cloudShort': 'Cloud',
     'nav.openSource': 'Code libre',
     'nav.about': 'Qui sommes-nous',
     'nav.toggleThemeToDark': 'Passer en thème sombre',
@@ -419,6 +424,162 @@ export const translations = {
     'models.compare.notMeasured': 'Non mesuré',
     'models.compare.openHfRepo': 'Voir sur Hugging Face',
     'models.compare.methodology': 'Méthodologie : évaluations mesurées sur Selaou Gold (n = 410, radio réelle), Public Gold (n = 600, tous dialectes) et Common Voice 22 (n = 1 000). Les modèles publics externes (gweltou/*, LumyAgency/bretagne-whisper-ct2) sont testés sans modification ; seuls les axes réellement mesurés sont affichés.',
+
+    'footer.linkCloud': 'Cloud & API',
+    'footer.linkConsole': 'Console API',
+    'openSource.cloudNote': 'Vous développez un projet open source ou non commercial ?',
+    'openSource.cloudCta': 'Demander une clé Komz Cloud API gratuite',
+    'models.cloudBanner.badge': 'Komz Cloud API · Compatible OpenAI SDK',
+    'models.cloudBanner.title': 'Appelez Komz Max v4, Mini v4 et Pro v3 en une requête HTTP.',
+    'models.cloudBanner.body':
+      'Clé API gratuite sur demande pour l’open source, la recherche, les écoles, radios et associations bretonnes — ou hébergement GPU/CPU scalable sur mesure pour la production.',
+    'models.cloudBanner.primaryCta': 'Découvrir Komz Cloud API',
+    'models.cloudBanner.consoleCta': 'Console API',
+    'seo.ogImageAlt.cloud':
+      'Komz Cloud API — Transcription vocale bretonne hébergée (Komz Max v4, Mini v4, Pro v3) et future synthèse vocale TTS',
+    'seo.breadcrumbCloud': 'Cloud & API',
+
+    'cloud.meta.title': 'Komz Cloud API — Transcription bretonne par API (OpenAI SDK)',
+    'cloud.meta.description':
+      'API compatible OpenAI SDK pour transcrire le breton avec Komz Max v4, Mini v4 et Pro v3. Gratuit sur demande pour l’open source et le non-commercial ; hébergement GPU/CPU scalable sur mesure pour les entreprises.',
+    'cloud.hero.badge': 'Compatible OpenAI SDK · api.komz.synapsr.io',
+    'cloud.hero.titleBefore': 'La voix bretonne en production, ',
+    'cloud.hero.titleHighlight': 'via une simple API',
+    'cloud.hero.titleAfter': '.',
+    'cloud.hero.subtitle':
+      'Appelez Komz Max v4, Komz Mini v4 et Komz Pro v3 depuis n’importe quel langage. Gratuit sur demande pour l’open source et le non-commercial ; infrastructure GPU/CPU scalable pour les usages commerciaux.',
+    'cloud.hero.ctaRequest': 'Demander une clé API gratuite',
+    'cloud.hero.ctaConsole': 'Ouvrir la console API',
+    'cloud.hero.stat1.value': '0 €',
+    'cloud.hero.stat1.detail': 'Gratuit · open source & non-commercial',
+    'cloud.hero.stat2.value': 'OpenAI SDK',
+    'cloud.hero.stat2.detail': '/v1/audio/transcriptions prêt en 3 lignes',
+    'cloud.hero.stat3.value': 'Bretagne · France',
+    'cloud.hero.stat3.detail': 'Hébergement souverain & scalable',
+
+    'cloud.offers.eyebrow': 'Offres Cloud & API',
+    'cloud.offers.title': 'Gratuit pour le bien commun. Scalable pour vos produits.',
+    'cloud.offers.subtitle':
+      'Deux accès transparents, les mêmes modèles bretons de référence — sans enfermement propriétaire.',
+    'cloud.offers.free.badge': 'Open Source & Non-Commercial',
+    'cloud.offers.free.price': 'Gratuit',
+    'cloud.offers.free.priceSub': '0 € · sans carte bancaire',
+    'cloud.offers.free.summary':
+      'Clé API délivrée sur demande pour les projets open source, chercheurs, écoles, radios communautaires et associations bretonnes.',
+    'cloud.offers.free.quotaTitle': 'Quota fair-use généreux inclus',
+    'cloud.offers.free.quotaValue': '300 min / mois (5 h) · 60 req/h · 25 Mo / fichier',
+    'cloud.offers.free.p1': 'Accès complet à Komz Max v4, Komz Mini v4 et Komz Pro v3',
+    'cloud.offers.free.p2': 'Endpoint compatible OpenAI SDK (/v1/audio/transcriptions)',
+    'cloud.offers.free.p3':
+      'Réservé aux projets open source, recherche, enseignement, radios et associations',
+    'cloud.offers.free.p4': 'Suivi de vos clés et quotas dans console.komz.synapsr.io',
+    'cloud.offers.free.cta': 'Demander une clé gratuite',
+
+    'cloud.offers.pro.badge': 'Commercial & Scalable',
+    'cloud.offers.pro.price': 'Sur demande',
+    'cloud.offers.pro.priceSub': 'Volumes, SLA & infra dédiée',
+    'cloud.offers.pro.summary':
+      'Infrastructure managée haute disponibilité pour intégrer Komz dans vos médias, produits SaaS, sous-titrage ou workflows métiers.',
+    'cloud.offers.pro.quotaTitle': 'Infrastructure sur mesure',
+    'cloud.offers.pro.quotaValue':
+      'GPU dédié / autoscalé (Max v4) + CPU ultra-rapide (Mini v4, Pro v3)',
+    'cloud.offers.pro.p1': 'Autoscaling GPU pour Komz Max v4 et toute la gamme Komz',
+    'cloud.offers.pro.p2': 'Quotas sur mesure, SLA contractuel et support prioritaire',
+    'cloud.offers.pro.p3': 'Déploiement souverain dédié en France (LumyCloud ou votre cloud)',
+    'cloud.offers.pro.p4': 'Accompagnement intégration et accès anticipé à Komz TTS',
+    'cloud.offers.pro.cta': 'Discuter de votre volume',
+
+    'cloud.models.eyebrow': 'Modèles servis sur le Cloud',
+    'cloud.models.title': 'Toute la gamme Komz — et la synthèse vocale bretonne à venir.',
+    'cloud.models.subtitle':
+      'Sélectionnez le modèle voulu dans le champ model de votre requête. Chaque métrique provient directement du catalogue de benchmarks vérifié Komz.',
+    'cloud.models.statusAvailable': 'Disponible sur l’API',
+    'cloud.models.statusComingSoon': 'Bientôt disponible',
+    'cloud.models.modelIdLabel': 'ID API',
+    'cloud.models.compareCta': 'Voir tous les benchmarks détaillés',
+
+    'cloud.models.max.tag': 'GPU · Précision maximale (#1)',
+    'cloud.models.max.summary':
+      'Notre modèle serveur le plus précis pour la transcription bretonne exigeante, les radios, interviews et archives.',
+    'cloud.models.max.m1': 'GPU FP16 : {gpuSpeed}',
+    'cloud.models.max.m2': '#1 Selaou Gold : {selaouWer} WER',
+    'cloud.models.max.m3': '#1 Common Voice 22 : {cv22Wer} WER',
+
+    'cloud.models.mini.tag': 'CPU ultra-rapide · Dialectes (#1)',
+    'cloud.models.mini.summary':
+      'Latence minimale sur CPU, champion toutes catégories sur les 6 dialectes bretons et garanti 0 boucle d’hallucination.',
+    'cloud.models.mini.m1': 'CPU 4 cœurs : {cpuSpeed}',
+    'cloud.models.mini.m2': '#1 Public Gold dialectes : {publicGoldWer} WER',
+    'cloud.models.mini.m3': '0 boucle sur silence & musique',
+
+    'cloud.models.pro.tag': 'Multilingue · 25 langues + breton',
+    'cloud.models.pro.summary':
+      'Un seul endpoint pour les contenus mêlant breton, français et 24 autres langues européennes, rapide sur GPU comme sur CPU.',
+    'cloud.models.pro.m1': '25 langues européennes + breton',
+    'cloud.models.pro.m2': 'GPU : {gpuSpeed}',
+    'cloud.models.pro.m3': 'CPU 4 cœurs : {cpuSpeed}',
+
+    'cloud.models.tts.name': 'Komz TTS — Synthèse vocale bretonne',
+    'cloud.models.tts.tag': 'Voix bretonnes naturelles · Roadmap',
+    'cloud.models.tts.summary':
+      'Synthèse vocale bretonne expressive façon ElevenLabs via un endpoint standard /v1/audio/speech — pour compléter Komz en véritable plateforme vocale bretonne (ASR + TTS).',
+    'cloud.models.tts.m1': 'Endpoint prévu : POST /v1/audio/speech',
+    'cloud.models.tts.m2': 'Compatible SDK OpenAI (audio.speech.create)',
+    'cloud.models.tts.m3': 'Accès anticipé ouvert via le formulaire ci-dessous',
+
+    'cloud.code.eyebrow': 'Intégration en 3 lignes',
+    'cloud.code.title': 'Déjà compatible avec le SDK OpenAI.',
+    'cloud.code.subtitle':
+      'Pointez simplement base_url vers https://api.komz.synapsr.io/v1 et choisissez votre modèle Komz. Aucune bibliothèque propriétaire à installer.',
+    'cloud.code.tablistLabel': 'Exemples d’intégration API',
+    'cloud.code.tab.curl': 'curl',
+    'cloud.code.tab.python': 'Python (OpenAI SDK)',
+    'cloud.code.tab.javascript': 'JavaScript',
+    'cloud.code.copy': 'Copier',
+    'cloud.code.copied': 'Copié !',
+    'cloud.code.endpointNote':
+      'Endpoint actif : POST https://api.komz.synapsr.io/v1/audio/transcriptions',
+
+    'cloud.form.eyebrow': 'Demande d’accès API',
+    'cloud.form.title': 'Demandez votre clé API gratuite ou votre offre scalable.',
+    'cloud.form.subtitle':
+      'Présentez brièvement votre projet. Nous activons les clés open source et non commerciales gratuitement, et étudions rapidement tout besoin commercial ou dédié.',
+    'cloud.form.profileLabel': 'Profil d’utilisation',
+    'cloud.form.profile.openSource': 'Open Source',
+    'cloud.form.profile.openSourceHint': 'Gratuit · fair-use',
+    'cloud.form.profile.nonCommercial': 'Non-Commercial / Recherche / Asso',
+    'cloud.form.profile.nonCommercialHint': 'Gratuit · fair-use',
+    'cloud.form.profile.commercial': 'Commercial / Entreprise',
+    'cloud.form.profile.commercialHint': 'Scalable · sur demande',
+    'cloud.form.nameLabel': 'Nom complet',
+    'cloud.form.namePlaceholder': 'Ex. Nolwenn Le Gall',
+    'cloud.form.emailLabel': 'Adresse e-mail',
+    'cloud.form.emailPlaceholder': 'vous@projet.bzh',
+    'cloud.form.orgLabel': 'Organisation / Projet',
+    'cloud.form.orgPlaceholder': 'Radio, laboratoire, association ou entreprise',
+    'cloud.form.urlLabel': 'URL du dépôt ou du site (optionnel)',
+    'cloud.form.urlPlaceholder': 'https://github.com/...',
+    'cloud.form.modelsLabel': 'Modèles souhaités',
+    'cloud.form.modelTts': 'Futur Komz TTS',
+    'cloud.form.messageLabel': 'Volume estimé & message',
+    'cloud.form.messagePlaceholder':
+      'Ex. ~5 h d’audio / mois pour transcrire des interviews bretonnes, besoin d’un endpoint temps réel…',
+    'cloud.form.submit': 'Envoyer ma demande d’accès',
+    'cloud.form.submitting': 'Envoi en cours…',
+    'cloud.form.directEmailNote': 'Besoin d’écrire directement à notre équipe ?',
+    'cloud.form.validationError':
+      'Merci de renseigner votre nom, une adresse e-mail valide et votre organisation ou projet.',
+    'cloud.form.successTitle': 'Demande bien envoyée !',
+    'cloud.form.successBody':
+      'Merci {name}. Notre équipe à Brest examine votre demande et vous répondra rapidement à {email} avec vos accès Komz Cloud API.',
+    'cloud.form.newRequest': 'Envoyer une autre demande',
+    'cloud.form.fallbackTitle':
+      'Le serveur API est momentanément inaccessible — votre demande est prête par e-mail',
+    'cloud.form.fallbackBody':
+      'Vous n’êtes pas bloqué : cliquez ci-dessous pour ouvrir votre messagerie avec tous vos champs pré-remplis vers contact@synapsr.io.',
+    'cloud.form.fallbackMailtoCta': 'Envoyer par e-mail à contact@synapsr.io',
+    'cloud.form.fallbackRetry': 'Réessayer via l’API',
+    'cloud.form.mailtoSubject': '[Komz Cloud API] Demande d’accès — {profile} ({org})',
   },
   br: {
     'meta.title': 'Komz — Treuzskrivadur dre gomz e brezhoneg, ezlinenn ha digor',
@@ -426,6 +587,8 @@ export const translations = {
     'nav.download': 'Pellgargañ',
     'nav.models': 'Hor patromoù',
     'nav.modelsShort': 'Patromoù',
+    'nav.cloud': 'Kload & API',
+    'nav.cloudShort': 'API',
     'nav.openSource': 'Kod frank',
     'nav.about': 'Piv omp',
     'nav.toggleThemeToDark': 'Tremen d’an neuz teñval',
@@ -748,6 +911,162 @@ export const translations = {
     'models.compare.notMeasured': 'Ket muzuliet',
     'models.compare.openHfRepo': 'Gwelet war Hugging Face',
     'models.compare.methodology': 'Hentenn : muzulioù gwirion war Selaou Gold (n = 410, radio wirion), Public Gold (n = 600, an holl rannyezhoù) ha Common Voice 22 (n = 1 000). Ar patromoù foran diavaez (gweltou/*, LumyAgency/bretagne-whisper-ct2) zo bet testet hep kemm ; ne vez diskouezet nemet an ahelioù muzuliet da vat.',
+
+    'footer.linkCloud': 'Kload & API',
+    'footer.linkConsole': 'Konsolenn API',
+    'openSource.cloudNote': 'O sevel ur raktres tarzh digor pe nann-kenwerzhel oc’h ?',
+    'openSource.cloudCta': 'Goulenn un alc’hwez Komz Cloud API digoust',
+    'models.cloudBanner.badge': 'Komz Cloud API · Kenglotus gant OpenAI SDK',
+    'models.cloudBanner.title': 'Galvit Komz Max v4, Mini v4 ha Pro v3 gant ur reked HTTP hepken.',
+    'models.cloudBanner.body':
+      'Alc’hwez API digoust war c’houlenn evit an tarzh digor, an enklask, ar skolioù, ar radioioù ha kevredigezhioù Breizh — pe herberc’hiañ GPU/CPU skeuliadus diouzh ho ezhommoù evit ar produiñ.',
+    'models.cloudBanner.primaryCta': 'Dizoleiñ Komz Cloud API',
+    'models.cloudBanner.consoleCta': 'Konsolenn API',
+    'seo.ogImageAlt.cloud':
+      'Komz Cloud API — Treuzskrivadur dre gomz e brezhoneg herberc’hiet (Komz Max v4, Mini v4, Pro v3) ha kevanaozadur mouezh TTS da zont',
+    'seo.breadcrumbCloud': 'Kload & API',
+
+    'cloud.meta.title': 'Komz Cloud API — Treuzskrivadur brezhonek dre API (OpenAI SDK)',
+    'cloud.meta.description':
+      'API kenglotus gant OpenAI SDK evit treuzskrivañ ar brezhoneg gant Komz Max v4, Mini v4 ha Pro v3. Digoust war c’houlenn evit an tarzh digor hag an implij nann-kenwerzhel ; herberc’hiañ GPU/CPU skeuliadus evit an embregerezhioù.',
+    'cloud.hero.badge': 'Kenglotus gant OpenAI SDK · api.komz.synapsr.io',
+    'cloud.hero.titleBefore': 'Ar vouezh vrezhonek er produiñ, ',
+    'cloud.hero.titleHighlight': 'dre un API eeun',
+    'cloud.hero.titleAfter': '.',
+    'cloud.hero.subtitle':
+      'Galvit Komz Max v4, Komz Mini v4 ha Komz Pro v3 diouzh forzh peseurt yezh programmiñ. Digoust war c’houlenn evit an tarzh digor hag an implij nann-kenwerzhel ; framm-diazez GPU/CPU skeuliadus evit an implijoù kenwerzhel.',
+    'cloud.hero.ctaRequest': 'Goulenn un alc’hwez API digoust',
+    'cloud.hero.ctaConsole': 'Digeriñ ar gonsolenn API',
+    'cloud.hero.stat1.value': '0 €',
+    'cloud.hero.stat1.detail': 'Digoust · tarzh digor & nann-kenwerzhel',
+    'cloud.hero.stat2.value': 'OpenAI SDK',
+    'cloud.hero.stat2.detail': '/v1/audio/transcriptions prest e 3 linenn',
+    'cloud.hero.stat3.value': 'Breizh · Frañs',
+    'cloud.hero.stat3.detail': 'Herberc’hiañ emren ha skeuliadus',
+
+    'cloud.offers.eyebrow': 'Kinnigoù Kload & API',
+    'cloud.offers.title': 'Digoust evit ar mad foran. Skeuliadus evit ho produioù.',
+    'cloud.offers.subtitle':
+      'Daou voned treuzwelus, ar memes patromoù brezhonek dave — hep prizoniadur perc’hennel.',
+    'cloud.offers.free.badge': 'Tarzh digor & Nann-kenwerzhel',
+    'cloud.offers.free.price': 'Digoust',
+    'cloud.offers.free.priceSub': '0 € · kartenn-vank ebet',
+    'cloud.offers.free.summary':
+      'Alc’hwez API roet war c’houlenn evit ar raktresoù tarzh digor, ar glaskerien, ar skolioù, ar radioioù kevredigezhel ha kevredigezhioù Breizh.',
+    'cloud.offers.free.quotaTitle': 'Kementad fair-use brokus enkorfet',
+    'cloud.offers.free.quotaValue': '300 mn / miz (5 e) · 60 rek/e · 25 Mo / restr',
+    'cloud.offers.free.p1': 'Moned klok da Komz Max v4, Komz Mini v4 ha Komz Pro v3',
+    'cloud.offers.free.p2': 'Poent-moned kenglotus gant OpenAI SDK (/v1/audio/transcriptions)',
+    'cloud.offers.free.p3':
+      'Miret evit ar raktresoù tarzh digor, an enklask, ar c’helenn, ar radioioù hag ar c’hevredigezhioù',
+    'cloud.offers.free.p4': 'Heuliañ hoc’h alc’hwezioù ha kementadoù war console.komz.synapsr.io',
+    'cloud.offers.free.cta': 'Goulenn un alc’hwez digoust',
+
+    'cloud.offers.pro.badge': 'Kenwerzhel & Skeuliadus',
+    'cloud.offers.pro.price': 'War c’houlenn',
+    'cloud.offers.pro.priceSub': 'Kementadoù, SLA & framm gouestlet',
+    'cloud.offers.pro.summary':
+      'Framm-diazez meret gant hegerzted uhel evit enframmañ Komz en ho mediaoù, produioù SaaS, istitlañ pe redioù labour.',
+    'cloud.offers.pro.quotaTitle': 'Framm-diazez diouzh ho ezhommoù',
+    'cloud.offers.pro.quotaValue':
+      'GPU gouestlet / emskeuliadus (Max v4) + CPU buan-kenañ (Mini v4, Pro v3)',
+    'cloud.offers.pro.p1': 'Emskeuliadur GPU evit Komz Max v4 hag an holl rummad Komz',
+    'cloud.offers.pro.p2': 'Kementadoù diouzh muzul, SLA kevratel ha skoazell dreist-gwir',
+    'cloud.offers.pro.p3': 'Diorren emren gouestlet e Frañs (LumyCloud pe ho kload-c’hwi)',
+    'cloud.offers.pro.p4': 'Harpañ an enframmañ ha moned abred da Komz TTS',
+    'cloud.offers.pro.cta': 'Kaozeal diwar-benn ho kementad',
+
+    'cloud.models.eyebrow': 'Patromoù servijet war ar C’hload',
+    'cloud.models.title': 'An holl rummad Komz — hag ar c’hevanaozadur mouezh e brezhoneg da zont.',
+    'cloud.models.subtitle':
+      'Dibabit ar patrom c’hoantaet er maezienn model en ho reked. Dont a ra pep muzul war-eeun eus katalog gwiriekaet Komz.',
+    'cloud.models.statusAvailable': 'Hegerz war an API',
+    'cloud.models.statusComingSoon': 'A-benn nebeut',
+    'cloud.models.modelIdLabel': 'ID API',
+    'cloud.models.compareCta': 'Gwelet an holl vuzulioù dre ar munud',
+
+    'cloud.models.max.tag': 'GPU · Resisded uhelañ (#1)',
+    'cloud.models.max.summary':
+      'Hor patrom dafariad resisañ evit an treuzskrivadur brezhonek uhel, ar radioioù, an atersadennoù hag an dielloù.',
+    'cloud.models.max.m1': 'GPU FP16 : {gpuSpeed}',
+    'cloud.models.max.m2': '#1 Selaou Gold : {selaouWer} WER',
+    'cloud.models.max.m3': '#1 Common Voice 22 : {cv22Wer} WER',
+
+    'cloud.models.mini.tag': 'CPU buan-kenañ · Rannyezhoù (#1)',
+    'cloud.models.mini.summary':
+      'Gortoz izelañ war CPU, kampion war ar 6 rannyezh vrezhonek ha gwarantet 0 boukl alusinadur.',
+    'cloud.models.mini.m1': 'CPU 4 c’halon : {cpuSpeed}',
+    'cloud.models.mini.m2': '#1 Public Gold rannyezhoù : {publicGoldWer} WER',
+    'cloud.models.mini.m3': '0 boukl war sioulder & sonerezh',
+
+    'cloud.models.pro.tag': 'Liesyezhek · 25 yezh + brezhoneg',
+    'cloud.models.pro.summary':
+      'Ur poent-moned hepken evit an danvezioù a vesk brezhoneg, galleg ha 24 yezh europat all, buan war GPU koulz ha war CPU.',
+    'cloud.models.pro.m1': '25 yezh europat + brezhoneg',
+    'cloud.models.pro.m2': 'GPU : {gpuSpeed}',
+    'cloud.models.pro.m3': 'CPU 4 c’halon : {cpuSpeed}',
+
+    'cloud.models.tts.name': 'Komz TTS — Kevanaozadur mouezh e brezhoneg',
+    'cloud.models.tts.tag': 'Mouezhioù brezhonek naturel · Hentenn',
+    'cloud.models.tts.summary':
+      'Kevanaozadur mouezh e brezhoneg bev ha naturel giz ElevenLabs dre ur poent-moned skoueriek /v1/audio/speech — evit lakaat Komz da vezañ ur savenn vouezh vrezhonek klok (ASR + TTS).',
+    'cloud.models.tts.m1': 'Poent-moned raktreset : POST /v1/audio/speech',
+    'cloud.models.tts.m2': 'Kenglotus gant SDK OpenAI (audio.speech.create)',
+    'cloud.models.tts.m3': 'Moned abred digor dre ar furmskrid amañ dindan',
+
+    'cloud.code.eyebrow': 'Enframmañ e 3 linenn',
+    'cloud.code.title': 'Kenglotus dija gant an SDK OpenAI.',
+    'cloud.code.subtitle':
+      'Troit base_url war-du https://api.komz.synapsr.io/v1 ha dibabit ho patrom Komz. Levraoueg perc’hennel ebet da staliañ.',
+    'cloud.code.tablistLabel': 'Skouerioù enframmañ API',
+    'cloud.code.tab.curl': 'curl',
+    'cloud.code.tab.python': 'Python (OpenAI SDK)',
+    'cloud.code.tab.javascript': 'JavaScript',
+    'cloud.code.copy': 'Eilañ',
+    'cloud.code.copied': 'Eilet !',
+    'cloud.code.endpointNote':
+      'Poent-moned oberiant : POST https://api.komz.synapsr.io/v1/audio/transcriptions',
+
+    'cloud.form.eyebrow': 'Goulenn moned API',
+    'cloud.form.title': 'Goulennit hoc’h alc’hwez API digoust pe ho kinnig skeuliadus.',
+    'cloud.form.subtitle':
+      'Kinnigit ho raktres e berr gomzoù. Gweredekaat a reomp digoust an alc’hwezioù tarzh digor ha nann-kenwerzhel, ha studiañ a reomp buan pep ezhomm kenwerzhel pe gouestlet.',
+    'cloud.form.profileLabel': 'Ho toare implij',
+    'cloud.form.profile.openSource': 'Tarzh digor',
+    'cloud.form.profile.openSourceHint': 'Digoust · fair-use',
+    'cloud.form.profile.nonCommercial': 'Nann-kenwerzhel / Enklask / Kevredigezh',
+    'cloud.form.profile.nonCommercialHint': 'Digoust · fair-use',
+    'cloud.form.profile.commercial': 'Kenwerzhel / Embregerezh',
+    'cloud.form.profile.commercialHint': 'Skeuliadus · war c’houlenn',
+    'cloud.form.nameLabel': 'Anv klok',
+    'cloud.form.namePlaceholder': 'D.s. Nolwenn ar Gall',
+    'cloud.form.emailLabel': 'Chomlec’h postel',
+    'cloud.form.emailPlaceholder': 'c’hwi@raktres.bzh',
+    'cloud.form.orgLabel': 'Aozadur / Raktres',
+    'cloud.form.orgPlaceholder': 'Radio, arnodva, kevredigezh pe embregerezh',
+    'cloud.form.urlLabel': 'URL ar c’havlec’h pe al lec’hienn (diret)',
+    'cloud.form.urlPlaceholder': 'https://github.com/...',
+    'cloud.form.modelsLabel': 'Patromoù c’hoantaet',
+    'cloud.form.modelTts': 'Komz TTS da zont',
+    'cloud.form.messageLabel': 'Kementad priziet & kemennadenn',
+    'cloud.form.messagePlaceholder':
+      'D.s. ~5 e aodio / miz evit treuzskrivañ atersadennoù e brezhoneg, ezhomm eus ur poent-moned amzer-gwirion…',
+    'cloud.form.submit': 'Kas ma goulenn moned',
+    'cloud.form.submitting': 'O kas…',
+    'cloud.form.directEmailNote': 'C’hoant da skrivañ war-eeun d’hor skipailh ?',
+    'cloud.form.validationError':
+      'Trugarez da leuniañ hoc’h anv, ur chomlec’h postel reizh hag hoc’h aozadur pe raktres.',
+    'cloud.form.successTitle': 'Kaset eo bet ho koulenn !',
+    'cloud.form.successBody':
+      'Trugarez {name}. Emañ hor skipailh e Brest o sellet ouzh ho koulenn hag a responto buan da {email} gant ho monedoù Komz Cloud API.',
+    'cloud.form.newRequest': 'Kas ur goulenn all',
+    'cloud.form.fallbackTitle':
+      'N’haller ket tizhout dafariad an API evit ar mare — prest eo ho koulenn dre bostel',
+    'cloud.form.fallbackBody':
+      'N’oc’h ket stanket : klikit amañ dindan evit digeriñ ho posteler gant hoc’h holl vaeziennoù leuniet dija war-du contact@synapsr.io.',
+    'cloud.form.fallbackMailtoCta': 'Kas dre bostel da contact@synapsr.io',
+    'cloud.form.fallbackRetry': 'Klask en-dro dre an API',
+    'cloud.form.mailtoSubject': '[Komz Cloud API] Goulenn moned — {profile} ({org})',
   },
   en: {
     'meta.title': 'Komz — Offline, open-source Breton speech-to-text',
@@ -757,6 +1076,8 @@ export const translations = {
     'nav.download': 'Download',
     'nav.models': 'Models',
     'nav.modelsShort': 'Models',
+    'nav.cloud': 'Cloud & API',
+    'nav.cloudShort': 'Cloud',
     'nav.openSource': 'Open source',
     'nav.about': 'About',
     'nav.toggleThemeToDark': 'Switch to dark theme',
@@ -1143,6 +1464,162 @@ export const translations = {
     'models.compare.notMeasured': 'Not measured',
     'models.compare.openHfRepo': 'View on Hugging Face',
     'models.compare.methodology': 'Methodology: measured on Selaou Gold (n = 410, real radio), Public Gold (n = 600, all dialects), and Common Voice 22 (n = 1,000). External public models (gweltou/*, LumyAgency/bretagne-whisper-ct2) were evaluated unmodified; only actually measured axes are plotted.',
+
+    'footer.linkCloud': 'Cloud & API',
+    'footer.linkConsole': 'API Console',
+    'openSource.cloudNote': 'Building an open-source or non-commercial project?',
+    'openSource.cloudCta': 'Request a free Komz Cloud API key',
+    'models.cloudBanner.badge': 'Komz Cloud API · OpenAI SDK Compatible',
+    'models.cloudBanner.title': 'Call Komz Max v4, Mini v4, and Pro v3 in a single HTTP request.',
+    'models.cloudBanner.body':
+      'Free API key on request for open-source projects, researchers, schools, community radios, and Breton non-profits — or custom scalable GPU/CPU hosting for production.',
+    'models.cloudBanner.primaryCta': 'Explore Komz Cloud API',
+    'models.cloudBanner.consoleCta': 'API Console',
+    'seo.ogImageAlt.cloud':
+      'Komz Cloud API — Managed Breton speech-to-text API (Komz Max v4, Mini v4, Pro v3) and upcoming Breton TTS',
+    'seo.breadcrumbCloud': 'Cloud & API',
+
+    'cloud.meta.title': 'Komz Cloud API — Managed Breton Speech-to-Text API (OpenAI SDK)',
+    'cloud.meta.description':
+      'OpenAI SDK-compatible API to transcribe Breton with Komz Max v4, Mini v4, and Pro v3. Free on request for open-source and non-commercial work; custom scalable GPU/CPU hosting for commercial teams.',
+    'cloud.hero.badge': 'OpenAI SDK Compatible · api.komz.synapsr.io',
+    'cloud.hero.titleBefore': 'Breton speech AI in production, ',
+    'cloud.hero.titleHighlight': 'through one clean API',
+    'cloud.hero.titleAfter': '.',
+    'cloud.hero.subtitle':
+      'Call Komz Max v4, Komz Mini v4, and Komz Pro v3 from any stack. Free on request for open-source and non-commercial projects; scalable managed GPU/CPU infrastructure for commercial teams.',
+    'cloud.hero.ctaRequest': 'Request a free API key',
+    'cloud.hero.ctaConsole': 'Open API console',
+    'cloud.hero.stat1.value': '€0',
+    'cloud.hero.stat1.detail': 'Free · open source & non-commercial',
+    'cloud.hero.stat2.value': 'OpenAI SDK',
+    'cloud.hero.stat2.detail': '/v1/audio/transcriptions ready in 3 lines',
+    'cloud.hero.stat3.value': 'Brittany · France',
+    'cloud.hero.stat3.detail': 'Sovereign & scalable hosting',
+
+    'cloud.offers.eyebrow': 'Cloud & API plans',
+    'cloud.offers.title': 'Free for open source. Scalable for production.',
+    'cloud.offers.subtitle':
+      'Two transparent paths to the exact same open Breton reference models — with zero vendor lock-in.',
+    'cloud.offers.free.badge': 'Open Source & Non-Commercial',
+    'cloud.offers.free.price': 'Free',
+    'cloud.offers.free.priceSub': '€0 · no credit card',
+    'cloud.offers.free.summary':
+      'API key issued on request for open-source projects, researchers, schools, community radios, and Breton non-profits.',
+    'cloud.offers.free.quotaTitle': 'Generous fair-use quota included',
+    'cloud.offers.free.quotaValue': '300 min / month (5 hrs) · 60 req/h · 25 MB / file',
+    'cloud.offers.free.p1': 'Full access to Komz Max v4, Komz Mini v4, and Komz Pro v3',
+    'cloud.offers.free.p2': 'Drop-in OpenAI SDK endpoint (/v1/audio/transcriptions)',
+    'cloud.offers.free.p3':
+      'Reserved for open-source, research, education, community radio, and non-profit projects',
+    'cloud.offers.free.p4': 'Manage keys and quotas in console.komz.synapsr.io',
+    'cloud.offers.free.cta': 'Request a free key',
+
+    'cloud.offers.pro.badge': 'Commercial & Scalable',
+    'cloud.offers.pro.price': 'Custom',
+    'cloud.offers.pro.priceSub': 'Volume, SLA & dedicated infra',
+    'cloud.offers.pro.summary':
+      'High-availability managed infrastructure to power media pipelines, SaaS products, captioning workflows, or enterprise apps.',
+    'cloud.offers.pro.quotaTitle': 'Tailored infrastructure',
+    'cloud.offers.pro.quotaValue':
+      'Dedicated / autoscaled GPU (Max v4) + ultra-fast CPU (Mini v4, Pro v3)',
+    'cloud.offers.pro.p1': 'GPU autoscaling for Komz Max v4 and the entire Komz lineup',
+    'cloud.offers.pro.p2': 'Custom quotas, contractual SLA, and priority support',
+    'cloud.offers.pro.p3': 'Dedicated sovereign deployment in France (LumyCloud or your cloud)',
+    'cloud.offers.pro.p4': 'Integration support and early access to Komz TTS',
+    'cloud.offers.pro.cta': 'Discuss your volume',
+
+    'cloud.models.eyebrow': 'Models served on Cloud',
+    'cloud.models.title': 'The entire Komz lineup — plus Breton speech synthesis coming next.',
+    'cloud.models.subtitle':
+      'Pick the model you need in the request model field. Every metric below comes directly from the verified Komz benchmark catalog.',
+    'cloud.models.statusAvailable': 'Live on API',
+    'cloud.models.statusComingSoon': 'Coming soon',
+    'cloud.models.modelIdLabel': 'API ID',
+    'cloud.models.compareCta': 'Inspect full model benchmarks',
+
+    'cloud.models.max.tag': 'GPU · Highest accuracy (#1)',
+    'cloud.models.max.summary':
+      'Our most accurate server model for demanding Breton transcription, radio broadcasts, interviews, and archives.',
+    'cloud.models.max.m1': 'GPU FP16: {gpuSpeed}',
+    'cloud.models.max.m2': '#1 Selaou Gold: {selaouWer} WER',
+    'cloud.models.max.m3': '#1 Common Voice 22: {cv22Wer} WER',
+
+    'cloud.models.mini.tag': 'Ultra-fast CPU · Dialects (#1)',
+    'cloud.models.mini.summary':
+      'Ultra-low CPU latency, #1 overall across all 6 Breton dialects, and guaranteed 0 hallucination loops.',
+    'cloud.models.mini.m1': '4-core CPU: {cpuSpeed}',
+    'cloud.models.mini.m2': '#1 Public Gold dialects: {publicGoldWer} WER',
+    'cloud.models.mini.m3': '0 loops on silence & music',
+
+    'cloud.models.pro.tag': 'Multilingual · 25 languages + Breton',
+    'cloud.models.pro.summary':
+      'One endpoint for audio mixing Breton, French, and 24 other European languages, fast on both GPU and CPU.',
+    'cloud.models.pro.m1': '25 European languages + Breton',
+    'cloud.models.pro.m2': 'GPU: {gpuSpeed}',
+    'cloud.models.pro.m3': '4-core CPU: {cpuSpeed}',
+
+    'cloud.models.tts.name': 'Komz TTS — Breton Speech Synthesis',
+    'cloud.models.tts.tag': 'Natural Breton voices · Roadmap',
+    'cloud.models.tts.summary':
+      'Expressive ElevenLabs-style Breton speech synthesis over a standard /v1/audio/speech endpoint — turning Komz into the complete Breton voice platform (ASR + TTS).',
+    'cloud.models.tts.m1': 'Planned endpoint: POST /v1/audio/speech',
+    'cloud.models.tts.m2': 'OpenAI SDK compatible (audio.speech.create)',
+    'cloud.models.tts.m3': 'Early access open via the form below',
+
+    'cloud.code.eyebrow': '3-line integration',
+    'cloud.code.title': 'Already compatible with the OpenAI SDK.',
+    'cloud.code.subtitle':
+      'Simply point base_url to https://api.komz.synapsr.io/v1 and pick your Komz model. No proprietary SDK required.',
+    'cloud.code.tablistLabel': 'API integration examples',
+    'cloud.code.tab.curl': 'curl',
+    'cloud.code.tab.python': 'Python (OpenAI SDK)',
+    'cloud.code.tab.javascript': 'JavaScript',
+    'cloud.code.copy': 'Copy',
+    'cloud.code.copied': 'Copied!',
+    'cloud.code.endpointNote':
+      'Live endpoint: POST https://api.komz.synapsr.io/v1/audio/transcriptions',
+
+    'cloud.form.eyebrow': 'API access request',
+    'cloud.form.title': 'Request your free API key or scalable hosting.',
+    'cloud.form.subtitle':
+      'Tell us briefly about your project. We activate open-source and non-commercial keys for free, and follow up promptly on commercial or dedicated workloads.',
+    'cloud.form.profileLabel': 'Usage profile',
+    'cloud.form.profile.openSource': 'Open Source',
+    'cloud.form.profile.openSourceHint': 'Free · fair-use',
+    'cloud.form.profile.nonCommercial': 'Non-Commercial / Research / Non-Profit',
+    'cloud.form.profile.nonCommercialHint': 'Free · fair-use',
+    'cloud.form.profile.commercial': 'Commercial / Enterprise',
+    'cloud.form.profile.commercialHint': 'Scalable · custom',
+    'cloud.form.nameLabel': 'Full name',
+    'cloud.form.namePlaceholder': 'e.g. Nolwenn Le Gall',
+    'cloud.form.emailLabel': 'Email address',
+    'cloud.form.emailPlaceholder': 'you@project.bzh',
+    'cloud.form.orgLabel': 'Organization / Project',
+    'cloud.form.orgPlaceholder': 'Radio station, lab, non-profit, or company',
+    'cloud.form.urlLabel': 'Repository or website URL (optional)',
+    'cloud.form.urlPlaceholder': 'https://github.com/...',
+    'cloud.form.modelsLabel': 'Models of interest',
+    'cloud.form.modelTts': 'Upcoming Komz TTS',
+    'cloud.form.messageLabel': 'Estimated volume & message',
+    'cloud.form.messagePlaceholder':
+      'e.g. ~5 hrs audio / month to transcribe Breton interviews, real-time endpoint needed…',
+    'cloud.form.submit': 'Send access request',
+    'cloud.form.submitting': 'Sending…',
+    'cloud.form.directEmailNote': 'Prefer writing directly to our team?',
+    'cloud.form.validationError':
+      'Please enter your name, a valid email address, and your organization or project.',
+    'cloud.form.successTitle': 'Request received!',
+    'cloud.form.successBody':
+      'Thank you, {name}. Our team in Brest is reviewing your request and will reply shortly at {email} with your Komz Cloud API access details.',
+    'cloud.form.newRequest': 'Send another request',
+    'cloud.form.fallbackTitle':
+      'The API server is temporarily unreachable — your request is ready to send by email',
+    'cloud.form.fallbackBody':
+      'You are not blocked: click below to open your email client with every field pre-filled to contact@synapsr.io.',
+    'cloud.form.fallbackMailtoCta': 'Send via email to contact@synapsr.io',
+    'cloud.form.fallbackRetry': 'Retry via API',
+    'cloud.form.mailtoSubject': '[Komz Cloud API] Access request — {profile} ({org})',
   },
 } as const;
 

@@ -1,0 +1,359 @@
+import { getKomzApiUrl } from './config';
+import type {
+  AccessRequestCreateInput,
+  AccessRequestCreateResponse,
+  AccessRequestStatus,
+  AdminAccessRequestsResponse,
+  AdminApproveRequestBody,
+  AdminApproveResponse,
+  AdminCreateKeyBody,
+  AdminCreateKeyResponse,
+  AdminKeysResponse,
+  AdminRejectResponse,
+  AdminRevokeKeyResponse,
+  ModelsListResponse,
+  TranscriptionLanguageOption,
+  TranscriptionResponseFormat,
+  TranscriptionResultData,
+  UsageResponse,
+  VerboseTranscriptionJson,
+} from './types';
+
+export class KomzApiError extends Error {
+  status: number;
+  code?: string;
+  errorType?: string;
+  isNetworkError: boolean;
+
+  constructor(
+    message: string,
+    options: { status: number; code?: string; errorType?: string; isNetworkError?: boolean }
+  ) {
+    super(message);
+    this.name = 'KomzApiError';
+    this.status = options.status;
+    this.code = options.code;
+    this.errorType = options.errorType;
+    this.isNetworkError = Boolean(options.isNetworkError);
+  }
+}
+
+async function parseErrorResponse(response: Response): Promise<KomzApiError> {
+  let message = `HTTP ${response.status} ${response.statusText}`.trim();
+  let code: string | undefined;
+  let errorType: string | undefined;
+
+  try {
+    const contentType = response.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      const payload = (await response.json()) as {
+        error?: { message?: string; code?: string; type?: string };
+        detail?: string;
+      };
+      if (payload.error?.message) {
+        message = payload.error.message;
+        code = payload.error.code;
+        errorType = payload.error.type;
+      } else if (typeof payload.detail === 'string') {
+        message = payload.detail;
+      }
+    } else {
+      const text = (await response.text()).trim();
+      if (text) {
+        message = text.slice(0, 300);
+      }
+    }
+  } catch {
+    // Keep default HTTP message if error body cannot be parsed.
+  }
+
+  return new KomzApiError(message, {
+    status: response.status,
+    code,
+    errorType,
+  });
+}
+
+async function safeFetch(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : 'Network error';
+    throw new KomzApiError(detail, {
+      status: 0,
+      code: 'network_error',
+      isNetworkError: true,
+    });
+  }
+}
+
+export interface TranscribeAudioParams {
+  apiKey: string;
+  file: Blob;
+  filename: string;
+  model: string;
+  language: TranscriptionLanguageOption;
+  responseFormat: TranscriptionResponseFormat;
+  prompt?: string;
+  apiUrl?: string;
+}
+
+export async function transcribeAudio(
+  params: TranscribeAudioParams
+): Promise<TranscriptionResultData> {
+  const baseUrl = (params.apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const form = new FormData();
+  form.append('file', params.file, params.filename);
+  form.append('model', params.model);
+  form.append('response_format', params.responseFormat);
+  if (params.language !== 'auto') {
+    form.append('language', params.language);
+  }
+  if (params.prompt?.trim()) {
+    form.append('prompt', params.prompt.trim());
+  }
+
+  const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const response = await safeFetch(`${baseUrl}/v1/audio/transcriptions`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${params.apiKey.trim()}`,
+    },
+    body: form,
+  });
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+
+  const clientElapsedMs = Math.max(
+    1,
+    Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt)
+  );
+  const headerLatencyRaw = response.headers.get('X-Komz-Latency-Ms');
+  const parsedHeaderLatency = headerLatencyRaw ? Number(headerLatencyRaw) : Number.NaN;
+  const hasHeaderLatency = Number.isFinite(parsedHeaderLatency) && parsedHeaderLatency >= 0;
+
+  const rateRemainingRaw = response.headers.get('X-RateLimit-Remaining');
+  const quotaUsedRaw = response.headers.get('X-Quota-Seconds-Used');
+  const quotaLimitRaw = response.headers.get('X-Quota-Seconds-Limit');
+
+  const rateLimitRemaining =
+    rateRemainingRaw !== null && Number.isFinite(Number(rateRemainingRaw))
+      ? Number(rateRemainingRaw)
+      : undefined;
+  const quotaSecondsUsed =
+    quotaUsedRaw !== null && Number.isFinite(Number(quotaUsedRaw))
+      ? Number(quotaUsedRaw)
+      : undefined;
+  const quotaSecondsLimit =
+    quotaLimitRaw === 'unlimited'
+      ? 'unlimited'
+      : quotaLimitRaw !== null && Number.isFinite(Number(quotaLimitRaw))
+        ? Number(quotaLimitRaw)
+        : undefined;
+
+  let text = '';
+  let rawOutput = '';
+  let verbose: VerboseTranscriptionJson | undefined;
+  let durationSeconds: number | undefined;
+
+  if (params.responseFormat === 'json') {
+    const data = (await response.json()) as { text?: string };
+    text = data.text ?? '';
+    rawOutput = JSON.stringify(data, null, 2);
+  } else if (params.responseFormat === 'verbose_json') {
+    const data = (await response.json()) as VerboseTranscriptionJson;
+    verbose = data;
+    text = data.text ?? '';
+    durationSeconds = typeof data.duration === 'number' ? data.duration : undefined;
+    rawOutput = JSON.stringify(data, null, 2);
+  } else {
+    const plain = await response.text();
+    text = plain;
+    rawOutput = plain;
+  }
+
+  return {
+    format: params.responseFormat,
+    model: params.model,
+    text,
+    rawOutput,
+    verbose,
+    latencyMs: hasHeaderLatency ? Math.round(parsedHeaderLatency) : clientElapsedMs,
+    latencySource: hasHeaderLatency ? 'header' : 'client',
+    durationSeconds,
+    rateLimitRemaining,
+    quotaSecondsUsed,
+    quotaSecondsLimit,
+  };
+}
+
+export async function fetchUsage(apiKey: string, apiUrl?: string): Promise<UsageResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const response = await safeFetch(`${baseUrl}/v1/me/usage`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${apiKey.trim()}`,
+    },
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as UsageResponse;
+}
+
+export async function fetchModels(apiUrl?: string): Promise<ModelsListResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const response = await safeFetch(`${baseUrl}/v1/models`, {
+    method: 'GET',
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as ModelsListResponse;
+}
+
+export async function submitAccessRequest(
+  payload: AccessRequestCreateInput,
+  apiUrl?: string
+): Promise<AccessRequestCreateResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const response = await safeFetch(`${baseUrl}/v1/access-requests`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as AccessRequestCreateResponse;
+}
+
+export async function adminListAccessRequests(
+  adminToken: string,
+  status?: AccessRequestStatus,
+  apiUrl?: string
+): Promise<AdminAccessRequestsResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const query = status ? `?status=${encodeURIComponent(status)}` : '';
+  const response = await safeFetch(`${baseUrl}/v1/admin/access-requests${query}`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${adminToken.trim()}`,
+    },
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as AdminAccessRequestsResponse;
+}
+
+export async function adminApproveAccessRequest(
+  adminToken: string,
+  requestId: string,
+  body?: AdminApproveRequestBody,
+  apiUrl?: string
+): Promise<AdminApproveResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const response = await safeFetch(
+    `${baseUrl}/v1/admin/access-requests/${encodeURIComponent(requestId)}/approve`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${adminToken.trim()}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body ?? {}),
+    }
+  );
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as AdminApproveResponse;
+}
+
+export async function adminRejectAccessRequest(
+  adminToken: string,
+  requestId: string,
+  reviewNote?: string,
+  apiUrl?: string
+): Promise<AdminRejectResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const response = await safeFetch(
+    `${baseUrl}/v1/admin/access-requests/${encodeURIComponent(requestId)}/reject`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${adminToken.trim()}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ review_note: reviewNote?.trim() || null }),
+    }
+  );
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as AdminRejectResponse;
+}
+
+export async function adminListKeys(
+  adminToken: string,
+  apiUrl?: string
+): Promise<AdminKeysResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const response = await safeFetch(`${baseUrl}/v1/admin/keys`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${adminToken.trim()}`,
+    },
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as AdminKeysResponse;
+}
+
+export async function adminCreateKey(
+  adminToken: string,
+  body: AdminCreateKeyBody,
+  apiUrl?: string
+): Promise<AdminCreateKeyResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const response = await safeFetch(`${baseUrl}/v1/admin/keys`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${adminToken.trim()}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as AdminCreateKeyResponse;
+}
+
+export async function adminRevokeKey(
+  adminToken: string,
+  keyId: string,
+  apiUrl?: string
+): Promise<AdminRevokeKeyResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const response = await safeFetch(`${baseUrl}/v1/admin/keys/${encodeURIComponent(keyId)}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${adminToken.trim()}`,
+    },
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as AdminRevokeKeyResponse;
+}

@@ -1,0 +1,239 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Allo";
+  src: url("/fonts/AlloRound0.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --font-sans: "Allo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  /* Komz v2 Design System — Light */
+  --bg: #ffffff;
+  --surface: #fbfbfb;
+  --surface-variant: #f4f4f4;
+  --surface-pressed: #e7e7e7;
+  --border: #ececee;
+  --border-strong: #d4d4d8;
+  --control-border: #76767c;
+  --text-primary: #0a0a0b;
+  --text-secondary: #5c5c63;
+
+  /* Sondine-sibling monochrome pill actions */
+  --accent: #0a0a0b;
+  --accent-hover: #262629;
+  --text-on-accent: #ffffff;
+
+  /* Breton sea-glass / aqua / warm sand signature */
+  --signature: #0f766e;
+  --signature-hover: #0b5c56;
+  --signature-mid: #14b8a6;
+  --signature-mist: #99e6d8;
+  --signature-sand: #f0d5b8;
+  --signature-subtle: #e6f6f3;
+  --text-on-signature: #ffffff;
+  --text-on-signature-subtle: #0b534d;
+
+  /* Semantic */
+  --success: #16794b;
+  --success-subtle: #e7f6ee;
+  --text-on-success-subtle: #0e5434;
+  --warning: #9a5800;
+  --warning-subtle: #fef4e0;
+  --text-on-warning-subtle: #6b3d00;
+  --danger: #c92a2a;
+  --danger-subtle: #fdecec;
+  --text-on-danger-subtle: #8f1b1b;
+  --recording-dot: #d9383e;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Komz Console — Deep Obsidian Dark (#0B0B0D / #141418) */
+  --bg: #0b0b0d;
+  --surface: #141418;
+  --surface-variant: #1c1c22;
+  --surface-pressed: #26262e;
+  --border: #23232a;
+  --border-strong: #3a3a44;
+  --control-border: #7a7a82;
+  --text-primary: #ffffff;
+  --text-secondary: #a1a1aa;
+
+  /* Sondine-sibling inverted monochrome pill actions */
+  --accent: #ffffff;
+  --accent-hover: #e5e5ea;
+  --text-on-accent: #0b0b0d;
+
+  /* Luminous sea-glass signature */
+  --signature: #2dd4bf;
+  --signature-hover: #5eead4;
+  --signature-mid: #14b8a6;
+  --signature-mist: #99e6d8;
+  --signature-sand: #f0d5b8;
+  --signature-subtle: #0e2f2c;
+  --text-on-signature: #06211e;
+  --text-on-signature-subtle: #b5f5eb;
+
+  /* Semantic */
+  --success: #4cd495;
+  --success-subtle: #113525;
+  --text-on-success-subtle: #c7f5de;
+  --warning: #f0b94d;
+  --warning-subtle: #3a290b;
+  --text-on-warning-subtle: #fde8bc;
+  --danger: #f57670;
+  --danger-subtle: #421716;
+  --text-on-danger-subtle: #fbd5d2;
+  --recording-dot: #ff6b6b;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+}
+
+html {
+  font-family: var(--font-sans);
+  background-color: var(--bg);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg);
+  color: var(--text-primary);
+  transition:
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Signature pill buttons (Sondine-inspired high-contrast monochrome) */
+.komz-pill-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--accent);
+  color: var(--text-on-accent);
+  font-weight: 500;
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 180ms ease;
+}
+
+.komz-pill-primary:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+}
+
+.komz-pill-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.komz-pill-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.komz-pill-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--surface-variant);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  font-weight: 500;
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease,
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.komz-pill-secondary:hover:not(:disabled) {
+  background-color: var(--surface-pressed);
+  border-color: var(--border-strong);
+}
+
+.komz-pill-secondary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.komz-pill-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.komz-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.komz-input {
+  width: 100%;
+  border-radius: 12px;
+  background-color: var(--bg);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.komz-input:focus {
+  outline: none;
+  border-color: var(--signature);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--signature) 18%, transparent);
+}
+
+/* Subtle Breton coastal gradient strip for studio hero highlights */
+.komz-coastal-accent {
+  background: linear-gradient(125deg, #0f766e 0%, #14b8a6 48%, #99e6d8 78%, #f0d5b8 100%);
+}
+
+/* Live waveform bar animation for recorder */
+@keyframes komzWavePulse {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.komz-wave-live {
+  transform-origin: center;
+  animation: komzWavePulse 1.1s ease-in-out infinite;
+}
+
+:focus-visible {
+  outline: 2px solid var(--signature);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .komz-wave-live {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

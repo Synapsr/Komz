@@ -220,3 +220,47 @@ export function RadioWaveIcon({ className = 'h-5 w-5' }: IconProps) {
     </svg>
   );
 }
+
+export function CloudIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <path d="M7 18.5h10.2a4.3 4.3 0 0 0 .8-8.52A5.8 5.8 0 0 0 6.8 8.3 3.9 3.9 0 0 0 7 18.5Z" />
+    </svg>
+  );
+}
+
+export function KeyIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <circle cx="8" cy="14.5" r="4" />
+      <path d="m11 11.7 8.5-8.2M16.5 6.5l2.5 2.5M14 9l2 2" />
+    </svg>
+  );
+}
+
+export function TerminalCodeIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <rect x="3" y="4.5" width="18" height="15" rx="3" />
+      <path d="m8 10 2.8 2.5L8 15M13 15h3.5" />
+    </svg>
+  );
+}
+
+export function SpeakerWaveIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <path d="M11 5.5 6.8 9H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.8l4.2 3.5V5.5Z" />
+      <path d="M15.2 9.2a4.3 4.3 0 0 1 0 5.6M18.2 6.8a7.8 7.8 0 0 1 0 10.4" />
+    </svg>
+  );
+}
+
+export function MailIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="m4.5 7 7.5 5.5L19.5 7" />
+    </svg>
+  );
+}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AboutSection } from './components/AboutSection';
+import { CloudPage } from './components/CloudPage';
 import { DownloadSection } from './components/DownloadSection';
 import { FaqSection } from './components/FaqSection';
 import { Footer } from './components/Footer';
@@ -172,6 +173,15 @@ export function App({ initialLocale, initialRoute }: AppProps = {}) {
       <main>
         {route === 'models' ? (
           <ModelsPage
+            locale={locale}
+            setLocale={setLocale}
+            theme={theme}
+            toggleTheme={toggleTheme}
+            route={route}
+            onNavigate={navigate}
+          />
+        ) : route === 'cloud' ? (
+          <CloudPage
             locale={locale}
             setLocale={setLocale}
             theme={theme}

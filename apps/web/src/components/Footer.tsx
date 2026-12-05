@@ -62,6 +62,7 @@ export function Footer({
   const homeHref = getLocalizedPath(locale, 'home');
   const downloadHref = getLocalizedPath(locale, 'home', '#download');
   const modelsHref = getLocalizedPath(locale, 'models');
+  const cloudHref = getLocalizedPath(locale, 'cloud');
   const aboutHref = getLocalizedPath(locale, 'home', '#about');
   const faqHref = getLocalizedPath(locale, 'home', '#faq');
 
@@ -131,6 +132,21 @@ export function Footer({
                   className="transition-colors hover:text-white"
                 >
                   {t(locale, 'footer.linkModels')}
+                </a>
+                <a
+                  href={cloudHref}
+                  onClick={handleInternalClick(cloudHref)}
+                  className="transition-colors hover:text-white"
+                >
+                  {t(locale, 'footer.linkCloud')}
+                </a>
+                <a
+                  href={LINKS.cloudConsole}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-white"
+                >
+                  {t(locale, 'footer.linkConsole')}
                 </a>
                 <a
                   href={aboutHref}

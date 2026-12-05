@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import {
   ARCHIVE_ROWS,
   BENCHMARK_ROWS,
@@ -7,12 +8,14 @@ import {
   ROADMAP_CATALOG_MODELS,
 } from '../data/modelsData';
 import { LINKS, t, type Locale, type TranslationKey } from '../i18n/translations';
-import type { AppRoute } from '../lib/router';
+import { getLocalizedPath, type AppRoute } from '../lib/router';
 import type { ThemeMode } from '../lib/theme';
 import {
+  ArrowRightIcon,
   ArrowUpRightIcon,
   CheckIcon,
   ChevronDownIcon,
+  CloudIcon,
   CpuIcon,
   GitHubIcon,
   GlobeIcon,
@@ -43,6 +46,21 @@ export function ModelsPage({
   route,
   onNavigate,
 }: ModelsPageProps) {
+  const cloudHref = getLocalizedPath(locale, 'cloud');
+  const handleInternalClick = (target: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
+      return;
+    }
+    event.preventDefault();
+    onNavigate(target);
+  };
+
   const heroStats: Array<{ id: string; value: string; detail: string }> = [
     {
       id: 'lighter',
@@ -468,6 +486,52 @@ export function ModelsPage({
               </article>
             );
           })}
+        </div>
+
+        {/* Komz Cloud API callout banner */}
+        <div className="relative mt-8 overflow-hidden rounded-[26px] bg-[var(--surface-variant)] p-6 ring-1 ring-[var(--signature)]/30 sm:mt-10 sm:p-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full opacity-25 blur-3xl"
+            style={{
+              background:
+                'radial-gradient(circle, var(--signature-mid) 0%, var(--signature-sand) 58%, transparent 78%)',
+            }}
+          />
+          <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-[600px]">
+              <div className="inline-flex items-center gap-2 rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)]">
+                <CloudIcon className="h-3.5 w-3.5 text-[var(--signature)]" />
+                <span>{t(locale, 'models.cloudBanner.badge')}</span>
+              </div>
+              <h3 className="mt-3 text-[20px] leading-[1.24] font-semibold tracking-[-0.022em] text-[var(--text-primary)] sm:text-[23px]">
+                {t(locale, 'models.cloudBanner.title')}
+              </h3>
+              <p className="mt-2 text-[14.5px] leading-[1.6] text-[var(--text-secondary)]">
+                {t(locale, 'models.cloudBanner.body')}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <a
+                href={cloudHref}
+                onClick={handleInternalClick(cloudHref)}
+                className="group inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-[14px] font-semibold text-[var(--text-on-accent)] transition-all hover:bg-[var(--accent-hover)] active:scale-[0.98]"
+              >
+                <span>{t(locale, 'models.cloudBanner.primaryCta')}</span>
+                <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </a>
+              <a
+                href={LINKS.cloudConsole}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--bg)] px-4 py-2 text-[14px] font-medium text-[var(--text-primary)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--surface-pressed)]"
+              >
+                <span>{t(locale, 'models.cloudBanner.consoleCta')}</span>
+                <ArrowUpRightIcon className="h-3.5 w-3.5 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 

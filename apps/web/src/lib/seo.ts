@@ -269,13 +269,102 @@ function buildModelsJsonLd(
   };
 }
 
+function buildCloudJsonLd(
+  locale: Locale,
+  canonicalUrl: string,
+  title: string,
+  description: string
+) {
+  const homeUrl = `${SITE_ORIGIN}${getLocalizedPath(locale, 'home')}`;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      buildWebsiteNode(),
+      buildOrganizationNode(),
+      {
+        '@type': 'WebPage',
+        '@id': `${canonicalUrl}#webpage`,
+        url: canonicalUrl,
+        name: title,
+        description,
+        inLanguage: locale,
+        isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+        breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${canonicalUrl}#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: t(locale, 'seo.breadcrumbHome'),
+            item: homeUrl,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: t(locale, 'seo.breadcrumbCloud'),
+            item: canonicalUrl,
+          },
+        ],
+      },
+      {
+        '@type': 'WebAPI',
+        '@id': `${SITE_ORIGIN}/#cloud-api`,
+        name: 'Komz Cloud API',
+        description,
+        url: LINKS.cloudApi,
+        documentation: canonicalUrl,
+        image: OG_IMAGE_URL,
+        inLanguage: ['br', 'fr', 'en'],
+        provider: { '@id': `${SITE_ORIGIN}/#organization` },
+        sameAs: [LINKS.cloudConsole, HUGGINGFACE_COLLECTION_URL, LINKS.github],
+        offers: [
+          {
+            '@type': 'Offer',
+            name: t(locale, 'cloud.offers.free.badge'),
+            description: t(locale, 'cloud.offers.free.summary'),
+            price: '0',
+            priceCurrency: 'EUR',
+            availability: 'https://schema.org/InStock',
+            url: `${canonicalUrl}#request-access`,
+          },
+          {
+            '@type': 'Offer',
+            name: t(locale, 'cloud.offers.pro.badge'),
+            description: t(locale, 'cloud.offers.pro.summary'),
+            priceCurrency: 'EUR',
+            availability: 'https://schema.org/InStock',
+            url: `${canonicalUrl}#request-access`,
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export function getPageSeo(locale: Locale, route: AppRoute): PageSeo {
   const canonicalUrl = `${SITE_ORIGIN}${getLocalizedPath(locale, route)}`;
-  const title = route === 'models' ? t(locale, 'models.meta.title') : t(locale, 'meta.title');
+  const title =
+    route === 'models'
+      ? t(locale, 'models.meta.title')
+      : route === 'cloud'
+        ? t(locale, 'cloud.meta.title')
+        : t(locale, 'meta.title');
   const description =
-    route === 'models' ? t(locale, 'models.meta.description') : t(locale, 'meta.description');
+    route === 'models'
+      ? t(locale, 'models.meta.description')
+      : route === 'cloud'
+        ? t(locale, 'cloud.meta.description')
+        : t(locale, 'meta.description');
   const ogImageAlt =
-    route === 'models' ? t(locale, 'seo.ogImageAlt.models') : t(locale, 'seo.ogImageAlt.home');
+    route === 'models'
+      ? t(locale, 'seo.ogImageAlt.models')
+      : route === 'cloud'
+        ? t(locale, 'seo.ogImageAlt.cloud')
+        : t(locale, 'seo.ogImageAlt.home');
 
   const alternates: HreflangAlternate[] = [
     ...SUPPORTED_LOCALES.map((code) => ({
@@ -296,7 +385,9 @@ export function getPageSeo(locale: Locale, route: AppRoute): PageSeo {
   const jsonLd =
     route === 'models'
       ? buildModelsJsonLd(locale, canonicalUrl, title, description)
-      : buildHomeJsonLd(locale, canonicalUrl, description);
+      : route === 'cloud'
+        ? buildCloudJsonLd(locale, canonicalUrl, title, description)
+        : buildHomeJsonLd(locale, canonicalUrl, description);
 
   return {
     locale,

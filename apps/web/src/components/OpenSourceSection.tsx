@@ -10,8 +10,9 @@ export interface OpenSourceSectionProps {
 
 export function OpenSourceSection({ locale, onNavigate }: OpenSourceSectionProps) {
   const modelsHref = getLocalizedPath(locale, 'models');
+  const cloudHref = getLocalizedPath(locale, 'cloud');
 
-  const handleModelsClick = (event: MouseEvent<HTMLAnchorElement>) => {
+  const handleInternalClick = (target: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (
       !onNavigate ||
       event.metaKey ||
@@ -23,7 +24,7 @@ export function OpenSourceSection({ locale, onNavigate }: OpenSourceSectionProps
       return;
     }
     event.preventDefault();
-    onNavigate(modelsHref);
+    onNavigate(target);
   };
   const resources = [
     {
@@ -86,13 +87,25 @@ export function OpenSourceSection({ locale, onNavigate }: OpenSourceSectionProps
             <div className="mt-6">
               <a
                 href={modelsHref}
-                onClick={handleModelsClick}
+                onClick={handleInternalClick(modelsHref)}
                 className="group inline-flex items-center gap-2 rounded-full bg-[var(--bg)] px-5 py-2.5 text-[14px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-colors hover:bg-[var(--surface-pressed)]"
               >
                 <span>{t(locale, 'openSource.modelsCta')}</span>
                 <ArrowRightIcon className="h-4 w-4 text-[var(--signature)] transition-transform group-hover:translate-x-0.5" />
               </a>
             </div>
+
+            <p className="mt-4 text-[13.5px] leading-[1.58] text-[var(--text-secondary)]">
+              {t(locale, 'openSource.cloudNote')}{' '}
+              <a
+                href={cloudHref}
+                onClick={handleInternalClick(cloudHref)}
+                className="inline-flex items-center gap-1 font-semibold text-[var(--signature)] underline decoration-[var(--signature)]/35 underline-offset-4 transition-colors hover:decoration-[var(--signature)]"
+              >
+                <span>{t(locale, 'openSource.cloudCta')}</span>
+                <ArrowRightIcon className="h-3.5 w-3.5" />
+              </a>
+            </p>
           </div>
 
           <div className="grid grid-cols-1 gap-3">

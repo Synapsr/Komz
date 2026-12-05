@@ -57,24 +57,26 @@ export function SiteHeader({
   };
 
   const isModels = route === 'models';
+  const isCloud = route === 'cloud';
   const homeHref = getLocalizedPath(locale, 'home');
   const modelsHref = getLocalizedPath(locale, 'models');
+  const cloudHref = getLocalizedPath(locale, 'cloud');
   const downloadHref = getLocalizedPath(locale, 'home', '#download');
   const openSourceHref = getLocalizedPath(locale, 'home', '#open-source');
   const aboutHref = getLocalizedPath(locale, 'home', '#about');
 
   return (
-    <header className="mx-auto flex max-w-[1100px] items-center justify-between gap-1.5 px-3.5 pt-4 sm:gap-3 sm:px-8 sm:pt-6">
+    <header className="mx-auto flex max-w-[1100px] items-center justify-between gap-1 px-3 pt-4 sm:gap-3 sm:px-8 sm:pt-6">
       <a
         href={homeHref}
         onClick={handleLinkClick(homeHref)}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-full py-1 pr-1 text-white transition-opacity hover:opacity-90 sm:gap-2.5 sm:pr-2"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-full py-1 pr-0.5 text-white transition-opacity hover:opacity-90 sm:gap-2.5 sm:pr-2"
       >
-        <KomzMark size={28} className="shadow-sm sm:h-[30px] sm:w-[30px]" />
-        <span className="text-[17px] font-semibold tracking-[-0.028em] sm:text-[19px]">Komz</span>
+        <KomzMark size={26} className="shadow-sm sm:h-[30px] sm:w-[30px]" />
+        <span className="text-[16px] font-semibold tracking-[-0.028em] sm:text-[19px]">Komz</span>
       </a>
 
-      <nav aria-label="Navigation" className="flex items-center gap-1 sm:gap-2">
+      <nav aria-label="Navigation" className="flex min-w-0 items-center gap-1 sm:gap-2">
         <a
           href={downloadHref}
           onClick={handleLinkClick(downloadHref)}
@@ -88,7 +90,7 @@ export function SiteHeader({
           href={modelsHref}
           onClick={handleLinkClick(modelsHref)}
           aria-current={isModels ? 'page' : undefined}
-          className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition-colors sm:px-3.5 sm:text-[14px] ${
+          className={`whitespace-nowrap rounded-full px-2 py-1 text-[12px] font-medium transition-colors sm:px-3.5 sm:py-1.5 sm:text-[14px] ${
             isModels
               ? 'bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-md'
               : 'border border-white/20 bg-black/15 text-white/95 backdrop-blur-md hover:bg-white/18 hover:text-white sm:border-transparent sm:bg-transparent sm:text-white/88 sm:backdrop-blur-none sm:hover:bg-white/12'
@@ -96,6 +98,21 @@ export function SiteHeader({
         >
           <span className="sm:hidden">{t(locale, 'nav.modelsShort')}</span>
           <span className="hidden sm:inline">{t(locale, 'nav.models')}</span>
+        </a>
+
+        {/* Always-accessible Cloud & API link (compact pill on mobile, full label on sm+) */}
+        <a
+          href={cloudHref}
+          onClick={handleLinkClick(cloudHref)}
+          aria-current={isCloud ? 'page' : undefined}
+          className={`whitespace-nowrap rounded-full px-2 py-1 text-[12px] font-medium transition-colors sm:px-3.5 sm:py-1.5 sm:text-[14px] ${
+            isCloud
+              ? 'bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-md'
+              : 'border border-white/20 bg-black/15 text-white/95 backdrop-blur-md hover:bg-white/18 hover:text-white sm:border-transparent sm:bg-transparent sm:text-white/88 sm:backdrop-blur-none sm:hover:bg-white/12'
+          }`}
+        >
+          <span className="sm:hidden">{t(locale, 'nav.cloudShort')}</span>
+          <span className="hidden sm:inline">{t(locale, 'nav.cloud')}</span>
         </a>
 
         <a
@@ -108,7 +125,7 @@ export function SiteHeader({
         <a
           href={aboutHref}
           onClick={handleLinkClick(aboutHref)}
-          className="hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white lg:inline-flex"
+          className="hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white xl:inline-flex"
         >
           {t(locale, 'nav.about')}
         </a>

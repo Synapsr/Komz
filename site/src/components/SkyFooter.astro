@@ -1,0 +1,237 @@
+---
+import type { SiteCopy } from '../i18n/content';
+import { LINKS } from '../i18n/content';
+import { withBase } from '../utils/url';
+import Icons from './Icons.astro';
+import KomzSkyCanvas from './KomzSkyCanvas.astro';
+
+interface Props {
+  copy: SiteCopy;
+  altLocaleHref: string;
+}
+
+const { copy, altLocaleHref } = Astro.props;
+const homeHref = withBase(copy.locale === 'fr' ? '/' : '/en/');
+const privacyHref = withBase(copy.footer.privacyHref);
+const altHref = withBase(altLocaleHref);
+const iconUrl = withBase('/images/komz-icon.svg');
+---
+
+<footer class="footer-shell">
+  <div class="footer-sky on-sky">
+    <KomzSkyCanvas initialTime={3.1} variant="footer" />
+
+    <div class="footer-sky__inner">
+      <div class="footer-sky__top">
+        <div class="footer-sky__brand-block">
+          <a href={homeHref} class="footer-sky__brand" aria-label={copy.nav.homeAria}>
+            <img
+              src={iconUrl}
+              alt=""
+              width="30"
+              height="30"
+              class="footer-sky__icon"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="footer-sky__wordmark">Komz</span>
+          </a>
+          <p class="footer-sky__tagline">{copy.footer.tagline}</p>
+        </div>
+
+        <a
+          href={LINKS.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="footer-sky__github"
+        >
+          <Icons name="github" size={18} />
+          <span>{copy.footer.githubCta}</span>
+        </a>
+      </div>
+
+      <div class="footer-sky__bottom">
+        <div class="footer-sky__links">
+          <a href={privacyHref}>{copy.footer.privacyLabel}</a>
+          <a href={LINKS.license} target="_blank" rel="noopener noreferrer">
+            {copy.footer.licenseLabel}
+          </a>
+          <a href={LINKS.synapsr} target="_blank" rel="noopener noreferrer">
+            {copy.footer.orgLabel}
+          </a>
+        </div>
+
+        <div class="footer-sky__controls">
+          <a
+            href={altHref}
+            class="footer-sky__pill"
+            aria-label={copy.otherLocaleAria}
+            hreflang={copy.otherLocale}
+          >
+            {copy.otherLocaleLabel}
+          </a>
+          <button
+            type="button"
+            class="footer-sky__pill footer-sky__theme-btn"
+            data-theme-toggle
+            data-label-light={copy.themeLightLabel}
+            data-label-dark={copy.themeDarkLabel}
+            aria-label={copy.themeToggleLabel}
+          >
+            <Icons name="sun" size={15} class="theme-icon theme-icon--sun" />
+            <Icons name="moon" size={15} class="theme-icon theme-icon--moon" />
+            <span data-theme-label>{copy.themeLightLabel}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer-shell {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 0 clamp(12px, 2vw, 20px) clamp(14px, 2vw, 22px);
+  }
+
+  .footer-sky {
+    position: relative;
+    border-radius: var(--komz-radius-lg);
+    overflow: hidden;
+    color: #FFFFFF;
+  }
+
+  .footer-sky__inner {
+    position: relative;
+    z-index: 1;
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: clamp(28px, 4vw, 44px) clamp(22px, 4vw, 40px);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .footer-sky__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .footer-sky__brand-block {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .footer-sky__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: #FFFFFF;
+  }
+
+  .footer-sky__icon {
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  }
+
+  .footer-sky__wordmark {
+    font-size: 1.25rem;
+    font-weight: 640;
+    letter-spacing: -0.028em;
+  }
+
+  .footer-sky__tagline {
+    margin: 0;
+    font-size: 0.9375rem;
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  .footer-sky__github {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: var(--komz-radius-full);
+    background: #FFFFFF;
+    color: #0A0A0B;
+    text-decoration: none;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    transition: transform var(--komz-duration-fast) var(--komz-easing-standard),
+                opacity var(--komz-duration-fast) var(--komz-easing-standard);
+  }
+
+  .footer-sky__github:hover {
+    opacity: 0.92;
+  }
+
+  .footer-sky__github:active {
+    transform: scale(0.97);
+  }
+
+  .footer-sky__bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  .footer-sky__links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    font-size: 0.875rem;
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .footer-sky__links a {
+    text-decoration: none;
+    padding: 4px 0;
+    transition: opacity var(--komz-duration-fast) var(--komz-easing-standard);
+  }
+
+  .footer-sky__links a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .footer-sky__controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .footer-sky__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: var(--komz-radius-full);
+    background: rgba(5, 30, 30, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    color: #FFFFFF;
+    text-decoration: none;
+    font-size: 0.8125rem;
+    font-weight: 550;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: background-color var(--komz-duration-fast) var(--komz-easing-standard);
+  }
+
+  .footer-sky__pill:hover {
+    background: rgba(5, 30, 30, 0.66);
+  }
+</style>

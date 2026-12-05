@@ -1,0 +1,93 @@
+---
+interface Props {
+  initialTime?: number;
+  variant?: 'hero' | 'footer';
+}
+
+const { initialTime = 1.7, variant = 'hero' } = Astro.props;
+---
+
+<div class={`komz-sky-layer komz-sky-layer--${variant}`} aria-hidden="true">
+  <canvas
+    class="komz-sky-canvas"
+    data-komz-sky
+    data-initial-time={String(initialTime)}
+  ></canvas>
+  <div class="komz-sky-scrim"></div>
+</div>
+
+<script>
+  import { mountKomzSky, type KomzSkyController } from '@komz-sky';
+
+  const controllers: KomzSkyController[] = [];
+
+  function currentTheme(): 'light' | 'dark' {
+    const explicit = document.documentElement.dataset.theme;
+    if (explicit === 'light' || explicit === 'dark') return explicit;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function initSkies() {
+    const canvases = document.querySelectorAll<HTMLCanvasElement>('canvas[data-komz-sky]');
+    const theme = currentTheme();
+
+    canvases.forEach((canvas) => {
+      if (canvas.dataset.komzSkyMounted === 'true') return;
+      canvas.dataset.komzSkyMounted = 'true';
+
+      const initialTime = Number(canvas.dataset.initialTime || '1.7');
+      const controller = mountKomzSky(canvas, {
+        theme,
+        grain: 0.054,
+        initialTime,
+        maxFps: 30,
+      });
+      controllers.push(controller);
+    });
+  }
+
+  function syncSkyTheme() {
+    const theme = currentTheme();
+    controllers.forEach((ctrl) => ctrl.setTheme(theme));
+  }
+
+  initSkies();
+  window.addEventListener('komz:theme', syncSkyTheme);
+
+  const observer = new MutationObserver(() => syncSkyTheme());
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme'],
+  });
+</script>
+
+<style>
+  .komz-sky-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-color: var(--komz-sky-bg-color);
+    background-image: var(--komz-sky-fallback);
+    background-size: cover;
+    background-position: center;
+    overflow: hidden;
+  }
+
+  .komz-sky-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .komz-sky-scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--komz-sky-scrim);
+  }
+
+  .komz-sky-layer--footer .komz-sky-scrim {
+    background: var(--komz-footer-scrim);
+  }
+</style>

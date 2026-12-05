@@ -1,6 +1,6 @@
 # Komz Model Contract & Catalog
 
-This document defines the strict ASR model contract shared by all Komz clients (iOS, Android, and Desktop). Following this contract guarantees that publishing new open Breton ASR model versions (such as `komz-mini-v3`, `komz-pro-v3`, or future releases) requires **zero application code changes**.
+This document defines the strict ASR model contract shared by all Komz clients (iOS, Android, and Desktop). Following this contract guarantees that publishing new open Breton ASR model versions (such as `komz-mini-v4`, `komz-pro-v3`, or future releases) requires **zero application code changes**.
 
 ## 1. Runtime & Engine Contract
 
@@ -34,10 +34,10 @@ Every installed (or locally imported) model pack is a flat folder `modelDir` con
 
 ```json
 {
-  "id": "komz-mini-v3",
-  "name": "Komz Mini v3 — Breton (Recommended)",
+  "id": "komz-mini-v4",
+  "name": "Komz Mini v4 — Breton (Recommended)",
   "language": "br",
-  "version": "3.0",
+  "version": "4.0",
   "featureDim": 80,
   "sampleRate": 16000,
   "modelType": "nemo_transducer",
@@ -53,7 +53,7 @@ If `config.json` is absent or omits a key, clients fall back to:
 - `modelType`: `"nemo_transducer"`
 
 Clients **must** read `featureDim` from `config.json` when present, because architectures differ:
-- **Komz Mini v3 (FastConformer 115M)**: `featureDim = 80`
+- **Komz Mini v4 (FastConformer 115M)**: `featureDim = 80`
 - **Komz Pro v3 (Parakeet-TDT 0.6B)**: `featureDim = 128`
 
 ## 3. Catalog Format (`models/catalog.json`)
@@ -70,43 +70,43 @@ The canonical catalog lives at [`models/catalog.json`](../models/catalog.json) a
   },
   "packs": [
     {
-      "id": "komz-mini-v3",
-      "name": "Komz Mini v3 — Breton (Recommended)",
+      "id": "komz-mini-v4",
+      "name": "Komz Mini v4 — Breton (Recommended)",
       "names": {
-        "fr": "Komz Mini v3 — Breton (Recommandé)",
-        "en": "Komz Mini v3 — Breton (Recommended)",
-        "br": "Komz Mini v3 — Brezhoneg (Erbedet)"
+        "fr": "Komz Mini v4 — Breton (Recommandé)",
+        "en": "Komz Mini v4 — Breton (Recommended)",
+        "br": "Komz Mini v4 — Brezhoneg (Erbedet)"
       },
       "language": "br",
       "tier": "mini",
-      "version": "3.0",
+      "version": "4.0",
       "featureDim": 80,
-      "downloadSize": 136487451,
+      "downloadSize": 177807530,
       "recommendedFor": ["mobile", "desktop"],
-      "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-mini-v3",
+      "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-mini-v4",
       "files": [
         {
           "name": "encoder.int8.onnx",
-          "size": 131113622,
-          "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/encoder.int8.onnx",
-          "sha256": "db2fe49d91228b1b2fbc74cd83b9890f552f6b5b760d28c87aacef43636a834e"
+          "size": 172433701,
+          "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/encoder.int8.onnx",
+          "sha256": "2a34dc9b52ffc2c370986296c44d5b80831c17f8ca53c933070c8a0a4cf12a2a"
         },
         {
           "name": "decoder.int8.onnx",
           "size": 3955864,
-          "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/decoder.int8.onnx",
-          "sha256": "7bf0da2796888dcc1d1d0b394be0c3833067e1c1c5f1f9e14d9935226ca63989"
+          "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/decoder.int8.onnx",
+          "sha256": "2f20ecafab2f3b3c127f4cf8fefcf350c9ae07c4d9beb50e77f24734a28a49ff"
         },
         {
           "name": "joiner.int8.onnx",
           "size": 1408182,
-          "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/joiner.int8.onnx",
-          "sha256": "38ed712a8a2d10bf7447853f13c09a3e2e1b1a6e82c5bbfcf739dff2f1491c56"
+          "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/joiner.int8.onnx",
+          "sha256": "4887baf483ddc2d58c063db2476f37697c30be20720ebeb78dd66fb5bcef8e15"
         },
         {
           "name": "tokens.txt",
           "size": 9783,
-          "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/tokens.txt",
+          "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/tokens.txt",
           "sha256": "0af0c111721518680ba2318aab533544958b99f5b951e58dcfd85230a51149ad"
         }
       ]
@@ -162,11 +162,11 @@ The canonical catalog lives at [`models/catalog.json`](../models/catalog.json) a
 Each pack keeps `"name"` as its required English fallback and includes a `"names"` object mapping UI language codes (`"fr"`, `"en"`, `"br"`) to localized display names:
 
 ```json
-"name": "Komz Mini v3 — Breton (Recommended)",
+"name": "Komz Mini v4 — Breton (Recommended)",
 "names": {
-  "fr": "Komz Mini v3 — Breton (Recommandé)",
-  "en": "Komz Mini v3 — Breton (Recommended)",
-  "br": "Komz Mini v3 — Brezhoneg (Erbedet)"
+  "fr": "Komz Mini v4 — Breton (Recommandé)",
+  "en": "Komz Mini v4 — Breton (Recommended)",
+  "br": "Komz Mini v4 — Brezhoneg (Erbedet)"
 }
 ```
 
@@ -202,10 +202,10 @@ When a new open Breton `nemo_transducer` checkpoint (e.g. `komz-mini-v4` or `kom
 
 Before publishing a pack to the catalog, verify it locally with the Desktop CLI (`komz-cli`, built in `apps/desktop/`):
 
-1. Place `encoder.int8.onnx`, `decoder.int8.onnx`, `joiner.int8.onnx`, `tokens.txt`, and `config.json` in a folder (e.g. `./komz-mini-v3/`).
+1. Place `encoder.int8.onnx`, `decoder.int8.onnx`, `joiner.int8.onnx`, `tokens.txt`, and `config.json` in a folder (e.g. `./komz-mini-v4/`).
 2. Run `komz-cli` against a test audio file:
    ```bash
-   komz-cli transcribe sample.wav --model-dir ./komz-mini-v3
+   komz-cli transcribe sample.wav --model-dir ./komz-mini-v4
    ```
 3. Verify:
    - `config.json` `featureDim` matches the encoder's expected mel feature dimension (80 or 128).

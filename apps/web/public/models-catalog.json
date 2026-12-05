@@ -2,12 +2,12 @@
   "brand": "Komz",
   "site": "https://komz.synapsr.io",
   "language": "br",
-  "updated_at": "2026-12-04",
+  "updated_at": "2026-12-05",
   "tiers": [
     {
       "id": "mini",
       "name": "Komz Mini",
-      "tagline": "Mobile, embarqué & CPU ultra-rapide (136 Mo, 0 boucle)",
+      "tagline": "Mobile, embarqué & CPU ultra-rapide (178 Mo, 125× RT CPU, 0 boucle)",
       "architecture": "NVIDIA FastConformer Hybrid (CTC + RNN-T, 115M)",
       "formats": [
         "sherpa-onnx",
@@ -56,12 +56,89 @@
   },
   "models": [
     {
+      "id": "komz-mini-v4",
+      "name": "Komz Mini v4",
+      "tier": "mini",
+      "version": "4.0",
+      "status": "available",
+      "recommended": true,
+      "params_m": 115,
+      "tokenizer": "BPE Breton (Peurunvan) + FR — 1 024 tokens",
+      "training_data": "854,2 h (89,3 h Gold humain pur Komzou/Treuz/BSDB/CV22/ABC + 586 h radio 6 stations bi-consensus dont 134,7 h segments longs étiquetés par Komz Max v4 + 14,2 h FR, équilibrage 6 dialectes + Cross-Phase SWA Soup)",
+      "size_mb_int8": 177.8,
+      "speed_cpu_sherpa_x": 125.5,
+      "speed_gpu_bf16_x": 1376.5,
+      "repetition_loops": 0,
+      "benchmarks": {
+        "selaou_gold_wer_int8": 18.26,
+        "selaou_gold_cer_int8": 9.84,
+        "selaou_gold_wer_bf16": 18.03,
+        "selaou_gold_cer_bf16": 9.57,
+        "public_gold_wer_int8": 44.48,
+        "public_gold_cer_int8": 24.49,
+        "public_gold_wer_bf16": 44.66,
+        "public_gold_cer_bf16": 24.36,
+        "cv22_test_wer_int8": 18.47,
+        "cv22_test_cer_int8": 7.79,
+        "cv22_test_wer_bf16": 18.51,
+        "cv22_test_cer_bf16": 7.82,
+        "french_radio_wer": 10.33
+      },
+      "huggingface_repo": "Synapsr/komz-mini-v4",
+      "huggingface_url": "https://huggingface.co/Synapsr/komz-mini-v4",
+      "download": {
+        "sha256sums_url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/sha256sums.txt",
+        "sherpa_files": [
+          {
+            "filename": "encoder.int8.onnx",
+            "size_bytes": 172433701,
+            "size_mb": 172.43,
+            "sha256": "2a34dc9b52ffc2c370986296c44d5b80831c17f8ca53c933070c8a0a4cf12a2a",
+            "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/encoder.int8.onnx"
+          },
+          {
+            "filename": "decoder.int8.onnx",
+            "size_bytes": 3955864,
+            "size_mb": 3.96,
+            "sha256": "2f20ecafab2f3b3c127f4cf8fefcf350c9ae07c4d9beb50e77f24734a28a49ff",
+            "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/decoder.int8.onnx"
+          },
+          {
+            "filename": "joiner.int8.onnx",
+            "size_bytes": 1408182,
+            "size_mb": 1.41,
+            "sha256": "4887baf483ddc2d58c063db2476f37697c30be20720ebeb78dd66fb5bcef8e15",
+            "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/joiner.int8.onnx"
+          },
+          {
+            "filename": "tokens.txt",
+            "size_bytes": 9783,
+            "size_mb": 0.01,
+            "sha256": "0af0c111721518680ba2318aab533544958b99f5b951e58dcfd85230a51149ad",
+            "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/tokens.txt"
+          },
+          {
+            "filename": "config.json",
+            "size_bytes": 880,
+            "size_mb": 0.0,
+            "sha256": "3f3a5be4458be4cbd9f31f29fa2ccc5054f69a617ded2e8fa4565394dc32e4e9",
+            "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/config.json"
+          }
+        ]
+      },
+      "feature_dim": 80,
+      "recommended_for": [
+        "mobile",
+        "desktop"
+      ]
+    },
+    {
       "id": "komz-mini-v3",
       "name": "Komz Mini v3",
       "tier": "mini",
       "version": "3.0",
-      "status": "available",
-      "recommended": true,
+      "status": "legacy",
+      "recommended": false,
       "git_tag": "v3-fastconformer-115m",
       "params_m": 115,
       "tokenizer": "BPE Breton (Peurunvan) + FR — 1 024 tokens",
@@ -467,24 +544,6 @@
           }
         ]
       }
-    },
-    {
-      "id": "komz-mini-v4",
-      "name": "Komz Mini v4",
-      "tier": "mini",
-      "version": "4.0",
-      "status": "planned",
-      "recommended": false,
-      "params_m": 115,
-      "tokenizer": "BPE Breton (Peurunvan) + FR — 1 024 tokens (+ LM Breton 5-gram optionnel)",
-      "training_data": "~800 h (76,2 h Gold humain pur + ~670 h radio 6 stations dont 220 h segments longs 4-24 s ré-étiquetés par Komz Max v4)",
-      "size_mb_int8": 136.5,
-      "target": "Approcher/égaler Whisper dans 136 Mo à 86x RT CPU",
-      "feature_dim": 80,
-      "recommended_for": [
-        "mobile",
-        "desktop"
-      ]
     },
     {
       "id": "komz-pro-v4",

@@ -1,8 +1,8 @@
 # Komz
 
-> Komz is a free, 100% offline, open-source (Apache-2.0) Breton speech-to-text application and open ASR model family (Komz Mini v3, Komz Pro v3, Komz Max v4 — all 3 now publicly available on Hugging Face), built in Brest, Brittany by Synapsr and Lumy.
+> Komz is a free, 100% offline, open-source (Apache-2.0) Breton speech-to-text application and open ASR model family (Komz Mini v4, Komz Pro v3, Komz Max v4 — all 3 publicly available on Hugging Face), built in Brest, Brittany by Synapsr and Lumy.
 
-Komz transcribes spoken Breton (and Breton/French code-switching) directly on iPhone, Android, macOS, Windows, and Linux with zero account, zero cloud dependency, and zero hallucination loops. Models are trained on real speech from 6 Breton community radios (LumyRadio) and collaborative human annotations (Selaou), covering all major Breton dialects (Leon, Kernev, Treger, Gwened, Kreiz-Breizh, Bro-Naoned). **Komz Max v4** (`https://huggingface.co/Synapsr/komz-max-v4`, 819 MB INT8 / 1.62 GB FP16, 66.2× GPU RT) beats `bretagne-whisper-ct2` on 100% of all 3 reference Breton benchmarks (14.48% WER on Selaou Gold, 45.53% on Public Gold dialects, and 4.91% WER / 1.10% CER on Common Voice 22).
+Komz transcribes spoken Breton (and Breton/French code-switching) directly on iPhone, Android, macOS, Windows, and Linux with zero account, zero cloud dependency, and zero hallucination loops. Models are trained on real speech from 6 Breton community radios (LumyRadio) and collaborative human annotations (Selaou), covering all major Breton dialects (Leon, Kernev, Treger, Gwened, Kreiz-Breizh, Bro-Naoned). **Komz Mini v4** (`https://huggingface.co/Synapsr/komz-mini-v4`, 115M params, 177.8 MB INT8, 125.5× CPU RT — 48× faster than Whisper) is #1 overall on 6-dialect Public Gold (44.48% WER, -7.73 pts vs Whisper), the first mobile model under 10% CER on Selaou Gold (18.26% WER / 9.84% CER), achieves 18.47% WER / 7.79% CER on Common Voice 22, and produces 0 hallucination loops. **Komz Max v4** (`https://huggingface.co/Synapsr/komz-max-v4`, 819 MB INT8 / 1.62 GB FP16, 66.2× GPU RT) leads on Selaou Gold (14.48% WER) and Common Voice 22 (4.91% WER / 1.10% CER).
 
 ## Canonical Pages
 
@@ -16,7 +16,7 @@ Komz transcribes spoken Breton (and Breton/French code-switching) directly on iP
 ## Machine-Readable Catalogs & Extended Reference
 
 - [Full LLM Reference (FR / EN / BR)](https://komz.synapsr.io/llms-full.txt): Detailed citable facts, verified WER/CER tables, direct download URLs, and Q&A.
-- [Models Benchmarks Catalog JSON](https://komz.synapsr.io/models-catalog.json): Structured JSON containing all verified Komz Mini v3, Pro v3, and Max v4 benchmarks, sizes, speeds, and Hugging Face links.
+- [Models Benchmarks Catalog JSON](https://komz.synapsr.io/models-catalog.json): Structured JSON containing all verified Komz Mini v4, Pro v3, and Max v4 benchmarks, sizes, speeds, and Hugging Face links.
 - [App Model Pack Catalog JSON](https://komz.synapsr.io/catalog.json): Canonical ONNX model pack manifest consumed by Komz apps.
 
 ## Direct Downloads & Open Source
@@ -27,4 +27,4 @@ Komz transcribes spoken Breton (and Breton/French code-switching) directly on iP
 - [Linux Universal (.AppImage)](https://github.com/Synapsr/Komz/releases/latest/download/Komz-Linux-x64.AppImage): Direct portable Linux AppImage.
 - [Android on Google Play](https://play.google.com/store/apps/details?id=io.synapsr.komz): Official Komz Android app on Google Play.
 - [GitHub Repository](https://github.com/Synapsr/Komz): Full Apache-2.0 source code for mobile, desktop, CLI, and web apps.
-- [Official Hugging Face Collection](https://huggingface.co/collections/Synapsr/komz-breton-speech-to-text-6b12d00fc342c49b1d325f03): Published open weights for Komz Mini v3, Komz Pro v3, Komz Max v4 (`https://huggingface.co/Synapsr/komz-max-v4`), and archived v1/v2 releases.
+- [Official Hugging Face Collection](https://huggingface.co/collections/Synapsr/komz-breton-speech-to-text-6b12d00fc342c49b1d325f03): Published open weights for Komz Mini v4 (`https://huggingface.co/Synapsr/komz-mini-v4`), Komz Pro v3, Komz Max v4 (`https://huggingface.co/Synapsr/komz-max-v4`), and archived v1/v2/v3 releases.

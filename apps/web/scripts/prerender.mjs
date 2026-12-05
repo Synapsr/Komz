@@ -13,9 +13,9 @@ const PAGES = [
   { outFile: 'fr/index.html', locale: 'fr', route: 'home', expectedCopy: 'Télécharger' },
   { outFile: 'br/index.html', locale: 'br', route: 'home', expectedCopy: 'Pellgargañ' },
   { outFile: 'en/index.html', locale: 'en', route: 'home', expectedCopy: 'Download' },
-  { outFile: 'models/index.html', locale: 'fr', route: 'models', expectedCopy: 'Komz Mini v3' },
-  { outFile: 'modeles/index.html', locale: 'fr', route: 'models', expectedCopy: 'Komz Mini v3' },
-  { outFile: 'fr/models/index.html', locale: 'fr', route: 'models', expectedCopy: 'Komz Mini v3' },
+  { outFile: 'models/index.html', locale: 'fr', route: 'models', expectedCopy: 'Komz Mini v4' },
+  { outFile: 'modeles/index.html', locale: 'fr', route: 'models', expectedCopy: 'Komz Mini v4' },
+  { outFile: 'fr/models/index.html', locale: 'fr', route: 'models', expectedCopy: 'Komz Mini v4' },
   { outFile: 'br/models/index.html', locale: 'br', route: 'models', expectedCopy: 'Tri fatrom digor' },
   { outFile: 'en/models/index.html', locale: 'en', route: 'models', expectedCopy: 'Three open models' },
 ];

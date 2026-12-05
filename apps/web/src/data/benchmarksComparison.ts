@@ -36,6 +36,8 @@ export interface ComparisonModel {
   cv22CerFp16?: number;
   hallucinationLoops?: number;
   silenceMusicVad?: string;
+  /** When true, BF16 metrics are used as the primary comparison score (e.g. Komz Pro v3). */
+  preferBf16?: boolean;
 }
 
 export const BENCHMARK_DATASETS = {
@@ -74,24 +76,31 @@ export const COMPARISON_MODELS: readonly ComparisonModel[] = [
     silenceMusicVad: 'PASS',
   },
   {
-    id: 'komz-mini-v3',
-    name: 'Komz Mini v3',
-    shortName: 'Komz Mini v3',
+    id: 'komz-mini-v4',
+    name: 'Komz Mini v4',
+    shortName: 'Komz Mini v4',
     family: 'komz',
     paramsM: 115,
-    architecture: 'FastConformer INT8',
-    repo: 'Synapsr/komz-mini-v3',
-    huggingfaceUrl: 'https://huggingface.co/Synapsr/komz-mini-v3',
-    sizeMb: 136.5,
-    speedCpuX: 86.3,
-    speedGpuX: 1458.9,
-    selaouWer: 19.02,
-    selaouCer: 10.2,
-    publicGoldWer: 46.0,
-    publicGoldCer: 25.42,
-    cv22Wer: 22.52,
-    cv22Cer: 10.1,
+    architecture: 'FastConformer Hybrid INT8',
+    repo: 'Synapsr/komz-mini-v4',
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/komz-mini-v4',
+    sizeMb: 177.8,
+    speedCpuX: 125.5,
+    speedGpuX: 1376.5,
+    selaouWer: 18.26,
+    selaouCer: 9.84,
+    selaouWerBf16: 18.03,
+    selaouCerBf16: 9.57,
+    publicGoldWer: 44.48,
+    publicGoldCer: 24.49,
+    publicGoldWerBf16: 44.66,
+    publicGoldCerBf16: 24.36,
+    cv22Wer: 18.47,
+    cv22Cer: 7.79,
+    cv22WerBf16: 18.51,
+    cv22CerBf16: 7.82,
     hallucinationLoops: 0,
+    silenceMusicVad: 'PASS',
   },
   {
     id: 'komz-pro-v3',
@@ -118,6 +127,7 @@ export const COMPARISON_MODELS: readonly ComparisonModel[] = [
     cv22WerBf16: 26.33,
     cv22CerBf16: 10.74,
     hallucinationLoops: 0,
+    preferBf16: true,
   },
   {
     id: 'bretagne-whisper-ct2',
@@ -216,29 +226,41 @@ export const COMPARISON_MODELS: readonly ComparisonModel[] = [
   },
 ] as const;
 
-/** Best measured Selaou WER (uses BF16 for Komz Pro v3 when available, consistent with the main benchmark table). */
+/** Primary Selaou WER (uses BF16 only when preferBf16 is set, e.g. Komz Pro v3, consistent with the main benchmark table). */
 export function getEffectiveSelaouWer(model: ComparisonModel): number {
-  return model.selaouWerBf16 ?? model.selaouWer;
+  return model.preferBf16 && model.selaouWerBf16 !== undefined
+    ? model.selaouWerBf16
+    : model.selaouWer;
 }
 
 export function getEffectiveSelaouCer(model: ComparisonModel): number {
-  return model.selaouCerBf16 ?? model.selaouCer;
+  return model.preferBf16 && model.selaouCerBf16 !== undefined
+    ? model.selaouCerBf16
+    : model.selaouCer;
 }
 
 export function getEffectivePublicGoldWer(model: ComparisonModel): number | null {
-  return model.publicGoldWerBf16 ?? model.publicGoldWer;
+  return model.preferBf16 && model.publicGoldWerBf16 !== undefined
+    ? model.publicGoldWerBf16
+    : model.publicGoldWer;
 }
 
 export function getEffectivePublicGoldCer(model: ComparisonModel): number | null {
-  return model.publicGoldCerBf16 ?? model.publicGoldCer;
+  return model.preferBf16 && model.publicGoldCerBf16 !== undefined
+    ? model.publicGoldCerBf16
+    : model.publicGoldCer;
 }
 
 export function getEffectiveCv22Wer(model: ComparisonModel): number | null {
-  return model.cv22WerBf16 ?? model.cv22Wer;
+  return model.preferBf16 && model.cv22WerBf16 !== undefined
+    ? model.cv22WerBf16
+    : model.cv22Wer;
 }
 
 export function getEffectiveCv22Cer(model: ComparisonModel): number | null {
-  return model.cv22CerBf16 ?? model.cv22Cer;
+  return model.preferBf16 && model.cv22CerBf16 !== undefined
+    ? model.cv22CerBf16
+    : model.cv22Cer;
 }
 
 export function getSelaouRankedModels(metric: 'wer' | 'cer'): readonly ComparisonModel[] {
@@ -307,7 +329,7 @@ export function formatChartPercent(value: number, locale: Locale, decimals = 1):
 }
 
 export function formatChartSpeed(value: number, locale: Locale): string {
-  if (value >= 100) {
+  if (value >= 200) {
     return `${formatChartNumber(Math.round(value), locale, 0)}×`;
   }
   const decimals = Number.isInteger(value) ? 0 : 1;

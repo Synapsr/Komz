@@ -178,14 +178,13 @@ export function ModelsPage({
       labelKey: 'models.corpus.v3.label',
       tagKey: 'models.corpus.v3.tag',
       detailKey: 'models.corpus.v3.detail',
-      active: true,
     },
     {
       id: 'v4',
       labelKey: 'models.corpus.v4.label',
       tagKey: 'models.corpus.v4.tag',
       detailKey: 'models.corpus.v4.detail',
-      next: true,
+      active: true,
     },
   ];
 
@@ -218,7 +217,14 @@ export function ModelsPage({
         params: CATALOG_METRICS.miniV4Params,
         sizeInt8: CATALOG_METRICS.miniV4Size[locale],
       }),
-      body: t(locale, 'models.roadmap.step2.body'),
+      body: t(locale, 'models.roadmap.step2.body', {
+        selaouWer: CATALOG_METRICS.miniSelaouWer[locale],
+        selaouCer: CATALOG_METRICS.miniSelaouCer[locale],
+        publicGoldWer: CATALOG_METRICS.miniPublicGoldWer[locale],
+        cv22Wer: CATALOG_METRICS.miniCv22Wer[locale],
+        cv22Cer: CATALOG_METRICS.miniCv22Cer[locale],
+        cpuSpeed: CATALOG_METRICS.miniCpuSpeed[locale],
+      }),
       huggingfaceUrl: ROADMAP_CATALOG_MODELS.miniV4.huggingface_url,
     },
     {
@@ -486,7 +492,7 @@ export function ModelsPage({
           </p>
         </div>
 
-        {/* Flagship LLM-style multi-axis benchmark comparison across all 7 public Breton models */}
+        {/* Flagship LLM-style multi-axis benchmark comparison across all 8 public Breton models */}
         <ModelComparisonCharts locale={locale} />
 
         {/* Complete responsive benchmark table */}

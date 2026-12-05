@@ -1,0 +1,197 @@
+"""OpenAI-compatible /v1/audio/transcriptions and roadmap /v1/audio/speech endpoints."""
+
+from __future__ import annotations
+
+import time
+from typing import Literal
+
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, Field
+
+from komz_api.audio import prepare_audio
+from komz_api.auth import require_api_key
+from komz_api.db import ApiKeyRecord, Repository
+from komz_api.engines.router import InferenceRouter
+from komz_api.errors import APIError, format_error_payload
+from komz_api.formatters import SUPPORTED_RESPONSE_FORMATS, build_transcription_response
+from komz_api.models_registry import resolve_model
+from komz_api.quotas import enforce_audio_duration_quota, enforce_transcription_preflight
+
+router = APIRouter(prefix="/v1/audio", tags=["Audio"])
+
+
+class SpeechSynthesisRequest(BaseModel):
+    """OpenAI Audio Speech / ElevenLabs-style Breton TTS roadmap contract."""
+
+    model: str = Field(
+        default="komz-tts-v1",
+        description="Target TTS model ID (roadmap: 'komz-tts-v1').",
+    )
+    input: str = Field(
+        ...,
+        min_length=1,
+        max_length=4096,
+        description="Text to synthesize into Breton speech.",
+    )
+    voice: str = Field(
+        default="breizh-default",
+        description="Voice identifier for upcoming Breton TTS voices.",
+    )
+    response_format: Literal["mp3", "opus", "aac", "flac", "wav", "pcm"] = Field(
+        default="mp3",
+        description="Desired output audio encoding.",
+    )
+    speed: float = Field(
+        default=1.0,
+        ge=0.25,
+        le=4.0,
+        description="Speech speed multiplier between 0.25 and 4.0.",
+    )
+
+
+@router.post("/transcriptions")
+async def create_transcription(
+    request: Request,
+    file: UploadFile = File(..., description="Audio file to transcribe (wav, mp3, ogg, m4a, etc.)"),
+    model: str = Form(..., description="Model ID or alias (e.g. komz-max-v4, komz-mini-v4)."),
+    language: str | None = Form(
+        default=None,
+        description="Optional ISO-639-1 language code (default: 'br' for Breton).",
+    ),
+    prompt: str | None = Form(
+        default=None,
+        description="Optional conditioning prompt (used by Whisper-based models).",
+    ),
+    response_format: str = Form(
+        default="json",
+        description="Output format: json, verbose_json, text, srt, or vtt.",
+    ),
+    temperature: float = Form(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="Sampling temperature between 0.0 and 1.0.",
+    ),
+    api_key: ApiKeyRecord = Depends(require_api_key),
+) -> Response:
+    """Transcribe audio into verbatim Breton or multilingual text (OpenAI Audio API compatible)."""
+    fmt = response_format.strip().lower()
+    if fmt not in SUPPORTED_RESPONSE_FORMATS:
+        supported = ", ".join(sorted(SUPPORTED_RESPONSE_FORMATS))
+        raise APIError(
+            400,
+            f"Unsupported response_format '{response_format}'. Supported values: {supported}.",
+            error_type="invalid_request_error",
+            code="invalid_response_format",
+            param="response_format",
+        )
+
+    inference_router: InferenceRouter = request.app.state.inference_router
+    spec = inference_router.resolve_asr_model(model)
+
+    repo: Repository = request.app.state.repo
+    quota_snapshot = enforce_transcription_preflight(repo, api_key)
+
+    max_bytes = api_key.max_file_size_mb * 1024 * 1024
+    raw_bytes = await file.read(max_bytes + 1)
+    if len(raw_bytes) > max_bytes:
+        raise APIError(
+            413,
+            (
+                f"Audio file exceeds the maximum allowed size of "
+                f"{api_key.max_file_size_mb} MB for tier '{api_key.tier}'."
+            ),
+            error_type="invalid_request_error",
+            code="file_too_large",
+            param="file",
+        )
+
+    started = time.perf_counter()
+    with prepare_audio(
+        raw_bytes,
+        filename=file.filename,
+        content_type=file.content_type,
+        max_file_size_mb=api_key.max_file_size_mb,
+    ) as prepared:
+        updated_quota = enforce_audio_duration_quota(
+            api_key,
+            quota_snapshot,
+            prepared.duration_seconds,
+        )
+        _, result = await inference_router.transcribe(
+            prepared,
+            spec.id,
+            language=language,
+            prompt=prompt,
+            temperature=temperature,
+        )
+        elapsed_ms = int(round((time.perf_counter() - started) * 1000))
+        repo.record_usage_event(
+            api_key_id=api_key.id,
+            model_id=spec.id,
+            endpoint="/v1/audio/transcriptions",
+            audio_seconds=prepared.duration_seconds,
+            file_bytes=prepared.file_bytes,
+            processing_ms=elapsed_ms,
+            response_format=fmt,
+            status_code=200,
+        )
+
+    return build_transcription_response(
+        result,
+        response_format=fmt,
+        headers=updated_quota.to_headers(),
+    )
+
+
+@router.post("/speech")
+async def create_speech(
+    payload: SpeechSynthesisRequest,
+    _api_key: ApiKeyRecord = Depends(require_api_key),
+) -> JSONResponse:
+    """Roadmap Breton Text-to-Speech endpoint (returns clean 501 until komz-tts-v1 launches)."""
+    spec = resolve_model(payload.model)
+    if spec is None:
+        raise APIError(
+            404,
+            f"TTS model '{payload.model}' not found. Roadmap TTS model is 'komz-tts-v1'.",
+            error_type="invalid_request_error",
+            code="model_not_found",
+            param="model",
+        )
+    if spec.capability != "tts":
+        raise APIError(
+            400,
+            (
+                f"Model '{spec.id}' is an ASR model and does not support /v1/audio/speech. "
+                "Use 'komz-tts-v1' for upcoming Breton text-to-speech."
+            ),
+            error_type="invalid_request_error",
+            code="model_not_supported_for_speech",
+            param="model",
+        )
+
+    return JSONResponse(
+        status_code=501,
+        content={
+            **format_error_payload(
+                (
+                    "Komz Breton Text-to-Speech ('komz-tts-v1') is not yet released. "
+                    "This endpoint exposes the stable OpenAI-compatible contract ahead of "
+                    "launch — follow release updates at https://komz.synapsr.io."
+                ),
+                error_type="not_implemented_error",
+                code="tts_coming_soon",
+                param="model",
+            ),
+            "model": spec.id,
+            "status": spec.status,
+            "roadmap": {
+                "capability": "tts",
+                "languages": list(spec.languages),
+                "requested_voice": payload.voice,
+                "requested_format": payload.response_format,
+            },
+        },
+    )

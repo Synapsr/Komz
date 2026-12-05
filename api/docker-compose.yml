@@ -1,0 +1,61 @@
+services:
+  komz-api-cpu:
+    profiles: ["cpu"]
+    build:
+      context: .
+      dockerfile: Dockerfile.cpu
+    image: komz-cloud-api:cpu
+    container_name: komz-cloud-api-cpu
+    restart: unless-stopped
+    ports:
+      - "${KOMZ_API_PORT:-8000}:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      KOMZ_API_HOST: "0.0.0.0"
+      KOMZ_API_PORT: "8000"
+      KOMZ_API_DB_PATH: "/data/komz_api.db"
+      KOMZ_MODELS_CACHE_DIR: "/cache/models"
+      KOMZ_API_WHISPER_DEVICE: "cpu"
+      KOMZ_API_WHISPER_COMPUTE_TYPE: "int8"
+      KOMZ_MAX_CONCURRENT_JOBS: "${KOMZ_MAX_CONCURRENT_JOBS:-4}"
+    volumes:
+      - komz_api_data:/data
+      - komz_models_cache:/cache/models
+
+  komz-api-gpu:
+    profiles: ["gpu"]
+    build:
+      context: .
+      dockerfile: Dockerfile.gpu
+    image: komz-cloud-api:gpu
+    container_name: komz-cloud-api-gpu
+    restart: unless-stopped
+    ports:
+      - "${KOMZ_API_PORT:-8000}:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      KOMZ_API_HOST: "0.0.0.0"
+      KOMZ_API_PORT: "8000"
+      KOMZ_API_DB_PATH: "/data/komz_api.db"
+      KOMZ_MODELS_CACHE_DIR: "/cache/models"
+      KOMZ_API_WHISPER_DEVICE: "cuda"
+      KOMZ_API_WHISPER_COMPUTE_TYPE: "${KOMZ_API_WHISPER_COMPUTE_TYPE:-float16}"
+      KOMZ_MAX_CONCURRENT_JOBS: "${KOMZ_MAX_CONCURRENT_JOBS:-8}"
+    volumes:
+      - komz_api_data:/data
+      - komz_models_cache:/cache/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  komz_api_data:
+  komz_models_cache:

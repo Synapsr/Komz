@@ -1,0 +1,77 @@
+name: Cloud API CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - '.github/workflows/api.yml'
+  pull_request:
+    paths:
+      - 'api/**'
+      - '.github/workflows/api.yml'
+
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    name: Lint & test (Python 3.11)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: api/pyproject.toml
+      - name: Install core and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Ruff lint
+        run: ruff check .
+      - name: Run pytest (mock inference backend)
+        env:
+          KOMZ_INFERENCE_BACKEND: mock
+        run: pytest -v
+
+  docker-smoke:
+    name: Docker build & health smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build lightweight CPU Docker image for CI smoke test
+        run: |
+          docker build \
+            -f api/Dockerfile.cpu \
+            --build-arg INSTALL_EXTRAS="" \
+            -t komz-cloud-api:ci \
+            ./api
+      - name: Smoke test /health and /v1/models
+        run: |
+          CID=$(docker run -d \
+            -p 18081:8000 \
+            -e KOMZ_INFERENCE_BACKEND=mock \
+            -e KOMZ_API_ADMIN_TOKEN=ci-smoke-token \
+            komz-cloud-api:ci)
+          trap 'docker rm -f "$CID" >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18081/health | grep -q '"status":"ok"'; then
+              echo "GET /health passed!"
+              MODELS_JSON=$(curl -fsS http://127.0.0.1:18081/v1/models)
+              echo "$MODELS_JSON" | grep -q '"komz-max-v4"'
+              echo "$MODELS_JSON" | grep -q '"komz-mini-v4"'
+              echo "$MODELS_JSON" | grep -q '"komz-pro-v3"'
+              echo "$MODELS_JSON" | grep -q '"komz-tts-v1"'
+              echo "GET /v1/models passed!"
+              exit 0
+            fi
+            sleep 0.5
+          done
+          docker logs "$CID"
+          exit 1

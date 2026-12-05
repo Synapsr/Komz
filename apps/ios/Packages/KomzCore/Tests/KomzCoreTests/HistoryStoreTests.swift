@@ -14,13 +14,13 @@ final class HistoryStoreTests: XCTestCase {
             transcript: "Demat !",
             source: .mic,
             durationMs: 1200,
-            modelId: "komz-mini-v3"
+            modelId: "komz-mini-v4"
         )
         let second = TranscriptionRecord(
             transcript: "Kenavo !",
             source: .import,
             durationMs: 2400,
-            modelId: "komz-mini-v3"
+            modelId: "komz-mini-v4"
         )
 
         try await store.add(first)

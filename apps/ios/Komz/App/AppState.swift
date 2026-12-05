@@ -620,7 +620,7 @@ public final class AppState {
             source: .mic,
             durationMs: 18_000,
             modelId: PackDisplayHelper.lightPackID,
-            modelVersion: "3.0",
+            modelVersion: "4.0",
             feedbackState: .queued
         )
         let record2 = TranscriptionRecord(
@@ -629,7 +629,7 @@ public final class AppState {
             source: .import,
             durationMs: 154_000,
             modelId: PackDisplayHelper.lightPackID,
-            modelVersion: "3.0"
+            modelVersion: "4.0"
         )
         let record3 = TranscriptionRecord(
             createdAt: Date().addingTimeInterval(-86_400 * 5),
@@ -637,7 +637,7 @@ public final class AppState {
             source: .mic,
             durationMs: 41_000,
             modelId: PackDisplayHelper.lightPackID,
-            modelVersion: "3.0"
+            modelVersion: "4.0"
         )
         historyRecords = [record1, record2, record3]
 

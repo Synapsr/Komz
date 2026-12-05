@@ -4,7 +4,7 @@ set -euo pipefail
 APP_ID="io.synapsr.komz"
 TEST_APP_ID="${APP_ID}.test"
 MAIN_ACTIVITY="${APP_ID}/com.synapsr.komz.MainActivity"
-LIGHT_PACK_ID="komz-mini-v3"
+LIGHT_PACK_ID="komz-mini-v4"
 
 find_apk() {
   local name="$1"
@@ -166,12 +166,12 @@ echo "Pulling captured v2 screenshots from app internal filesDir..."
 adb shell "run-as ${APP_ID} sh -c 'cd files/v2_screenshots && tar -cf - .'" | tar -xf - -C "$SCREENSHOT_DIR"
 ls -la "$SCREENSHOT_DIR"
 
-echo "Installing Komz Mini v3 model pack (${LIGHT_PACK_ID}) directly into app internal filesDir via run-as..."
+echo "Installing Komz Mini v4 model pack (${LIGHT_PACK_ID}) directly into app internal filesDir via run-as..."
 adb shell am force-stop "$APP_ID" || true
 adb shell cmd locale set-app-locales "$APP_ID" --locales "" || true
 tar -cf - -C "$MODEL_SRC" . | adb shell "run-as ${APP_ID} sh -c 'mkdir -p files/models/${LIGHT_PACK_ID} && tar -xf - -C files/models/${LIGHT_PACK_ID}'"
 
-echo "Running KomzEndToEndInstrumentedTest (debug: real sherpa-onnx Komz Mini v3 ASR + Copy + Feedback)..."
+echo "Running KomzEndToEndInstrumentedTest (debug: real sherpa-onnx Komz Mini v4 ASR + Copy + Feedback)..."
 adb shell am force-stop "$APP_ID" || true
 dismiss_system_dialogs
 adb logcat -c || true

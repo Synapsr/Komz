@@ -48,11 +48,11 @@ class ModelPackManagerTest {
 
         val sha256 = ModelPackManager.computeSha256Hex(archiveFile)
         val pack = ModelPack(
-            id = "komz-mini-v3",
-            name = "Komz Mini v3 — Breton (Recommended)",
+            id = "komz-mini-v4",
+            name = "Komz Mini v4 — Breton (Recommended)",
             language = "br",
             tier = "mini",
-            version = "3.0",
+            version = "4.0",
             featureDim = 80,
             downloadSize = archiveFile.length(),
             archive = PackArchive(format = "tar.bz2", url = "https://example.org/m.tar.bz2", sha256 = sha256)
@@ -109,7 +109,7 @@ class ModelPackManagerTest {
         val modelsRoot = tempFolder.newFolder("models_per_file")
         val manager = ModelPackManager(modelsRoot) { 10L * 1024L * 1024L * 1024L }
 
-        // 1. Komz Mini v3 (featureDim = 80) with SHA-256 verification
+        // 1. Komz Mini v4 (featureDim = 80) with SHA-256 verification
         val dlMiniDir = tempFolder.newFolder("dl_mini")
         val miniFiles = mapOf(
             "encoder.int8.onnx" to ByteArray(128) { 4 },
@@ -119,11 +119,11 @@ class ModelPackManagerTest {
         )
         miniFiles.forEach { (name, bytes) -> File(dlMiniDir, name).writeBytes(bytes) }
         val miniPack = ModelPack(
-            id = "komz-mini-v3",
-            name = "Komz Mini v3 — Breton (Recommended)",
+            id = "komz-mini-v4",
+            name = "Komz Mini v4 — Breton (Recommended)",
             language = "br",
             tier = "mini",
-            version = "3.0",
+            version = "4.0",
             featureDim = 80,
             downloadSize = miniFiles.values.sumOf { it.size.toLong() },
             files = miniFiles.map { (name, bytes) ->
@@ -131,19 +131,19 @@ class ModelPackManagerTest {
                 PackFile(
                     name = name,
                     size = bytes.size.toLong(),
-                    url = "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/$name",
+                    url = "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/$name",
                     sha256 = ModelPackManager.computeSha256Hex(f)
                 )
             }
         )
         val installedMini = manager.installFromPerFileDirectory(miniPack, dlMiniDir)
-        assertEquals("komz-mini-v3", installedMini.id)
+        assertEquals("komz-mini-v4", installedMini.id)
         assertEquals(80, installedMini.config.featureDim)
         assertEquals(16_000, installedMini.config.sampleRate)
         assertEquals("nemo_transducer", installedMini.config.modelType)
         assertEquals("mini", installedMini.config.tier)
-        assertEquals("3.0", installedMini.config.version)
-        assertTrue(manager.isPackInstalled("komz-mini-v3"))
+        assertEquals("4.0", installedMini.config.version)
+        assertTrue(manager.isPackInstalled("komz-mini-v4"))
 
         // 2. Komz Pro v3 (featureDim = 128) with SHA-256 verification
         val dlProDir = tempFolder.newFolder("dl_pro")

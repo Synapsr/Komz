@@ -170,7 +170,7 @@ final class KomzAppUnitTests: XCTestCase {
             transcript: "Demat",
             source: .mic,
             durationMs: 1000,
-            modelId: "komz-mini-v3"
+            modelId: "komz-mini-v4"
         )
         try await history.add(record)
 
@@ -191,8 +191,8 @@ final class KomzAppUnitTests: XCTestCase {
             transcript: "Demat",
             correctedText: "Demat !",
             audioSamples16kHz: [Float](repeating: 0.1, count: 16_000),
-            modelID: "komz-mini-v3",
-            modelVersion: "3.0",
+            modelID: "komz-mini-v4",
+            modelVersion: "4.0",
             source: .mic,
             durationMs: 1000
         )
@@ -222,7 +222,7 @@ final class KomzAppUnitTests: XCTestCase {
             transcript: "Kenavo",
             source: .mic,
             durationMs: 1000,
-            modelId: "komz-mini-v3"
+            modelId: "komz-mini-v4"
         )
         try await history.add(record)
 
@@ -242,8 +242,8 @@ final class KomzAppUnitTests: XCTestCase {
             correctedText: "Kenavo",
             consentAccepted: true,
             audioSamples16kHz: [Float](repeating: 0.1, count: 16_000),
-            modelID: "komz-mini-v3",
-            modelVersion: "3.0",
+            modelID: "komz-mini-v4",
+            modelVersion: "4.0",
             source: .mic,
             durationMs: 1000
         )
@@ -272,8 +272,8 @@ final class KomzAppUnitTests: XCTestCase {
             transcript: "Demat Brest",
             source: .mic,
             durationMs: 1200,
-            modelId: "komz-mini-v3",
-            modelVersion: "3.0"
+            modelId: "komz-mini-v4",
+            modelVersion: "4.0"
         )
         try await history.add(record)
 
@@ -293,8 +293,8 @@ final class KomzAppUnitTests: XCTestCase {
             transcript: "Demat Brest",
             correctedText: nil,
             audioSamples16kHz: [Float](repeating: 0.1, count: 16_000),
-            modelID: "komz-mini-v3",
-            modelVersion: "3.0",
+            modelID: "komz-mini-v4",
+            modelVersion: "4.0",
             source: .mic,
             durationMs: 1200
         )
@@ -310,8 +310,8 @@ final class KomzAppUnitTests: XCTestCase {
             transcript: "Demat Brest",
             correctedText: "Demat e Brest !",
             audioSamples16kHz: [Float](repeating: 0.1, count: 16_000),
-            modelID: "komz-mini-v3",
-            modelVersion: "3.0",
+            modelID: "komz-mini-v4",
+            modelVersion: "4.0",
             source: .mic,
             durationMs: 1200
         )
@@ -345,8 +345,8 @@ final class KomzAppUnitTests: XCTestCase {
             transcript: "Demat Brest",
             correctedText: nil,
             audioSamples16kHz: [Float](repeating: 0.1, count: 16_000),
-            modelID: "komz-mini-v3",
-            modelVersion: "3.0",
+            modelID: "komz-mini-v4",
+            modelVersion: "4.0",
             source: .mic,
             durationMs: 1200
         )
@@ -368,8 +368,8 @@ final class KomzAppUnitTests: XCTestCase {
             transcript: "Demat Brest",
             correctedText: nil,
             audioSamples16kHz: [Float](repeating: 0.1, count: 16_000),
-            modelID: "komz-mini-v3",
-            modelVersion: "3.0",
+            modelID: "komz-mini-v4",
+            modelVersion: "4.0",
             source: .mic,
             durationMs: 1200
         )
@@ -426,8 +426,8 @@ final class KomzAppUnitTests: XCTestCase {
             transcript: "Demat e Kemper",
             source: .mic,
             durationMs: 1400,
-            modelId: "komz-mini-v3",
-            modelVersion: "3.0"
+            modelId: "komz-mini-v4",
+            modelVersion: "4.0"
         )
         try await history.add(record)
 
@@ -447,8 +447,8 @@ final class KomzAppUnitTests: XCTestCase {
             transcript: "Demat e Kemper",
             correctedText: "Demat e Kemper !",
             audioSamples16kHz: [Float](repeating: 0.1, count: 16_000),
-            modelID: "komz-mini-v3",
-            modelVersion: "3.0",
+            modelID: "komz-mini-v4",
+            modelVersion: "4.0",
             source: .mic,
             durationMs: 1400
         )
@@ -492,9 +492,9 @@ final class KomzAppUnitTests: XCTestCase {
                 "https://raw.githubusercontent.com/Synapsr/Komz/main/models/catalog.json",
             ]
         )
-        XCTAssertEqual(manager.defaultPack?.id, "komz-mini-v3")
+        XCTAssertEqual(manager.defaultPack?.id, "komz-mini-v4")
 
-        // 1. Unknown legacy pack installed -> graceful migration proposes komz-mini-v3 without crashing.
+        // 1. Unknown legacy pack installed -> graceful migration proposes komz-mini-v4 without crashing.
         let legacyDir = manager.modelsRoot.appendingPathComponent("legacy-pack-v1", isDirectory: true)
         try FileManager.default.createDirectory(at: legacyDir, withIntermediateDirectories: true)
         for filename in ModelPackContract.requiredFilenames {
@@ -503,50 +503,69 @@ final class KomzAppUnitTests: XCTestCase {
         try ModelPackConfig(id: "legacy-pack-v1", name: "Legacy Pack", language: "br", featureDim: 80).write(to: legacyDir)
         manager.reloadInstalledPacks()
         XCTAssertTrue(manager.hasLegacyPackOnly)
-        XCTAssertEqual(manager.availableUpdatePack?.id, "komz-mini-v3")
+        XCTAssertEqual(manager.availableUpdatePack?.id, "komz-mini-v4")
 
-        // 2. Install komz-mini-v3 -> no update available while catalog is v3.
+        // 2. Existing komz-mini-v3 installed -> embedded/OTA v4 catalog proposes 1-tap upgrade to komz-mini-v4.
         let v3Dir = manager.modelsRoot.appendingPathComponent("komz-mini-v3", isDirectory: true)
         try FileManager.default.createDirectory(at: v3Dir, withIntermediateDirectories: true)
         for filename in ModelPackContract.requiredFilenames {
             try Data("v3".utf8).write(to: v3Dir.appendingPathComponent(filename))
         }
-        let miniV3 = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-mini-v3" }))
-        try ModelPackConfig.fromCatalogPack(miniV3).write(to: v3Dir)
+        try ModelPackConfig(
+            id: "komz-mini-v3",
+            name: "Komz Mini v3 — Breton (Recommended)",
+            language: "br",
+            tier: "mini",
+            version: "3.0",
+            featureDim: 80
+        ).write(to: v3Dir)
         manager.reloadInstalledPacks()
         manager.setActivePack(id: "komz-mini-v3")
         XCTAssertFalse(manager.hasLegacyPackOnly)
+        XCTAssertEqual(manager.availableUpdatePack?.id, "komz-mini-v4")
+
+        // 3. Install komz-mini-v4 -> no update available while catalog is v4.
+        let v4Dir = manager.modelsRoot.appendingPathComponent("komz-mini-v4", isDirectory: true)
+        try FileManager.default.createDirectory(at: v4Dir, withIntermediateDirectories: true)
+        for filename in ModelPackContract.requiredFilenames {
+            try Data("v4".utf8).write(to: v4Dir.appendingPathComponent(filename))
+        }
+        let miniV4 = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-mini-v4" }))
+        try ModelPackConfig.fromCatalogPack(miniV4).write(to: v4Dir)
+        manager.reloadInstalledPacks()
+        manager.setActivePack(id: "komz-mini-v4")
+        XCTAssertFalse(manager.hasLegacyPackOnly)
         XCTAssertNil(manager.availableUpdatePack)
 
-        // 3. Silent OTA refresh from fallback mirror delivers v4 -> app detects 1-tap update automatically.
-        let v4Pack = ModelPackDescriptor(
-            id: "komz-mini-v4",
-            name: "Komz Mini v4 — Breton",
+        // 4. Silent OTA refresh from fallback mirror delivers v5 -> app detects 1-tap update automatically.
+        let v5Pack = ModelPackDescriptor(
+            id: "komz-mini-v5",
+            name: "Komz Mini v5 — Breton",
             language: "br",
             tier: "mini",
-            version: "4.0",
+            version: "5.0",
             featureDim: 80,
-            downloadSize: 138_000_000,
+            downloadSize: 180_000_000,
             recommendedFor: ["mobile", "desktop"],
-            huggingfaceUrl: URL(string: "https://huggingface.co/Synapsr/komz-mini-v4")!
+            huggingfaceUrl: URL(string: "https://huggingface.co/Synapsr/komz-mini-v5")!
         )
-        let v4Catalog = ModelCatalog(version: 1, vad: ModelCatalog.embeddedDefault.vad, packs: [v4Pack])
+        let v5Catalog = ModelCatalog(version: 1, vad: ModelCatalog.embeddedDefault.vad, packs: [v5Pack])
         await manager.refreshCatalogIfConfigured(force: true) { url in
             if url.absoluteString == "https://komz.synapsr.io/catalog.json" {
                 throw URLError(.timedOut)
             }
-            return v4Catalog
+            return v5Catalog
         }
-        XCTAssertEqual(manager.catalog.packs.first?.id, "komz-mini-v4")
-        XCTAssertEqual(manager.availableUpdatePack?.id, "komz-mini-v4")
-        XCTAssertTrue(manager.isUpdateAvailable(for: v4Pack))
+        XCTAssertEqual(manager.catalog.packs.first?.id, "komz-mini-v5")
+        XCTAssertEqual(manager.availableUpdatePack?.id, "komz-mini-v5")
+        XCTAssertTrue(manager.isUpdateAvailable(for: v5Pack))
     }
 
     func testPackDisplayHelperAndSizeFormattingUseNonTechnicalBretonCopy() throws {
-        XCTAssertEqual(PackDisplayHelper.lightPackID, "komz-mini-v3")
+        XCTAssertEqual(PackDisplayHelper.lightPackID, "komz-mini-v4")
         XCTAssertEqual(PackDisplayHelper.proPackID, "komz-pro-v3")
 
-        let mini = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-mini-v3" }))
+        let mini = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-mini-v4" }))
         let pro = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-pro-v3" }))
 
         let miniName = PackDisplayHelper.displayName(for: mini)
@@ -572,17 +591,17 @@ final class KomzAppUnitTests: XCTestCase {
         let fr = Locale(identifier: "fr_FR")
         let br = Locale(identifier: "br_FR")
         let en = Locale(identifier: "en_US")
-        XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: fr), "~136 Mo")
+        XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: fr), "~177 Mo")
         XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: fr), "~670 Mo")
-        XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: br), "~136 Mo")
+        XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: br), "~177 Mo")
         XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: br), "~670 Mo")
-        XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: en), "~136 MB")
+        XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: en), "~177 MB")
         XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: en), "~670 MB")
-        XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: fr), "136,5 Mo")
+        XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: fr), "177,8 Mo")
         XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: fr), "670,6 Mo")
-        XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: br), "136,5 Mo")
+        XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: br), "177,8 Mo")
         XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: br), "670,6 Mo")
-        XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: en), "136.5 MB")
+        XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: en), "177.8 MB")
         XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: en), "670.6 MB")
     }
 

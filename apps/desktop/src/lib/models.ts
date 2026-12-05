@@ -2,7 +2,7 @@ import { formatBytes, formatNumber } from "./format";
 import { localizedPackName, type Translator } from "./i18n";
 import type { Catalog, InstalledPack, ModelPack, UiLanguage } from "./types";
 
-export const DEFAULT_PACK_ID = "komz-mini-v3";
+export const DEFAULT_PACK_ID = "komz-mini-v4";
 export const DEFAULT_FEEDBACK_URL = "https://feedback.komz.synapsr.io";
 export const MODELS_PAGE_URL = "https://komz.synapsr.io/models";
 
@@ -15,22 +15,22 @@ export const FALLBACK_CATALOG: Catalog = {
   },
   packs: [
     {
-      id: "komz-mini-v3",
-      name: "Komz Mini v3 — Breton (Recommended)",
+      id: "komz-mini-v4",
+      name: "Komz Mini v4 — Breton (Recommended)",
       names: {
-        fr: "Komz Mini v3 — Breton (Recommandé)",
-        en: "Komz Mini v3 — Breton (Recommended)",
-        br: "Komz Mini v3 — Brezhoneg (Erbedet)",
+        fr: "Komz Mini v4 — Breton (Recommandé)",
+        en: "Komz Mini v4 — Breton (Recommended)",
+        br: "Komz Mini v4 — Brezhoneg (Erbedet)",
       },
       language: "br",
       tier: "mini",
-      version: "3.0",
+      version: "4.0",
       featureDim: 80,
       sampleRate: 16000,
       modelType: "nemo_transducer",
-      downloadSize: 136487451,
+      downloadSize: 177807530,
       recommendedFor: ["mobile", "desktop"],
-      huggingfaceUrl: "https://huggingface.co/Synapsr/komz-mini-v3",
+      huggingfaceUrl: "https://huggingface.co/Synapsr/komz-mini-v4",
     },
     {
       id: "komz-pro-v3",

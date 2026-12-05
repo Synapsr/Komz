@@ -162,27 +162,28 @@ jobs:
         working-directory: apps/ios/Packages/KomzCore
         run: swift test
 
-      - name: Cache Komz Mini v3 ASR model for integration test
+      - name: Cache Komz Mini v4 ASR model for integration test
         id: light-model-cache
         uses: actions/cache@v4
         with:
-          path: apps/ios/test-models/komz-mini-v3
-          key: ios-model-komz-mini-v3-v1
+          path: apps/ios/test-models/komz-mini-v4
+          key: ios-model-komz-mini-v4-v1
 
-      - name: Prepare Komz Mini v3 ASR model for integration test
+      - name: Prepare Komz Mini v4 ASR model for integration test
         if: steps.light-model-cache.outputs.cache-hit != 'true'
         run: |
-          mkdir -p apps/ios/test-models/komz-mini-v3
+          mkdir -p apps/ios/test-models/komz-mini-v4
           for f in encoder.int8.onnx decoder.int8.onnx joiner.int8.onnx tokens.txt; do
-            curl -fL --retry 3 -o "apps/ios/test-models/komz-mini-v3/${f}" \
-              "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/${f}"
+            curl -fL --retry 3 -o "apps/ios/test-models/komz-mini-v4/${f}" \
+              "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/${f}"
           done
-          cat > apps/ios/test-models/komz-mini-v3/config.json << 'EOF'
+          cat > apps/ios/test-models/komz-mini-v4/config.json << 'EOF'
           {
-            "id": "komz-mini-v3",
-            "name": "Komz Mini v3 — Breton (Recommended)",
+            "id": "komz-mini-v4",
+            "name": "Komz Mini v4 — Breton (Recommended)",
             "language": "br",
-            "version": "3.0",
+            "tier": "mini",
+            "version": "4.0",
             "featureDim": 80,
             "sampleRate": 16000,
             "modelType": "nemo_transducer",
@@ -197,7 +198,7 @@ jobs:
       - name: Run iOS unit & ASR integration tests on Simulator
         working-directory: apps/ios
         env:
-          TEST_RUNNER_KOMZ_TEST_MODEL_DIR: ${{ github.workspace }}/apps/ios/test-models/komz-mini-v3
+          TEST_RUNNER_KOMZ_TEST_MODEL_DIR: ${{ github.workspace }}/apps/ios/test-models/komz-mini-v4
           TEST_RUNNER_KOMZ_TEST_WAV_PATH: ${{ github.workspace }}/apps/android/app/src/androidTest/assets/fr-french.wav
         run: |
           xcodebuild test \

@@ -73,7 +73,7 @@ impl AppState {
         })
     }
 
-    /// Pick the best installed pack ID, preferring `komz-mini-v3`, then any Breton pack.
+    /// Pick the best installed pack ID, preferring `komz-mini-v4`, then any Breton pack.
     fn preferred_installed_pack_id(installed: &[InstalledPack]) -> Option<String> {
         installed
             .iter()
@@ -231,20 +231,20 @@ mod tests {
     }
 
     #[test]
-    fn migrates_legacy_active_pack_to_komz_mini_v3_when_installed() {
+    fn migrates_legacy_active_pack_to_komz_mini_v4_when_installed() {
         let tmp = std::env::temp_dir().join(format!("komz-state-test-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&tmp).unwrap();
         let state = AppState::new(tmp.clone(), tmp.join("silero_vad.onnx")).unwrap();
 
         write_dummy_pack(&state.store.models_dir(), "legacy-pack-v1", "br", None);
-        write_dummy_pack(&state.store.models_dir(), "komz-mini-v3", "br", Some("mini"));
+        write_dummy_pack(&state.store.models_dir(), "komz-mini-v4", "br", Some("mini"));
 
         let mut settings = state.store.load_settings().unwrap();
         settings.active_pack_id = Some("legacy-pack-v1".to_string());
         state.store.save_settings(&settings).unwrap();
 
         let (migrated, _) = state.load_migrated_settings().unwrap();
-        assert_eq!(migrated.active_pack_id.as_deref(), Some("komz-mini-v3"));
+        assert_eq!(migrated.active_pack_id.as_deref(), Some("komz-mini-v4"));
 
         let _ = fs::remove_dir_all(&tmp);
     }

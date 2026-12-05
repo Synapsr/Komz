@@ -655,17 +655,17 @@ mod tests {
     }
 
     #[test]
-    fn model_config_from_embedded_v3_packs_matches_asr_contract() {
+    fn model_config_from_embedded_packs_matches_asr_contract() {
         let cat = crate::catalog::Catalog::embedded();
 
-        let mini = cat.find_pack("komz-mini-v3").unwrap();
+        let mini = cat.find_pack("komz-mini-v4").unwrap();
         let mini_cfg = ModelConfig::from_pack(mini);
         assert_eq!(mini_cfg.model_type, "nemo_transducer");
         assert_eq!(mini_cfg.sample_rate, 16000);
         assert_eq!(mini_cfg.feature_dim, 80);
         assert_eq!(mini_cfg.language, "br");
         assert_eq!(mini_cfg.tier.as_deref(), Some("mini"));
-        assert_eq!(mini_cfg.version.as_deref(), Some("3.0"));
+        assert_eq!(mini_cfg.version.as_deref(), Some("4.0"));
 
         let pro = cat.find_pack("komz-pro-v3").unwrap();
         let pro_cfg = ModelConfig::from_pack(pro);

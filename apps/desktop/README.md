@@ -121,7 +121,7 @@ cargo test -p komz-core -p komz-cli
 cargo test --workspace
 
 # Optional real ASR integration test (transcribes a local WAV with a local model dir)
-KOMZ_TEST_MODEL_DIR=/path/to/komz-mini-v3 \
+KOMZ_TEST_MODEL_DIR=/path/to/komz-mini-v4 \
 KOMZ_TEST_WAV=/path/to/breton.wav \
 cargo test -p komz-core optional_integration_transcribe_local_model -- --nocapture
 
@@ -140,20 +140,20 @@ pnpm build
 ```bash
 cd apps/desktop
 
-# List packs in the OTA catalog (falls back to mirror then embedded v3 catalog)
+# List packs in the OTA catalog (falls back to mirror then embedded catalog)
 cargo run -p komz-cli -- list-packs
 
-# Download, verify (SHA-256), and install Komz Mini v3 locally (default pack)
-cargo run -p komz-cli -- install-pack komz-mini-v3 --dest ./models-local
+# Download, verify (SHA-256), and install Komz Mini v4 locally (default pack)
+cargo run -p komz-cli -- install-pack komz-mini-v4 --dest ./models-local
 
 # Or install Komz Pro v3 (Breton + 25 languages, featureDim=128)
 cargo run -p komz-cli -- install-pack komz-pro-v3 --dest ./models-local
 
 # Transcribe any supported audio file (wav, mp3, m4a/aac, flac, ogg)
-cargo run -p komz-cli -- transcribe ./sample.wav --model-dir ./models-local/komz-mini-v3
+cargo run -p komz-cli -- transcribe ./sample.wav --model-dir ./models-local/komz-mini-v4
 
 # Output JSON with per-segment timestamps
-cargo run -p komz-cli -- transcribe ./sample.wav --model-dir ./models-local/komz-mini-v3 --json
+cargo run -p komz-cli -- transcribe ./sample.wav --model-dir ./models-local/komz-mini-v4 --json
 ```
 
 ---

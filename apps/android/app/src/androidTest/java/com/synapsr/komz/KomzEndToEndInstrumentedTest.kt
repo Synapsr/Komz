@@ -56,7 +56,7 @@ class KomzEndToEndInstrumentedTest {
 
     /**
      * Real on-device / emulator integration test using sherpa-onnx v2.0.3 + bundled Silero VAD
-     * + the Komz Mini v3 Breton model pack (`komz-mini-v3`) transcribing `fr-french.wav`.
+     * + the Komz Mini v4 Breton model pack (`komz-mini-v4`) transcribing `fr-french.wav`.
      *
      * Skips gracefully via [assumeTrue] if the model pack is not installed on the device.
      */
@@ -166,7 +166,7 @@ class KomzEndToEndInstrumentedTest {
                 text = transcriptText,
                 durationMs = 500L,
                 modelId = ModelCatalogRepository.LIGHT_PACK_ID,
-                modelVersion = "3.0",
+                modelVersion = "4.0",
                 source = FeedbackMetadata.SOURCE_MIC,
                 audioFilePath = wavFile.absolutePath
             )
@@ -176,12 +176,12 @@ class KomzEndToEndInstrumentedTest {
                 directory = app.filesDir,
                 config = ModelPackConfig(
                     id = ModelCatalogRepository.LIGHT_PACK_ID,
-                    name = "Komz Mini v3 — Breton (Recommended)",
+                    name = "Komz Mini v4 — Breton (Recommended)",
                     language = "br",
                     tier = "mini",
-                    version = "3.0"
+                    version = "4.0"
                 ),
-                diskSizeBytes = 136_487_451L
+                diskSizeBytes = 177_807_530L
             )
 
             var consentGranted by mutableStateOf(false)

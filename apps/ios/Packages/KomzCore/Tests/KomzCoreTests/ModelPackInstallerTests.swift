@@ -33,17 +33,17 @@ final class ModelPackInstallerTests: XCTestCase {
         let sha = try installer.sha256Hex(of: archiveURL)
 
         let pack = ModelPackDescriptor(
-            id: "komz-mini-v3",
-            name: "Komz Mini v3 — Breton (Recommended)",
+            id: "komz-mini-v4",
+            name: "Komz Mini v4 — Breton (Recommended)",
             language: "br",
             tier: "mini",
-            version: "3.0",
+            version: "4.0",
             featureDim: 80,
             downloadSize: Int64(bz2Data.count),
             recommendedFor: ["mobile", "desktop"],
             archive: ModelArchiveDescriptor(
                 format: "tar.bz2",
-                url: URL(string: "https://example.org/komz-mini-v3.tar.bz2")!,
+                url: URL(string: "https://example.org/komz-mini-v4.tar.bz2")!,
                 sha256: sha
             )
         )
@@ -55,7 +55,7 @@ final class ModelPackInstallerTests: XCTestCase {
             modelsRoot: modelsRoot
         )
 
-        XCTAssertEqual(installed.id, "komz-mini-v3")
+        XCTAssertEqual(installed.id, "komz-mini-v4")
         XCTAssertEqual(installed.config.featureDim, 80)
         XCTAssertEqual(installed.config.sampleRate, 16_000)
         XCTAssertEqual(installed.config.modelType, "nemo_transducer")
@@ -162,18 +162,18 @@ final class ModelPackInstallerTests: XCTestCase {
                 ModelFileDescriptor(
                     name: name,
                     size: Int64(content.count),
-                    url: URL(string: "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/\(name)")!,
+                    url: URL(string: "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/\(name)")!,
                     sha256: expectedSHA
                 )
             )
         }
 
         let pack = ModelPackDescriptor(
-            id: "komz-mini-v3",
-            name: "Komz Mini v3",
+            id: "komz-mini-v4",
+            name: "Komz Mini v4",
             language: "br",
             tier: "mini",
-            version: "3.0",
+            version: "4.0",
             featureDim: 80,
             downloadSize: 100,
             files: descriptors

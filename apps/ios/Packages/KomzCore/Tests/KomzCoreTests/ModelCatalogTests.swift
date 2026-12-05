@@ -3,7 +3,7 @@ import KomzCore
 import XCTest
 
 final class ModelCatalogTests: XCTestCase {
-    func testEmbeddedCatalogMatchesBretonV3Contract() {
+    func testEmbeddedCatalogMatchesBretonV4Contract() {
         let catalog = ModelCatalog.embeddedDefault
         XCTAssertEqual(catalog.version, 1)
         XCTAssertEqual(catalog.vad.name, "silero_vad.onnx")
@@ -11,16 +11,16 @@ final class ModelCatalogTests: XCTestCase {
         XCTAssertEqual(catalog.packs.count, 2)
 
         let mini = catalog.packs[0]
-        XCTAssertEqual(mini.id, "komz-mini-v3")
+        XCTAssertEqual(mini.id, "komz-mini-v4")
         XCTAssertEqual(mini.language, "br")
         XCTAssertEqual(mini.tier, "mini")
         XCTAssertEqual(mini.resolvedTier, "mini")
-        XCTAssertEqual(mini.version, "3.0")
-        XCTAssertEqual(mini.generationLabel, "v3")
+        XCTAssertEqual(mini.version, "4.0")
+        XCTAssertEqual(mini.generationLabel, "v4")
         XCTAssertEqual(mini.featureDim, 80)
-        XCTAssertEqual(mini.downloadSize, 136_487_451)
+        XCTAssertEqual(mini.downloadSize, 177_807_530)
         XCTAssertTrue(mini.isRecommendedForMobile)
-        XCTAssertEqual(mini.huggingfaceUrl?.absoluteString, "https://huggingface.co/Synapsr/komz-mini-v3")
+        XCTAssertEqual(mini.huggingfaceUrl?.absoluteString, "https://huggingface.co/Synapsr/komz-mini-v4")
         XCTAssertNil(mini.archive)
         XCTAssertEqual(mini.files?.count, 4)
         XCTAssertEqual(
@@ -28,9 +28,9 @@ final class ModelCatalogTests: XCTestCase {
             Set(ModelPackContract.requiredFilenames)
         )
         let miniHashes = Dictionary(uniqueKeysWithValues: (mini.files ?? []).map { ($0.name, $0.sha256 ?? "") })
-        XCTAssertEqual(miniHashes["encoder.int8.onnx"], "db2fe49d91228b1b2fbc74cd83b9890f552f6b5b760d28c87aacef43636a834e")
-        XCTAssertEqual(miniHashes["decoder.int8.onnx"], "7bf0da2796888dcc1d1d0b394be0c3833067e1c1c5f1f9e14d9935226ca63989")
-        XCTAssertEqual(miniHashes["joiner.int8.onnx"], "38ed712a8a2d10bf7447853f13c09a3e2e1b1a6e82c5bbfcf739dff2f1491c56")
+        XCTAssertEqual(miniHashes["encoder.int8.onnx"], "2a34dc9b52ffc2c370986296c44d5b80831c17f8ca53c933070c8a0a4cf12a2a")
+        XCTAssertEqual(miniHashes["decoder.int8.onnx"], "2f20ecafab2f3b3c127f4cf8fefcf350c9ae07c4d9beb50e77f24734a28a49ff")
+        XCTAssertEqual(miniHashes["joiner.int8.onnx"], "4887baf483ddc2d58c063db2476f37697c30be20720ebeb78dd66fb5bcef8e15")
         XCTAssertEqual(miniHashes["tokens.txt"], "0af0c111721518680ba2318aab533544958b99f5b951e58dcfd85230a51149ad")
 
         let pro = catalog.packs[1]
@@ -73,20 +73,20 @@ final class ModelCatalogTests: XCTestCase {
     func testFetchRemoteWithFallbackUsesMirrorAndReturnsNilWhenOffline() async {
         let primaryURL = ModelCatalog.defaultCatalogURL
         let mirrorURL = ModelCatalog.fallbackCatalogURL
-        let v4Pack = ModelPackDescriptor(
-            id: "komz-mini-v4",
-            name: "Komz Mini v4",
+        let v5Pack = ModelPackDescriptor(
+            id: "komz-mini-v5",
+            name: "Komz Mini v5",
             language: "br",
             tier: "mini",
-            version: "4.0",
+            version: "5.0",
             featureDim: 80,
-            downloadSize: 140_000_000,
+            downloadSize: 180_000_000,
             recommendedFor: ["mobile", "desktop"]
         )
         let mirrorCatalog = ModelCatalog(
             version: 1,
             vad: ModelCatalog.embeddedDefault.vad,
-            packs: [v4Pack]
+            packs: [v5Pack]
         )
 
         // Primary fails -> mirror succeeds
@@ -96,7 +96,7 @@ final class ModelCatalogTests: XCTestCase {
             }
             return mirrorCatalog
         }
-        XCTAssertEqual(fromMirror?.packs.first?.id, "komz-mini-v4")
+        XCTAssertEqual(fromMirror?.packs.first?.id, "komz-mini-v5")
 
         // Both fail -> returns nil so caller keeps embeddedDefault
         let offline = await ModelCatalog.fetchRemoteWithFallback(urls: [primaryURL, mirrorURL]) { _ in
@@ -154,13 +154,13 @@ final class ModelCatalogTests: XCTestCase {
           "vad": { "name": "silero_vad.onnx", "url": "https://example.org/vad.onnx", "size": 643854 },
           "packs": [
             {
-              "id": "komz-mini-v3",
-              "name": "Komz Mini v3",
-              "names": { "fr": "Komz Mini v3 (FR)", "en": "Komz Mini v3 (EN)", "br": "Brezhoneg" },
+              "id": "komz-mini-v4",
+              "name": "Komz Mini v4",
+              "names": { "fr": "Komz Mini v4 (FR)", "en": "Komz Mini v4 (EN)", "br": "Brezhoneg" },
               "language": "br",
               "tier": "mini",
-              "version": "3.0",
-              "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-mini-v3",
+              "version": "4.0",
+              "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-mini-v4",
               "featureDim": 80,
               "downloadSize": 1000
             },
@@ -176,13 +176,13 @@ final class ModelCatalogTests: XCTestCase {
         """
         let catalog = try ModelCatalog.decode(from: Data(json.utf8))
         let localized = catalog.packs[0]
-        XCTAssertEqual(localized.localizedName(for: Locale(identifier: "fr_FR")), "Komz Mini v3 (FR)")
-        XCTAssertEqual(localized.localizedName(for: Locale(identifier: "en_US")), "Komz Mini v3 (EN)")
+        XCTAssertEqual(localized.localizedName(for: Locale(identifier: "fr_FR")), "Komz Mini v4 (FR)")
+        XCTAssertEqual(localized.localizedName(for: Locale(identifier: "en_US")), "Komz Mini v4 (EN)")
         XCTAssertEqual(localized.localizedName(for: Locale(identifier: "br")), "Brezhoneg")
-        XCTAssertEqual(localized.localizedName(for: Locale(identifier: "de_DE")), "Komz Mini v3")
+        XCTAssertEqual(localized.localizedName(for: Locale(identifier: "de_DE")), "Komz Mini v4")
         XCTAssertEqual(localized.tier, "mini")
-        XCTAssertEqual(localized.version, "3.0")
-        XCTAssertEqual(localized.huggingfaceUrl?.absoluteString, "https://huggingface.co/Synapsr/komz-mini-v3")
+        XCTAssertEqual(localized.version, "4.0")
+        XCTAssertEqual(localized.huggingfaceUrl?.absoluteString, "https://huggingface.co/Synapsr/komz-mini-v4")
 
         let legacy = catalog.packs[1]
         XCTAssertNil(legacy.names)

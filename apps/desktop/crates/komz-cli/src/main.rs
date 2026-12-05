@@ -57,7 +57,7 @@ enum Commands {
 
     /// Download, verify, and install a model pack into a local directory.
     InstallPack {
-        /// Catalog pack id (defaults to komz-mini-v3).
+        /// Catalog pack id (defaults to komz-mini-v4).
         #[arg(default_value = DEFAULT_PACK_ID)]
         pack_id: String,
 

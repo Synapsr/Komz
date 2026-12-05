@@ -39,7 +39,7 @@ final class FeedbackQueueTests: XCTestCase {
             rating: .bad,
             transcript: "Bonjour Brest",
             correctedText: correctedText,
-            modelId: "komz-mini-v3",
+            modelId: "komz-mini-v4",
             modelVersion: nil,
             source: .mic,
             durationMs: 2500,
@@ -90,7 +90,7 @@ final class FeedbackQueueTests: XCTestCase {
         XCTAssertEqual(jsonObj?["transcript"] as? String, "Bonjour Brest")
         XCTAssertTrue(jsonObj?["correctedText"] is NSNull)
         XCTAssertTrue(jsonObj?["modelVersion"] is NSNull)
-        XCTAssertEqual(jsonObj?["modelId"] as? String, "komz-mini-v3")
+        XCTAssertEqual(jsonObj?["modelId"] as? String, "komz-mini-v4")
         XCTAssertEqual(jsonObj?["source"] as? String, "mic")
         XCTAssertEqual(jsonObj?["durationMs"] as? Int, 2500)
         XCTAssertEqual(jsonObj?["locale"] as? String, "fr-FR")

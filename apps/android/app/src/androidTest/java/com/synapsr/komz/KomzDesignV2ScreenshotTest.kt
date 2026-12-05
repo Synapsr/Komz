@@ -86,17 +86,17 @@ class KomzDesignV2ScreenshotTest {
             directory = app.filesDir,
             config = ModelPackConfig(
                 id = ModelCatalogRepository.LIGHT_PACK_ID,
-                name = "Komz Mini v3 — Breton (Recommended)",
+                name = "Komz Mini v4 — Breton (Recommended)",
                 names = mapOf(
-                    "fr" to "Komz Mini v3 — Breton (Recommandé)",
-                    "en" to "Komz Mini v3 — Breton (Recommended)",
-                    "br" to "Komz Mini v3 — Brezhoneg (Erbedet)"
+                    "fr" to "Komz Mini v4 — Breton (Recommandé)",
+                    "en" to "Komz Mini v4 — Breton (Recommended)",
+                    "br" to "Komz Mini v4 — Brezhoneg (Erbedet)"
                 ),
                 language = "br",
                 tier = "mini",
-                version = "3.0"
+                version = "4.0"
             ),
-            diskSizeBytes = 136_487_451L
+            diskSizeBytes = 177_807_530L
         )
 
         val modelsIdle = ModelsUiState(

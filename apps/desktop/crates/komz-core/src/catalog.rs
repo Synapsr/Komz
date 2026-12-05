@@ -12,7 +12,7 @@ pub const FALLBACK_CATALOG_URL: &str =
     "https://raw.githubusercontent.com/Synapsr/Komz/main/models/catalog.json";
 
 /// Default Breton model pack ID selected out of the box.
-pub const DEFAULT_PACK_ID: &str = "komz-mini-v3";
+pub const DEFAULT_PACK_ID: &str = "komz-mini-v4";
 
 /// Returns true if `pack_id` is absent from the embedded catalog (e.g. an unknown or retired legacy pack).
 pub fn is_legacy_pack_id(pack_id: &str) -> bool {
@@ -29,46 +29,46 @@ pub const EMBEDDED_CATALOG_JSON: &str = r#"{
   },
   "packs": [
     {
-      "id": "komz-mini-v3",
-      "name": "Komz Mini v3 — Breton (Recommended)",
+      "id": "komz-mini-v4",
+      "name": "Komz Mini v4 — Breton (Recommended)",
       "names": {
-        "fr": "Komz Mini v3 — Breton (Recommandé)",
-        "en": "Komz Mini v3 — Breton (Recommended)",
-        "br": "Komz Mini v3 — Brezhoneg (Erbedet)"
+        "fr": "Komz Mini v4 — Breton (Recommandé)",
+        "en": "Komz Mini v4 — Breton (Recommended)",
+        "br": "Komz Mini v4 — Brezhoneg (Erbedet)"
       },
       "language": "br",
       "tier": "mini",
-      "version": "3.0",
+      "version": "4.0",
       "featureDim": 80,
-      "downloadSize": 136487451,
+      "downloadSize": 177807530,
       "recommendedFor": [
         "mobile",
         "desktop"
       ],
-      "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-mini-v3",
+      "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-mini-v4",
       "files": [
         {
           "name": "encoder.int8.onnx",
-          "size": 131113622,
-          "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/encoder.int8.onnx",
-          "sha256": "db2fe49d91228b1b2fbc74cd83b9890f552f6b5b760d28c87aacef43636a834e"
+          "size": 172433701,
+          "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/encoder.int8.onnx",
+          "sha256": "2a34dc9b52ffc2c370986296c44d5b80831c17f8ca53c933070c8a0a4cf12a2a"
         },
         {
           "name": "decoder.int8.onnx",
           "size": 3955864,
-          "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/decoder.int8.onnx",
-          "sha256": "7bf0da2796888dcc1d1d0b394be0c3833067e1c1c5f1f9e14d9935226ca63989"
+          "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/decoder.int8.onnx",
+          "sha256": "2f20ecafab2f3b3c127f4cf8fefcf350c9ae07c4d9beb50e77f24734a28a49ff"
         },
         {
           "name": "joiner.int8.onnx",
           "size": 1408182,
-          "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/joiner.int8.onnx",
-          "sha256": "38ed712a8a2d10bf7447853f13c09a3e2e1b1a6e82c5bbfcf739dff2f1491c56"
+          "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/joiner.int8.onnx",
+          "sha256": "4887baf483ddc2d58c063db2476f37697c30be20720ebeb78dd66fb5bcef8e15"
         },
         {
           "name": "tokens.txt",
           "size": 9783,
-          "url": "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/tokens.txt",
+          "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/tokens.txt",
           "sha256": "0af0c111721518680ba2318aab533544958b99f5b951e58dcfd85230a51149ad"
         }
       ]
@@ -249,7 +249,7 @@ impl Catalog {
         self.packs.iter().find(|p| p.id == id)
     }
 
-    /// Return the default pack (`komz-mini-v3`, falling back to tier `"mini"` or first pack).
+    /// Return the default pack (`komz-mini-v4`, falling back to tier `"mini"` or first pack).
     pub fn default_pack(&self) -> Option<&ModelPack> {
         self.find_pack(DEFAULT_PACK_ID)
             .or_else(|| self.packs.iter().find(|p| p.tier.as_deref() == Some("mini")))
@@ -347,9 +347,9 @@ mod tests {
             FALLBACK_CATALOG_URL,
             "https://raw.githubusercontent.com/Synapsr/Komz/main/models/catalog.json"
         );
-        assert_eq!(DEFAULT_PACK_ID, "komz-mini-v3");
+        assert_eq!(DEFAULT_PACK_ID, "komz-mini-v4");
         assert!(is_legacy_pack_id("legacy-pack-v1"));
-        assert!(!is_legacy_pack_id("komz-mini-v3"));
+        assert!(!is_legacy_pack_id("komz-mini-v4"));
         assert!(!is_legacy_pack_id("komz-pro-v3"));
     }
 
@@ -362,31 +362,31 @@ mod tests {
         assert_eq!(cat.vad.size, 643_854);
         assert_eq!(cat.packs.len(), 2);
 
-        let mini = cat.find_pack("komz-mini-v3").unwrap();
+        let mini = cat.find_pack("komz-mini-v4").unwrap();
         assert_eq!(mini.language, "br");
         assert_eq!(mini.tier.as_deref(), Some("mini"));
-        assert_eq!(mini.version.as_deref(), Some("3.0"));
+        assert_eq!(mini.version.as_deref(), Some("4.0"));
         assert_eq!(mini.feature_dim, 80);
         assert_eq!(mini.sample_rate, 16000);
         assert_eq!(mini.model_type, "nemo_transducer");
-        assert_eq!(mini.download_size, 136_487_451);
+        assert_eq!(mini.download_size, 177_807_530);
         assert_eq!(
             mini.huggingface_url.as_deref(),
-            Some("https://huggingface.co/Synapsr/komz-mini-v3")
+            Some("https://huggingface.co/Synapsr/komz-mini-v4")
         );
         assert!(mini.recommended_for.contains(&"mobile".to_string()));
         assert!(mini.recommended_for.contains(&"desktop".to_string()));
         assert_eq!(
             mini.localized_name("fr"),
-            "Komz Mini v3 — Breton (Recommandé)"
+            "Komz Mini v4 — Breton (Recommandé)"
         );
         assert_eq!(
             mini.localized_name("en"),
-            "Komz Mini v3 — Breton (Recommended)"
+            "Komz Mini v4 — Breton (Recommended)"
         );
         assert_eq!(
             mini.localized_name("br"),
-            "Komz Mini v3 — Brezhoneg (Erbedet)"
+            "Komz Mini v4 — Brezhoneg (Erbedet)"
         );
         assert!(mini.archive.is_none());
         let mini_files = mini.files.as_ref().unwrap();
@@ -414,7 +414,7 @@ mod tests {
             .iter()
             .all(|f| f.sha256.as_deref().is_some_and(|h| h.len() == 64)));
 
-        assert_eq!(cat.default_pack().unwrap().id, "komz-mini-v3");
+        assert_eq!(cat.default_pack().unwrap().id, "komz-mini-v4");
     }
 
     #[test]
@@ -442,13 +442,13 @@ mod tests {
           "vad": { "name": "silero_vad.onnx", "url": "https://example.com/vad.onnx", "size": 643854 },
           "packs": [
             {
-              "id": "komz-mini-v4",
-              "name": "Komz Mini v4 — Breton",
+              "id": "komz-mini-v5",
+              "name": "Komz Mini v5 — Breton",
               "language": "br",
               "tier": "mini",
-              "version": "4.0",
+              "version": "5.0",
               "featureDim": 80,
-              "downloadSize": 140000000,
+              "downloadSize": 180000000,
               "recommendedFor": ["mobile", "desktop"],
               "files": [
                 { "name": "encoder.int8.onnx", "size": 10, "url": "https://hf.co/e", "sha256": "deadbeef" },
@@ -460,7 +460,7 @@ mod tests {
           ]
         }"#;
 
-        // Primary returns 503, mirror returns 200 with v4 catalog.
+        // Primary returns 503, mirror returns 200 with future v5 catalog.
         let primary = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let primary_addr = primary.local_addr().unwrap();
         let mirror = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -498,9 +498,9 @@ mod tests {
         m_task.await.unwrap();
 
         assert!(from_remote);
-        assert_eq!(cat.packs[0].id, "komz-mini-v4");
+        assert_eq!(cat.packs[0].id, "komz-mini-v5");
 
-        // When all candidate URLs fail, falls back silently to embedded v3 catalog.
+        // When all candidate URLs fail, falls back silently to embedded v4 catalog.
         let (fallback, from_remote_2) =
             Catalog::load_from_urls_or_embedded(&["http://127.0.0.1:1/unreachable.json"]).await;
         assert!(!from_remote_2);

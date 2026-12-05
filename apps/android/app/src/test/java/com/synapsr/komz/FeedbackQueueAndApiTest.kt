@@ -82,8 +82,8 @@ class FeedbackQueueAndApiTest {
         val saved = historyRepo.saveTranscription(
             text = "Kenavo",
             durationMs = 200L,
-            modelId = "komz-mini-v3",
-            modelVersion = "3.0",
+            modelId = "komz-mini-v4",
+            modelVersion = "4.0",
             source = "mic",
             audioFilePath = wavFile.absolutePath
         )
@@ -130,7 +130,7 @@ class FeedbackQueueAndApiTest {
             rating = FeedbackMetadata.RATING_BAD,
             transcript = "Demat Brest",
             correctedText = "Demat Brest !",
-            modelId = "komz-mini-v3",
+            modelId = "komz-mini-v4",
             modelVersion = null,
             source = FeedbackMetadata.SOURCE_MIC,
             durationMs = 4321L,
@@ -160,8 +160,8 @@ class FeedbackQueueAndApiTest {
         val saved = historyRepo.saveTranscription(
             text = "Bonjour",
             durationMs = 100L,
-            modelId = "komz-mini-v3",
-            modelVersion = "3.0",
+            modelId = "komz-mini-v4",
+            modelVersion = "4.0",
             source = "mic",
             audioFilePath = wavFile.absolutePath
         )
@@ -207,8 +207,8 @@ class FeedbackQueueAndApiTest {
         val saved = historyRepo.saveTranscription(
             text = "Demat Brest",
             durationMs = 500L,
-            modelId = "komz-mini-v3",
-            modelVersion = "3.0",
+            modelId = "komz-mini-v4",
+            modelVersion = "4.0",
             source = "mic",
             audioFilePath = wavFile.absolutePath
         )
@@ -280,8 +280,8 @@ class FeedbackQueueAndApiTest {
         val saved = historyRepo.saveTranscription(
             text = "Demat deoc'h",
             durationMs = 250L,
-            modelId = "komz-mini-v3",
-            modelVersion = "3.0",
+            modelId = "komz-mini-v4",
+            modelVersion = "4.0",
             source = "mic",
             audioFilePath = wavFile.absolutePath
         )

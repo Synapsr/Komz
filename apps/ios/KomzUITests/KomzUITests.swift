@@ -79,7 +79,7 @@ final class KomzUITests: XCTestCase {
         attachScreenshot(name: "onboarding-other-model-\(suffix)", app: app)
 
         // Verify discreet info sheet (ⓘ) opens and closes cleanly
-        let infoButton = app.buttons["model_info_button_komz-mini-v3"]
+        let infoButton = app.buttons["model_info_button_komz-mini-v4"]
         XCTAssertTrue(infoButton.waitForExistence(timeout: 5))
         infoButton.tap()
         let infoCloseButton = app.buttons["model_info_close_button"]

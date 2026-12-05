@@ -118,7 +118,7 @@ public enum KomzFormatters {
         ByteSizeFormatter.format(bytes, locale: locale)
     }
 
-    /// Subtle approximate size label for non-technical model cards (e.g. `~136 Mo`, `~670 Mo`).
+    /// Subtle approximate size label for non-technical model cards (e.g. `~177 Mo`, `~670 Mo`).
     public static func approximateSize(_ bytes: Int64, locale: Locale = KomzStrings.activeLocale) -> String {
         let safeBytes = max(0, bytes)
         let octet = usesOctetUnits(locale)
@@ -129,7 +129,7 @@ public enum KomzFormatters {
         return "~\(ByteSizeFormatter.format(safeBytes, locale: locale))"
     }
 
-    /// Exact size label with one decimal place for the model info sheet (e.g. `136,5 Mo`, `670,6 Mo`).
+    /// Exact size label with one decimal place for the model info sheet (e.g. `177,8 Mo`, `670,6 Mo`).
     public static func exactMegabytes(_ bytes: Int64, locale: Locale = KomzStrings.activeLocale) -> String {
         let safeBytes = max(0, bytes)
         let octet = usesOctetUnits(locale)
@@ -181,7 +181,7 @@ public enum KomzFormatters {
 
 /// Resolves consumer-friendly localized display names, badges, and descriptions for Breton voice packs.
 public enum PackDisplayHelper {
-    public static let lightPackID = "komz-mini-v3"
+    public static let lightPackID = "komz-mini-v4"
     public static let proPackID = "komz-pro-v3"
 
     public static func isMiniTier(_ pack: ModelPackDescriptor) -> Bool {

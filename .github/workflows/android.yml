@@ -123,23 +123,23 @@ jobs:
           name: komz-android-test-apks
           path: /tmp/komz-apks
 
-      - name: Cache Komz Mini v3 model pack
+      - name: Cache Komz Mini v4 model pack
         id: cache-light-model
         uses: actions/cache@v4
         with:
           path: /tmp/komz-light-model
-          key: komz-light-model-komz-mini-v3-v1
+          key: komz-light-model-komz-mini-v4-v1
 
-      - name: Download Komz Mini v3 model pack for instrumented ASR test
+      - name: Download Komz Mini v4 model pack for instrumented ASR test
         if: steps.cache-light-model.outputs.cache-hit != 'true'
         run: |
           mkdir -p /tmp/komz-light-model
           for f in encoder.int8.onnx decoder.int8.onnx joiner.int8.onnx tokens.txt; do
             curl -fL --retry 3 -o "/tmp/komz-light-model/${f}" \
-              "https://huggingface.co/Synapsr/komz-mini-v3/resolve/main/${f}"
+              "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/${f}"
           done
           cat > /tmp/komz-light-model/config.json <<'EOF'
-          {"id":"komz-mini-v3","name":"Komz Mini v3 — Breton (Recommended)","names":{"fr":"Komz Mini v3 — Breton (Recommandé)","en":"Komz Mini v3 — Breton (Recommended)","br":"Komz Mini v3 — Brezhoneg (Erbedet)"},"language":"br","tier":"mini","version":"3.0","featureDim":80,"sampleRate":16000,"modelType":"nemo_transducer"}
+          {"id":"komz-mini-v4","name":"Komz Mini v4 — Breton (Recommended)","names":{"fr":"Komz Mini v4 — Breton (Recommandé)","en":"Komz Mini v4 — Breton (Recommended)","br":"Komz Mini v4 — Brezhoneg (Erbedet)"},"language":"br","tier":"mini","version":"4.0","featureDim":80,"sampleRate":16000,"modelType":"nemo_transducer"}
           EOF
 
       - name: Run instrumented tests on Android emulator (debug E2E + release R8 smoke)

@@ -20,15 +20,15 @@ import {
 } from "./models";
 import type { Catalog, InstalledPack } from "./types";
 
-describe("Breton v3 model helpers", () => {
-  it("selects komz-mini-v3 by default and aligns fallback catalog", () => {
-    expect(DEFAULT_PACK_ID).toBe("komz-mini-v3");
+describe("Breton model helpers", () => {
+  it("selects komz-mini-v4 by default and aligns fallback catalog", () => {
+    expect(DEFAULT_PACK_ID).toBe("komz-mini-v4");
     expect(DEFAULT_FEEDBACK_URL).toBe("https://feedback.komz.synapsr.io");
     const chosen = selectDefaultPack(FALLBACK_CATALOG.packs);
-    expect(chosen?.id).toBe("komz-mini-v3");
+    expect(chosen?.id).toBe("komz-mini-v4");
     expect(chosen?.featureDim).toBe(80);
     expect(chosen?.tier).toBe("mini");
-    expect(chosen?.huggingfaceUrl).toBe("https://huggingface.co/Synapsr/komz-mini-v3");
+    expect(chosen?.huggingfaceUrl).toBe("https://huggingface.co/Synapsr/komz-mini-v4");
 
     const pro = FALLBACK_CATALOG.packs.find((p) => p.id === "komz-pro-v3");
     expect(pro?.featureDim).toBe(128);
@@ -72,21 +72,21 @@ describe("Breton v3 model helpers", () => {
     expect(isRecommendedPack(mini)).toBe(true);
     expect(isRecommendedPack(pro)).toBe(false);
 
-    expect(packApproxSizeLabel(mini.downloadSize, "fr")).toBe("~136 Mo");
-    expect(packApproxSizeLabel(mini.downloadSize, "br")).toBe("~136 Mo");
+    expect(packApproxSizeLabel(mini.downloadSize, "fr")).toBe("~177 Mo");
+    expect(packApproxSizeLabel(mini.downloadSize, "br")).toBe("~177 Mo");
     expect(packApproxSizeLabel(pro.downloadSize, "fr")).toBe("~670 Mo");
     expect(packApproxSizeLabel(pro.downloadSize, "br")).toBe("~670 Mo");
-    expect(packApproxSizeLabel(mini.downloadSize, "en")).toBe("~136 MB");
+    expect(packApproxSizeLabel(mini.downloadSize, "en")).toBe("~177 MB");
     expect(packApproxSizeLabel(pro.downloadSize, "en")).toBe("~670 MB");
 
-    expect(packExactSizeLabel(mini.downloadSize, "fr")).toBe("136,5 Mo");
-    expect(packExactSizeLabel(mini.downloadSize, "br")).toBe("136,5 Mo");
+    expect(packExactSizeLabel(mini.downloadSize, "fr")).toBe("177,8 Mo");
+    expect(packExactSizeLabel(mini.downloadSize, "br")).toBe("177,8 Mo");
     expect(packExactSizeLabel(pro.downloadSize, "fr")).toBe("670,6 Mo");
     expect(packExactSizeLabel(pro.downloadSize, "br")).toBe("670,6 Mo");
-    expect(packExactSizeLabel(mini.downloadSize, "en")).toBe("136.5 MB");
+    expect(packExactSizeLabel(mini.downloadSize, "en")).toBe("177.8 MB");
     expect(packExactSizeLabel(pro.downloadSize, "en")).toBe("670.6 MB");
 
-    expect(packGenerationLabel(mini)).toBe("v3");
+    expect(packGenerationLabel(mini)).toBe("v4");
     expect(packGenerationLabel(pro)).toBe("v3");
     expect(packLanguageLabel(mini, fr)).toBe("Breton (br)");
     expect(packLanguageLabel(mini, br)).toBe("Brezhoneg (br)");
@@ -95,9 +95,9 @@ describe("Breton v3 model helpers", () => {
     expect(packLanguageLabel(pro, en)).toBe("Breton + 25 languages (br)");
   });
 
-  it("detects unknown legacy packs absent from the catalog and offers gentle migration to komz-mini-v3", () => {
+  it("detects unknown legacy packs absent from the catalog and offers gentle migration to komz-mini-v4", () => {
     expect(isUnknownLegacyPackId("legacy-pack-v1")).toBe(true);
-    expect(isUnknownLegacyPackId("komz-mini-v3")).toBe(false);
+    expect(isUnknownLegacyPackId("komz-mini-v4")).toBe(false);
     expect(isUnknownLegacyPackId("komz-pro-v3")).toBe(false);
 
     const legacyInstalled: InstalledPack = {
@@ -114,10 +114,10 @@ describe("Breton v3 model helpers", () => {
     const update = findAvailableVoiceUpdate(FALLBACK_CATALOG, [legacyInstalled], legacyInstalled);
     expect(update).not.toBeNull();
     expect(update?.isLegacyMigration).toBe(true);
-    expect(update?.targetPack.id).toBe("komz-mini-v3");
+    expect(update?.targetPack.id).toBe("komz-mini-v4");
   });
 
-  it("detects OTA voice updates for same-id bumps and future v4 generations", () => {
+  it("detects OTA voice updates for v3->v4, same-id bumps, and future v5 generations", () => {
     const installedMiniV3: InstalledPack = {
       id: "komz-mini-v3",
       name: "Komz Mini v3",
@@ -130,51 +130,76 @@ describe("Breton v3 model helpers", () => {
       sizeBytes: 136_487_451,
       path: "/models/komz-mini-v3",
     };
+    const installedMiniV4: InstalledPack = {
+      id: "komz-mini-v4",
+      name: "Komz Mini v4",
+      language: "br",
+      tier: "mini",
+      version: "4.0",
+      featureDim: 80,
+      sampleRate: 16000,
+      modelType: "nemo_transducer",
+      sizeBytes: 177_807_530,
+      path: "/models/komz-mini-v4",
+    };
 
-    // No update when catalog matches installed v3.0
-    expect(findAvailableVoiceUpdate(FALLBACK_CATALOG, [installedMiniV3], installedMiniV3)).toBeNull();
+    // Existing komz-mini-v3 user automatically gets OTA upgrade prompt to komz-mini-v4
     expect(isCatalogPackUpdateForInstalled(FALLBACK_CATALOG.packs[0], [installedMiniV3])).toBe(
+      true,
+    );
+    const v3ToV4Update = findAvailableVoiceUpdate(
+      FALLBACK_CATALOG,
+      [installedMiniV3],
+      installedMiniV3,
+    );
+    expect(v3ToV4Update).not.toBeNull();
+    expect(v3ToV4Update?.isLegacyMigration).toBe(false);
+    expect(v3ToV4Update?.targetPack.id).toBe("komz-mini-v4");
+
+    // No update when catalog matches installed v4.0
+    expect(findAvailableVoiceUpdate(FALLBACK_CATALOG, [installedMiniV4], installedMiniV4)).toBeNull();
+    expect(isCatalogPackUpdateForInstalled(FALLBACK_CATALOG.packs[0], [installedMiniV4])).toBe(
       false,
     );
 
-    // Future v4 generation in same tier
-    const v4Catalog: Catalog = {
+    // Future v5 generation in same tier
+    const v5Catalog: Catalog = {
       ...FALLBACK_CATALOG,
       packs: [
         {
           ...FALLBACK_CATALOG.packs[0],
-          id: "komz-mini-v4",
-          name: "Komz Mini v4 — Breton",
-          version: "4.0",
+          id: "komz-mini-v5",
+          name: "Komz Mini v5 — Breton",
+          version: "5.0",
         },
         FALLBACK_CATALOG.packs[1],
       ],
     };
 
-    expect(comparePackVersions({ id: "komz-mini-v4", version: "4.0" }, installedMiniV3)).toBeGreaterThan(
+    expect(comparePackVersions({ id: "komz-mini-v5", version: "5.0" }, installedMiniV4)).toBeGreaterThan(
       0,
     );
-    expect(inferPackTier(v4Catalog.packs[0])).toBe("mini");
-    expect(isCatalogPackUpdateForInstalled(v4Catalog.packs[0], [installedMiniV3])).toBe(true);
+    expect(inferPackTier(v5Catalog.packs[0])).toBe("mini");
+    expect(isCatalogPackUpdateForInstalled(v5Catalog.packs[0], [installedMiniV4])).toBe(true);
 
-    const otaUpdate = findAvailableVoiceUpdate(v4Catalog, [installedMiniV3], installedMiniV3);
+    const otaUpdate = findAvailableVoiceUpdate(v5Catalog, [installedMiniV4], installedMiniV4);
     expect(otaUpdate).not.toBeNull();
     expect(otaUpdate?.isLegacyMigration).toBe(false);
-    expect(otaUpdate?.targetPack.id).toBe("komz-mini-v4");
+    expect(otaUpdate?.targetPack.id).toBe("komz-mini-v5");
 
-    // In-place minor version bump (3.0 -> 3.1)
+    // In-place minor version bump (4.0 -> 4.1)
     const minorCatalog: Catalog = {
       ...FALLBACK_CATALOG,
       packs: [
         {
           ...FALLBACK_CATALOG.packs[0],
-          version: "3.1",
+          version: "4.1",
         },
         FALLBACK_CATALOG.packs[1],
       ],
     };
-    const minorUpdate = findAvailableVoiceUpdate(minorCatalog, [installedMiniV3], installedMiniV3);
-    expect(minorUpdate?.targetPack.version).toBe("3.1");
-    expect(isCatalogPackUpdateForInstalled(minorCatalog.packs[0], [installedMiniV3])).toBe(true);
+    const minorUpdate = findAvailableVoiceUpdate(minorCatalog, [installedMiniV4], installedMiniV4);
+    expect(minorUpdate?.targetPack.version).toBe("4.1");
+    expect(isCatalogPackUpdateForInstalled(minorCatalog.packs[0], [installedMiniV4])).toBe(true);
   });
 });

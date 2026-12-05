@@ -47,7 +47,7 @@ import java.util.List;
  *       flag ({@link ApplicationInfo#FLAG_DEBUGGABLE}), bundled {@code silero_vad.onnx} asset,
  *       and kept {@code kotlinx.serialization} {@link ModelPackConfig} serializer.</li>
  *   <li>Real {@code sherpa-onnx} v2.0.3 JNI ({@link Vad} + {@link OfflineRecognizer}) transcribing
- *       {@code fr-french.wav} with the staged Komz Mini v3 model pack ({@code komz-mini-v3})
+ *       {@code fr-french.wav} with the staged Komz Mini v4 model pack ({@code komz-mini-v4})
  *       inside the R8-minified release process.</li>
  * </ol>
  */
@@ -56,7 +56,7 @@ public final class KomzReleaseSmokeRunner extends Instrumentation {
     private static final String TAG = "KomzReleaseSmoke";
     private static final String EXPECTED_APP_ID = "io.synapsr.komz";
     private static final String EXPECTED_VERSION_NAME = "0.1.0";
-    private static final String LIGHT_PACK_ID = "komz-mini-v3";
+    private static final String LIGHT_PACK_ID = "komz-mini-v4";
     private static final int VAD_WINDOW_SIZE = 512;
     private static final String[] REQUIRED_MODEL_FILES = {
         "encoder.int8.onnx",

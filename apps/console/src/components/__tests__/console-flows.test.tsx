@@ -23,7 +23,7 @@ function renderWithProvider(ui: React.ReactNode) {
 }
 
 describe('Komz Cloud Console flows', () => {
-  it('switches language FR -> BR -> EN and toggles dark mode in ConsoleShell', async () => {
+  it('switches language FR -> BR -> EN and toggles dark mode (both data-theme and .dark class)', async () => {
     const user = userEvent.setup();
     renderWithProvider(
       <ConsoleShell>
@@ -31,29 +31,39 @@ describe('Komz Cloud Console flows', () => {
       </ConsoleShell>
     );
 
-    expect(screen.getByText('Transcription (STT)')).toBeInTheDocument();
+    expect(screen.getByText('Transcription')).toBeInTheDocument();
+    expect(screen.getByText('Synthèse vocale')).toBeInTheDocument();
+    expect(screen.getByText('Connecter une clé')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'BR' }));
-    expect(screen.getByText('Treuzskrivañ (STT)')).toBeInTheDocument();
-    expect(screen.getByText('Kevrezañ mouezh (TTS)')).toBeInTheDocument();
+    expect(screen.getByText('Treuzskrivañ')).toBeInTheDocument();
+    expect(screen.getByText('Kevrezañ mouezh')).toBeInTheDocument();
+    expect(screen.getByText('Kevreañ un alc’hwez')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'EN' }));
-    expect(screen.getByText('Text-to-Speech (TTS)')).toBeInTheDocument();
+    expect(screen.getByText('Text-to-Speech')).toBeInTheDocument();
+    expect(screen.getByText('Connect API key')).toBeInTheDocument();
 
     const themeButtons = screen.getAllByRole('button', { name: /dark mode/i });
     await user.click(themeButtons[0]!);
     expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+    const lightButtons = screen.getAllByRole('button', { name: /light mode/i });
+    await user.click(lightButtons[0]!);
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 
-  it('guides user to /keys when no API key is set and transcribes live when key is configured', async () => {
+  it('shows compact key status + collapsible API code in SttStudio and transcribes live when key is set', async () => {
     const user = userEvent.setup();
     mockSearchParams.current = new URLSearchParams();
 
-    // Without API key
+    // Without API key: compact status link + collapsible Code API button
     const { unmount } = renderWithProvider(<SttStudio />);
-    expect(screen.getByText(/Connectez une clé API/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Voir le snippet/i }));
-    expect(screen.getByText(/\/v1\/audio\/transcriptions/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Clé API requise/i })).toHaveAttribute('href', '/keys');
+    await user.click(screen.getByRole('button', { name: /Code API/i }));
+    expect(screen.getAllByText(/\/v1\/audio\/transcriptions/).length).toBeGreaterThanOrEqual(1);
     unmount();
 
     // With API key
@@ -76,7 +86,7 @@ describe('Komz Cloud Console flows', () => {
     const fakeWav = new File(['RIFF'], 'brest.wav', { type: 'audio/wav' });
     await user.upload(fileInput, fakeWav);
 
-    const submitBtn = screen.getByRole('button', { name: /Transcrire l’audio/i });
+    const submitBtn = screen.getByRole('button', { name: /^Transcrire$/i });
     await user.click(submitBtn);
 
     await waitFor(() => {
@@ -85,22 +95,24 @@ describe('Komz Cloud Console flows', () => {
     expect(screen.getByText('215 ms')).toBeInTheDocument();
   });
 
-  it('renders TTS coming-soon studio without fake audio and links to /keys?request=tts', async () => {
+  it('renders TTS coming-soon studio without repetitive banners and with a single early-access CTA', async () => {
     const user = userEvent.setup();
     renderWithProvider(<TtsStudio />);
 
-    expect(screen.getByText(/aucun audio factice généré/i)).toBeInTheDocument();
-    const generateBtn = screen.getByRole('button', { name: /Générer l’audio/i });
-    expect(generateBtn).toBeDisabled();
-
-    const earlyAccessLinks = screen.getAllByRole('link', { name: /accès anticipé TTS/i });
+    // Exactly one "Bientôt disponible" badge and one early-access CTA
+    expect(screen.getAllByText('Bientôt disponible')).toHaveLength(1);
+    const earlyAccessLinks = screen.getAllByRole('link', { name: /Demander l’accès anticipé/i });
+    expect(earlyAccessLinks).toHaveLength(1);
     expect(earlyAccessLinks[0]).toHaveAttribute('href', '/keys?request=tts');
 
-    await user.click(screen.getByRole('button', { name: /Brest/i }));
+    const generateBtn = screen.getByRole('button', { name: /Générer · Bientôt/i });
+    expect(generateBtn).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: /^Brest$/i }));
     expect(screen.getByDisplayValue(/E Brest emaon o chom/)).toBeInTheDocument();
   });
 
-  it('pre-checks komz-tts-v1 on /keys?request=tts and displays live quotas from /v1/me/usage', async () => {
+  it('pre-checks komz-tts-v1 on /keys?request=tts, renders aligned usage cards, and displays live quotas', async () => {
     const user = userEvent.setup();
     mockSearchParams.current = new URLSearchParams('request=tts');
 
@@ -151,6 +163,13 @@ describe('Komz Cloud Console flows', () => {
 
     renderWithProvider(<KeysDashboard />);
 
+    // Harmonized usage-type cards
+    expect(screen.getByText('Open Source')).toBeInTheDocument();
+    expect(screen.getByText('Recherche & Asso')).toBeInTheDocument();
+    expect(screen.getByText('Commercial')).toBeInTheDocument();
+    expect(screen.getAllByText('Gratuit · fair-use')).toHaveLength(2);
+    expect(screen.getByText('Scalable · sur devis')).toBeInTheDocument();
+
     // komz-tts-v1 checkbox should be pre-checked via ?request=tts
     const ttsCheckbox = screen.getByRole('checkbox', { name: /komz-tts-v1/i });
     expect(ttsCheckbox).toBeChecked();
@@ -167,16 +186,37 @@ describe('Komz Cloud Console flows', () => {
     expect(screen.getByText('420 ms')).toBeInTheDocument();
   });
 
-  it('renders ModelsCatalog with real benchmarks and fallback resilience', async () => {
+  it('renders ModelsCatalog 100% localized in FR/BR/EN with non-truncated throughput and official fallback badge', async () => {
+    const user = userEvent.setup();
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
-    renderWithProvider(<ModelsCatalog />);
+    renderWithProvider(
+      <ConsoleShell>
+        <ModelsCatalog />
+      </ConsoleShell>
+    );
 
+    expect(screen.getByText('Catalogue officiel')).toBeInTheDocument();
     expect(screen.getByText('Komz Max v4')).toBeInTheDocument();
     expect(screen.getByText('Komz Mini v4')).toBeInTheDocument();
     expect(screen.getByText('Komz Pro v3')).toBeInTheDocument();
     expect(screen.getByText('Komz TTS v1')).toBeInTheDocument();
+    expect(screen.getByText(/Modèle phare de reconnaissance du breton/i)).toBeInTheDocument();
+    expect(screen.getByText('66,2× RT GPU')).toBeInTheDocument();
+    expect(screen.getByText('125,5× RT CPU')).toBeInTheDocument();
+    expect(screen.getByText('25,2× RT CPU')).toBeInTheDocument();
     expect(screen.getAllByText(/14\.48%/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/44\.48%/).length).toBeGreaterThanOrEqual(1);
+
+    // Switch to BR and verify descriptions localize
+    await user.click(screen.getByRole('button', { name: 'BR' }));
+    expect(screen.getByText('Katalog ofisiel')).toBeInTheDocument();
+    expect(screen.getByText(/Patrom penn evit anaout ar brezhoneg/i)).toBeInTheDocument();
+
+    // Switch to EN and verify descriptions localize
+    await user.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByText('Official catalog')).toBeInTheDocument();
+    expect(screen.getByText(/Flagship Breton speech-to-text model/i)).toBeInTheDocument();
+    expect(screen.getByText('66.2× RT GPU')).toBeInTheDocument();
   });
 
   it('unlocks AdminPanel in memory only and reveals issued key once upon approval', async () => {

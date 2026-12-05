@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   ArrowRight,
   AudioLines,
-  Boxes,
   Clock,
   Cpu,
   ExternalLink,
@@ -16,7 +15,11 @@ import {
 import { useConsole } from './ConsoleProvider';
 import { fetchModels } from '@/lib/api';
 import { getKomzWebUrl } from '@/lib/config';
-import { FALLBACK_MODELS } from '@/lib/models-fallback';
+import {
+  FALLBACK_MODELS,
+  getLocalizedModelDescription,
+  getLocalizedModelSpeed,
+} from '@/lib/models-fallback';
 import type { ModelObject } from '@/lib/types';
 
 export function ModelsCatalog() {
@@ -46,25 +49,27 @@ export function ModelsCatalog() {
   const benchmarksUrl = `${getKomzWebUrl()}/${locale}/models/`;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-xs font-medium text-[var(--text-on-signature-subtle)]">
-            <Boxes className="h-3.5 w-3.5" />
-            <span>{t('models.eyebrow')}</span>
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('models.title')}</h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-            {t('models.subtitle')}
-          </p>
+    <div className="space-y-5">
+      {/* Compact Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">
+            {t('models.title')}
+          </h1>
+          <p className="max-w-2xl text-sm text-[var(--text-secondary)]">{t('models.subtitle')}</p>
         </div>
 
-        <div className="flex flex-col items-start gap-2 sm:items-end">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <span
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${
+              source === 'live'
+                ? 'border-[var(--success)]/30 bg-[var(--success-subtle)] text-[var(--text-on-success-subtle)]'
+                : 'border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text-secondary)]'
+            }`}
+          >
             <span
-              className={`h-2 w-2 rounded-full ${
-                source === 'live' ? 'bg-[var(--success)]' : 'bg-[var(--signature)]'
+              className={`h-1.5 w-1.5 rounded-full ${
+                source === 'live' ? 'bg-[var(--success)]' : 'bg-[var(--text-secondary)]/50'
               }`}
             />
             {source === 'live' ? t('models.source.live') : t('models.source.fallback')}
@@ -73,7 +78,7 @@ export function ModelsCatalog() {
             href={benchmarksUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="komz-pill-secondary px-4 py-2 text-xs"
+            className="komz-pill-secondary px-3.5 py-1.5 text-xs"
           >
             <span>{t('models.benchmarksLink')}</span>
             <ExternalLink className="h-3.5 w-3.5" />
@@ -88,6 +93,14 @@ export function ModelsCatalog() {
           const isTts = meta.capability === 'tts';
           const isAvailable = meta.status === 'available';
           const benchmarks = meta.benchmarks ?? {};
+          const localizedDescription = getLocalizedModelDescription(
+            item.id,
+            locale,
+            meta.description
+          );
+          const localizedSpeed = getLocalizedModelSpeed(item.id, locale, meta.speed_note);
+          const languagesLabel =
+            meta.languages.length > 4 ? t('models.card.languagesMany') : meta.languages.join(', ');
 
           return (
             <article
@@ -98,7 +111,7 @@ export function ModelsCatalog() {
                 {/* Badges */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-variant)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
                       {isTts ? (
                         <AudioLines className="h-3 w-3 text-[var(--signature)]" />
                       ) : (
@@ -122,13 +135,13 @@ export function ModelsCatalog() {
                   </code>
                 </div>
 
-                {/* Title & description */}
+                {/* Title & localized description */}
                 <div>
                   <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                     {meta.name}
                   </h2>
                   <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {meta.description}
+                    {localizedDescription}
                   </p>
                 </div>
 
@@ -144,7 +157,7 @@ export function ModelsCatalog() {
                       </span>
                     )}
                     {benchmarks.cv22_wer_int8 !== undefined && (
-                      <span className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--surface-variant)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]">
+                      <span className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]">
                         {t('models.card.cv22Wer')}: {benchmarks.cv22_wer_int8}%
                       </span>
                     )}
@@ -157,8 +170,8 @@ export function ModelsCatalog() {
                   </div>
                 )}
 
-                {/* Specs Grid */}
-                <dl className="grid grid-cols-2 gap-2.5 rounded-[14px] border border-[var(--border)] bg-[var(--bg)] p-3 text-xs">
+                {/* Specs Grid — zero truncation */}
+                <dl className="grid grid-cols-2 gap-2.5 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-3 text-xs">
                   <div>
                     <dt className="text-[var(--text-secondary)]">{t('models.card.parameters')}</dt>
                     <dd className="mt-0.5 font-mono font-semibold text-[var(--text-primary)]">
@@ -177,9 +190,7 @@ export function ModelsCatalog() {
                       {t('models.card.languages')}
                     </dt>
                     <dd className="mt-0.5 font-mono font-semibold text-[var(--text-primary)]">
-                      {meta.languages.length > 4
-                        ? `${meta.languages.length} (br, fr, en…)`
-                        : meta.languages.join(', ')}
+                      {languagesLabel}
                     </dd>
                   </div>
                   <div>
@@ -187,8 +198,8 @@ export function ModelsCatalog() {
                       <Cpu className="h-3 w-3" />
                       {t('models.card.speed')}
                     </dt>
-                    <dd className="mt-0.5 truncate font-medium text-[var(--text-primary)]" title={meta.speed_note ?? undefined}>
-                      {meta.speed_note ?? '—'}
+                    <dd className="mt-0.5 whitespace-nowrap font-mono font-semibold text-[var(--text-primary)]">
+                      {localizedSpeed}
                     </dd>
                   </div>
                 </dl>

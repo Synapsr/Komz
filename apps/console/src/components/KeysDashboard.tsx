@@ -9,7 +9,6 @@ import {
   Eye,
   EyeOff,
   Gauge,
-  KeyRound,
   Loader2,
   LogOut,
   Mail,
@@ -204,17 +203,13 @@ export function KeysDashboard() {
     hourlyLimit > 0 ? Math.min(100, Math.round((hourlyUsed / hourlyLimit) * 100)) : 0;
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="space-y-2">
-        <div className="inline-flex items-center gap-2 rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-xs font-medium text-[var(--text-on-signature-subtle)]">
-          <KeyRound className="h-3.5 w-3.5" />
-          <span>{t('keys.eyebrow')}</span>
-        </div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('keys.title')}</h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-          {t('keys.subtitle')}
-        </p>
+    <div className="space-y-6">
+      {/* Compact Header */}
+      <div className="space-y-1">
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">
+          {t('keys.title')}
+        </h1>
+        <p className="max-w-2xl text-sm text-[var(--text-secondary)]">{t('keys.subtitle')}</p>
       </div>
 
       {/* Section 1: My API Key + Live Quotas */}
@@ -470,12 +465,12 @@ export function KeysDashboard() {
         </div>
 
         <form onSubmit={handleSubmitAccessRequest} className="space-y-5">
-          {/* Usage Type */}
+          {/* Usage Type — harmonized 2-line equal-height cards */}
           <div className="space-y-2">
             <span className="block text-xs font-medium text-[var(--text-secondary)]">
               {t('keys.request.field.usageType')}
             </span>
-            <div className="grid gap-2.5 sm:grid-cols-3">
+            <div className="grid items-stretch gap-2.5 sm:grid-cols-3">
               {(['open_source', 'non_commercial', 'commercial'] as const).map((kind) => {
                 const selected = usageType === kind;
                 return (
@@ -484,13 +479,18 @@ export function KeysDashboard() {
                     type="button"
                     onClick={() => setUsageType(kind)}
                     aria-pressed={selected}
-                    className={`rounded-[14px] border p-3 text-left text-xs font-medium transition-colors ${
+                    className={`flex h-full flex-col justify-between gap-1 rounded-[12px] border px-3.5 py-3 text-left transition-colors ${
                       selected
-                        ? 'border-[var(--signature)] bg-[var(--signature-subtle)]/50 text-[var(--text-primary)]'
-                        : 'border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                        ? 'border-[var(--signature)] bg-[var(--signature-tint)]'
+                        : 'border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]'
                     }`}
                   >
-                    {t(`common.usageType.${kind}`)}
+                    <span className="whitespace-nowrap text-xs font-semibold leading-snug text-[var(--text-primary)]">
+                      {t(`keys.request.usageTitle.${kind}`)}
+                    </span>
+                    <span className="whitespace-nowrap text-[11px] leading-snug text-[var(--text-secondary)]">
+                      {t(`keys.request.usageSub.${kind}`)}
+                    </span>
                   </button>
                 );
               })}

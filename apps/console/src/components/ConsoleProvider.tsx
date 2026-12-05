@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { STORAGE_KEYS } from '@/lib/config';
 import { isLocale, translate, type TranslationKey } from '@/lib/i18n';
 import type { Locale, ThemeMode } from '@/lib/types';
@@ -20,13 +20,23 @@ interface ConsoleContextValue {
 
 const ConsoleContext = createContext<ConsoleContextValue | null>(null);
 
+function applyThemeToDocument(mode: ThemeMode) {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.dataset.theme = mode;
+  root.classList.toggle('dark', mode === 'dark');
+  root.classList.toggle('light', mode === 'light');
+}
+
 export function ConsoleProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>('fr');
   const [theme, setThemeState] = useState<ThemeMode>('light');
   const [apiKey, setApiKeyState] = useState<string>('');
   const [hydrated, setHydrated] = useState(false);
+  const manualThemeRef = useRef(false);
 
   useEffect(() => {
+    let resolvedTheme: ThemeMode = 'light';
     try {
       const storedLocale = window.localStorage.getItem(STORAGE_KEYS.locale);
       if (isLocale(storedLocale)) {
@@ -35,9 +45,10 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
 
       const storedTheme = window.localStorage.getItem(STORAGE_KEYS.theme);
       if (storedTheme === 'dark' || storedTheme === 'light') {
-        setThemeState(storedTheme);
-      } else if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
-        setThemeState('dark');
+        resolvedTheme = storedTheme;
+        manualThemeRef.current = true;
+      } else if (window.matchMedia?.('(prefers-color-scheme: dark)')?.matches) {
+        resolvedTheme = 'dark';
       }
 
       const storedKey = window.localStorage.getItem(STORAGE_KEYS.apiKey);
@@ -47,7 +58,25 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore storage errors in restricted contexts.
     }
+
+    setThemeState(resolvedTheme);
+    applyThemeToDocument(resolvedTheme);
     setHydrated(true);
+
+    const mediaQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mediaQuery?.addEventListener) return;
+
+    const handleSystemThemeChange = (event: MediaQueryListEvent) => {
+      if (manualThemeRef.current) return;
+      const next: ThemeMode = event.matches ? 'dark' : 'light';
+      setThemeState(next);
+      applyThemeToDocument(next);
+    };
+
+    mediaQuery.addEventListener('change', handleSystemThemeChange);
+    return () => {
+      mediaQuery.removeEventListener('change', handleSystemThemeChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -61,13 +90,8 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
   }, [locale, hydrated]);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
     if (!hydrated) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.theme, theme);
-    } catch {
-      // Ignore storage errors.
-    }
+    applyThemeToDocument(theme);
   }, [theme, hydrated]);
 
   const setLocale = useCallback((next: Locale) => {
@@ -75,11 +99,28 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setTheme = useCallback((next: ThemeMode) => {
+    manualThemeRef.current = true;
+    applyThemeToDocument(next);
     setThemeState(next);
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.theme, next);
+    } catch {
+      // Ignore storage errors.
+    }
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    manualThemeRef.current = true;
+    setThemeState((prev) => {
+      const next: ThemeMode = prev === 'dark' ? 'light' : 'dark';
+      applyThemeToDocument(next);
+      try {
+        window.localStorage.setItem(STORAGE_KEYS.theme, next);
+      } catch {
+        // Ignore storage errors.
+      }
+      return next;
+    });
   }, []);
 
   const setApiKey = useCallback((nextKey: string) => {

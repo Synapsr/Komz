@@ -1,4 +1,38 @@
-import type { ModelObject } from './types';
+import { translate } from './i18n';
+import type { Locale, ModelObject } from './types';
+
+type KnownModelId = 'komz-max-v4' | 'komz-mini-v4' | 'komz-pro-v3' | 'komz-tts-v1';
+
+function isKnownModelId(id: string): id is KnownModelId {
+  return (
+    id === 'komz-max-v4' ||
+    id === 'komz-mini-v4' ||
+    id === 'komz-pro-v3' ||
+    id === 'komz-tts-v1'
+  );
+}
+
+export function getLocalizedModelDescription(
+  modelId: string,
+  locale: Locale,
+  fallbackDescription: string
+): string {
+  if (isKnownModelId(modelId)) {
+    return translate(locale, `models.item.${modelId}.desc`);
+  }
+  return fallbackDescription;
+}
+
+export function getLocalizedModelSpeed(
+  modelId: string,
+  locale: Locale,
+  fallbackSpeed: string | null
+): string {
+  if (isKnownModelId(modelId)) {
+    return translate(locale, `models.item.${modelId}.speed`);
+  }
+  return fallbackSpeed ?? '—';
+}
 
 export const FALLBACK_MODELS: readonly ModelObject[] = [
   {
@@ -20,7 +54,7 @@ export const FALLBACK_MODELS: readonly ModelObject[] = [
       languages: ['br', 'fr'],
       default_language: 'br',
       priority_gpu: true,
-      speed_note: 'GPU FP16 66.2× RT / INT8 50.2× RT',
+      speed_note: '66.2× RT GPU',
       benchmarks: {
         selaou_gold_wer_int8: 14.48,
         selaou_gold_wer_fp16: 14.46,
@@ -29,7 +63,7 @@ export const FALLBACK_MODELS: readonly ModelObject[] = [
       },
       aliases: ['komz-max'],
       description:
-        'Flagship Breton speech-to-text model (Whisper Large-v3-Turbo CTranslate2, 809M). 14.48% Selaou WER and 4.91% Common Voice 22 WER.',
+        'Flagship Breton speech-to-text model (Whisper Large-v3-Turbo CTranslate2, 809M). Top accuracy benchmark for spoken Breton.',
     },
   },
   {
@@ -52,14 +86,14 @@ export const FALLBACK_MODELS: readonly ModelObject[] = [
       languages: ['br'],
       default_language: 'br',
       priority_gpu: false,
-      speed_note: 'CPU 125.5× RT (sherpa-onnx INT8)',
+      speed_note: '125.5× RT CPU',
       benchmarks: {
         public_gold_wer: 44.48,
         public_gold_rank: 1,
       },
       aliases: ['komz-mini'],
       description:
-        'Ultra-fast Breton speech-to-text model (FastConformer 115M, 177.8 MB). 125.5× real-time on CPU and #1 on Breton dialects (44.48% WER).',
+        'Ultra-fast CPU Breton speech-to-text model (FastConformer 115M, 177.8 MB). 125.5× real-time and #1 on Breton dialects.',
     },
   },
   {
@@ -109,11 +143,11 @@ export const FALLBACK_MODELS: readonly ModelObject[] = [
       ],
       default_language: 'br',
       priority_gpu: false,
-      speed_note: 'CPU 25.2× RT (sherpa-onnx INT8)',
+      speed_note: '25.2× RT CPU',
       benchmarks: {},
       aliases: ['komz-pro'],
       description:
-        'Multilingual Breton + 25 European languages speech-to-text model (Parakeet-TDT 627M, 25.2× real-time on CPU).',
+        'Multilingual speech-to-text covering Breton and 25 European languages (Parakeet-TDT 627M, 25.2× real-time on CPU).',
     },
   },
   {
@@ -135,11 +169,11 @@ export const FALLBACK_MODELS: readonly ModelObject[] = [
       languages: ['br'],
       default_language: 'br',
       priority_gpu: true,
-      speed_note: 'Roadmap — Breton neural TTS',
+      speed_note: 'Soon',
       benchmarks: {},
       aliases: ['komz-tts'],
       description:
-        'Upcoming Breton neural text-to-speech model (ElevenLabs-style expressive Breton voices) over /v1/audio/speech.',
+        'Upcoming Breton neural text-to-speech model, served over the OpenAI-compatible /v1/audio/speech endpoint.',
     },
   },
 ];

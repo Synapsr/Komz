@@ -1,0 +1,206 @@
+/* Komz Design Tokens v2 for Web
+ * Aligned with design/tokens.json & design/generated/web/tokens.css
+ */
+
+@font-face {
+  font-family: "Allo";
+  src: url("/fonts/AlloRound0.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* Typography: Allo Round 0 for display/headings/wordmark; clean system sans for body */
+  --komz-font-display: "Allo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --komz-font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --komz-font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  /* Spacing scale (4px base) */
+  --komz-space-1: 4px;
+  --komz-space-2: 8px;
+  --komz-space-3: 12px;
+  --komz-space-4: 16px;
+  --komz-space-5: 20px;
+  --komz-space-6: 24px;
+  --komz-space-8: 32px;
+  --komz-space-10: 40px;
+  --komz-space-12: 48px;
+  --komz-space-16: 64px;
+
+  /* Radii */
+  --komz-radius-xs: 8px;
+  --komz-radius-sm: 12px;
+  --komz-radius-md: 18px;
+  --komz-radius-lg: 28px;
+  --komz-radius-xl: 35px;
+  --komz-radius-full: 9999px;
+
+  /* Motion */
+  --komz-duration-fast: 200ms;
+  --komz-duration-normal: 250ms;
+  --komz-duration-slow: 360ms;
+  --komz-easing-standard: cubic-bezier(0.16, 1, 0.3, 1);
+  --komz-easing-large: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Brand sea-glass scale */
+  --komz-brand-50: #EFFAF7;
+  --komz-brand-100: #D4F4EC;
+  --komz-brand-200: #99E6D8;
+  --komz-brand-300: #5EEAD4;
+  --komz-brand-400: #2DD4BF;
+  --komz-brand-500: #14B8A6;
+  --komz-brand-600: #0F766E;
+  --komz-brand-700: #0B5C56;
+  --komz-brand-800: #0A4643;
+  --komz-brand-900: #073131;
+  --komz-brand-950: #052020;
+
+  /* Light theme (default) */
+  --komz-color-accent: #0A0A0B;
+  --komz-color-accent-hover: #262629;
+  --komz-color-accent-subtle: #F4F4F4;
+  --komz-color-text-on-accent: #FFFFFF;
+  --komz-color-background: #FFFFFF;
+  --komz-color-surface: #FBFBFB;
+  --komz-color-surface-variant: #F4F4F4;
+  --komz-color-surface-pressed: #E7E7E7;
+  --komz-color-border: #ECECEE;
+  --komz-color-control-border: #76767C;
+  --komz-color-text-primary: #0A0A0B;
+  --komz-color-text-secondary: #5C5C62;
+  --komz-color-signature: #0F766E;
+  --komz-color-signature-mid: #14B8A6;
+  --komz-color-signature-mist: #99E6D8;
+  --komz-color-signature-sand: #F0D5B8;
+  --komz-color-text-on-signature: #FFFFFF;
+  --komz-color-recording-dot: #D9383E;
+  --komz-color-success: #16794B;
+  --komz-color-success-subtle: #E7F6EE;
+  --komz-color-text-on-success-subtle: #0E5434;
+  --komz-color-focus-ring: #0A0A0B;
+  --komz-color-meter-inactive: #C7C7CC;
+  --komz-color-meter-active: #0F766E;
+  --komz-color-meter-peak: #0D8A7E;
+
+  /* Code showcase surface (calm dark slate in light mode for crisp readability) */
+  --komz-code-bg: #141618;
+  --komz-code-surface: #1B1E21;
+  --komz-code-border: rgba(255, 255, 255, 0.08);
+  --komz-code-text: #F4F5F6;
+  --komz-code-muted: #9BA3AB;
+  --komz-code-accent: #5EEAD4;
+  --komz-code-sand: #F0D5B8;
+
+  /* Shadows */
+  --komz-shadow-sm: 0px 1px 3px 0px rgba(0, 0, 0, 0.06);
+  --komz-shadow-md: 0px 12px 32px -8px rgba(0, 0, 0, 0.12);
+  --komz-shadow-lg: 0px 28px 72px -18px rgba(0, 0, 0, 0.2), 0px 4px 16px -4px rgba(0, 0, 0, 0.06);
+
+  /* Sky fallback image */
+  --komz-sky-fallback: url("/images/komz-sky-light.webp");
+  --komz-sky-base-color: #0B5855;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --komz-color-accent: #FFFFFF;
+    --komz-color-accent-hover: #E5E5EA;
+    --komz-color-accent-subtle: #232326;
+    --komz-color-text-on-accent: #141416;
+    --komz-color-background: #141416;
+    --komz-color-surface: #1B1B1E;
+    --komz-color-surface-variant: #232326;
+    --komz-color-surface-pressed: #2C2C30;
+    --komz-color-border: #27272B;
+    --komz-color-control-border: #7A7A82;
+    --komz-color-text-primary: #FFFFFF;
+    --komz-color-text-secondary: #A1A1A6;
+    --komz-color-signature: #2DD4BF;
+    --komz-color-signature-mid: #14B8A6;
+    --komz-color-signature-mist: #5EEAD4;
+    --komz-color-signature-sand: #E7CAA6;
+    --komz-color-text-on-signature: #06211E;
+    --komz-color-recording-dot: #FF6B6B;
+    --komz-color-success: #4CD495;
+    --komz-color-success-subtle: #113525;
+    --komz-color-text-on-success-subtle: #C7F5DE;
+    --komz-color-focus-ring: #FFFFFF;
+    --komz-color-meter-inactive: #46464C;
+    --komz-color-meter-active: #2DD4BF;
+    --komz-color-meter-peak: #5EEAD4;
+
+    --komz-code-bg: #1B1B1E;
+    --komz-code-surface: #232326;
+    --komz-code-border: rgba(255, 255, 255, 0.08);
+    --komz-code-text: #F4F5F6;
+    --komz-code-muted: #A1A1A6;
+    --komz-code-accent: #5EEAD4;
+    --komz-code-sand: #E7CAA6;
+
+    --komz-shadow-sm: 0px 1px 3px 0px rgba(0, 0, 0, 0.35);
+    --komz-shadow-md: 0px 12px 32px -8px rgba(0, 0, 0, 0.5);
+    --komz-shadow-lg: 0px 32px 84px -16px rgba(0, 0, 0, 0.72), 0px 0px 0px 1px rgba(255, 255, 255, 0.08);
+
+    --komz-sky-fallback: url("/images/komz-sky-dark.webp");
+    --komz-sky-base-color: #072224;
+  }
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --komz-color-accent: #FFFFFF;
+  --komz-color-accent-hover: #E5E5EA;
+  --komz-color-accent-subtle: #232326;
+  --komz-color-text-on-accent: #141416;
+  --komz-color-background: #141416;
+  --komz-color-surface: #1B1B1E;
+  --komz-color-surface-variant: #232326;
+  --komz-color-surface-pressed: #2C2C30;
+  --komz-color-border: #27272B;
+  --komz-color-control-border: #7A7A82;
+  --komz-color-text-primary: #FFFFFF;
+  --komz-color-text-secondary: #A1A1A6;
+  --komz-color-signature: #2DD4BF;
+  --komz-color-signature-mid: #14B8A6;
+  --komz-color-signature-mist: #5EEAD4;
+  --komz-color-signature-sand: #E7CAA6;
+  --komz-color-text-on-signature: #06211E;
+  --komz-color-recording-dot: #FF6B6B;
+  --komz-color-success: #4CD495;
+  --komz-color-success-subtle: #113525;
+  --komz-color-text-on-success-subtle: #C7F5DE;
+  --komz-color-focus-ring: #FFFFFF;
+  --komz-color-meter-inactive: #46464C;
+  --komz-color-meter-active: #2DD4BF;
+  --komz-color-meter-peak: #5EEAD4;
+
+  --komz-code-bg: #1B1B1E;
+  --komz-code-surface: #232326;
+  --komz-code-border: rgba(255, 255, 255, 0.08);
+  --komz-code-text: #F4F5F6;
+  --komz-code-muted: #A1A1A6;
+  --komz-code-accent: #5EEAD4;
+  --komz-code-sand: #E7CAA6;
+
+  --komz-shadow-sm: 0px 1px 3px 0px rgba(0, 0, 0, 0.35);
+  --komz-shadow-md: 0px 12px 32px -8px rgba(0, 0, 0, 0.5);
+  --komz-shadow-lg: 0px 32px 84px -16px rgba(0, 0, 0, 0.72), 0px 0px 0px 1px rgba(255, 255, 255, 0.08);
+
+  --komz-sky-fallback: url("/images/komz-sky-dark.webp");
+  --komz-sky-base-color: #072224;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --komz-duration-fast: 0ms;
+    --komz-duration-normal: 0ms;
+    --komz-duration-slow: 0ms;
+  }
+}

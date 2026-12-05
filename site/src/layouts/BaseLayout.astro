@@ -1,0 +1,82 @@
+---
+import '../styles/tokens.css';
+import '../styles/global.css';
+
+export interface Props {
+  lang: 'fr' | 'en';
+  title: string;
+  description: string;
+  canonicalPath: string;
+  altPath: string;
+}
+
+const { lang, title, description, canonicalPath, altPath } = Astro.props;
+const siteOrigin = 'https://komz.synapsr.org';
+const canonicalUrl = `${siteOrigin}${canonicalPath}`;
+const frUrl = `${siteOrigin}${lang === 'fr' ? canonicalPath : altPath}`;
+const enUrl = `${siteOrigin}${lang === 'en' ? canonicalPath : altPath}`;
+const skipText = lang === 'fr' ? 'Aller au contenu principal' : 'Skip to main content';
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#0B5855" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)" />
+
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" hreflang="fr" href={frUrl} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="x-default" href={frUrl} />
+
+    <link rel="icon" type="image/svg+xml" href="/images/komz-icon.svg" />
+    <link
+      rel="preload"
+      href="/fonts/AlloRound0.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Komz" />
+    <meta property="og:locale" content={lang === 'fr' ? 'fr_FR' : 'en_US'} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={`${siteOrigin}/images/og-komz.jpg`} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={`${siteOrigin}/images/og-komz.jpg`} />
+
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem('komz-theme');
+          if (saved === 'light' || saved === 'dark') {
+            document.documentElement.dataset.theme = saved;
+          }
+        } catch {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">{skipText}</a>
+    <slot />
+    <script>
+      import { initThemeControls } from '../scripts/theme';
+      import { initKomzSkies } from '../scripts/komz-sky';
+
+      initThemeControls();
+      initKomzSkies();
+    </script>
+  </body>
+</html>

@@ -52,8 +52,8 @@ export function CopyButton({
 
 const SNIPPET_TABS: readonly { id: SnippetLang; label: string }[] = [
   { id: 'curl', label: 'curl' },
-  { id: 'python', label: 'Python (OpenAI SDK)' },
-  { id: 'javascript', label: 'Node / TypeScript' },
+  { id: 'python', label: 'Python' },
+  { id: 'javascript', label: 'Node' },
 ];
 
 export function CodeSnippetTabs({

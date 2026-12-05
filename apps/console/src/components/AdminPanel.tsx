@@ -10,7 +10,6 @@ import {
   Plus,
   RefreshCw,
   ShieldAlert,
-  ShieldCheck,
   Trash2,
   Unlock,
   X,
@@ -210,16 +209,12 @@ export function AdminPanel() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="space-y-2">
-        <div className="inline-flex items-center gap-2 rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-xs font-medium text-[var(--text-on-signature-subtle)]">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          <span>{t('admin.eyebrow')}</span>
-        </div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('admin.title')}</h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-          {t('admin.subtitle')}
-        </p>
+      {/* Compact Header */}
+      <div className="space-y-1">
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">
+          {t('admin.title')}
+        </h1>
+        <p className="max-w-2xl text-sm text-[var(--text-secondary)]">{t('admin.subtitle')}</p>
       </div>
 
       {/* Session Auth Card */}
@@ -701,7 +696,7 @@ export function AdminPanel() {
                               onClick={() => void handleRevokeKey(keyItem.id)}
                               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                                 isConfirming
-                                  ? 'bg-[var(--danger)] text-white'
+                                  ? 'bg-[var(--danger)] text-[var(--text-on-danger)]'
                                   : 'komz-pill-secondary text-[var(--danger)]'
                               }`}
                             >

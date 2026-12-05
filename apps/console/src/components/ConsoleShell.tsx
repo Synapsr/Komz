@@ -18,7 +18,6 @@ import {
 import { useConsole } from './ConsoleProvider';
 import { getKomzWebUrl } from '@/lib/config';
 import { LOCALE_LABELS, SUPPORTED_LOCALES, type TranslationKey } from '@/lib/i18n';
-import { maskApiKey } from '@/lib/snippets';
 
 interface NavItem {
   href: string;
@@ -37,6 +36,13 @@ const PLATFORM_NAV: readonly NavItem[] = [
   { href: '/models', labelKey: 'nav.models', icon: Boxes },
   { href: '/admin', labelKey: 'nav.admin', icon: ShieldCheck },
 ];
+
+function formatSidebarKeyPrefix(rawKey: string): string {
+  const trimmed = rawKey.trim();
+  if (!trimmed) return '';
+  if (trimmed.length <= 12) return `${trimmed}…`;
+  return `${trimmed.slice(0, 12)}…`;
+}
 
 function KomzMark({ className = 'h-7 w-7' }: { className?: string }) {
   return (
@@ -97,13 +103,13 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
             href={item.href}
             onClick={() => setMobileOpen(false)}
             aria-current={active ? 'page' : undefined}
-            className={`group flex items-center justify-between gap-2 rounded-[12px] px-3 py-2.5 text-sm font-medium transition-colors ${
+            className={`group flex items-center justify-between gap-2 rounded-[11px] px-3 py-2 text-[13.5px] font-medium transition-colors ${
               active
-                ? 'bg-[var(--surface-variant)] text-[var(--text-primary)] shadow-[inset_0_0_0_1px_var(--border)]'
-                : 'text-[var(--text-secondary)] hover:bg-[var(--surface-variant)]/70 hover:text-[var(--text-primary)]'
+                ? 'bg-[var(--surface-subtle)] text-[var(--text-primary)] shadow-[inset_0_0_0_1px_var(--border)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <span className="flex items-center gap-2.5 truncate">
+            <span className="flex items-center gap-2.5 whitespace-nowrap">
               <Icon
                 className={`h-4 w-4 shrink-0 transition-colors ${
                   active
@@ -111,10 +117,10 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
                     : 'text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
                 }`}
               />
-              <span className="truncate">{t(item.labelKey)}</span>
+              <span className="whitespace-nowrap">{t(item.labelKey)}</span>
             </span>
             {item.badgeKey && (
-              <span className="shrink-0 rounded-full bg-[var(--signature-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-on-signature-subtle)]">
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--signature-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-on-signature-subtle)]">
                 {t(item.badgeKey)}
               </span>
             )}
@@ -125,7 +131,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
   );
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between gap-6 p-4">
+    <div className="flex h-full flex-col justify-between gap-5 p-4">
       <div className="space-y-6">
         {/* Brand */}
         <div className="flex items-center justify-between gap-2 px-1">
@@ -137,12 +143,14 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
             <KomzMark className="h-8 w-8 shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="text-[16px] font-semibold tracking-tight">Komz</span>
-                <span className="rounded-full bg-[var(--signature-subtle)] px-2 py-0.5 text-[10px] font-semibold tracking-wide text-[var(--text-on-signature-subtle)] uppercase">
+                <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight">
+                  Komz
+                </span>
+                <span className="shrink-0 rounded-full bg-[var(--signature-subtle)] px-2 py-0.5 text-[10px] font-semibold tracking-wide text-[var(--text-on-signature-subtle)] uppercase">
                   Cloud
                 </span>
               </div>
-              <p className="truncate text-[11px] text-[var(--text-secondary)]">
+              <p className="whitespace-nowrap text-[11px] text-[var(--text-secondary)]">
                 {t('brand.tagline')}
               </p>
             </div>
@@ -151,7 +159,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setMobileOpen(false)}
             aria-label={t('nav.closeMenu')}
-            className="rounded-full p-1.5 text-[var(--text-secondary)] hover:bg-[var(--surface-variant)] lg:hidden"
+            className="rounded-full p-1.5 text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
@@ -164,42 +172,34 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
         </nav>
       </div>
 
-      {/* Footer: API key indicator, language/theme switchers, site link */}
-      <div className="space-y-3 border-t border-[var(--border)] pt-4">
-        <div className="rounded-[14px] border border-[var(--border)] bg-[var(--bg)] p-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  isConnected ? 'bg-[var(--success)]' : 'bg-[var(--text-secondary)]/40'
-                }`}
-              />
-              {isConnected ? t('nav.apiKey.connected') : t('nav.apiKey.disconnected')}
+      {/* Footer: API key button, language/theme switchers, site link */}
+      <div className="space-y-3 border-t border-[var(--border)] pt-3.5">
+        {isConnected ? (
+          <Link
+            href="/keys"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center justify-between gap-2 rounded-[12px] border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-2 text-xs transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--success)]" />
+              <span className="truncate font-mono text-[11px] font-medium text-[var(--text-primary)]">
+                {formatSidebarKeyPrefix(apiKey)}
+              </span>
             </span>
-          </div>
-          {isConnected ? (
-            <div className="mt-2 space-y-2">
-              <p className="truncate rounded-[8px] bg-[var(--surface-variant)] px-2 py-1 font-mono text-[11px] text-[var(--text-secondary)]">
-                {maskApiKey(apiKey)}
-              </p>
-              <Link
-                href="/keys"
-                onClick={() => setMobileOpen(false)}
-                className="komz-pill-secondary w-full px-3 py-1.5 text-xs"
-              >
-                {t('nav.apiKey.manageCta')}
-              </Link>
-            </div>
-          ) : (
-            <Link
-              href="/keys"
-              onClick={() => setMobileOpen(false)}
-              className="komz-pill-primary mt-2.5 w-full px-3 py-2 text-center text-xs"
-            >
-              {t('nav.apiKey.connectCta')}
-            </Link>
-          )}
-        </div>
+            <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-[var(--text-secondary)]">
+              {t('nav.apiKey.manageCta')}
+            </span>
+          </Link>
+        ) : (
+          <Link
+            href="/keys"
+            onClick={() => setMobileOpen(false)}
+            className="komz-pill-primary w-full px-3.5 py-2 text-xs whitespace-nowrap"
+          >
+            <KeyRound className="h-3.5 w-3.5 shrink-0" />
+            <span>{t('nav.apiKey.connectCta')}</span>
+          </Link>
+        )}
 
         <div className="flex items-center justify-between gap-2">
           <div
@@ -232,7 +232,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? t('nav.themeToLight') : t('nav.themeToDark')}
             title={theme === 'dark' ? t('nav.themeToLight') : t('nav.themeToDark')}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-variant)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
           >
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -242,9 +242,9 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
           href={webUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-between rounded-[10px] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-variant)] hover:text-[var(--text-primary)]"
+          className="flex items-center justify-between rounded-[10px] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
         >
-          <span className="truncate">{t('nav.backToSite')}</span>
+          <span className="whitespace-nowrap">{t('nav.backToSite')}</span>
           <ExternalLink className="h-3.5 w-3.5 shrink-0" />
         </a>
       </div>
@@ -254,7 +254,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
       {/* Desktop Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-[272px] shrink-0 border-r border-[var(--border)] bg-[var(--surface)] lg:block">
+      <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 border-r border-[var(--border)] bg-[var(--surface)] lg:block">
         {sidebarContent}
       </aside>
 
@@ -266,7 +266,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 h-full w-[288px] max-w-[85vw] border-r border-[var(--border)] bg-[var(--surface)] shadow-xl">
+          <aside className="relative z-10 h-full w-[264px] max-w-[85vw] border-r border-[var(--border)] bg-[var(--surface)] shadow-xl">
             {sidebarContent}
           </aside>
         </div>
@@ -274,46 +274,48 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobile Top Bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)]/95 px-4 py-3 backdrop-blur-md lg:hidden">
-          <div className="flex items-center gap-2.5">
+        {/* Mobile Top Bar — strictly 1 slim single-line row */}
+        <header className="sticky top-0 z-30 flex h-14 flex-nowrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)]/95 px-3.5 backdrop-blur-md lg:hidden">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label={t('nav.openMenu')}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)]"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <Link href="/" className="flex items-center gap-2">
-              <KomzMark className="h-6 w-6" />
-              <span className="text-sm font-semibold tracking-tight">Komz Cloud</span>
+            <Link href="/" className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+              <KomzMark className="h-6 w-6 shrink-0" />
+              <span className="whitespace-nowrap text-sm font-semibold tracking-tight">
+                Komz Cloud
+              </span>
             </Link>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <Link
               href="/keys"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
             >
               <span
-                className={`h-2 w-2 rounded-full ${
-                  isConnected ? 'bg-[var(--success)]' : 'bg-[var(--text-secondary)]/40'
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                  isConnected ? 'bg-[var(--success)]' : 'bg-[var(--text-secondary)]/50'
                 }`}
               />
-              <span>{isConnected ? 'API' : t('nav.keys')}</span>
+              <span className="whitespace-nowrap">{t('nav.keysShort')}</span>
             </Link>
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? t('nav.themeToLight') : t('nav.themeToDark')}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)]"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text-secondary)]"
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-8 sm:py-8">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 sm:px-8 sm:py-6">
           {children}
         </main>
       </div>

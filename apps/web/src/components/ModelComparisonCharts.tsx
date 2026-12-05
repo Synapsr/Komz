@@ -242,8 +242,8 @@ interface ParetoLabelPlacement {
 
 const PARETO_LABEL_PLACEMENTS: Record<string, ParetoLabelPlacement> = {
   'vosk-br': { dx: 12, dy: 4, anchor: 'start' },
-  'komz-mini-v3': { dx: 14, dy: 22, anchor: 'start' },
-  'komz-pro-v3': { dx: -14, dy: 16, anchor: 'end' },
+  'komz-mini-v4': { dx: 14, dy: 22, anchor: 'start' },
+  'komz-pro-v3': { dx: 12, dy: 28, anchor: 'start' },
   'komz-max-v4': { dx: -12, dy: -22, anchor: 'end' },
   'bretagne-whisper-ct2': { dx: 6, dy: 24, anchor: 'end' },
   'whisper-small-br': { dx: -12, dy: -8, anchor: 'end' },
@@ -420,7 +420,7 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
           const cx = toX(model.sizeMb);
           const cy = toY(wer);
           const isKomz = model.family === 'komz';
-          const isFrontierStar = model.id === 'komz-mini-v3' || model.id === 'komz-max-v4';
+          const isFrontierStar = model.id === 'komz-mini-v4' || model.id === 'komz-max-v4';
           const isSelected = model.id === selectedId;
           const placement = PARETO_LABEL_PLACEMENTS[model.id] ?? {
             dx: 10,
@@ -568,7 +568,7 @@ function DialectsGroupedChart({ locale, selectedId, onSelect }: DialectsGroupedC
               <div className="mt-4 flex h-[170px] items-end justify-around gap-3 border-b border-[var(--border)] pb-1">
                 {values.map(({ model, value }) => {
                   const isKomz = model.family === 'komz';
-                  const isFlagship = model.id === 'komz-max-v4' || model.id === 'komz-mini-v3';
+                  const isFlagship = model.id === 'komz-max-v4' || model.id === 'komz-mini-v4';
                   const isBest = value === bestVal;
                   const isSelected = model.id === selectedId;
                   const heightPct = Math.max(8, Math.min(100, (value / group.max) * 100));
@@ -627,8 +627,8 @@ function DialectsGroupedChart({ locale, selectedId, onSelect }: DialectsGroupedC
                   >
                     {model.id === 'komz-max-v4'
                       ? 'Max v4'
-                      : model.id === 'komz-mini-v3'
-                        ? 'Mini v3'
+                      : model.id === 'komz-mini-v4'
+                        ? 'Mini v4'
                         : model.id === 'komz-pro-v3'
                           ? 'Pro v3'
                           : 'Whisper'}
@@ -847,8 +847,8 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
           <VerticalBarChart
             locale={locale}
             items={cpuItems}
-            maxValue={100}
-            ticks={[0, 25, 50, 75, 100]}
+            maxValue={150}
+            ticks={[0, 50, 100, 150]}
             formatTick={(v) => `${v}×`}
             selectedId={selectedModel.id}
             onSelect={setSelectedModelId}
@@ -969,10 +969,21 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
             <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
               {formatChartPercent(getEffectiveSelaouWer(selectedModel), locale, 2)} WER ·{' '}
               {formatChartPercent(getEffectiveSelaouCer(selectedModel), locale, 2)} CER
-              {selectedModel.selaouWerBf16 !== undefined && (
+              {selectedModel.preferBf16 && selectedModel.selaouWerBf16 !== undefined && (
                 <span className="block text-[10.5px] font-normal text-[var(--text-secondary)]">
                   INT8: {formatChartPercent(selectedModel.selaouWer, locale, 2)} WER /{' '}
                   {formatChartPercent(selectedModel.selaouCer, locale, 2)} CER
+                </span>
+              )}
+              {!selectedModel.preferBf16 && selectedModel.selaouWerBf16 !== undefined && (
+                <span className="block text-[10.5px] font-normal text-[var(--text-secondary)]">
+                  BF16: {formatChartPercent(selectedModel.selaouWerBf16, locale, 2)} WER /{' '}
+                  {formatChartPercent(
+                    selectedModel.selaouCerBf16 ?? selectedModel.selaouCer,
+                    locale,
+                    2
+                  )}{' '}
+                  CER
                 </span>
               )}
               {selectedModel.selaouWerFp16 !== undefined && (

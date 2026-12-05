@@ -13,16 +13,20 @@ describe('catalog synchronization and static serving config', () => {
     expect(JSON.parse(publicCatalogRaw)).toEqual(JSON.parse(canonicalCatalogRaw));
   });
 
-  it('publishes valid Breton v3 packs in catalog.json with Komz naming', () => {
+  it('publishes valid Breton v4/v3 packs in catalog.json with Komz naming', () => {
     const catalog = JSON.parse(canonicalCatalogRaw) as {
       version: number;
-      packs: Array<{ id: string; language: string; huggingfaceUrl?: string }>;
+      packs: Array<{ id: string; language: string; downloadSize?: number; huggingfaceUrl?: string }>;
     };
 
     expect(catalog.version).toBe(1);
     const packIds = catalog.packs.map((pack) => pack.id);
-    expect(packIds).toContain('komz-mini-v3');
+    expect(packIds).toContain('komz-mini-v4');
     expect(packIds).toContain('komz-pro-v3');
+    expect(packIds).not.toContain('komz-mini-v3');
+
+    const miniPack = catalog.packs.find((pack) => pack.id === 'komz-mini-v4');
+    expect(miniPack?.downloadSize).toBe(177807530);
 
     for (const pack of catalog.packs) {
       expect(pack.language).toBe('br');
@@ -40,16 +44,20 @@ describe('catalog synchronization and static serving config', () => {
     const parsed = JSON.parse(publicModelsCatalogRaw) as {
       brand: string;
       huggingface_collection: string;
-      models: Array<{ id: string; status: string; huggingface_url?: string }>;
+      models: Array<{ id: string; status: string; recommended: boolean; huggingface_url?: string }>;
     };
     expect(parsed.brand).toBe('Komz');
     expect(parsed.huggingface_collection).toMatch(/^https:\/\/huggingface\.co\/collections\/Synapsr\//);
 
     const available = parsed.models.filter((m) => m.status === 'available');
-    expect(available.map((m) => m.id)).toEqual(['komz-mini-v3', 'komz-pro-v3', 'komz-max-v4']);
+    expect(available.map((m) => m.id)).toEqual(['komz-mini-v4', 'komz-pro-v3', 'komz-max-v4']);
     for (const model of available) {
       expect(model.huggingface_url).toMatch(/^https:\/\/huggingface\.co\/Synapsr\/komz-/);
     }
+
+    const legacy = parsed.models.filter((m) => m.status === 'legacy');
+    expect(legacy.map((m) => m.id)).toContain('komz-mini-v3');
+    expect(legacy.find((m) => m.id === 'komz-mini-v3')?.recommended).toBe(false);
   });
 
   it('never creates apps/web/public/models/ (would collide with /models SPA route)', () => {

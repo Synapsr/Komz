@@ -120,7 +120,7 @@ function formatNumber(value: number, locale: Locale, decimals: number): string {
 }
 
 function formatSpeedFactor(value: number, locale: Locale): string {
-  if (value >= 100) {
+  if (value >= 200) {
     return `${formatNumber(Math.round(value), locale, 0)}×`;
   }
   const decimals = Number.isInteger(value) ? 0 : 1;
@@ -181,31 +181,34 @@ function requireTier(id: CatalogTier['id']): CatalogTier {
 }
 
 const baseline = MODELS_CATALOG.reference_baseline;
-const miniV3 = requireModel('komz-mini-v3');
+const miniV4 = requireModel('komz-mini-v4');
 const proV3 = requireModel('komz-pro-v3');
 const maxV4 = requireModel('komz-max-v4');
-const miniV4 = requireModel('komz-mini-v4');
 const proV4 = requireModel('komz-pro-v4');
 
 const miniTier = requireTier('mini');
 const proTier = requireTier('pro');
 const maxTier = requireTier('max');
 
-const miniCpuSpeed = miniV3.speed_cpu_sherpa_x ?? 0;
-const miniGpuSpeed = miniV3.speed_gpu_bf16_x ?? 0;
+const miniCpuSpeed = miniV4.speed_cpu_sherpa_x ?? 0;
+const miniGpuSpeed = miniV4.speed_gpu_bf16_x ?? 0;
 const proCpuSpeed = proV3.speed_cpu_sherpa_x ?? 0;
 const proGpuSpeed = proV3.speed_gpu_bf16_x ?? 0;
 const maxGpuFp16Speed = maxV4.speed_gpu_fp16_x ?? 0;
 const maxGpuInt8Speed = maxV4.speed_gpu_int8_x ?? 0;
 
-const sizeRatio = Math.round(baseline.size_mb / miniV3.size_mb_int8);
+const sizeRatio = Math.round(baseline.size_mb / miniV4.size_mb_int8);
 const cpuRatio = Math.round(miniCpuSpeed / baseline.speed_cpu_x);
 
-const miniBench = miniV3.benchmarks!;
+const miniBench = miniV4.benchmarks!;
 const proBench = proV3.benchmarks!;
 const maxBench = maxV4.benchmarks!;
 
+const miniSelaouWer = miniBench.selaou_gold_wer_int8!;
+const miniSelaouCer = miniBench.selaou_gold_cer_int8!;
 const miniPublicGoldWer = miniBench.public_gold_wer_int8!;
+const miniCv22Wer = miniBench.cv22_test_wer_int8!;
+const miniCv22Cer = miniBench.cv22_test_cer_int8!;
 const proPublicGoldWer = proBench.public_gold_wer_bf16 ?? proBench.public_gold_wer_int8!;
 const proPublicGoldCer = proBench.public_gold_cer_bf16 ?? proBench.public_gold_cer_int8!;
 const maxSelaouWerInt8 = maxBench.selaou_gold_wer_int8!;
@@ -227,6 +230,10 @@ export interface CatalogMetricsSummary {
   miniCpuFactor: Record<Locale, string>;
   miniCpuSpeed: Record<Locale, string>;
   miniGpuSpeed: Record<Locale, string>;
+  miniSelaouWer: Record<Locale, string>;
+  miniSelaouCer: Record<Locale, string>;
+  miniCv22Wer: Record<Locale, string>;
+  miniCv22Cer: Record<Locale, string>;
   miniRadioFr: Record<Locale, string>;
   miniPublicGoldWer: Record<Locale, string>;
   miniDialectDelta: Record<Locale, string>;
@@ -260,11 +267,15 @@ export interface CatalogMetricsSummary {
 export const CATALOG_METRICS: CatalogMetricsSummary = {
   sizeRatio,
   cpuRatio,
-  miniSize: localized(formatSizeMb(miniV3.size_mb_int8, 'fr'), formatSizeMb(miniV3.size_mb_int8, 'en')),
+  miniSize: localized(formatSizeMb(miniV4.size_mb_int8, 'fr'), formatSizeMb(miniV4.size_mb_int8, 'en')),
   baselineSizeGb: localized(formatSizeGb(baseline.size_mb, 'fr'), formatSizeGb(baseline.size_mb, 'en')),
   miniCpuFactor: localized(formatSpeedFactor(miniCpuSpeed, 'fr'), formatSpeedFactor(miniCpuSpeed, 'en')),
   miniCpuSpeed: localized(formatSpeed(miniCpuSpeed, 'fr'), formatSpeed(miniCpuSpeed, 'en')),
   miniGpuSpeed: localized(formatSpeed(miniGpuSpeed, 'fr'), formatSpeed(miniGpuSpeed, 'en')),
+  miniSelaouWer: localized(formatPercent(miniSelaouWer, 'fr'), formatPercent(miniSelaouWer, 'en')),
+  miniSelaouCer: localized(formatPercent(miniSelaouCer, 'fr'), formatPercent(miniSelaouCer, 'en')),
+  miniCv22Wer: localized(formatPercent(miniCv22Wer, 'fr'), formatPercent(miniCv22Wer, 'en')),
+  miniCv22Cer: localized(formatPercent(miniCv22Cer, 'fr'), formatPercent(miniCv22Cer, 'en')),
   miniRadioFr: localized(
     formatRadioFrPercent(miniBench.french_radio_wer!, 'fr'),
     formatRadioFrPercent(miniBench.french_radio_wer!, 'en')
@@ -367,13 +378,13 @@ export interface LineupModelSpec {
 export const LINEUP_SPECS: Record<'mini' | 'pro' | 'max', LineupModelSpec> = {
   mini: {
     id: 'mini',
-    catalogId: miniV3.id,
-    name: miniV3.name,
-    params: `${miniV3.params_m}M`,
-    status: miniV3.status,
-    featured: miniV3.recommended,
+    catalogId: miniV4.id,
+    name: miniV4.name,
+    params: `${miniV4.params_m}M`,
+    status: miniV4.status,
+    featured: miniV4.recommended,
     formats: miniTier.formats,
-    huggingfaceUrl: miniV3.huggingface_url,
+    huggingfaceUrl: miniV4.huggingface_url,
     kpis: [
       { id: 'size', value: CATALOG_METRICS.miniSize },
       { id: 'cpu', value: CATALOG_METRICS.miniCpuSpeed },
@@ -413,7 +424,7 @@ export const LINEUP_SPECS: Record<'mini' | 'pro' | 'max', LineupModelSpec> = {
 };
 
 export interface BenchmarkRow {
-  id: 'mini-v3' | 'pro-v3' | 'max-v4' | 'whisper-baseline';
+  id: 'mini-v4' | 'pro-v3' | 'max-v4' | 'whisper-baseline';
   name: string;
   isFeatured?: boolean;
   isBaseline?: boolean;
@@ -459,33 +470,30 @@ export interface ChartBarEntry {
 
 export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
   {
-    id: 'mini-v3',
-    name: miniV3.name,
-    isFeatured: miniV3.recommended,
-    huggingfaceRepo: miniV3.huggingface_repo,
-    huggingfaceUrl: miniV3.huggingface_url,
-    params: `${miniV3.params_m}M`,
+    id: 'mini-v4',
+    name: miniV4.name,
+    isFeatured: miniV4.recommended,
+    huggingfaceRepo: miniV4.huggingface_repo,
+    huggingfaceUrl: miniV4.huggingface_url,
+    params: `${miniV4.params_m}M`,
     size: localized(
-      `${formatSizeMb(miniV3.size_mb_int8, 'fr')} (INT8)`,
-      `${formatSizeMb(miniV3.size_mb_int8, 'en')} (INT8)`
+      `${formatSizeMb(miniV4.size_mb_int8, 'fr')} (INT8)`,
+      `${formatSizeMb(miniV4.size_mb_int8, 'en')} (INT8)`
     ),
     cpu: CATALOG_METRICS.miniCpuSpeed,
     cpuDetail: localized('4 cœurs', '4 cores', '4 c’halon'),
     gpu: CATALOG_METRICS.miniGpuSpeed,
-    selaouGold: localizedBy((locale) => formatPercent(miniBench.selaou_gold_wer_int8!, locale)),
-    selaouGoldNote:
-      miniBench.selaou_gold_wer_bf16 !== undefined
-        ? localized(
-            `BF16 : ${formatPercent(miniBench.selaou_gold_wer_bf16, 'fr')}`,
-            `BF16: ${formatPercent(miniBench.selaou_gold_wer_bf16, 'en')}`,
-            `BF16 : ${formatPercent(miniBench.selaou_gold_wer_bf16, 'br')}`
-          )
-        : undefined,
+    selaouGold: CATALOG_METRICS.miniSelaouWer,
+    selaouGoldNote: localized(
+      `CER ${CATALOG_METRICS.miniSelaouCer.fr} · BF16 : ${formatPercent(miniBench.selaou_gold_wer_bf16!, 'fr')}`,
+      `CER ${CATALOG_METRICS.miniSelaouCer.en} · BF16: ${formatPercent(miniBench.selaou_gold_wer_bf16!, 'en')}`,
+      `CER ${CATALOG_METRICS.miniSelaouCer.br} · BF16 : ${formatPercent(miniBench.selaou_gold_wer_bf16!, 'br')}`
+    ),
     publicGold: CATALOG_METRICS.miniPublicGoldWer,
     publicGoldNote: localized(
-      `${formatDeltaPts(miniDialectDelta, 'fr')} vs Whisper`,
-      `${formatDeltaPts(miniDialectDelta, 'en')} vs Whisper`,
-      `${formatDeltaPts(miniDialectDelta, 'br')} e-keñver Whisper`
+      `${formatDeltaPts(miniDialectDelta, 'fr')} vs Whisper · #1 global`,
+      `${formatDeltaPts(miniDialectDelta, 'en')} vs Whisper · #1 overall`,
+      `${formatDeltaPts(miniDialectDelta, 'br')} e-keñver Whisper · #1 hollek`
     ),
     cv22: localizedBy((locale) =>
       formatWerCer(miniBench.cv22_test_wer_int8!, miniBench.cv22_test_cer_int8, locale)
@@ -499,7 +507,7 @@ export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
           )
         : undefined,
     radioFr: CATALOG_METRICS.miniRadioFr,
-    hallucinations: miniV3.repetition_loops === 0 ? 'zero' : 'none',
+    hallucinations: miniV4.repetition_loops === 0 ? 'zero' : 'none',
   },
   {
     id: 'pro-v3',
@@ -634,8 +642,8 @@ const maxCpuSpeed = Math.max(miniCpuSpeed, proCpuSpeed, baseline.speed_cpu_x);
 
 export const CPU_SPEED_CHART: readonly ChartBarEntry[] = [
   {
-    id: 'mini-v3',
-    label: miniV3.name,
+    id: 'mini-v4',
+    label: miniV4.name,
     valueLabel: CATALOG_METRICS.miniCpuSpeed,
     subLabel: localized('4 cœurs', '4 cores', '4 c’halon'),
     percent: Number(((miniCpuSpeed / maxCpuSpeed) * 100).toFixed(1)),
@@ -661,11 +669,11 @@ export const CPU_SPEED_CHART: readonly ChartBarEntry[] = [
 
 export const MODEL_SIZE_CHART: readonly ChartBarEntry[] = [
   {
-    id: 'mini-v3',
-    label: miniV3.name,
+    id: 'mini-v4',
+    label: miniV4.name,
     valueLabel: CATALOG_METRICS.miniSize,
     subLabel: localized('INT8', 'INT8'),
-    percent: Number(((miniV3.size_mb_int8 / baseline.size_mb) * 100).toFixed(1)),
+    percent: Number(((miniV4.size_mb_int8 / baseline.size_mb) * 100).toFixed(1)),
     tone: 'primary',
   },
   {
@@ -693,8 +701,8 @@ const WER_CHART_SCALE_MAX = 60;
 
 export const DIALECT_WER_CHART: readonly ChartBarEntry[] = [
   {
-    id: 'mini-v3',
-    label: miniV3.name,
+    id: 'mini-v4',
+    label: miniV4.name,
     valueLabel: CATALOG_METRICS.miniPublicGoldWer,
     percent: Number(((miniPublicGoldWer / WER_CHART_SCALE_MAX) * 100).toFixed(1)),
     tone: 'primary',

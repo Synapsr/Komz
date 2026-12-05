@@ -211,17 +211,27 @@ describe('SEO and GEO static assets', () => {
     expect(llmsTxt).toContain('https://komz.synapsr.io/en/');
     expect(llmsTxt).toContain('https://komz.synapsr.io/llms-full.txt');
 
+    expect(llmsTxt).toContain('Komz Mini v4');
+    expect(llmsTxt).toContain('https://huggingface.co/Synapsr/komz-mini-v4');
+
+    expect(llmsFullTxt).toContain('Komz Mini v4');
     expect(llmsFullTxt).toContain('Komz Mini v3');
     expect(llmsFullTxt).toContain('Komz Pro v3');
     expect(llmsFullTxt).toContain('Komz Max v4');
+    expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-mini-v4');
     expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-max-v4');
     expect(llmsFullTxt).toContain('14.48%');
     expect(llmsFullTxt).toContain('45.53%');
     expect(llmsFullTxt).toContain('4.91%');
-    expect(llmsFullTxt).toContain('136.5 MB');
-    expect(llmsFullTxt).toContain('86.3× RT');
+    expect(llmsFullTxt).toContain('177.8 MB');
+    expect(llmsFullTxt).toContain('125.5× RT');
+    expect(llmsFullTxt).toContain('18.26%');
+    expect(llmsFullTxt).toContain('9.84%');
+    expect(llmsFullTxt).toContain('44.48%');
+    expect(llmsFullTxt).toContain('18.47%');
+    expect(llmsFullTxt).toContain('7.79%');
+    expect(llmsFullTxt).toContain('10.33%');
     expect(llmsFullTxt).toContain('25.2× RT');
-    expect(llmsFullTxt).toContain('46.00%');
     expect(llmsFullTxt).toContain('13.0%');
     expect(llmsFullTxt).toContain('Synapsr');
     expect(llmsFullTxt).toContain('Lumy');

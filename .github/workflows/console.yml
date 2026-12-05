@@ -1,0 +1,44 @@
+name: Console CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/console/**'
+      - '.github/workflows/console.yml'
+  pull_request:
+    paths:
+      - 'apps/console/**'
+      - '.github/workflows/console.yml'
+
+concurrency:
+  group: console-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-test-build:
+    name: Typecheck, lint, test & build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/console
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: apps/console/pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm check
+      - name: Lint
+        run: pnpm lint
+      - name: Run unit & component tests
+        run: pnpm test
+      - name: Build production standalone bundle
+        run: pnpm build

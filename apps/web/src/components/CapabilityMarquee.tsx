@@ -19,9 +19,18 @@ const MARQUEE_KEYS: readonly TranslationKey[] = [
   'marquee.item12',
 ] as const;
 
+const DOT_COLORS = [
+  'bg-[#118a80]',
+  'bg-[#e28336]',
+  'bg-[#6d5ce0]',
+  'bg-[#1787ad]',
+  'bg-[#14a37f]',
+  'bg-[#d96b27]',
+] as const;
+
 /**
- * Smooth, hover-pausable horizontal capability marquee with gradient edge masks.
- * Falls back to a calm wrapped pill list under `prefers-reduced-motion: reduce`.
+ * Smooth, hover-pausable horizontal capability marquee with colorful jewel dots
+ * and gradient edge masks.
  */
 export function CapabilityMarquee({ locale }: CapabilityMarqueeProps) {
   const items = MARQUEE_KEYS.map((key) => t(locale, key));
@@ -38,17 +47,19 @@ export function CapabilityMarquee({ locale }: CapabilityMarqueeProps) {
               key={dup}
               aria-hidden={dup === 1 ? true : undefined}
               className={`flex shrink-0 items-center gap-2.5 pr-2.5 ${
-                dup === 1 ? 'motion-reduce:hidden' : 'motion-reduce:flex-wrap motion-reduce:justify-center'
+                dup === 1
+                  ? 'motion-reduce:hidden'
+                  : 'motion-reduce:flex-wrap motion-reduce:justify-center'
               }`}
             >
-              {items.map((label) => (
+              {items.map((label, idx) => (
                 <span
                   key={`${dup}-${label}`}
                   className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-[13px] font-medium whitespace-nowrap text-[var(--text-primary)] shadow-[var(--shadow-sm)]"
                 >
                   <span
                     aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-[var(--signature)]"
+                    className={`h-2 w-2 rounded-full ${DOT_COLORS[idx % DOT_COLORS.length]}`}
                   />
                   <span>{label}</span>
                 </span>

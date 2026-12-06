@@ -82,7 +82,7 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
         >
           <div>
             <div className="flex items-start justify-between gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#edeafd] text-[#4738b8] shadow-[var(--shadow-sm)] dark:bg-[#231e47] dark:text-[#c4b5fd]">
                 <AppleIcon className="h-5 w-5" />
               </div>
               {detectedGroup === 'ios' && (
@@ -129,7 +129,7 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
         >
           <div>
             <div className="flex items-start justify-between gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#e6f7ee] text-[#0b6e56] shadow-[var(--shadow-sm)] dark:bg-[#0e3026] dark:text-[#5eead4]">
                 <AndroidIcon className="h-5 w-5" />
               </div>
               {detectedGroup === 'android' && (
@@ -182,7 +182,7 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
         >
           <div>
             <div className="flex items-start justify-between gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#fef0e2] text-[#c25b19] shadow-[var(--shadow-sm)] dark:bg-[#382315] dark:text-[#f5b36d]">
                 <DesktopIcon className="h-5 w-5" />
               </div>
               {detectedGroup === 'desktop' && (

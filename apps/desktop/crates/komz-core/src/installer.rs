@@ -667,14 +667,14 @@ mod tests {
         assert_eq!(mini_cfg.tier.as_deref(), Some("mini"));
         assert_eq!(mini_cfg.version.as_deref(), Some("4.0"));
 
-        let pro = cat.find_pack("komz-pro-v3").unwrap();
+        let pro = cat.find_pack("komz-pro-v4").unwrap();
         let pro_cfg = ModelConfig::from_pack(pro);
         assert_eq!(pro_cfg.model_type, "nemo_transducer");
         assert_eq!(pro_cfg.sample_rate, 16000);
         assert_eq!(pro_cfg.feature_dim, 128);
         assert_eq!(pro_cfg.language, "br");
         assert_eq!(pro_cfg.tier.as_deref(), Some("pro"));
-        assert_eq!(pro_cfg.version.as_deref(), Some("3.0"));
+        assert_eq!(pro_cfg.version.as_deref(), Some("4.0"));
     }
 
     #[test]

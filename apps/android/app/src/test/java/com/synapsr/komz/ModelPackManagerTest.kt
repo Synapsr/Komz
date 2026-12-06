@@ -105,7 +105,7 @@ class ModelPackManagerTest {
     }
 
     @Test
-    fun installPerFilePackVerifiesSha256AndCreatesConfigForMiniAndProV3() {
+    fun installPerFilePackVerifiesSha256AndCreatesConfigForMiniAndProV4() {
         val modelsRoot = tempFolder.newFolder("models_per_file")
         val manager = ModelPackManager(modelsRoot) { 10L * 1024L * 1024L * 1024L }
 
@@ -145,7 +145,7 @@ class ModelPackManagerTest {
         assertEquals("4.0", installedMini.config.version)
         assertTrue(manager.isPackInstalled("komz-mini-v4"))
 
-        // 2. Komz Pro v3 (featureDim = 128) with SHA-256 verification
+        // 2. Komz Pro v4 (featureDim = 128) with SHA-256 verification
         val dlProDir = tempFolder.newFolder("dl_pro")
         val proFiles = mapOf(
             "encoder.int8.onnx" to ByteArray(256) { 1 },
@@ -155,11 +155,11 @@ class ModelPackManagerTest {
         )
         proFiles.forEach { (name, bytes) -> File(dlProDir, name).writeBytes(bytes) }
         val proPack = ModelPack(
-            id = "komz-pro-v3",
-            name = "Komz Pro v3 — Breton (Parakeet-TDT)",
+            id = "komz-pro-v4",
+            name = "Komz Pro v4 — Breton (Parakeet-TDT)",
             language = "br",
             tier = "pro",
-            version = "3.0",
+            version = "4.0",
             featureDim = 128,
             downloadSize = proFiles.values.sumOf { it.size.toLong() },
             files = proFiles.map { (name, bytes) ->
@@ -167,7 +167,7 @@ class ModelPackManagerTest {
                 PackFile(
                     name = name,
                     size = bytes.size.toLong(),
-                    url = "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/$name",
+                    url = "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/$name",
                     sha256 = ModelPackManager.computeSha256Hex(f)
                 )
             }
@@ -175,12 +175,12 @@ class ModelPackManagerTest {
         val installedPro = manager.installFromPerFileDirectory(proPack, dlProDir)
         assertEquals(128, installedPro.config.featureDim)
         assertEquals("pro", installedPro.config.tier)
-        assertEquals("3.0", installedPro.config.version)
-        assertTrue(manager.isPackInstalled("komz-pro-v3"))
+        assertEquals("4.0", installedPro.config.version)
+        assertTrue(manager.isPackInstalled("komz-pro-v4"))
 
         val loadedCfg = ModelPackConfig.loadFromDirectory(installedPro.directory)
         assertEquals(128, loadedCfg.featureDim)
-        assertEquals("komz-pro-v3", loadedCfg.id)
+        assertEquals("komz-pro-v4", loadedCfg.id)
         assertEquals("pro", loadedCfg.tier)
 
         // 3. Per-file SHA-256 mismatch rejects installation atomically

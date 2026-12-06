@@ -33,22 +33,22 @@ export const FALLBACK_CATALOG: Catalog = {
       huggingfaceUrl: "https://huggingface.co/Synapsr/komz-mini-v4",
     },
     {
-      id: "komz-pro-v3",
-      name: "Komz Pro v3 — Breton (Parakeet-TDT)",
+      id: "komz-pro-v4",
+      name: "Komz Pro v4 — Breton (Parakeet-TDT)",
       names: {
-        fr: "Komz Pro v3 — Breton (Parakeet-TDT)",
-        en: "Komz Pro v3 — Breton (Parakeet-TDT)",
-        br: "Komz Pro v3 — Brezhoneg (Parakeet-TDT)",
+        fr: "Komz Pro v4 — Breton (Parakeet-TDT)",
+        en: "Komz Pro v4 — Breton (Parakeet-TDT)",
+        br: "Komz Pro v4 — Brezhoneg (Parakeet-TDT)",
       },
       language: "br",
       tier: "pro",
-      version: "3.0",
+      version: "4.0",
       featureDim: 128,
       sampleRate: 16000,
       modelType: "nemo_transducer",
-      downloadSize: 670576822,
+      downloadSize: 922657650,
       recommendedFor: ["desktop"],
-      huggingfaceUrl: "https://huggingface.co/Synapsr/komz-pro-v3",
+      huggingfaceUrl: "https://huggingface.co/Synapsr/komz-pro-v4",
     },
   ],
 };
@@ -109,7 +109,7 @@ export function isRecommendedPack(pack: ModelPack): boolean {
 }
 
 /**
- * Discreet approximate size label (e.g. `~136 Mo`, `~670 Mo`).
+ * Discreet approximate size label (e.g. `~177 Mo`, `~922 Mo`).
  */
 export function packApproxSizeLabel(bytes: number, lang: UiLanguage): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
@@ -124,7 +124,7 @@ export function packApproxSizeLabel(bytes: number, lang: UiLanguage): string {
 }
 
 /**
- * Exact size label for the technical info popover (e.g. `136,5 Mo`, `670,6 Mo`).
+ * Exact size label for the technical info popover (e.g. `177,8 Mo`, `922,7 Mo`).
  */
 export function packExactSizeLabel(bytes: number, lang: UiLanguage): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {

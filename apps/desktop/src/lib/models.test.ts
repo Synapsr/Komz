@@ -30,10 +30,12 @@ describe("Breton model helpers", () => {
     expect(chosen?.tier).toBe("mini");
     expect(chosen?.huggingfaceUrl).toBe("https://huggingface.co/Synapsr/komz-mini-v4");
 
-    const pro = FALLBACK_CATALOG.packs.find((p) => p.id === "komz-pro-v3");
+    const pro = FALLBACK_CATALOG.packs.find((p) => p.id === "komz-pro-v4");
     expect(pro?.featureDim).toBe(128);
     expect(pro?.tier).toBe("pro");
-    expect(pro?.huggingfaceUrl).toBe("https://huggingface.co/Synapsr/komz-pro-v3");
+    expect(pro?.version).toBe("4.0");
+    expect(pro?.downloadSize).toBe(922657650);
+    expect(pro?.huggingfaceUrl).toBe("https://huggingface.co/Synapsr/komz-pro-v4");
   });
 
   it("exposes jargon-free names, descriptions, and discreet sizes", () => {
@@ -74,20 +76,20 @@ describe("Breton model helpers", () => {
 
     expect(packApproxSizeLabel(mini.downloadSize, "fr")).toBe("~177 Mo");
     expect(packApproxSizeLabel(mini.downloadSize, "br")).toBe("~177 Mo");
-    expect(packApproxSizeLabel(pro.downloadSize, "fr")).toBe("~670 Mo");
-    expect(packApproxSizeLabel(pro.downloadSize, "br")).toBe("~670 Mo");
+    expect(packApproxSizeLabel(pro.downloadSize, "fr")).toBe("~922 Mo");
+    expect(packApproxSizeLabel(pro.downloadSize, "br")).toBe("~922 Mo");
     expect(packApproxSizeLabel(mini.downloadSize, "en")).toBe("~177 MB");
-    expect(packApproxSizeLabel(pro.downloadSize, "en")).toBe("~670 MB");
+    expect(packApproxSizeLabel(pro.downloadSize, "en")).toBe("~922 MB");
 
     expect(packExactSizeLabel(mini.downloadSize, "fr")).toBe("177,8 Mo");
     expect(packExactSizeLabel(mini.downloadSize, "br")).toBe("177,8 Mo");
-    expect(packExactSizeLabel(pro.downloadSize, "fr")).toBe("670,6 Mo");
-    expect(packExactSizeLabel(pro.downloadSize, "br")).toBe("670,6 Mo");
+    expect(packExactSizeLabel(pro.downloadSize, "fr")).toBe("922,7 Mo");
+    expect(packExactSizeLabel(pro.downloadSize, "br")).toBe("922,7 Mo");
     expect(packExactSizeLabel(mini.downloadSize, "en")).toBe("177.8 MB");
-    expect(packExactSizeLabel(pro.downloadSize, "en")).toBe("670.6 MB");
+    expect(packExactSizeLabel(pro.downloadSize, "en")).toBe("922.7 MB");
 
     expect(packGenerationLabel(mini)).toBe("v4");
-    expect(packGenerationLabel(pro)).toBe("v3");
+    expect(packGenerationLabel(pro)).toBe("v4");
     expect(packLanguageLabel(mini, fr)).toBe("Breton (br)");
     expect(packLanguageLabel(mini, br)).toBe("Brezhoneg (br)");
     expect(packLanguageLabel(pro, fr)).toBe("Breton + 25 langues (br)");
@@ -98,7 +100,7 @@ describe("Breton model helpers", () => {
   it("detects unknown legacy packs absent from the catalog and offers gentle migration to komz-mini-v4", () => {
     expect(isUnknownLegacyPackId("legacy-pack-v1")).toBe(true);
     expect(isUnknownLegacyPackId("komz-mini-v4")).toBe(false);
-    expect(isUnknownLegacyPackId("komz-pro-v3")).toBe(false);
+    expect(isUnknownLegacyPackId("komz-pro-v4")).toBe(false);
 
     const legacyInstalled: InstalledPack = {
       id: "legacy-pack-v1",
@@ -142,6 +144,30 @@ describe("Breton model helpers", () => {
       sizeBytes: 177_807_530,
       path: "/models/komz-mini-v4",
     };
+    const installedProV3: InstalledPack = {
+      id: "komz-pro-v3",
+      name: "Komz Pro v3",
+      language: "br",
+      tier: "pro",
+      version: "3.0",
+      featureDim: 128,
+      sampleRate: 16000,
+      modelType: "nemo_transducer",
+      sizeBytes: 670_576_822,
+      path: "/models/komz-pro-v3",
+    };
+    const installedProV4: InstalledPack = {
+      id: "komz-pro-v4",
+      name: "Komz Pro v4",
+      language: "br",
+      tier: "pro",
+      version: "4.0",
+      featureDim: 128,
+      sampleRate: 16000,
+      modelType: "nemo_transducer",
+      sizeBytes: 922_657_650,
+      path: "/models/komz-pro-v4",
+    };
 
     // Existing komz-mini-v3 user automatically gets OTA upgrade prompt to komz-mini-v4
     expect(isCatalogPackUpdateForInstalled(FALLBACK_CATALOG.packs[0], [installedMiniV3])).toBe(
@@ -156,9 +182,26 @@ describe("Breton model helpers", () => {
     expect(v3ToV4Update?.isLegacyMigration).toBe(false);
     expect(v3ToV4Update?.targetPack.id).toBe("komz-mini-v4");
 
+    // Existing komz-pro-v3 user automatically gets OTA upgrade prompt to komz-pro-v4
+    expect(isCatalogPackUpdateForInstalled(FALLBACK_CATALOG.packs[1], [installedProV3])).toBe(
+      true,
+    );
+    const proV3ToV4Update = findAvailableVoiceUpdate(
+      FALLBACK_CATALOG,
+      [installedProV3],
+      installedProV3,
+    );
+    expect(proV3ToV4Update).not.toBeNull();
+    expect(proV3ToV4Update?.isLegacyMigration).toBe(false);
+    expect(proV3ToV4Update?.targetPack.id).toBe("komz-pro-v4");
+
     // No update when catalog matches installed v4.0
     expect(findAvailableVoiceUpdate(FALLBACK_CATALOG, [installedMiniV4], installedMiniV4)).toBeNull();
     expect(isCatalogPackUpdateForInstalled(FALLBACK_CATALOG.packs[0], [installedMiniV4])).toBe(
+      false,
+    );
+    expect(findAvailableVoiceUpdate(FALLBACK_CATALOG, [installedProV4], installedProV4)).toBeNull();
+    expect(isCatalogPackUpdateForInstalled(FALLBACK_CATALOG.packs[1], [installedProV4])).toBe(
       false,
     );
 
@@ -172,7 +215,12 @@ describe("Breton model helpers", () => {
           name: "Komz Mini v5 — Breton",
           version: "5.0",
         },
-        FALLBACK_CATALOG.packs[1],
+        {
+          ...FALLBACK_CATALOG.packs[1],
+          id: "komz-pro-v5",
+          name: "Komz Pro v5 — Breton (Parakeet-TDT)",
+          version: "5.0",
+        },
       ],
     };
 
@@ -186,6 +234,14 @@ describe("Breton model helpers", () => {
     expect(otaUpdate).not.toBeNull();
     expect(otaUpdate?.isLegacyMigration).toBe(false);
     expect(otaUpdate?.targetPack.id).toBe("komz-mini-v5");
+
+    expect(inferPackTier(v5Catalog.packs[1])).toBe("pro");
+    expect(isCatalogPackUpdateForInstalled(v5Catalog.packs[1], [installedProV4])).toBe(true);
+
+    const proOtaUpdate = findAvailableVoiceUpdate(v5Catalog, [installedProV4], installedProV4);
+    expect(proOtaUpdate).not.toBeNull();
+    expect(proOtaUpdate?.isLegacyMigration).toBe(false);
+    expect(proOtaUpdate?.targetPack.id).toBe("komz-pro-v5");
 
     // In-place minor version bump (4.0 -> 4.1)
     const minorCatalog: Catalog = {

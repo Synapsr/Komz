@@ -74,46 +74,46 @@ pub const EMBEDDED_CATALOG_JSON: &str = r#"{
       ]
     },
     {
-      "id": "komz-pro-v3",
-      "name": "Komz Pro v3 — Breton (Parakeet-TDT)",
+      "id": "komz-pro-v4",
+      "name": "Komz Pro v4 — Breton (Parakeet-TDT)",
       "names": {
-        "fr": "Komz Pro v3 — Breton (Parakeet-TDT)",
-        "en": "Komz Pro v3 — Breton (Parakeet-TDT)",
-        "br": "Komz Pro v3 — Brezhoneg (Parakeet-TDT)"
+        "fr": "Komz Pro v4 — Breton (Parakeet-TDT)",
+        "en": "Komz Pro v4 — Breton (Parakeet-TDT)",
+        "br": "Komz Pro v4 — Brezhoneg (Parakeet-TDT)"
       },
       "language": "br",
       "tier": "pro",
-      "version": "3.0",
+      "version": "4.0",
       "featureDim": 128,
-      "downloadSize": 670576822,
+      "downloadSize": 922657650,
       "recommendedFor": [
         "desktop"
       ],
-      "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-pro-v3",
+      "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-pro-v4",
       "files": [
         {
           "name": "encoder.int8.onnx",
-          "size": 652282332,
-          "url": "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/encoder.int8.onnx",
-          "sha256": "9d1d4f8489a5a0833f44ac836139ed807cc17b7c91fd817ec0fcf16078781fba"
+          "size": 881596723,
+          "url": "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/encoder.int8.onnx",
+          "sha256": "f45dc8adbff33b9ed5294966f4ed54d2b815e472de18d4f9cc5871793b692123"
         },
         {
           "name": "decoder.int8.onnx",
-          "size": 11845274,
-          "url": "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/decoder.int8.onnx",
-          "sha256": "1f2b4634ff79c5f03a77a53061500bbe2f2e6ba2f96e594bd12c52736210476f"
+          "size": 31505104,
+          "url": "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/decoder.int8.onnx",
+          "sha256": "a2be34d76959d04fff1d4cce6fdc0f155e3c84fc13f56ddf307e12d7eae07919"
         },
         {
           "name": "joiner.int8.onnx",
-          "size": 6355277,
-          "url": "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/joiner.int8.onnx",
-          "sha256": "5fddd2c048474dfd30ce39ea5743d0f682249815bc00f01b3f20b4a08b8b4814"
+          "size": 9533113,
+          "url": "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/joiner.int8.onnx",
+          "sha256": "477184d07f991cfff9671d788f97822624791da3c357a58fd0572c56d34154a0"
         },
         {
           "name": "tokens.txt",
-          "size": 93939,
-          "url": "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/tokens.txt",
-          "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"
+          "size": 22710,
+          "url": "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/tokens.txt",
+          "sha256": "e0cbea3b0d41b976d46f94cf6e8c0dc4d454413cbea5389e7cd4e2058abe6787"
         }
       ]
     }
@@ -350,7 +350,7 @@ mod tests {
         assert_eq!(DEFAULT_PACK_ID, "komz-mini-v4");
         assert!(is_legacy_pack_id("legacy-pack-v1"));
         assert!(!is_legacy_pack_id("komz-mini-v4"));
-        assert!(!is_legacy_pack_id("komz-pro-v3"));
+        assert!(!is_legacy_pack_id("komz-pro-v4"));
     }
 
     #[test]
@@ -395,19 +395,31 @@ mod tests {
             .iter()
             .all(|f| f.sha256.as_deref().is_some_and(|h| h.len() == 64)));
 
-        let pro = cat.find_pack("komz-pro-v3").unwrap();
+        let pro = cat.find_pack("komz-pro-v4").unwrap();
         assert_eq!(pro.language, "br");
         assert_eq!(pro.tier.as_deref(), Some("pro"));
-        assert_eq!(pro.version.as_deref(), Some("3.0"));
+        assert_eq!(pro.version.as_deref(), Some("4.0"));
         assert_eq!(pro.feature_dim, 128);
         assert_eq!(pro.sample_rate, 16000);
         assert_eq!(pro.model_type, "nemo_transducer");
-        assert_eq!(pro.download_size, 670_576_822);
+        assert_eq!(pro.download_size, 922_657_650);
         assert_eq!(
             pro.huggingface_url.as_deref(),
-            Some("https://huggingface.co/Synapsr/komz-pro-v3")
+            Some("https://huggingface.co/Synapsr/komz-pro-v4")
         );
         assert!(pro.recommended_for.contains(&"desktop".to_string()));
+        assert_eq!(
+            pro.localized_name("fr"),
+            "Komz Pro v4 — Breton (Parakeet-TDT)"
+        );
+        assert_eq!(
+            pro.localized_name("en"),
+            "Komz Pro v4 — Breton (Parakeet-TDT)"
+        );
+        assert_eq!(
+            pro.localized_name("br"),
+            "Komz Pro v4 — Brezhoneg (Parakeet-TDT)"
+        );
         let pro_files = pro.files.as_ref().unwrap();
         assert_eq!(pro_files.len(), 4);
         assert!(pro_files
@@ -527,15 +539,15 @@ mod tests {
           "vad": { "name": "silero_vad.onnx", "url": "https://example.com/vad.onnx", "size": 643854 },
           "packs": [
             {
-              "id": "komz-pro-v4",
-              "name": "Komz Pro v4 — Breton",
+              "id": "komz-pro-v5",
+              "name": "Komz Pro v5 — Breton",
               "language": "br",
               "tier": "pro",
-              "version": "4.0",
+              "version": "5.0",
               "featureDim": 128,
-              "downloadSize": 500000000,
+              "downloadSize": 950000000,
               "recommendedFor": ["desktop"],
-              "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-pro-v4",
+              "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-pro-v5",
               "files": [
                 { "name": "encoder.int8.onnx", "size": 10, "url": "https://hf.co/e", "sha256": "deadbeef" },
                 { "name": "decoder.int8.onnx", "size": 10, "url": "https://hf.co/d" },
@@ -546,9 +558,10 @@ mod tests {
           ]
         }"#;
         let cat = Catalog::parse_str(json).expect("valid Breton catalog");
-        let pack = cat.find_pack("komz-pro-v4").unwrap();
+        let pack = cat.find_pack("komz-pro-v5").unwrap();
         assert_eq!(pack.language, "br");
         assert_eq!(pack.tier.as_deref(), Some("pro"));
+        assert_eq!(pack.version.as_deref(), Some("5.0"));
         assert_eq!(pack.feature_dim, 128);
         assert_eq!(
             pack.files.as_ref().unwrap()[0].sha256.as_deref(),

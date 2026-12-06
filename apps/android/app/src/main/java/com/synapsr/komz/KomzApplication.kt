@@ -88,9 +88,16 @@ class AppContainer(context: Context) {
         val catalog = ModelCatalogRepository.embeddedCatalog()
         val catalogIds = catalog.packs.map { it.id }.toSet()
         val installed = modelPackManager.listInstalledPacks(catalogIds)
+        val savedActiveId = preferences.activeModelPackId
+        // Honor the user's currently selected installed pack directly so remote/OTA catalog
+        // packs selected in the app are never silently downgraded to an embedded catalog pack.
+        val explicitlySelected = savedActiveId?.let { id -> installed.firstOrNull { it.id == id } }
+        if (explicitlySelected != null) {
+            return explicitlySelected
+        }
         return ModelCatalogRepository.resolvePreferredActivePack(
             installedPacks = installed,
-            savedActiveId = preferences.activeModelPackId,
+            savedActiveId = savedActiveId,
             catalog = catalog
         )
     }

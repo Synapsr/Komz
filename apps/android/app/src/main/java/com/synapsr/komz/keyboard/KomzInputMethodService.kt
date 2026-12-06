@@ -36,6 +36,28 @@ import kotlinx.coroutines.withContext
  */
 class KomzInputMethodService : InputMethodService(), KeyboardCallbacks {
 
+    private class DictationSession {
+        var job: Job? = null
+        @Volatile
+        var audioCaptureJob: Job? = null
+        @Volatile
+        var stopRequested: Boolean = false
+        @Volatile
+        var cancelRequested: Boolean = false
+
+        fun requestStop() {
+            stopRequested = true
+            audioCaptureJob?.cancel()
+        }
+
+        fun requestCancel() {
+            cancelRequested = true
+            stopRequested = true
+            audioCaptureJob?.cancel()
+            job?.cancel()
+        }
+    }
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var keyboardView: KomzKeyboardView? = null
@@ -43,15 +65,8 @@ class KomzInputMethodService : InputMethodService(), KeyboardCallbacks {
     private var currentEditorInfo: EditorInfo? = null
     private var lastUiModeNight: Int = Configuration.UI_MODE_NIGHT_UNDEFINED
 
-    private var dictationJob: Job? = null
-    private var audioCaptureJob: Job? = null
+    private var currentSession: DictationSession? = null
     private var idleUnloadJob: Job? = null
-
-    @Volatile
-    private var stopRequested: Boolean = false
-
-    @Volatile
-    private var cancelRequested: Boolean = false
 
     private val container
         get() = (application as KomzApplication).container
@@ -94,7 +109,7 @@ class KomzInputMethodService : InputMethodService(), KeyboardCallbacks {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (dictationJob?.isActive != true) {
+        if (currentSession?.job?.isActive != true) {
             serviceScope.launch(Dispatchers.Default) {
                 runCatching { container.unloadRecognizerIfIdle() }
             }
@@ -179,7 +194,9 @@ class KomzInputMethodService : InputMethodService(), KeyboardCallbacks {
             ic.commitText("", 1)
             return
         }
-        if (!ic.deleteSurroundingText(1, 0)) {
+        // Delete a complete Unicode code point (API 24+, minSdk = 26) so emojis and other
+        // supplementary characters never leave unpaired UTF-16 surrogates in the editor.
+        if (!ic.deleteSurroundingTextInCodePoints(1, 0)) {
             sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
         }
     }
@@ -209,7 +226,7 @@ class KomzInputMethodService : InputMethodService(), KeyboardCallbacks {
         val nextPhase = when {
             activePack == null -> KeyboardUiPhase.MISSING_MODEL
             !hasMic -> KeyboardUiPhase.MISSING_MIC_PERMISSION
-            dictationJob?.isActive == true -> uiState.phase
+            currentSession?.job?.isActive == true -> uiState.phase
             else -> KeyboardUiPhase.READY
         }
 
@@ -225,14 +242,17 @@ class KomzInputMethodService : InputMethodService(), KeyboardCallbacks {
     }
 
     private fun startDictation() {
-        if (dictationJob?.isActive == true) return
+        if (currentSession?.job?.isActive == true) return
 
         val activePack = refreshReadinessState()
         if (activePack == null || uiState.phase != KeyboardUiPhase.READY) return
 
+        val previousJob = currentSession?.job
+        currentSession?.requestCancel()
         cancelIdleUnloadTimer()
-        stopRequested = false
-        cancelRequested = false
+
+        val session = DictationSession()
+        currentSession = session
 
         val alreadyLoaded = runCatching {
             container.recognizerEngine.loadedModelDir?.canonicalPath ==
@@ -248,14 +268,20 @@ class KomzInputMethodService : InputMethodService(), KeyboardCallbacks {
             )
         }
 
-        dictationJob = serviceScope.launch {
+        session.job = serviceScope.launch {
+            runCatching { previousJob?.join() }
+            if (session.cancelRequested) {
+                if (currentSession === session) currentSession = null
+                return@launch
+            }
+
             container.beginAsrSession()
             var vad: VoiceActivityDetector? = null
             var livePipeline: LiveTranscriptionPipeline? = null
 
             try {
                 container.recognizerEngine.ensureLoaded(activePack.directory)
-                if (cancelRequested) return@launch
+                if (session.cancelRequested) return@launch
 
                 vad = withContext(Dispatchers.Default) { container.createLiveVad() }
                 val pipeline = LiveTranscriptionPipeline(
@@ -279,7 +305,7 @@ class KomzInputMethodService : InputMethodService(), KeyboardCallbacks {
                     pipeline.start(this) { snapshot ->
                         val preview = snapshot.combinedTranscript
                         serviceScope.launch {
-                            if (uiState.phase == KeyboardUiPhase.LISTENING) {
+                            if (currentSession === session && uiState.phase == KeyboardUiPhase.LISTENING) {
                                 updateUiState { it.copy(livePreview = preview) }
                             }
                         }
@@ -295,12 +321,14 @@ class KomzInputMethodService : InputMethodService(), KeyboardCallbacks {
 
                     val capture = launch(Dispatchers.IO) {
                         try {
-                            if (!stopRequested && !cancelRequested) {
+                            if (!session.stopRequested && !session.cancelRequested) {
                                 recordedDurationMs = container.audioRecorder.recordStreamUntilCancelled { samples, rms, elapsedMs ->
                                     recordedDurationMs = elapsedMs
                                     audioChannel.trySend(samples)
                                     serviceScope.launch {
-                                        keyboardView?.updateAmplitude(rms)
+                                        if (currentSession === session) {
+                                            keyboardView?.updateAmplitude(rms)
+                                        }
                                     }
                                 }
                             }
@@ -308,19 +336,21 @@ class KomzInputMethodService : InputMethodService(), KeyboardCallbacks {
                             audioChannel.close()
                         }
                     }
-                    audioCaptureJob = capture
-                    if (stopRequested || cancelRequested) {
+                    session.audioCaptureJob = capture
+                    if (session.stopRequested || session.cancelRequested) {
                         capture.cancel()
                     }
 
                     try {
                         capture.join()
-                        if (cancelRequested) {
+                        if (session.cancelRequested) {
                             pipeline.cancel()
                             vadConsumer.cancel()
                             return@coroutineScope ""
                         }
-                        updateUiState { it.copy(phase = KeyboardUiPhase.TRANSCRIBING, rmsLevel = 0f) }
+                        if (currentSession === session) {
+                            updateUiState { it.copy(phase = KeyboardUiPhase.TRANSCRIBING, rmsLevel = 0f) }
+                        }
                         vadConsumer.join()
                         withContext(Dispatchers.Default) {
                             pipeline.finish()
@@ -333,7 +363,7 @@ class KomzInputMethodService : InputMethodService(), KeyboardCallbacks {
                     }
                 }
 
-                if (!cancelRequested) {
+                if (!session.cancelRequested && currentSession === session) {
                     if (finalText.isNotBlank()) {
                         commitTranscribedText(finalText)
                         container.preferences.keyboardTried = true
@@ -366,32 +396,36 @@ class KomzInputMethodService : InputMethodService(), KeyboardCallbacks {
                 }
             } catch (_: CancellationException) {
                 livePipeline?.cancel()
-                updateUiState {
-                    it.copy(
-                        phase = KeyboardUiPhase.READY,
-                        livePreview = "",
-                        rmsLevel = 0f
-                    )
+                if (currentSession === session) {
+                    updateUiState {
+                        it.copy(
+                            phase = KeyboardUiPhase.READY,
+                            livePreview = "",
+                            rmsLevel = 0f
+                        )
+                    }
                 }
             } catch (_: Exception) {
                 livePipeline?.cancel()
-                updateUiState {
-                    it.copy(
-                        phase = KeyboardUiPhase.READY,
-                        livePreview = "",
-                        rmsLevel = 0f,
-                        errorHint = getString(R.string.ime_error_dictation_failed)
-                    )
+                if (currentSession === session) {
+                    updateUiState {
+                        it.copy(
+                            phase = KeyboardUiPhase.READY,
+                            livePreview = "",
+                            rmsLevel = 0f,
+                            errorHint = getString(R.string.ime_error_dictation_failed)
+                        )
+                    }
                 }
             } finally {
                 livePipeline?.cancel()
-                audioCaptureJob = null
-                dictationJob = null
-                stopRequested = false
-                cancelRequested = false
+                session.audioCaptureJob = null
+                if (currentSession === session) {
+                    currentSession = null
+                }
                 runCatching { vad?.close() }
                 container.endAsrSession()
-                if (!isInputViewShown) {
+                if (!isInputViewShown && currentSession == null) {
                     scheduleIdleUnloadTimer()
                 }
             }
@@ -399,15 +433,11 @@ class KomzInputMethodService : InputMethodService(), KeyboardCallbacks {
     }
 
     private fun stopDictationAndCommit() {
-        stopRequested = true
-        audioCaptureJob?.cancel()
+        currentSession?.requestStop()
     }
 
     private fun cancelDictationInternal(clearHint: Boolean) {
-        cancelRequested = true
-        stopRequested = true
-        audioCaptureJob?.cancel()
-        dictationJob?.cancel()
+        currentSession?.requestCancel()
         if (uiState.phase == KeyboardUiPhase.LISTENING ||
             uiState.phase == KeyboardUiPhase.LOADING_MODEL ||
             uiState.phase == KeyboardUiPhase.TRANSCRIBING
@@ -436,7 +466,7 @@ class KomzInputMethodService : InputMethodService(), KeyboardCallbacks {
         idleUnloadJob?.cancel()
         idleUnloadJob = serviceScope.launch {
             delay(IDLE_UNLOAD_DELAY_MS)
-            if (dictationJob?.isActive != true) {
+            if (currentSession?.job?.isActive != true) {
                 withContext(Dispatchers.Default) {
                     runCatching { container.unloadRecognizerIfIdle() }
                 }

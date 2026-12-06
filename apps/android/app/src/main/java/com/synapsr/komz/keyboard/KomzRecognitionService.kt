@@ -36,18 +36,32 @@ import kotlin.math.log10
  */
 class KomzRecognitionService : RecognitionService() {
 
+    private class RecognitionSession(val callback: Callback) {
+        var job: Job? = null
+        @Volatile
+        var audioCaptureJob: Job? = null
+        @Volatile
+        var stopRequested: Boolean = false
+        @Volatile
+        var cancelRequested: Boolean = false
+
+        fun requestStop() {
+            stopRequested = true
+            audioCaptureJob?.cancel()
+        }
+
+        fun requestCancel() {
+            cancelRequested = true
+            stopRequested = true
+            audioCaptureJob?.cancel()
+            job?.cancel()
+        }
+    }
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private var activeCallback: Callback? = null
-    private var recognitionJob: Job? = null
-    private var audioCaptureJob: Job? = null
+    private var currentSession: RecognitionSession? = null
     private var idleUnloadJob: Job? = null
-
-    @Volatile
-    private var stopRequested: Boolean = false
-
-    @Volatile
-    private var cancelRequested: Boolean = false
 
     private val container
         get() = (application as KomzApplication).container
@@ -73,13 +87,16 @@ class KomzRecognitionService : RecognitionService() {
             return
         }
 
-        // Cancel any previous in-flight session cleanly before starting the new one.
-        cancelActiveSession()
+        // Cancel any previous in-flight session and wait for it to release AudioRecord before
+        // starting the new session; session-local state guarantees old finally blocks never
+        // mutate or clear the replacement session.
+        val previousSession = currentSession
+        previousSession?.requestCancel()
+        val previousJob = previousSession?.job
         cancelIdleUnloadTimer()
 
-        activeCallback = listener
-        stopRequested = false
-        cancelRequested = false
+        val session = RecognitionSession(listener)
+        currentSession = session
 
         val wantPartialResults = recognizerIntent.getBooleanExtra(
             RecognizerIntent.EXTRA_PARTIAL_RESULTS,
@@ -95,14 +112,20 @@ class KomzRecognitionService : RecognitionService() {
             DEFAULT_NO_SPEECH_TIMEOUT_MS
         ).coerceAtLeast(DEFAULT_NO_SPEECH_TIMEOUT_MS)
 
-        recognitionJob = serviceScope.launch {
+        session.job = serviceScope.launch {
+            runCatching { previousJob?.join() }
+            if (session.cancelRequested) {
+                if (currentSession === session) currentSession = null
+                return@launch
+            }
+
             container.beginAsrSession()
             var vad: VoiceActivityDetector? = null
             var livePipeline: LiveTranscriptionPipeline? = null
 
             try {
                 container.recognizerEngine.ensureLoaded(activePack.directory)
-                if (cancelRequested) return@launch
+                if (session.cancelRequested) return@launch
 
                 vad = withContext(Dispatchers.Default) { container.createLiveVad() }
                 val pipeline = LiveTranscriptionPipeline(
@@ -120,7 +143,7 @@ class KomzRecognitionService : RecognitionService() {
 
                 val finalText = coroutineScope {
                     pipeline.start(this) { snapshot ->
-                        if (wantPartialResults && !cancelRequested && !stopRequested) {
+                        if (wantPartialResults && !session.cancelRequested && !session.stopRequested) {
                             val partial = snapshot.combinedTranscript
                             if (partial.isNotEmpty()) {
                                 val partialBundle = Bundle().apply {
@@ -130,7 +153,7 @@ class KomzRecognitionService : RecognitionService() {
                                     )
                                 }
                                 serviceScope.launch {
-                                    if (!cancelRequested && !stopRequested) {
+                                    if (!session.cancelRequested && !session.stopRequested) {
                                         safeCallback { listener.partialResults(partialBundle) }
                                     }
                                 }
@@ -148,7 +171,7 @@ class KomzRecognitionService : RecognitionService() {
                                 if (!speechEverDetected) {
                                     speechEverDetected = true
                                     serviceScope.launch {
-                                        if (!cancelRequested) {
+                                        if (!session.cancelRequested) {
                                             safeCallback { listener.beginningOfSpeech() }
                                         }
                                     }
@@ -157,24 +180,22 @@ class KomzRecognitionService : RecognitionService() {
                             } else if (speechEverDetected &&
                                 (recordedDurationMs - lastSpeechAtMs) >= silenceEndpointMs
                             ) {
-                                stopRequested = true
-                                audioCaptureJob?.cancel()
+                                session.requestStop()
                             } else if (!speechEverDetected && recordedDurationMs >= noSpeechTimeoutMs) {
-                                stopRequested = true
-                                audioCaptureJob?.cancel()
+                                session.requestStop()
                             }
                         }
                     }
 
                     val capture = launch(Dispatchers.IO) {
                         try {
-                            if (!stopRequested && !cancelRequested) {
+                            if (!session.stopRequested && !session.cancelRequested) {
                                 recordedDurationMs = container.audioRecorder.recordStreamUntilCancelled { samples, rms, elapsedMs ->
                                     recordedDurationMs = elapsedMs
                                     audioChannel.trySend(samples)
                                     val rmsDb = rmsToAndroidDb(rms)
                                     serviceScope.launch {
-                                        if (!cancelRequested && !stopRequested) {
+                                        if (!session.cancelRequested && !session.stopRequested) {
                                             safeCallback { listener.rmsChanged(rmsDb) }
                                         }
                                     }
@@ -184,14 +205,14 @@ class KomzRecognitionService : RecognitionService() {
                             audioChannel.close()
                         }
                     }
-                    audioCaptureJob = capture
-                    if (stopRequested || cancelRequested) {
+                    session.audioCaptureJob = capture
+                    if (session.stopRequested || session.cancelRequested) {
                         capture.cancel()
                     }
 
                     try {
                         capture.join()
-                        if (cancelRequested) {
+                        if (session.cancelRequested) {
                             pipeline.cancel()
                             vadConsumer.cancel()
                             return@coroutineScope ""
@@ -209,7 +230,7 @@ class KomzRecognitionService : RecognitionService() {
                     }
                 }
 
-                if (!cancelRequested) {
+                if (!session.cancelRequested) {
                     val trimmed = finalText.trim()
                     if (trimmed.isEmpty()) {
                         safeCallback { listener.error(SpeechRecognizer.ERROR_NO_MATCH) }
@@ -238,40 +259,42 @@ class KomzRecognitionService : RecognitionService() {
                 livePipeline?.cancel()
             } catch (_: Exception) {
                 livePipeline?.cancel()
-                if (!cancelRequested) {
+                if (!session.cancelRequested) {
                     safeCallback { listener.error(SpeechRecognizer.ERROR_AUDIO) }
                 }
             } finally {
                 livePipeline?.cancel()
-                audioCaptureJob = null
-                recognitionJob = null
-                if (activeCallback === listener) {
-                    activeCallback = null
+                session.audioCaptureJob = null
+                if (currentSession === session) {
+                    currentSession = null
                 }
-                stopRequested = false
-                cancelRequested = false
                 runCatching { vad?.close() }
                 container.endAsrSession()
-                scheduleIdleUnloadTimer()
+                if (currentSession == null) {
+                    scheduleIdleUnloadTimer()
+                }
             }
         }
     }
 
     override fun onStopListening(listener: Callback) {
-        if (activeCallback === listener || activeCallback == null) {
-            stopRequested = true
-            audioCaptureJob?.cancel()
+        val active = currentSession ?: return
+        if (active.callback === listener) {
+            active.requestStop()
         }
     }
 
     override fun onCancel(listener: Callback) {
-        if (activeCallback === listener || activeCallback == null) {
-            cancelActiveSession()
+        val active = currentSession ?: return
+        if (active.callback === listener) {
+            active.requestCancel()
+            currentSession = null
         }
     }
 
     override fun onDestroy() {
-        cancelActiveSession()
+        currentSession?.requestCancel()
+        currentSession = null
         idleUnloadJob?.cancel()
         val appContainer = runCatching { container }.getOrNull()
         serviceScope.cancel()
@@ -283,19 +306,11 @@ class KomzRecognitionService : RecognitionService() {
         super.onDestroy()
     }
 
-    private fun cancelActiveSession() {
-        cancelRequested = true
-        stopRequested = true
-        audioCaptureJob?.cancel()
-        recognitionJob?.cancel()
-        activeCallback = null
-    }
-
     private fun scheduleIdleUnloadTimer() {
         idleUnloadJob?.cancel()
         idleUnloadJob = serviceScope.launch {
             delay(IDLE_UNLOAD_DELAY_MS)
-            if (recognitionJob?.isActive != true) {
+            if (currentSession == null) {
                 withContext(Dispatchers.Default) {
                     runCatching { container.unloadRecognizerIfIdle() }
                 }

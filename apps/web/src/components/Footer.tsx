@@ -66,8 +66,186 @@ export function Footer({
   const aboutHref = getLocalizedPath(locale, 'about');
   const faqHref = getLocalizedPath(locale, 'home', '#faq');
 
+  // Compact footer on /about and /cloud (eliminates double CTA on /about & B2C mismatch under /cloud form)
+  const isCompact = route === 'about' || route === 'cloud';
+
+  const footerLinksBar = (darkText: boolean) => (
+    <div
+      className={`mx-auto max-w-[1100px] px-6 py-6 sm:px-8 ${
+        darkText ? '' : 'border-t border-white/15'
+      }`}
+    >
+      <div className="flex flex-col items-center justify-between gap-5 md:flex-row">
+        <a
+          href={homeHref}
+          onClick={handleInternalClick(homeHref)}
+          className={`inline-flex items-center gap-2.5 transition-opacity hover:opacity-85 ${
+            darkText ? 'text-[var(--text-primary)]' : 'text-white'
+          }`}
+        >
+          <KomzMark size={26} />
+          <span className="text-[17px] font-semibold tracking-[-0.025em]">Komz</span>
+        </a>
+
+        <div
+          className={`flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13.5px] font-medium ${
+            darkText ? 'text-[var(--text-secondary)]' : 'text-white/85'
+          }`}
+        >
+          <a
+            href={modelsHref}
+            onClick={handleInternalClick(modelsHref)}
+            className={`transition-colors ${darkText ? 'hover:text-[var(--text-primary)]' : 'hover:text-white'}`}
+          >
+            {t(locale, 'footer.linkModels')}
+          </a>
+          <a
+            href={cloudHref}
+            onClick={handleInternalClick(cloudHref)}
+            className={`transition-colors ${darkText ? 'hover:text-[var(--text-primary)]' : 'hover:text-white'}`}
+          >
+            {t(locale, 'footer.linkCloud')}
+          </a>
+          <a
+            href={LINKS.cloudConsole}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`transition-colors ${darkText ? 'hover:text-[var(--text-primary)]' : 'hover:text-white'}`}
+          >
+            {t(locale, 'footer.linkConsole')}
+          </a>
+          <a
+            href={aboutHref}
+            onClick={handleInternalClick(aboutHref)}
+            className={`transition-colors ${darkText ? 'hover:text-[var(--text-primary)]' : 'hover:text-white'}`}
+          >
+            {t(locale, 'footer.linkAbout')}
+          </a>
+          <a
+            href={faqHref}
+            onClick={handleInternalClick(faqHref)}
+            className={`transition-colors ${darkText ? 'hover:text-[var(--text-primary)]' : 'hover:text-white'}`}
+          >
+            {t(locale, 'footer.linkFaq')}
+          </a>
+          <a
+            href={LINKS.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`transition-colors ${darkText ? 'hover:text-[var(--text-primary)]' : 'hover:text-white'}`}
+          >
+            {t(locale, 'footer.linkGithub')}
+          </a>
+          <a
+            href={LINKS.privacy}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`transition-colors ${darkText ? 'hover:text-[var(--text-primary)]' : 'hover:text-white'}`}
+          >
+            {t(locale, 'footer.linkPrivacy')}
+          </a>
+          <a
+            href={LINKS.contributing}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`transition-colors ${darkText ? 'hover:text-[var(--text-primary)]' : 'hover:text-white'}`}
+          >
+            {t(locale, 'footer.linkContributing')}
+          </a>
+          <a
+            href="/llms.txt"
+            className={`transition-colors ${darkText ? 'hover:text-[var(--text-primary)]' : 'hover:text-white'}`}
+          >
+            {t(locale, 'footer.linkLlms')}
+          </a>
+          <a
+            href={aboutHref}
+            onClick={handleInternalClick(aboutHref)}
+            className={`transition-colors ${darkText ? 'hover:text-[var(--text-primary)]' : 'hover:text-white'}`}
+          >
+            {t(locale, 'footer.madeBy')}
+          </a>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div
+            role="group"
+            aria-label={t(locale, 'nav.switchLang')}
+            className={`inline-flex items-center rounded-full p-0.5 text-[12px] font-semibold ${
+              darkText
+                ? 'border border-[var(--border)] bg-[var(--surface-variant)]'
+                : 'border border-white/20 bg-black/15 backdrop-blur-md'
+            }`}
+          >
+            {SUPPORTED_LOCALES.map((code) => {
+              const targetHref = getLocalizedPath(code, route);
+              const active = locale === code;
+              return (
+                <a
+                  key={code}
+                  href={targetHref}
+                  hrefLang={code}
+                  title={LOCALE_TITLES[code]}
+                  onClick={handleLocaleClick(code)}
+                  aria-current={active ? 'page' : undefined}
+                  data-lang-switch={code}
+                  className={`rounded-full px-2.5 py-1 uppercase transition-colors ${
+                    active
+                      ? darkText
+                        ? 'bg-[var(--bg)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]'
+                        : 'bg-white text-[#0A0A0B]'
+                      : darkText
+                        ? 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        : 'text-white/85 hover:text-white'
+                  }`}
+                >
+                  {code.toUpperCase()}
+                </a>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={
+              theme === 'dark'
+                ? t(locale, 'nav.toggleThemeToLight')
+                : t(locale, 'nav.toggleThemeToDark')
+            }
+            className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors ${
+              darkText
+                ? 'border border-[var(--border)] bg-[var(--surface-variant)] text-[var(--text-primary)] hover:bg-[var(--surface-pressed)]'
+                : 'border border-white/20 bg-black/15 text-white backdrop-blur-md hover:bg-white/20'
+            }`}
+          >
+            {theme === 'dark' ? (
+              <SunIcon className="h-[17px] w-[17px]" />
+            ) : (
+              <MoonIcon className="h-[17px] w-[17px]" />
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (isCompact) {
+    return (
+      <footer
+        data-footer-mode="compact"
+        className="mt-8 border-t border-[var(--border)] bg-[var(--surface)]"
+      >
+        {footerLinksBar(true)}
+      </footer>
+    );
+  }
+
   return (
-    <footer className="px-3 pt-6 pb-3 sm:px-5 sm:pt-10 sm:pb-5 lg:px-7 lg:pb-6">
+    <footer
+      data-footer-mode="full"
+      className="px-3 pt-6 pb-3 sm:px-5 sm:pt-10 sm:pb-5 lg:px-7 lg:pb-6"
+    >
       <div className="mx-auto max-w-[1280px]">
         <SkySurface
           theme={theme}
@@ -76,18 +254,21 @@ export function Footer({
           className="rounded-[28px] shadow-[var(--shadow-lg)] sm:rounded-[35px]"
         >
           {/* Closing CTA band */}
-          <div className="mx-auto max-w-[740px] px-6 pt-16 pb-14 text-center sm:px-8 sm:pt-20 sm:pb-16">
-            <h2 className="text-[32px] leading-[1.12] font-semibold tracking-[-0.034em] text-white sm:text-[46px]">
+          <div
+            data-footer-cta=""
+            className="mx-auto max-w-[740px] px-6 pt-14 pb-12 text-center sm:px-8 sm:pt-18 sm:pb-14"
+          >
+            <h2 className="text-[30px] leading-[1.12] font-semibold tracking-[-0.034em] text-white sm:text-[44px]">
               {t(locale, 'footer.titleBefore')}
               <SkyWord theme={theme}>{t(locale, 'footer.titleHighlight')}</SkyWord>
               {t(locale, 'footer.titleAfter')}
             </h2>
 
-            <p className="mx-auto mt-4 max-w-[540px] text-[16px] leading-[1.6] text-white/88 sm:text-[18px]">
+            <p className="mx-auto mt-3.5 max-w-[500px] text-[15.5px] leading-[1.58] text-white/88 sm:text-[17.5px]">
               {t(locale, 'footer.subtitle')}
             </p>
 
-            <div className="mt-8 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
+            <div className="mt-7 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
               <span className="sky-glow w-full sm:w-auto">
                 <span aria-hidden="true" className="sky-glow-ring" />
                 <a
@@ -113,143 +294,7 @@ export function Footer({
             </div>
           </div>
 
-          {/* Clean bottom bar */}
-          <div className="mx-auto max-w-[1100px] border-t border-white/15 px-6 py-6 sm:px-8">
-            <div className="flex flex-col items-center justify-between gap-5 md:flex-row">
-              <a
-                href={homeHref}
-                onClick={handleInternalClick(homeHref)}
-                className="inline-flex items-center gap-2.5 text-white transition-opacity hover:opacity-90"
-              >
-                <KomzMark size={26} />
-                <span className="text-[17px] font-semibold tracking-[-0.025em]">Komz</span>
-              </a>
-
-              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[14px] font-medium text-white/85">
-                <a
-                  href={modelsHref}
-                  onClick={handleInternalClick(modelsHref)}
-                  className="transition-colors hover:text-white"
-                >
-                  {t(locale, 'footer.linkModels')}
-                </a>
-                <a
-                  href={cloudHref}
-                  onClick={handleInternalClick(cloudHref)}
-                  className="transition-colors hover:text-white"
-                >
-                  {t(locale, 'footer.linkCloud')}
-                </a>
-                <a
-                  href={LINKS.cloudConsole}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="transition-colors hover:text-white"
-                >
-                  {t(locale, 'footer.linkConsole')}
-                </a>
-                <a
-                  href={aboutHref}
-                  onClick={handleInternalClick(aboutHref)}
-                  className="transition-colors hover:text-white"
-                >
-                  {t(locale, 'footer.linkAbout')}
-                </a>
-                <a
-                  href={faqHref}
-                  onClick={handleInternalClick(faqHref)}
-                  className="transition-colors hover:text-white"
-                >
-                  {t(locale, 'footer.linkFaq')}
-                </a>
-                <a
-                  href={LINKS.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="transition-colors hover:text-white"
-                >
-                  {t(locale, 'footer.linkGithub')}
-                </a>
-                <a
-                  href={LINKS.privacy}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="transition-colors hover:text-white"
-                >
-                  {t(locale, 'footer.linkPrivacy')}
-                </a>
-                <a
-                  href={LINKS.contributing}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="transition-colors hover:text-white"
-                >
-                  {t(locale, 'footer.linkContributing')}
-                </a>
-                <a
-                  href="/llms.txt"
-                  className="transition-colors hover:text-white"
-                >
-                  {t(locale, 'footer.linkLlms')}
-                </a>
-                <a
-                  href={aboutHref}
-                  onClick={handleInternalClick(aboutHref)}
-                  className="transition-colors hover:text-white"
-                >
-                  {t(locale, 'footer.madeBy')}
-                </a>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <div
-                  role="group"
-                  aria-label={t(locale, 'nav.switchLang')}
-                  className="inline-flex items-center rounded-full border border-white/20 bg-black/15 p-0.5 text-[12px] font-semibold backdrop-blur-md"
-                >
-                  {SUPPORTED_LOCALES.map((code) => {
-                    const targetHref = getLocalizedPath(code, route);
-                    const active = locale === code;
-                    return (
-                      <a
-                        key={code}
-                        href={targetHref}
-                        hrefLang={code}
-                        title={LOCALE_TITLES[code]}
-                        onClick={handleLocaleClick(code)}
-                        aria-current={active ? 'page' : undefined}
-                        data-lang-switch={code}
-                        className={`rounded-full px-2.5 py-1 uppercase transition-colors ${
-                          active
-                            ? 'bg-white text-[#0A0A0B]'
-                            : 'text-white/85 hover:text-white'
-                        }`}
-                      >
-                        {code.toUpperCase()}
-                      </a>
-                    );
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  aria-label={
-                    theme === 'dark'
-                      ? t(locale, 'nav.toggleThemeToLight')
-                      : t(locale, 'nav.toggleThemeToDark')
-                  }
-                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/15 text-white backdrop-blur-md transition-colors hover:bg-white/20"
-                >
-                  {theme === 'dark' ? (
-                    <SunIcon className="h-[17px] w-[17px]" />
-                  ) : (
-                    <MoonIcon className="h-[17px] w-[17px]" />
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
+          {footerLinksBar(false)}
         </SkySurface>
       </div>
     </footer>

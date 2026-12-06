@@ -2,20 +2,13 @@ import { useState } from 'react';
 import {
   COMPARISON_MODELS,
   TROER_COMPARISON_SYSTEMS,
-  TROER_TRACK_BENCHMARKS,
   formatChartNumber,
   formatChartPercent,
   formatChartSize,
   formatChartSpeed,
   getCpuSpeedModels,
-  getDialectModels,
-  getEffectiveCv22Cer,
-  getEffectiveCv22Wer,
-  getEffectivePublicGoldCer,
-  getEffectivePublicGoldWer,
   getEffectiveSelaouCer,
   getEffectiveSelaouWer,
-  getGpuSpeedModels,
   getParetoFrontierModels,
   getSelaouRankedModels,
   getTroerRankedSystems,
@@ -29,212 +22,133 @@ export interface ModelComparisonChartsProps {
   locale: Locale;
 }
 
-type ComparisonTab = 'selaou' | 'pareto' | 'cpu' | 'gpu' | 'dialects';
+type ComparisonTab = 'selaou' | 'cpu' | 'size' | 'pareto';
 type ErrorMetric = 'wer' | 'cer';
 
-interface VerticalBarItem {
-  model: ComparisonModel;
+interface RankedBarItem {
+  id: string;
+  name: string;
+  isOurs: boolean;
   value: number;
+  widthPct: number;
   displayValue: string;
-  secondaryValue?: string;
+  badge?: string;
+  subText?: string;
+  unsupported?: boolean;
 }
 
-interface VerticalBarChartProps {
-  locale: Locale;
-  items: readonly VerticalBarItem[];
-  maxValue: number;
-  ticks: readonly number[];
-  formatTick: (value: number) => string;
+interface ProportionalHorizontalBarsProps {
+  items: readonly RankedBarItem[];
   selectedId: string;
   onSelect: (id: string) => void;
+  oursLabel: string;
+  barAttr: 'comparison' | 'troer';
+  accentTone?: 'signature' | 'twilight';
 }
 
-function VerticalBarChart({
-  locale,
+/**
+ * 100% proportional ranked horizontal bars — identical across desktop and mobile
+ * (390px), zero horizontal scroll, zero truncated labels, zero visual distortion.
+ */
+function ProportionalHorizontalBars({
   items,
-  maxValue,
-  ticks,
-  formatTick,
   selectedId,
   onSelect,
-}: VerticalBarChartProps) {
+  oursLabel,
+  barAttr,
+  accentTone = 'signature',
+}: ProportionalHorizontalBarsProps) {
+  const fillClass =
+    accentTone === 'twilight'
+      ? 'komz-frame-twilight'
+      : 'bg-gradient-to-r from-[var(--signature)] to-[var(--signature-mid)]';
+
   return (
-    <div>
-      {/* Desktop / tablet: Anthropic / OpenAI-style vertical column chart */}
-      <div className="hidden sm:block">
-        <div className="relative pt-8 pb-2 pl-12">
-          {/* Dotted horizontal gridlines + Y-axis labels */}
-          <div className="relative h-[260px]">
-            {ticks.map((tick) => {
-              const bottomPct = (tick / maxValue) * 100;
-              return (
-                <div
-                  key={tick}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-0 left-0 flex items-center"
-                  style={{ bottom: `${bottomPct}%` }}
-                >
-                  <span className="-ml-12 w-10 pr-2 text-right text-[11px] font-medium text-[var(--text-secondary)] tabular-nums">
-                    {formatTick(tick)}
-                  </span>
-                  <div
-                    className={`w-full border-t ${
-                      tick === 0
-                        ? 'border-[var(--border)]'
-                        : 'border-dashed border-[var(--border)]/80'
-                    }`}
-                  />
-                </div>
-              );
-            })}
+    <div className="space-y-2.5">
+      {items.map((item) => {
+        const isSelected = item.id === selectedId;
+        const barWidth = item.unsupported ? 0 : Math.max(0, Math.min(100, item.widthPct));
+        const dataProps =
+          barAttr === 'comparison'
+            ? { 'data-comparison-bar': item.id }
+            : { 'data-troer-bar': item.id };
 
-            {/* Columns */}
-            <div
-              className="relative z-10 grid h-full items-end gap-3 px-2"
-              style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
-            >
-              {items.map((item) => {
-                const { model, value, displayValue } = item;
-                const isKomz = model.family === 'komz';
-                const isSelected = model.id === selectedId;
-                const heightPct = Math.max(3, Math.min(100, (value / maxValue) * 100));
-
-                return (
-                  <button
-                    key={model.id}
-                    type="button"
-                    data-comparison-bar={model.id}
-                    onMouseEnter={() => onSelect(model.id)}
-                    onFocus={() => onSelect(model.id)}
-                    onClick={() => onSelect(model.id)}
-                    aria-pressed={isSelected}
-                    className="group flex h-full cursor-pointer flex-col items-center justify-end focus:outline-none"
-                  >
-                    <span
-                      className={`mb-1.5 text-[12px] font-semibold tracking-[-0.015em] whitespace-nowrap tabular-nums transition-transform group-hover:-translate-y-0.5 ${
-                        isKomz
-                          ? 'text-[var(--signature)]'
-                          : isSelected
-                            ? 'text-[var(--text-primary)]'
-                            : 'text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      {displayValue}
-                    </span>
-                    <div
-                      className={`komz-bar-rise w-full max-w-[68px] rounded-t-[12px] transition-all duration-200 ${
-                        isKomz
-                          ? 'bg-gradient-to-t from-[var(--signature)] to-[var(--signature-mid)] shadow-[0_8px_22px_-8px_rgba(30,136,128,0.45)]'
-                          : 'bg-[var(--text-secondary)]/26 group-hover:bg-[var(--text-secondary)]/40'
-                      } ${
-                        isSelected
-                          ? 'ring-2 ring-[var(--signature)] ring-offset-2 ring-offset-[var(--surface)]'
-                          : ''
-                      }`}
-                      style={{ height: `${heightPct}%` }}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* X-axis model labels */}
-          <div
-            className="mt-3 grid gap-3 px-2"
-            style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+        return (
+          <button
+            key={item.id}
+            type="button"
+            {...dataProps}
+            data-bar-pct={barWidth.toFixed(1)}
+            onMouseEnter={() => onSelect(item.id)}
+            onFocus={() => onSelect(item.id)}
+            onClick={() => onSelect(item.id)}
+            aria-pressed={isSelected}
+            className={`group block w-full cursor-pointer rounded-[18px] px-4 py-3 text-left transition-all ${
+              isSelected
+                ? 'bg-[var(--surface-variant)] ring-1 ring-[var(--signature)]/65'
+                : 'bg-[var(--surface-variant)]/50 hover:bg-[var(--surface-variant)]'
+            }`}
           >
-            {items.map(({ model }) => {
-              const isKomz = model.family === 'komz';
-              const isSelected = model.id === selectedId;
-              return (
-                <button
-                  key={model.id}
-                  type="button"
-                  onMouseEnter={() => onSelect(model.id)}
-                  onClick={() => onSelect(model.id)}
-                  className="flex cursor-pointer flex-col items-center text-center focus:outline-none"
-                >
-                  <span
-                    className={`text-[11.5px] leading-[1.25] tracking-[-0.01em] ${
-                      isKomz || isSelected
-                        ? 'font-semibold text-[var(--text-primary)]'
-                        : 'font-medium text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    {model.shortName}
-                  </span>
-                  {isKomz && (
-                    <span className="mt-1 rounded-full bg-[var(--signature-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-on-signature-subtle)]">
-                      {t(locale, 'models.compare.badgeKomz')}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile (< 640px): spacious horizontal ranked bars, zero label overlap */}
-      <div className="space-y-3 sm:hidden">
-        {items.map(({ model, value, displayValue }) => {
-          const isKomz = model.family === 'komz';
-          const isSelected = model.id === selectedId;
-          const widthPct = Math.max(4, Math.min(100, (value / maxValue) * 100));
-
-          return (
-            <button
-              key={model.id}
-              type="button"
-              data-comparison-bar-mobile={model.id}
-              onClick={() => onSelect(model.id)}
-              aria-pressed={isSelected}
-              className={`block w-full cursor-pointer rounded-[16px] px-3.5 py-2.5 text-left transition-colors ${
-                isSelected
-                  ? 'bg-[var(--surface-variant)] ring-1 ring-[var(--signature)]/60'
-                  : 'bg-[var(--surface-variant)]/55'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 text-[13px]">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span
-                    className={`truncate ${
-                      isKomz
-                        ? 'font-semibold text-[var(--text-primary)]'
-                        : 'font-medium text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    {model.name}
-                  </span>
-                  {isKomz && (
-                    <span className="shrink-0 rounded-full bg-[var(--signature-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-on-signature-subtle)]">
-                      {t(locale, 'models.compare.badgeKomz')}
-                    </span>
-                  )}
-                </span>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 <span
-                  className={`shrink-0 font-semibold tabular-nums ${
-                    isKomz ? 'text-[var(--signature)]' : 'text-[var(--text-primary)]'
+                  className={`text-[13.5px] leading-[1.3] sm:text-[14px] ${
+                    item.isOurs || isSelected
+                      ? 'font-semibold text-[var(--text-primary)]'
+                      : 'font-medium text-[var(--text-secondary)]'
                   }`}
                 >
-                  {displayValue}
+                  {item.name}
                 </span>
+                {item.isOurs && (
+                  <span className="shrink-0 rounded-full bg-[var(--signature-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-on-signature-subtle)]">
+                    {oursLabel}
+                  </span>
+                )}
+                {item.badge && (
+                  <span className="shrink-0 rounded-full bg-[var(--bg)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--signature)] ring-1 ring-[var(--signature)]/30">
+                    {item.badge}
+                  </span>
+                )}
               </div>
-              <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg)]">
-                <div
-                  className={`h-full rounded-full ${
-                    isKomz
-                      ? 'bg-gradient-to-r from-[var(--signature)] to-[var(--signature-mid)]'
-                      : 'bg-[var(--text-secondary)]/38'
+
+              {item.unsupported ? (
+                <span
+                  data-unsupported-badge=""
+                  className="shrink-0 rounded-full bg-[var(--bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] ring-1 ring-[var(--border)]"
+                >
+                  {item.displayValue}
+                </span>
+              ) : (
+                <span
+                  className={`shrink-0 text-[13.5px] font-semibold tabular-nums sm:text-[14px] ${
+                    item.isOurs ? 'text-[var(--signature)]' : 'text-[var(--text-primary)]'
                   }`}
-                  style={{ width: `${widthPct}%` }}
+                >
+                  {item.displayValue}
+                </span>
+              )}
+            </div>
+
+            <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg)]">
+              {!item.unsupported && (
+                <div
+                  className={`komz-bar-expand h-full rounded-full transition-[width] duration-300 ${
+                    item.isOurs
+                      ? fillClass
+                      : 'bg-[var(--text-secondary)]/34 group-hover:bg-[var(--text-secondary)]/48'
+                  }`}
+                  style={{ width: `${barWidth.toFixed(1)}%` }}
                 />
-              </div>
-            </button>
-          );
-        })}
-      </div>
+              )}
+            </div>
+
+            {item.subText && (
+              <p className="mt-1 text-[11.5px] text-[var(--text-secondary)]">{item.subText}</p>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -243,18 +157,98 @@ interface ParetoLabelPlacement {
   dx: number;
   dy: number;
   anchor: 'start' | 'end' | 'middle';
+  permanent: boolean;
 }
 
+const PARETO_VIEWBOX = {
+  width: 760,
+  height: 372,
+  padLeft: 72,
+  padRight: 34,
+  padTop: 40,
+  padBottom: 58,
+  minLog: Math.log10(60),
+  maxLog: Math.log10(2400),
+  minWer: 10,
+  maxWer: 60,
+} as const;
+
+/**
+ * Max 5 permanent labels spread across the scatter plot with guaranteed zero
+ * pairwise overlap; the other 3 appear on hover/click and in the inspector.
+ */
 const PARETO_LABEL_PLACEMENTS: Record<string, ParetoLabelPlacement> = {
-  'vosk-br': { dx: 12, dy: 4, anchor: 'start' },
-  'komz-mini-v4': { dx: 14, dy: 22, anchor: 'start' },
-  'komz-pro-v4': { dx: -12, dy: 26, anchor: 'end' },
-  'komz-max-v4': { dx: -14, dy: -16, anchor: 'end' },
-  'bretagne-whisper-ct2': { dx: 20, dy: 28, anchor: 'end' },
-  'whisper-small-br': { dx: -12, dy: -8, anchor: 'end' },
-  'w2v-bert-br': { dx: -12, dy: -10, anchor: 'end' },
-  'wav2vec2-xlsr-br': { dx: -12, dy: 4, anchor: 'end' },
+  'vosk-br': { dx: 12, dy: 4, anchor: 'start', permanent: true },
+  'komz-mini-v4': { dx: 12, dy: 16, anchor: 'start', permanent: true },
+  'komz-max-v4': { dx: -14, dy: -6, anchor: 'end', permanent: true },
+  'bretagne-whisper-ct2': { dx: -12, dy: 24, anchor: 'end', permanent: true },
+  'wav2vec2-xlsr-br': { dx: -14, dy: 4, anchor: 'end', permanent: true },
+  'komz-pro-v4': { dx: -12, dy: 22, anchor: 'end', permanent: false },
+  'whisper-small-br': { dx: 12, dy: 4, anchor: 'start', permanent: false },
+  'w2v-bert-br': { dx: -12, dy: -10, anchor: 'end', permanent: false },
 };
+
+export interface LabelBoundingBox {
+  id: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+function paretoToX(sizeMb: number): number {
+  const plotW = PARETO_VIEWBOX.width - PARETO_VIEWBOX.padLeft - PARETO_VIEWBOX.padRight;
+  return (
+    PARETO_VIEWBOX.padLeft +
+    ((Math.log10(sizeMb) - PARETO_VIEWBOX.minLog) /
+      (PARETO_VIEWBOX.maxLog - PARETO_VIEWBOX.minLog)) *
+      plotW
+  );
+}
+
+function paretoToY(wer: number): number {
+  const plotH = PARETO_VIEWBOX.height - PARETO_VIEWBOX.padTop - PARETO_VIEWBOX.padBottom;
+  return (
+    PARETO_VIEWBOX.padTop +
+    ((wer - PARETO_VIEWBOX.minWer) / (PARETO_VIEWBOX.maxWer - PARETO_VIEWBOX.minWer)) * plotH
+  );
+}
+
+/**
+ * Pure geometry helper exported for automated unit-test verification of zero
+ * label collisions on the 2D STT Size / Accuracy scatter plot.
+ */
+export function computeParetoPermanentLabelBoxes(): LabelBoundingBox[] {
+  const boxes: LabelBoundingBox[] = [];
+  for (const model of COMPARISON_MODELS) {
+    const placement = PARETO_LABEL_PLACEMENTS[model.id];
+    if (!placement?.permanent) continue;
+
+    const cx = paretoToX(model.sizeMb);
+    const cy = paretoToY(getEffectiveSelaouWer(model));
+    const estWidth = Math.max(model.shortName.length * 7.2, 86);
+    const estHeight = 28;
+    const anchorX = cx + placement.dx;
+    const topY = cy + placement.dy - 11;
+
+    const x1 =
+      placement.anchor === 'end'
+        ? anchorX - estWidth
+        : placement.anchor === 'middle'
+          ? anchorX - estWidth / 2
+          : anchorX;
+    const x2 = x1 + estWidth;
+
+    boxes.push({
+      id: model.id,
+      x1,
+      y1: topY,
+      x2,
+      y2: topY + estHeight,
+    });
+  }
+  return boxes;
+}
 
 interface ParetoScatterPlotProps {
   locale: Locale;
@@ -263,23 +257,9 @@ interface ParetoScatterPlotProps {
 }
 
 function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotProps) {
-  const width = 760;
-  const height = 372;
-  const padLeft = 74;
-  const padRight = 32;
-  const padTop = 42;
-  const padBottom = 60;
+  const { width, height, padLeft, padRight, padTop, padBottom } = PARETO_VIEWBOX;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
-
-  const minLog = Math.log10(60);
-  const maxLog = Math.log10(2400);
-  const minWer = 10;
-  const maxWer = 60;
-
-  const toX = (sizeMb: number) =>
-    padLeft + ((Math.log10(sizeMb) - minLog) / (maxLog - minLog)) * plotW;
-  const toY = (wer: number) => padTop + ((wer - minWer) / (maxWer - minWer)) * plotH;
 
   const xTicks = [
     { val: 100, label: locale === 'en' ? '100 MB' : '100 Mo' },
@@ -292,30 +272,30 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
 
   const frontier = getParetoFrontierModels();
   const frontierPoints = frontier
-    .map((m) => `${toX(m.sizeMb).toFixed(1)},${toY(getEffectiveSelaouWer(m)).toFixed(1)}`)
+    .map((m) => `${paretoToX(m.sizeMb).toFixed(1)},${paretoToY(getEffectiveSelaouWer(m)).toFixed(1)}`)
     .join(' ');
 
   return (
-    <div data-pareto-chart className="w-full overflow-x-auto">
+    <div data-pareto-chart="" className="w-full">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={t(locale, 'models.compare.paretoCallout')}
-        className="h-auto w-full min-w-[520px] select-none"
+        className="h-auto w-full select-none"
       >
         <defs>
           <radialGradient id="komz-pareto-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="var(--signature)" stopOpacity="0.34" />
+            <stop offset="0%" stopColor="var(--signature)" stopOpacity="0.32" />
             <stop offset="100%" stopColor="var(--signature)" stopOpacity="0" />
           </radialGradient>
         </defs>
 
-        {/* Subtle optimal quadrant highlight (top-left: light & accurate) */}
+        {/* Optimal quadrant highlight (top-left: light & accurate) */}
         <rect
           x={padLeft}
           y={padTop}
-          width={toX(320) - padLeft}
-          height={toY(28) - padTop}
+          width={paretoToX(320) - padLeft}
+          height={paretoToY(28) - padTop}
           rx={14}
           fill="var(--signature)"
           fillOpacity={0.07}
@@ -332,7 +312,7 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
 
         {/* Horizontal gridlines (WER %) */}
         {yTicks.map((tick) => {
-          const y = toY(tick);
+          const y = paretoToY(tick);
           return (
             <g key={tick}>
               <line
@@ -360,7 +340,7 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
 
         {/* Vertical log-scale gridlines (Size MB) */}
         {xTicks.map((tick) => {
-          const x = toX(tick.val);
+          const x = paretoToX(tick.val);
           return (
             <g key={tick.val}>
               <line
@@ -419,11 +399,11 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
           strokeOpacity={0.8}
         />
 
-        {/* Data points */}
+        {/* Data points (max 5 permanent labels, others revealed on hover/click) */}
         {COMPARISON_MODELS.map((model) => {
           const wer = getEffectiveSelaouWer(model);
-          const cx = toX(model.sizeMb);
-          const cy = toY(wer);
+          const cx = paretoToX(model.sizeMb);
+          const cy = paretoToY(wer);
           const isKomz = model.family === 'komz';
           const isFrontierStar = model.id === 'komz-mini-v4' || model.id === 'komz-max-v4';
           const isSelected = model.id === selectedId;
@@ -431,7 +411,9 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
             dx: 10,
             dy: -8,
             anchor: 'start',
+            permanent: false,
           };
+          const showLabel = placement.permanent || isSelected;
 
           return (
             <g
@@ -441,7 +423,7 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
               onMouseEnter={() => onSelect(model.id)}
               onClick={() => onSelect(model.id)}
             >
-              {isFrontierStar && <circle cx={cx} cy={cy} r={24} fill="url(#komz-pareto-glow)" />}
+              {isFrontierStar && <circle cx={cx} cy={cy} r={22} fill="url(#komz-pareto-glow)" />}
               {isSelected && (
                 <circle
                   cx={cx}
@@ -450,7 +432,7 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
                   fill="none"
                   stroke="var(--signature)"
                   strokeWidth={2}
-                  strokeOpacity={0.75}
+                  strokeOpacity={0.8}
                 />
               )}
               <circle
@@ -462,41 +444,60 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
                 stroke="var(--surface)"
                 strokeWidth={2.5}
               />
-              <text
-                x={cx + placement.dx}
-                y={cy + placement.dy}
-                textAnchor={placement.anchor}
-                fill={isKomz || isSelected ? 'var(--text-primary)' : 'var(--text-secondary)'}
-                stroke="var(--surface)"
-                strokeWidth={3.5}
-                strokeLinejoin="round"
-                paintOrder="stroke"
-                fontSize={isKomz ? '12.5' : '11.5'}
-                fontWeight={isKomz || isSelected ? '700' : '500'}
-              >
-                {model.shortName}
-              </text>
-              <text
-                x={cx + placement.dx}
-                y={cy + placement.dy + 14}
-                textAnchor={placement.anchor}
-                fill={isKomz ? 'var(--signature)' : 'var(--text-secondary)'}
-                stroke="var(--surface)"
-                strokeWidth={3.5}
-                strokeLinejoin="round"
-                paintOrder="stroke"
-                fontSize="10.5"
-                fontWeight={isKomz ? '600' : '500'}
-              >
-                {formatChartPercent(wer, locale, 1)} · {formatChartSize(model.sizeMb, locale)}
-              </text>
+              {showLabel && (
+                <g data-pareto-label={model.id} data-permanent={placement.permanent ? 'true' : 'false'}>
+                  <text
+                    x={cx + placement.dx}
+                    y={cy + placement.dy}
+                    textAnchor={placement.anchor}
+                    fill={isKomz || isSelected ? 'var(--text-primary)' : 'var(--text-secondary)'}
+                    stroke="var(--surface)"
+                    strokeWidth={3.5}
+                    strokeLinejoin="round"
+                    paintOrder="stroke"
+                    fontSize={isKomz ? '12.5' : '11.5'}
+                    fontWeight={isKomz || isSelected ? '700' : '500'}
+                  >
+                    {model.shortName}
+                  </text>
+                  <text
+                    x={cx + placement.dx}
+                    y={cy + placement.dy + 14}
+                    textAnchor={placement.anchor}
+                    fill={isKomz ? 'var(--signature)' : 'var(--text-secondary)'}
+                    stroke="var(--surface)"
+                    strokeWidth={3.5}
+                    strokeLinejoin="round"
+                    paintOrder="stroke"
+                    fontSize="10.5"
+                    fontWeight={isKomz ? '600' : '500'}
+                  >
+                    {formatChartPercent(wer, locale, 1)} · {formatChartSize(model.sizeMb, locale)}
+                  </text>
+                </g>
+              )}
             </g>
           );
         })}
       </svg>
 
-      {/* Subtle legend note for frontier line */}
-      <div className="mt-1 flex flex-wrap items-center justify-end gap-4 text-[11.5px] text-[var(--text-secondary)]">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {COMPARISON_MODELS.filter((m) => !PARETO_LABEL_PLACEMENTS[m.id]?.permanent).map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => onSelect(m.id)}
+              className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                selectedId === m.id
+                  ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]'
+                  : 'bg-[var(--surface-variant)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {m.shortName}
+            </button>
+          ))}
+        </div>
         <span className="inline-flex items-center gap-2">
           <span
             aria-hidden="true"
@@ -504,148 +505,6 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
           />
           <span>{t(locale, 'models.compare.paretoFrontierLegend')}</span>
         </span>
-      </div>
-    </div>
-  );
-}
-
-interface DialectsGroupedChartProps {
-  locale: Locale;
-  selectedId: string;
-  onSelect: (id: string) => void;
-}
-
-function DialectsGroupedChart({ locale, selectedId, onSelect }: DialectsGroupedChartProps) {
-  const models = getDialectModels();
-
-  const groups: ReadonlyArray<{
-    id: string;
-    labelKey: TranslationKey;
-    max: number;
-    getValue: (m: ComparisonModel) => number;
-  }> = [
-    {
-      id: 'public-wer',
-      labelKey: 'models.compare.groupPublicWer',
-      max: 60,
-      getValue: (m) => getEffectivePublicGoldWer(m) ?? 0,
-    },
-    {
-      id: 'public-cer',
-      labelKey: 'models.compare.groupPublicCer',
-      max: 35,
-      getValue: (m) => getEffectivePublicGoldCer(m) ?? 0,
-    },
-    {
-      id: 'cv22-wer',
-      labelKey: 'models.compare.groupCv22Wer',
-      max: 35,
-      getValue: (m) => getEffectiveCv22Wer(m) ?? 0,
-    },
-    {
-      id: 'cv22-cer',
-      labelKey: 'models.compare.groupCv22Cer',
-      max: 16,
-      getValue: (m) => getEffectiveCv22Cer(m) ?? 0,
-    },
-  ];
-
-  return (
-    <div data-dialects-chart>
-      <p className="mb-4 text-[12.5px] font-medium text-[var(--text-secondary)]">
-        {t(locale, 'models.compare.dialectsNote')}
-      </p>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {groups.map((group) => {
-          const values = models.map((m) => ({ model: m, value: group.getValue(m) }));
-          const bestVal = Math.min(...values.map((v) => v.value));
-
-          return (
-            <div
-              key={group.id}
-              className="rounded-[20px] bg-[var(--surface-variant)] p-4 sm:p-5"
-            >
-              <p className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-                {t(locale, group.labelKey)}
-              </p>
-
-              <div className="mt-4 flex h-[170px] items-end justify-around gap-3 border-b border-[var(--border)] pb-1">
-                {values.map(({ model, value }) => {
-                  const isKomz = model.family === 'komz';
-                  const isFlagship =
-                    model.id === 'komz-max-v4' ||
-                    model.id === 'komz-mini-v4' ||
-                    model.id === 'komz-pro-v4';
-                  const isBest = value === bestVal;
-                  const isSelected = model.id === selectedId;
-                  const heightPct = Math.max(8, Math.min(100, (value / group.max) * 100));
-
-                  return (
-                    <button
-                      key={model.id}
-                      type="button"
-                      data-dialect-bar={`${group.id}-${model.id}`}
-                      onMouseEnter={() => onSelect(model.id)}
-                      onClick={() => onSelect(model.id)}
-                      className="group flex h-full flex-1 cursor-pointer flex-col items-center justify-end focus:outline-none"
-                    >
-                      <span
-                        className={`mb-1 text-[11.5px] font-semibold whitespace-nowrap tabular-nums ${
-                          isBest && isKomz
-                            ? 'text-[var(--signature)]'
-                            : isBest
-                              ? 'text-[var(--text-primary)]'
-                              : 'text-[var(--text-secondary)]'
-                        }`}
-                      >
-                        {formatChartPercent(value, locale, 1)}
-                      </span>
-                      <div
-                        className={`w-full max-w-[48px] rounded-t-[10px] transition-all ${
-                          isFlagship
-                            ? 'bg-gradient-to-t from-[var(--signature)] to-[var(--signature-mid)]'
-                            : isKomz
-                              ? 'bg-[var(--signature)]/55'
-                              : 'bg-[var(--text-secondary)]/30'
-                        } ${
-                          isSelected
-                            ? 'ring-2 ring-[var(--signature)] ring-offset-2 ring-offset-[var(--surface-variant)]'
-                            : ''
-                        }`}
-                        style={{ height: `${heightPct}%` }}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div
-                className="mt-2.5 grid gap-1 text-center"
-                style={{ gridTemplateColumns: `repeat(${values.length}, minmax(0, 1fr))` }}
-              >
-                {values.map(({ model }) => (
-                  <span
-                    key={model.id}
-                    className={`text-[11px] leading-[1.2] ${
-                      model.family === 'komz'
-                        ? 'font-semibold text-[var(--text-primary)]'
-                        : 'font-medium text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    {model.id === 'komz-max-v4'
-                      ? 'Max v4'
-                      : model.id === 'komz-mini-v4'
-                        ? 'Mini v4'
-                        : model.id === 'komz-pro-v4'
-                          ? 'Pro v4'
-                          : 'Whisper'}
-                  </span>
-                ))}
-              </div>
-            </div>
-          );
-        })}
       </div>
     </div>
   );
@@ -661,65 +520,99 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
 
   const tabs: ReadonlyArray<{ id: ComparisonTab; labelKey: TranslationKey }> = [
     { id: 'selaou', labelKey: 'models.compare.tab.selaou' },
-    { id: 'pareto', labelKey: 'models.compare.tab.pareto' },
     { id: 'cpu', labelKey: 'models.compare.tab.cpu' },
-    { id: 'gpu', labelKey: 'models.compare.tab.gpu' },
-    { id: 'dialects', labelKey: 'models.compare.tab.dialects' },
+    { id: 'size', labelKey: 'models.compare.tab.size' },
+    { id: 'pareto', labelKey: 'models.compare.tab.pareto' },
   ];
 
-  const selaouItems: VerticalBarItem[] = getSelaouRankedModels(selaouMetric).map((model) => {
+  // 1. Précision · Radio réelle (Selaou Gold) — strictly proportional to 60% WER / 30% CER
+  const selaouMax = selaouMetric === 'wer' ? 60 : 30;
+  const selaouItems: RankedBarItem[] = getSelaouRankedModels(selaouMetric).map((model, idx) => {
     const val =
       selaouMetric === 'wer' ? getEffectiveSelaouWer(model) : getEffectiveSelaouCer(model);
     return {
-      model,
+      id: model.id,
+      name: model.name,
+      isOurs: model.family === 'komz',
       value: val,
+      widthPct: (val / selaouMax) * 100,
       displayValue: formatChartPercent(val, locale, 1),
+      badge: idx === 0 ? t(locale, 'models.compare.bestBadge') : undefined,
     };
   });
 
-  const cpuItems: VerticalBarItem[] = getCpuSpeedModels().map((model) => ({
-    model,
-    value: model.speedCpuX!,
-    displayValue: formatChartSpeed(model.speedCpuX!, locale),
-  }));
+  // 2. Vitesse sans GPU (CPU) — only 4 real CPU-measured models, strictly proportional to 125.5x
+  const cpuModels = getCpuSpeedModels();
+  const maxCpu = cpuModels[0]?.speedCpuX ?? 125.5;
+  const whisperCpu =
+    COMPARISON_MODELS.find((m) => m.id === 'bretagne-whisper-ct2')?.speedCpuX ?? 2.6;
+  const cpuItems: RankedBarItem[] = cpuModels.map((model) => {
+    const cpuSpeed = model.speedCpuX ?? 0;
+    const ratioVsWhisper = Math.round(cpuSpeed / whisperCpu);
+    return {
+      id: model.id,
+      name: model.name,
+      isOurs: model.family === 'komz',
+      value: cpuSpeed,
+      widthPct: (cpuSpeed / maxCpu) * 100,
+      displayValue: `${formatChartSpeed(cpuSpeed, locale)} RT`,
+      badge:
+        model.family === 'komz'
+          ? t(locale, 'models.compare.fasterBadge', { ratio: String(ratioVsWhisper) })
+          : undefined,
+    };
+  });
 
-  const gpuItems: VerticalBarItem[] = getGpuSpeedModels().map((model) => ({
-    model,
-    value: model.speedGpuX!,
-    displayValue: formatChartSpeed(model.speedGpuX!, locale),
-  }));
+  // 3. Taille sur l'appareil — all 8 models sorted smallest to largest, proportional to 1620 MB
+  const sizeModels: readonly ComparisonModel[] = [...COMPARISON_MODELS].sort(
+    (a, b) => a.sizeMb - b.sizeMb
+  );
+  const maxSizeMb = Math.max(...sizeModels.map((m) => m.sizeMb));
+  const whisperSizeMb =
+    COMPARISON_MODELS.find((m) => m.id === 'bretagne-whisper-ct2')?.sizeMb ?? 1620;
+  const sizeItems: RankedBarItem[] = sizeModels.map((model) => {
+    const lighterRatio = Math.round(whisperSizeMb / model.sizeMb);
+    return {
+      id: model.id,
+      name: model.name,
+      isOurs: model.family === 'komz',
+      value: model.sizeMb,
+      widthPct: (model.sizeMb / maxSizeMb) * 100,
+      displayValue: formatChartSize(model.sizeMb, locale),
+      badge:
+        model.family === 'komz' && lighterRatio >= 2
+          ? t(locale, 'models.compare.lighterBadge', { ratio: String(lighterRatio) })
+          : undefined,
+    };
+  });
 
   const calloutByTab: Record<ComparisonTab, { badge: string; direction: string }> = {
     selaou: {
       badge: t(locale, 'models.compare.selaouCallout'),
       direction: t(locale, 'models.compare.lowerBetter'),
     },
-    pareto: {
-      badge: t(locale, 'models.compare.paretoCallout'),
-      direction: t(locale, 'models.compare.lowerBetter'),
-    },
     cpu: {
       badge: t(locale, 'models.compare.cpuCallout'),
       direction: t(locale, 'models.compare.higherBetter'),
     },
-    gpu: {
-      badge: t(locale, 'models.compare.gpuCallout'),
-      direction: t(locale, 'models.compare.higherBetter'),
+    size: {
+      badge: t(locale, 'models.compare.sizeCallout'),
+      direction: t(locale, 'models.compare.lowerBetter'),
     },
-    dialects: {
-      badge: t(locale, 'models.compare.dialectsCallout'),
+    pareto: {
+      badge: t(locale, 'models.compare.paretoCallout'),
       direction: t(locale, 'models.compare.lowerBetter'),
     },
   };
 
   return (
     <div
-      data-model-comparison-module
-      className="mt-8 rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:mt-10 sm:p-8"
+      data-model-comparison-module=""
+      className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-8"
     >
-      {/* Editorial header + legend */}
+      {/* Header + Legend */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-[620px]">
+        <div className="max-w-[600px]">
           <h3 className="text-[20px] leading-[1.2] font-semibold tracking-[-0.024em] text-[var(--text-primary)] sm:text-[24px]">
             {t(locale, 'models.compare.title')}
           </h3>
@@ -732,7 +625,7 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
           <span className="inline-flex items-center gap-2">
             <span
               aria-hidden="true"
-              className="h-3 w-3 rounded-[4px] bg-gradient-to-t from-[var(--signature)] to-[var(--signature-mid)]"
+              className="h-3 w-3 rounded-[4px] bg-gradient-to-r from-[var(--signature)] to-[var(--signature-mid)]"
             />
             <span className="font-semibold text-[var(--text-primary)]">
               {t(locale, 'models.compare.legendKomz')}
@@ -748,7 +641,7 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
         </div>
       </div>
 
-      {/* Anthropic / OpenAI-style segmented tab bar (full row) + dynamic sub-toolbar */}
+      {/* Tab bar */}
       <div className="mt-6 flex flex-col gap-3 border-b border-[var(--border)] pb-4">
         <div
           role="tablist"
@@ -778,7 +671,7 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
           })}
         </div>
 
-        {/* Dynamic callout + metric toggle for Selaou */}
+        {/* Dynamic callout + WER/CER toggle */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[11.5px] font-semibold text-[var(--text-on-signature-subtle)]">
@@ -829,17 +722,35 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
         role="tabpanel"
         id={`compare-panel-${activeTab}`}
         aria-labelledby={`compare-tab-${activeTab}`}
-        className="mt-6"
+        className="mt-5"
       >
         {activeTab === 'selaou' && (
-          <VerticalBarChart
-            locale={locale}
+          <ProportionalHorizontalBars
             items={selaouItems}
-            maxValue={selaouMetric === 'wer' ? 60 : 30}
-            ticks={selaouMetric === 'wer' ? [0, 15, 30, 45, 60] : [0, 10, 20, 30]}
-            formatTick={(v) => formatChartPercent(v, locale, 0)}
             selectedId={selectedModel.id}
             onSelect={setSelectedModelId}
+            oursLabel={t(locale, 'models.compare.badgeKomz')}
+            barAttr="comparison"
+          />
+        )}
+
+        {activeTab === 'cpu' && (
+          <ProportionalHorizontalBars
+            items={cpuItems}
+            selectedId={selectedModel.id}
+            onSelect={setSelectedModelId}
+            oursLabel={t(locale, 'models.compare.badgeKomz')}
+            barAttr="comparison"
+          />
+        )}
+
+        {activeTab === 'size' && (
+          <ProportionalHorizontalBars
+            items={sizeItems}
+            selectedId={selectedModel.id}
+            onSelect={setSelectedModelId}
+            oursLabel={t(locale, 'models.compare.badgeKomz')}
+            barAttr="comparison"
           />
         )}
 
@@ -850,43 +761,11 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
             onSelect={setSelectedModelId}
           />
         )}
-
-        {activeTab === 'cpu' && (
-          <VerticalBarChart
-            locale={locale}
-            items={cpuItems}
-            maxValue={150}
-            ticks={[0, 50, 100, 150]}
-            formatTick={(v) => `${v}×`}
-            selectedId={selectedModel.id}
-            onSelect={setSelectedModelId}
-          />
-        )}
-
-        {activeTab === 'gpu' && (
-          <VerticalBarChart
-            locale={locale}
-            items={gpuItems}
-            maxValue={1600}
-            ticks={[0, 400, 800, 1200, 1600]}
-            formatTick={(v) => formatChartSpeed(v, locale)}
-            selectedId={selectedModel.id}
-            onSelect={setSelectedModelId}
-          />
-        )}
-
-        {activeTab === 'dialects' && (
-          <DialectsGroupedChart
-            locale={locale}
-            selectedId={selectedModel.id}
-            onSelect={setSelectedModelId}
-          />
-        )}
       </div>
 
-      {/* Interactive Model Inspector Panel (always visible & SSR-safe) */}
+      {/* Model Inspector Panel */}
       <div
-        data-model-inspector
+        data-model-inspector=""
         className="mt-6 rounded-[20px] bg-[var(--surface-variant)] px-4 py-4 sm:px-5"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -912,11 +791,8 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
                 </span>
               )}
             </div>
-            <p className="mt-0.5 text-[12.5px] text-[var(--text-secondary)]">
-              {selectedModel.architecture}
-              {selectedModel.paramsM !== null ? ` · ${selectedModel.paramsM}M` : ''}
-              {' · '}
-              <span className="font-mono text-[11.5px]">{selectedModel.repo}</span>
+            <p className="mt-0.5 font-mono text-[11.5px] text-[var(--text-secondary)]">
+              {selectedModel.repo}
             </p>
           </div>
 
@@ -938,11 +814,6 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
             </dt>
             <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
               {formatChartSize(selectedModel.sizeMb, locale)}
-              {selectedModel.sizeMbFp16 !== undefined && (
-                <span className="block text-[10.5px] font-normal text-[var(--text-secondary)]">
-                  FP16: {formatChartSize(selectedModel.sizeMbFp16, locale)}
-                </span>
-              )}
             </dd>
           </div>
           <div>
@@ -963,11 +834,6 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
               {selectedModel.speedGpuX !== null
                 ? `${formatChartSpeed(selectedModel.speedGpuX, locale)} RT`
                 : t(locale, 'models.compare.notMeasured')}
-              {selectedModel.speedGpuInt8X !== undefined && (
-                <span className="block text-[10.5px] font-normal text-[var(--text-secondary)]">
-                  INT8: {formatChartSpeed(selectedModel.speedGpuInt8X, locale)} RT
-                </span>
-              )}
             </dd>
           </div>
           <div>
@@ -975,37 +841,13 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
               {t(locale, 'models.compare.specSelaou')}
             </dt>
             <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
-              {formatChartPercent(getEffectiveSelaouWer(selectedModel), locale, 2)} WER ·{' '}
-              {formatChartPercent(getEffectiveSelaouCer(selectedModel), locale, 2)} CER
-              {selectedModel.preferBf16 && selectedModel.selaouWerBf16 !== undefined && (
-                <span className="block text-[10.5px] font-normal text-[var(--text-secondary)]">
-                  INT8: {formatChartPercent(selectedModel.selaouWer, locale, 2)} WER /{' '}
-                  {formatChartPercent(selectedModel.selaouCer, locale, 2)} CER
-                </span>
-              )}
-              {!selectedModel.preferBf16 && selectedModel.selaouWerBf16 !== undefined && (
-                <span className="block text-[10.5px] font-normal text-[var(--text-secondary)]">
-                  BF16: {formatChartPercent(selectedModel.selaouWerBf16, locale, 2)} WER /{' '}
-                  {formatChartPercent(
-                    selectedModel.selaouCerBf16 ?? selectedModel.selaouCer,
-                    locale,
-                    2
-                  )}{' '}
-                  CER
-                </span>
-              )}
-              {selectedModel.selaouWerFp16 !== undefined && (
-                <span className="block text-[10.5px] font-normal text-[var(--text-secondary)]">
-                  FP16: {formatChartPercent(selectedModel.selaouWerFp16, locale, 2)} WER /{' '}
-                  {formatChartPercent(selectedModel.selaouCerFp16 ?? selectedModel.selaouCer, locale, 2)} CER
-                </span>
-              )}
+              {formatChartPercent(getEffectiveSelaouWer(selectedModel), locale, 2)} ·{' '}
+              {formatChartPercent(getEffectiveSelaouCer(selectedModel), locale, 2)}
             </dd>
           </div>
         </dl>
       </div>
 
-      {/* Methodology footnote */}
       <p className="mt-4 text-[12px] leading-[1.55] text-[var(--text-secondary)]">
         {t(locale, 'models.compare.methodology')}
       </p>
@@ -1013,208 +855,7 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
   );
 }
 
-type TroerCompareTab = 'global' | 'breton' | 'brFr' | 'frBr' | 'gallo' | 'tracks';
-
-interface TroerBarItem {
-  system: TroerComparisonSystem;
-  value: number;
-  displayValue: string;
-}
-
-function TroerVerticalBarChart({
-  locale,
-  items,
-  maxValue,
-  ticks,
-  selectedId,
-  onSelect,
-}: {
-  locale: Locale;
-  items: readonly TroerBarItem[];
-  maxValue: number;
-  ticks: readonly number[];
-  selectedId: string;
-  onSelect: (id: string) => void;
-}) {
-  return (
-    <div>
-      {/* Desktop / tablet vertical column chart */}
-      <div className="hidden sm:block">
-        <div className="relative pt-8 pb-2 pl-12">
-          <div className="relative h-[260px]">
-            {ticks.map((tick) => {
-              const bottomPct = (tick / maxValue) * 100;
-              return (
-                <div
-                  key={tick}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-0 left-0 flex items-center"
-                  style={{ bottom: `${bottomPct}%` }}
-                >
-                  <span className="-ml-12 w-10 pr-2 text-right text-[11px] font-medium text-[var(--text-secondary)] tabular-nums">
-                    {formatChartNumber(tick, locale, 0)}
-                  </span>
-                  <div
-                    className={`w-full border-t ${
-                      tick === 0
-                        ? 'border-[var(--border)]'
-                        : 'border-dashed border-[var(--border)]/80'
-                    }`}
-                  />
-                </div>
-              );
-            })}
-
-            <div
-              className="relative z-10 grid h-full items-end gap-2.5 px-2"
-              style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
-            >
-              {items.map(({ system, value, displayValue }) => {
-                const isSynapsr = system.family === 'synapsr';
-                const isSelected = system.id === selectedId;
-                const heightPct =
-                  value <= 0 ? 2 : Math.max(4, Math.min(100, (value / maxValue) * 100));
-
-                return (
-                  <button
-                    key={system.id}
-                    type="button"
-                    data-troer-bar={system.id}
-                    onMouseEnter={() => onSelect(system.id)}
-                    onFocus={() => onSelect(system.id)}
-                    onClick={() => onSelect(system.id)}
-                    aria-pressed={isSelected}
-                    className="group flex h-full cursor-pointer flex-col items-center justify-end focus:outline-none"
-                  >
-                    <span
-                      className={`mb-1.5 text-[11.5px] font-semibold tracking-[-0.015em] whitespace-nowrap tabular-nums transition-transform group-hover:-translate-y-0.5 ${
-                        isSynapsr
-                          ? 'text-[var(--signature)]'
-                          : isSelected
-                            ? 'text-[var(--text-primary)]'
-                            : 'text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      {displayValue}
-                    </span>
-                    <div
-                      className={`komz-bar-rise w-full max-w-[64px] rounded-t-[12px] transition-all duration-200 ${
-                        isSynapsr
-                          ? 'bg-gradient-to-t from-[var(--signature)] to-[var(--signature-mid)] shadow-[0_8px_22px_-8px_rgba(30,136,128,0.45)]'
-                          : value <= 0
-                            ? 'border border-dashed border-[var(--border)] bg-[var(--surface-variant)]'
-                            : 'bg-[var(--text-secondary)]/26 group-hover:bg-[var(--text-secondary)]/40'
-                      } ${
-                        isSelected
-                          ? 'ring-2 ring-[var(--signature)] ring-offset-2 ring-offset-[var(--surface)]'
-                          : ''
-                      }`}
-                      style={{ height: `${heightPct}%` }}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div
-            className="mt-3 grid gap-2.5 px-2"
-            style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
-          >
-            {items.map(({ system }) => {
-              const isSynapsr = system.family === 'synapsr';
-              const isSelected = system.id === selectedId;
-              return (
-                <button
-                  key={system.id}
-                  type="button"
-                  onMouseEnter={() => onSelect(system.id)}
-                  onClick={() => onSelect(system.id)}
-                  className="flex cursor-pointer flex-col items-center text-center focus:outline-none"
-                >
-                  <span
-                    className={`text-[11px] leading-[1.25] tracking-[-0.01em] ${
-                      isSynapsr || isSelected
-                        ? 'font-semibold text-[var(--text-primary)]'
-                        : 'font-medium text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    {system.shortName}
-                  </span>
-                  {isSynapsr && (
-                    <span className="mt-1 rounded-full bg-[var(--signature-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-on-signature-subtle)]">
-                      {t(locale, 'models.troer.compare.badgeSynapsr')}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile horizontal bars */}
-      <div className="space-y-3 sm:hidden">
-        {items.map(({ system, value, displayValue }) => {
-          const isSynapsr = system.family === 'synapsr';
-          const isSelected = system.id === selectedId;
-          const widthPct = value <= 0 ? 0 : Math.max(5, Math.min(100, (value / maxValue) * 100));
-
-          return (
-            <button
-              key={system.id}
-              type="button"
-              data-troer-bar-mobile={system.id}
-              onClick={() => onSelect(system.id)}
-              aria-pressed={isSelected}
-              className={`block w-full cursor-pointer rounded-[16px] px-3.5 py-2.5 text-left transition-colors ${
-                isSelected
-                  ? 'bg-[var(--surface-variant)] ring-1 ring-[var(--signature)]/60'
-                  : 'bg-[var(--surface-variant)]/55'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 text-[13px]">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span
-                    className={`truncate ${
-                      isSynapsr
-                        ? 'font-semibold text-[var(--text-primary)]'
-                        : 'font-medium text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    {system.name}
-                  </span>
-                  {isSynapsr && (
-                    <span className="shrink-0 rounded-full bg-[var(--signature-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-on-signature-subtle)]">
-                      {t(locale, 'models.troer.compare.badgeSynapsr')}
-                    </span>
-                  )}
-                </span>
-                <span
-                  className={`shrink-0 font-semibold tabular-nums ${
-                    isSynapsr ? 'text-[var(--signature)]' : 'text-[var(--text-primary)]'
-                  }`}
-                >
-                  {displayValue}
-                </span>
-              </div>
-              <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg)]">
-                <div
-                  className={`h-full rounded-full ${
-                    isSynapsr
-                      ? 'bg-gradient-to-r from-[var(--signature)] to-[var(--signature-mid)]'
-                      : 'bg-[var(--text-secondary)]/38'
-                  }`}
-                  style={{ width: `${widthPct}%` }}
-                />
-              </div>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
+type TroerCompareTab = 'global' | 'brFr' | 'gallo';
 
 export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
   const [activeTab, setActiveTab] = useState<TroerCompareTab>('global');
@@ -1225,11 +866,8 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
 
   const tabs: ReadonlyArray<{ id: TroerCompareTab; labelKey: TranslationKey }> = [
     { id: 'global', labelKey: 'models.troer.compare.tab.global' },
-    { id: 'breton', labelKey: 'models.troer.compare.tab.breton' },
     { id: 'brFr', labelKey: 'models.troer.compare.tab.brFr' },
-    { id: 'frBr', labelKey: 'models.troer.compare.tab.frBr' },
     { id: 'gallo', labelKey: 'models.troer.compare.tab.gallo' },
-    { id: 'tracks', labelKey: 'models.troer.compare.tab.tracks' },
   ];
 
   const formatScore = (val: number | null, decimals = 2): string => {
@@ -1237,44 +875,66 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
     return formatChartNumber(val, locale, decimals);
   };
 
-  const buildItems = (axis: Exclude<TroerCompareTab, 'tracks'>): TroerBarItem[] => {
+  const buildItems = (axis: TroerCompareTab): RankedBarItem[] => {
     if (axis === 'gallo') {
-      const galloRows: TroerBarItem[] = [
-        ...getTroerRankedSystems('gallo')
-          .filter((s) => s.galloChrf !== null)
-          .map((system) => ({
-            system,
-            value: system.galloChrf!,
-            displayValue: formatChartNumber(system.galloChrf!, locale, 1),
-          })),
-        ...TROER_COMPARISON_SYSTEMS.filter((s) =>
-          ['opab-2026', 'google-translate', 'madlad-400-3b', 'deepl-nllb'].includes(s.id)
-        ).map((system) => ({
-          system,
+      const supported = getTroerRankedSystems('gallo')
+        .filter((s) => s.galloChrf !== null)
+        .map((system, idx): RankedBarItem => ({
+          id: system.id,
+          name: system.name,
+          isOurs: system.family === 'synapsr',
+          value: system.galloChrf!,
+          widthPct: system.galloChrf!,
+          displayValue: `${formatChartNumber(system.galloChrf!, locale, 1)} / 100`,
+          badge: idx === 0 ? t(locale, 'models.compare.bestBadge') : undefined,
+        }));
+
+      const unsupported = TROER_COMPARISON_SYSTEMS.filter((s) =>
+        ['opab-2026', 'google-translate', 'madlad-400-3b', 'deepl-nllb'].includes(s.id)
+      ).map(
+        (system): RankedBarItem => ({
+          id: system.id,
+          name: system.name,
+          isOurs: false,
           value: 0,
+          widthPct: 0,
           displayValue: t(locale, 'models.troer.compare.unsupportedShort'),
-        })),
-      ];
-      return galloRows;
+          unsupported: true,
+        })
+      );
+
+      return [...supported, ...unsupported];
     }
 
-    const decimals = axis === 'global' || axis === 'breton' ? 2 : 1;
-    return getTroerRankedSystems(axis).map((system) => {
-      const rawVal =
-        axis === 'global'
-          ? system.globalChrf
-          : axis === 'breton'
-            ? system.bretonChrf
-            : axis === 'brFr'
-              ? system.brFrChrf
-              : system.frBrChrf;
+    const decimals = axis === 'global' ? 2 : 1;
+    return getTroerRankedSystems(axis).map((system: TroerComparisonSystem, idx): RankedBarItem => {
+      const rawVal = axis === 'global' ? system.globalChrf : system.brFrChrf;
       const val = rawVal ?? 0;
+      const isUnsupported = Boolean(system.unsupported) || rawVal === null;
+
+      let badge: string | undefined;
+      if (idx === 0 && system.id === 'troer-max-v3-peak') {
+        badge =
+          axis === 'global'
+            ? locale === 'en'
+              ? '+7.6 pts vs OPAB · +11.8 vs Google'
+              : '+7,6 pts vs OPAB · +11,8 vs Google'
+            : locale === 'en'
+              ? '+16.6 pts vs OPAB · +25.7 vs Google'
+              : '+16,6 pts vs OPAB · +25,7 vs Google';
+      }
+
       return {
-        system,
+        id: system.id,
+        name: system.name,
+        isOurs: system.family === 'synapsr',
         value: val,
-        displayValue: system.unsupported
+        widthPct: isUnsupported ? 0 : val,
+        displayValue: isUnsupported
           ? t(locale, 'models.troer.compare.unsupportedShort')
-          : formatChartNumber(val, locale, decimals),
+          : `${formatChartNumber(val, locale, decimals)} / 100`,
+        badge,
+        unsupported: isUnsupported,
       };
     });
   };
@@ -1284,52 +944,24 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
       badge: t(locale, 'models.troer.compare.callout.global'),
       direction: t(locale, 'models.troer.compare.higherBetter'),
     },
-    breton: {
-      badge: t(locale, 'models.troer.compare.callout.breton'),
-      direction: t(locale, 'models.troer.compare.higherBetter'),
-    },
     brFr: {
       badge: t(locale, 'models.troer.compare.callout.brFr'),
-      direction: t(locale, 'models.troer.compare.higherBetter'),
-    },
-    frBr: {
-      badge: t(locale, 'models.troer.compare.callout.frBr'),
       direction: t(locale, 'models.troer.compare.higherBetter'),
     },
     gallo: {
       badge: t(locale, 'models.troer.compare.callout.gallo'),
       direction: t(locale, 'models.troer.compare.higherBetter'),
     },
-    tracks: {
-      badge: t(locale, 'models.troer.compare.callout.tracks'),
-      direction: t(locale, 'models.troer.compare.higherBetter'),
-    },
-  };
-
-  const trackLabelKey: Record<(typeof TROER_TRACK_BENCHMARKS)[number]['id'], TranslationKey> = {
-    mutations: 'models.troer.track.mutations',
-    terminology: 'models.troer.track.terminology',
-    peurunvan: 'models.troer.track.peurunvan',
-    oral: 'models.troer.track.oral',
-    gwenedeg: 'models.troer.track.gwenedeg',
-    gallo: 'models.troer.track.gallo',
-  };
-
-  const trackNoteKey: Partial<
-    Record<(typeof TROER_TRACK_BENCHMARKS)[number]['id'], TranslationKey>
-  > = {
-    oral: 'models.troer.track.oralNote',
-    gallo: 'models.troer.track.galloNote',
   };
 
   return (
     <div
-      data-troer-comparison-module
-      className="mt-8 rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:mt-10 sm:p-8"
+      data-troer-comparison-module=""
+      className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-8"
     >
       {/* Header + Legend */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-[640px]">
+        <div className="max-w-[620px]">
           <h3 className="text-[20px] leading-[1.2] font-semibold tracking-[-0.024em] text-[var(--text-primary)] sm:text-[24px]">
             {t(locale, 'models.troer.compare.title')}
           </h3>
@@ -1340,10 +972,7 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
 
         <div className="flex flex-wrap items-center gap-4 text-[12px] font-medium text-[var(--text-secondary)]">
           <span className="inline-flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="h-3 w-3 rounded-[4px] bg-gradient-to-t from-[var(--signature)] to-[var(--signature-mid)]"
-            />
+            <span aria-hidden="true" className="komz-frame-twilight h-3 w-3 rounded-[4px]" />
             <span className="font-semibold text-[var(--text-primary)]">
               {t(locale, 'models.troer.compare.legendSynapsr')}
             </span>
@@ -1358,7 +987,7 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
         </div>
       </div>
 
-      {/* Segmented tab bar */}
+      {/* 3 clean filters */}
       <div className="mt-6 flex flex-col gap-3 border-b border-[var(--border)] pb-4">
         <div
           role="tablist"
@@ -1398,67 +1027,26 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
         </div>
       </div>
 
-      {/* Active panel */}
+      {/* Proportional horizontal bars on 0-100 scale */}
       <div
         role="tabpanel"
         id={`troer-panel-${activeTab}`}
         aria-labelledby={`troer-tab-${activeTab}`}
-        className="mt-6"
+        className="mt-5"
       >
-        {activeTab === 'tracks' ? (
-          <div data-troer-tracks className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            {TROER_TRACK_BENCHMARKS.map((track) => {
-              const noteKey = trackNoteKey[track.id];
-              return (
-                <div
-                  key={track.id}
-                  className="rounded-[20px] bg-[var(--surface-variant)] p-4 sm:p-5"
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-[14px] font-semibold text-[var(--text-primary)]">
-                      {t(locale, trackLabelKey[track.id])}
-                    </span>
-                    <span className="text-[15px] font-semibold text-[var(--signature)] tabular-nums">
-                      {formatChartNumber(track.maxV3, locale, 2)} chrF++
-                    </span>
-                  </div>
-                  <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg)]">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-[var(--signature)] to-[var(--signature-mid)]"
-                      style={{ width: `${Math.min(100, (track.maxV3 / 90) * 100)}%` }}
-                    />
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--text-secondary)] tabular-nums">
-                    <span>
-                      {track.miniV2 !== null
-                        ? `Troer Mini v2 : ${formatChartNumber(track.miniV2, locale, 2)} chrF++`
-                        : 'Troer Max v3 (Peak)'}
-                    </span>
-                    {noteKey && (
-                      <span className="font-medium text-[var(--signature)]">
-                        {t(locale, noteKey)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <TroerVerticalBarChart
-            locale={locale}
-            items={buildItems(activeTab)}
-            maxValue={activeTab === 'gallo' ? 50 : 80}
-            ticks={activeTab === 'gallo' ? [0, 10, 20, 30, 40, 50] : [0, 20, 40, 60, 80]}
-            selectedId={selectedSystem.id}
-            onSelect={setSelectedSystemId}
-          />
-        )}
+        <ProportionalHorizontalBars
+          items={buildItems(activeTab)}
+          selectedId={selectedSystem.id}
+          onSelect={setSelectedSystemId}
+          oursLabel={t(locale, 'models.troer.compare.badgeSynapsr')}
+          barAttr="troer"
+          accentTone="twilight"
+        />
       </div>
 
       {/* Inspector panel */}
       <div
-        data-troer-inspector
+        data-troer-inspector=""
         className="mt-6 rounded-[20px] bg-[var(--surface-variant)] px-4 py-4 sm:px-5"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1479,9 +1067,6 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
                   : t(locale, 'models.troer.compare.badgeExternal')}
               </span>
             </div>
-            <p className="mt-0.5 text-[12.5px] text-[var(--text-secondary)]">
-              {selectedSystem.architecture}
-            </p>
           </div>
 
           {selectedSystem.huggingfaceUrl && (

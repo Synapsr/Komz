@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { t, type Locale } from '../i18n/translations';
 import { getLocalizedPath } from '../lib/router';
 import { getReducedMotionPreference } from '../lib/skyShader';
@@ -34,12 +34,29 @@ export function MomentsSection({ locale, onNavigate }: MomentsSectionProps) {
   const [isPaused, setIsPaused] = useState(false);
   const [userLocked, setUserLocked] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [isInView, setIsInView] = useState(true);
+  const sectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     setReducedMotion(getReducedMotionPreference());
   }, []);
 
-  const effectivelyPaused = isPaused || userLocked || reducedMotion;
+  // Only advance tabs while MomentsSection is actually visible in the viewport
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    setIsInView(false);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setIsInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const effectivelyPaused = isPaused || userLocked || reducedMotion || !isInView;
 
   useEffect(() => {
     if (effectivelyPaused) return;
@@ -100,7 +117,7 @@ export function MomentsSection({ locale, onNavigate }: MomentsSectionProps) {
       title: t(locale, 'moments.media.title'),
       body: t(locale, 'moments.media.body'),
       ctaLabel: t(locale, 'moments.media.cta'),
-      ctaHref: getLocalizedPath(locale, 'models'),
+      ctaHref: getLocalizedPath(locale, 'home', '#models-overview'),
     },
     {
       id: 'cloud' as const,
@@ -257,10 +274,12 @@ out = client.audio.transcriptions.create(
 
   return (
     <section
+      ref={sectionRef}
       id="moments"
       data-moments-section=""
+      data-in-view={isInView ? 'true' : 'false'}
       aria-labelledby="moments-heading"
-      className="mx-auto max-w-[1060px] scroll-mt-20 px-6 py-12 sm:py-18"
+      className="mx-auto max-w-[1060px] scroll-mt-24 px-6 py-12 sm:py-16"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}

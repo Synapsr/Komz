@@ -27,8 +27,9 @@ afterEach(() => {
 });
 
 describe('SkySurface and SkyWord fallbacks & reduced motion', () => {
-  it('falls back cleanly to CSS gradient when WebGL2 is unavailable', () => {
+  it('renders SkySurface CSS fallback when WebGL2 is unavailable and renders SkyWord in pure CSS with zero canvas or rAF', () => {
     mockMatchMedia(false);
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame');
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 
     const { container } = render(
@@ -47,9 +48,11 @@ describe('SkySurface and SkyWord fallbacks & reduced motion', () => {
     expect(surface?.className).toContain('sky-surface-fallback');
 
     expect(word).not.toBeNull();
-    expect(word?.getAttribute('data-sky-state')).toBe('fallback');
+    expect(word?.getAttribute('data-sky-state')).toBe('css');
     expect(word?.className).toContain('sky-word-text');
     expect(word?.textContent).toBe('hors ligne');
+    expect(word?.querySelector('canvas')).toBeNull();
+    expect(rafSpy).not.toHaveBeenCalled();
   });
 
   it('respects prefers-reduced-motion: reduce without scheduling continuous animation', () => {

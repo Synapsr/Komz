@@ -1,6 +1,7 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import {
   TROER_COMPARISON_SYSTEMS,
+  TROER_TRACK_BENCHMARKS,
   formatChartNumber,
 } from '../data/benchmarksComparison';
 import {
@@ -8,7 +9,6 @@ import {
   BENCHMARK_ROWS,
   CATALOG_METRICS,
   HUGGINGFACE_COLLECTION_URL,
-  HUGGINGFACE_ORG_URL,
   LINEUP_SPECS,
   ROADMAP_CATALOG_MODELS,
   TROER_LINEUP_SPECS,
@@ -27,7 +27,6 @@ import {
   CpuIcon,
   GitHubIcon,
   GlobeIcon,
-  MicIcon,
   PhoneIcon,
   RadioWaveIcon,
   ServerIcon,
@@ -37,8 +36,12 @@ import {
   TranslateIcon,
 } from './Icons';
 import { ModelComparisonCharts, TroerComparisonCharts } from './ModelComparisonCharts';
-import { ModelsPillarCards, type ModelPillar } from './ModelsPillarCards';
-import { ModelsPositioningChart } from './ModelsPositioningChart';
+import {
+  MODEL_PILLARS,
+  ModelsPillarSelector,
+  ModelsPillarStage,
+  type ModelPillar,
+} from './ModelsPillarStage';
 import { SiteHeader } from './SiteHeader';
 import { SkySurface } from './SkySurface';
 import { SkyWord } from './SkyWord';
@@ -108,12 +111,18 @@ export function ModelsPage({
     };
   }, []);
 
-  const handleSelectPillar = (pillar: ModelPillar) => {
+  const handleSelectPillar = (pillar: ModelPillar, scrollToStage = false) => {
     setActivePillar(pillar);
     if (typeof window !== 'undefined') {
       const nextUrl = getLocalizedPath(locale, 'models', `#${pillar}`);
       if (`${window.location.pathname}${window.location.hash}` !== nextUrl) {
         window.history.replaceState(null, '', nextUrl);
+      }
+      if (scrollToStage) {
+        const target = document.getElementById('models-stage-top');
+        if (target && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       }
     }
   };
@@ -507,35 +516,39 @@ export function ModelsPage({
     },
   ];
 
-  const compactPillTabs: ReadonlyArray<{
-    id: ModelPillar;
-    icon: typeof MicIcon;
-    label: string;
-    sub: string;
-  }> = [
-    {
-      id: 'stt',
-      icon: MicIcon,
-      label: t(locale, 'models.pillars.stt.title'),
-      sub: 'Komz STT v4',
-    },
-    {
-      id: 'tts',
-      icon: SpeakerWaveIcon,
-      label: t(locale, 'models.pillars.tts.title'),
-      sub: 'Komz-TTS v1',
-    },
-    {
-      id: 'troer',
-      icon: TranslateIcon,
-      label: t(locale, 'models.pillars.troer.title'),
-      sub: 'Troer #1',
-    },
-  ];
+  const nextPillar: ModelPillar =
+    MODEL_PILLARS[(MODEL_PILLARS.indexOf(activePillar) + 1) % MODEL_PILLARS.length];
+  const otherPillar: ModelPillar =
+    MODEL_PILLARS[(MODEL_PILLARS.indexOf(activePillar) + 2) % MODEL_PILLARS.length];
+
+  const pillarTitleMap: Record<ModelPillar, string> = {
+    stt: t(locale, 'models.pillars.stt.title'),
+    tts: t(locale, 'models.pillars.tts.title'),
+    troer: t(locale, 'models.pillars.troer.title'),
+  };
+
+  const troerTrackLabelKey: Record<
+    (typeof TROER_TRACK_BENCHMARKS)[number]['id'],
+    TranslationKey
+  > = {
+    mutations: 'models.troer.track.mutations',
+    terminology: 'models.troer.track.terminology',
+    peurunvan: 'models.troer.track.peurunvan',
+    oral: 'models.troer.track.oral',
+    gwenedeg: 'models.troer.track.gwenedeg',
+    gallo: 'models.troer.track.gallo',
+  };
+
+  const troerTrackNoteKey: Partial<
+    Record<(typeof TROER_TRACK_BENCHMARKS)[number]['id'], TranslationKey>
+  > = {
+    oral: 'models.troer.track.oralNote',
+    gallo: 'models.troer.track.galloNote',
+  };
 
   return (
     <div data-models-page="">
-      {/* Compact airy Sondine × Komz Hero */}
+      {/* Compact Hero with single segmented sliding-pill selector at its base */}
       <section className="px-3 pt-3 sm:px-5 sm:pt-5 lg:px-7 lg:pt-6">
         <div className="relative mx-auto max-w-[1280px]">
           <SkySurface
@@ -553,102 +566,42 @@ export function ModelsPage({
               onNavigate={onNavigate}
             />
 
-            <div className="mx-auto max-w-[820px] px-5 pt-9 pb-10 text-center sm:px-8 sm:pt-12 sm:pb-12">
-              <p className="land-rise inline-flex items-center gap-2 rounded-full border border-white/22 bg-black/15 px-3.5 py-1 text-[11px] font-semibold tracking-[0.09em] text-white/90 uppercase backdrop-blur-md sm:text-[12px]">
+            <div className="mx-auto max-w-[820px] px-4 pt-6 pb-10 text-center sm:px-8 sm:pt-9 sm:pb-12">
+              <p className="land-rise inline-flex items-center gap-2 rounded-full border border-white/22 bg-black/20 px-3.5 py-1 text-[11px] font-semibold tracking-[0.09em] text-white/95 uppercase backdrop-blur-md sm:text-[12px]">
                 {t(locale, 'models.hero.eyebrow')}
               </p>
 
-              <h1 className="land-rise land-delay-1 mx-auto mt-4 max-w-[760px] text-[34px] leading-[1.08] font-semibold tracking-[-0.036em] text-white sm:text-[50px] md:text-[58px]">
+              <h1 className="land-rise land-delay-1 mx-auto mt-3.5 max-w-[740px] text-[30px] leading-[1.08] font-semibold tracking-[-0.036em] text-white sm:text-[46px] md:text-[54px]">
                 {t(locale, 'models.hero.titleBefore')}
                 <SkyWord theme={theme}>{t(locale, 'models.hero.titleHighlight')}</SkyWord>
                 {t(locale, 'models.hero.titleAfter')}
               </h1>
 
-              <p className="land-rise land-delay-2 mx-auto mt-4 max-w-[600px] text-[16px] leading-[1.58] text-white/90 sm:text-[18.5px]">
+              <p className="land-rise land-delay-2 mx-auto mt-3 max-w-[540px] text-[15px] leading-[1.52] text-white/90 sm:text-[17.5px]">
                 {t(locale, 'models.hero.subtitle')}
               </p>
 
-              <div className="land-rise land-delay-3 mt-6 flex flex-wrap items-center justify-center gap-2.5">
-                <a
-                  href={HUGGINGFACE_ORG_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex min-h-[42px] items-center gap-2 rounded-full bg-white px-5 py-2 text-[13.5px] font-semibold text-[#0A0A0B] shadow-[var(--shadow-sm)] transition-colors hover:bg-[#F5F5F7] active:scale-[0.98]"
-                >
-                  <span>{t(locale, 'models.hero.orgCta')}</span>
-                  <ArrowUpRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </a>
-                <a
-                  href={HUGGINGFACE_COLLECTION_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex min-h-[42px] items-center gap-2 rounded-full border border-white/25 bg-white/15 px-5 py-2 text-[13.5px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/24 active:scale-[0.98]"
-                >
-                  <span>{t(locale, 'models.hero.collectionCta')}</span>
-                  <ArrowUpRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </a>
-              </div>
+              {/* Single obvious Apple/Linear-style segmented control */}
+              <ModelsPillarSelector
+                locale={locale}
+                activePillar={activePillar}
+                onSelect={(pillar) => handleSelectPillar(pillar)}
+              />
             </div>
           </SkySurface>
         </div>
       </section>
 
-      {/* 3 Big Interactive Visual Pillar Cards right above the fold */}
+      {/* Single active interactive narrative stage immediately visible above the fold */}
       <section
-        aria-label={t(locale, 'models.families.navLabel')}
-        className="mx-auto max-w-[1160px] px-4 pt-6 sm:px-6 sm:pt-8"
+        id="models-stage-top"
+        aria-label={pillarTitleMap[activePillar]}
+        className="relative z-20 mx-auto -mt-5 max-w-[1060px] scroll-mt-24 px-4 sm:-mt-7 sm:px-6"
       >
-        <ModelsPillarCards
-          locale={locale}
-          activePillar={activePillar}
-          onSelect={handleSelectPillar}
-        />
+        <ModelsPillarStage locale={locale} activePillar={activePillar} />
       </section>
 
-      {/* Synchronized compact 1-click pillar switcher */}
-      <div className="mx-auto max-w-[1060px] px-5 pt-10 sm:px-6 sm:pt-12">
-        <div
-          data-pillar-sync-bar=""
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            {compactPillTabs.map((tab) => {
-              const Icon = tab.icon;
-              const selected = activePillar === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  data-pillar-switch={tab.id}
-                  aria-pressed={selected}
-                  onClick={() => handleSelectPillar(tab.id)}
-                  className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-[13.5px] font-semibold transition-all ${
-                    selected
-                      ? 'bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[var(--shadow-sm)]'
-                      : 'bg-[var(--surface-variant)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{tab.label}</span>
-                  <span
-                    className={`hidden text-[11.5px] font-medium sm:inline ${
-                      selected ? 'opacity-80' : 'opacity-70'
-                    }`}
-                  >
-                    · {tab.sub}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <p className="text-[12.5px] font-medium text-[var(--text-secondary)]">
-            {t(locale, 'models.pillars.switchHint')}
-          </p>
-        </div>
-      </div>
-
-      <div id="lineup" className="scroll-mt-20">
+      <div id="lineup" className="scroll-mt-24">
       {/* Dedicated Pillar Workspace with smooth komz-scene-enter transition */}
       <section
         key={activePillar}
@@ -656,7 +609,7 @@ export function ModelsPage({
         role="tabpanel"
         aria-labelledby={`pillar-tab-${activePillar}`}
         data-active-pillar={activePillar}
-        className="komz-scene-enter mx-auto max-w-[1060px] px-5 pt-8 pb-8 sm:px-6 sm:pt-10 sm:pb-12"
+        className="komz-scene-enter mx-auto max-w-[1060px] px-5 pt-9 pb-8 sm:px-6 sm:pt-12 sm:pb-12"
       >
         {/* Anchor hook for #stt, #tts, #troer */}
         <span id={activePillar} className="sr-only" aria-hidden="true" />
@@ -703,12 +656,9 @@ export function ModelsPage({
           </div>
         </div>
 
-        {/* COUCHE B — Graphiques & visuels « Waouh ! » + Cartes modèles synthétiques */}
+        {/* COUCHE B — Comparatifs proportionnels + Cartes modèles synthétiques */}
         <div className="mt-10 space-y-6 sm:mt-12 sm:space-y-8">
-          {/* Interactive 2D SVG Positioning Quadrant */}
-          <ModelsPositioningChart locale={locale} pillar={activePillar} />
-
-          {/* Pillar-specific interactive bar charts */}
+          {/* Pillar-specific proportional horizontal bar charts */}
           {activePillar === 'stt' && <ModelComparisonCharts locale={locale} />}
           {activePillar === 'tts' && <TtsComparisonCharts locale={locale} />}
           {activePillar === 'troer' && <TroerComparisonCharts locale={locale} />}
@@ -784,13 +734,13 @@ export function ModelsPage({
                           {card.summary}
                         </p>
 
-                        <dl className="mt-5 grid grid-cols-3 gap-1.5 rounded-[18px] bg-[var(--bg)] px-2.5 py-3">
+                        <dl className="mt-5 grid grid-cols-3 gap-2 rounded-[18px] bg-[var(--bg)] px-3 py-3">
                           {spec.kpis.map((kpi, index) => (
                             <div key={kpi.id} className="min-w-0">
-                              <dt className="text-[10.5px] font-medium whitespace-nowrap text-[var(--text-secondary)]">
+                              <dt className="text-[10.5px] leading-[1.3] font-medium text-[var(--text-secondary)]">
                                 {card.kpiLabels[index]}
                               </dt>
-                              <dd className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] whitespace-nowrap text-[var(--text-primary)] tabular-nums">
+                              <dd className="mt-0.5 text-[13px] leading-[1.25] font-semibold tracking-[-0.02em] text-[var(--text-primary)] tabular-nums">
                                 {kpi.value[locale]}
                               </dd>
                             </div>
@@ -812,7 +762,7 @@ export function ModelsPage({
 
                       <div className="mt-6 border-t border-[var(--border)] pt-4">
                         <div className="flex flex-wrap gap-1.5">
-                          {spec.formats.map((format) => (
+                          {spec.formats[locale].map((format) => (
                             <span
                               key={format}
                               className="rounded-full bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] ring-1 ring-[var(--border)]"
@@ -901,13 +851,13 @@ export function ModelsPage({
                           {card.summary}
                         </p>
 
-                        <dl className="mt-5 grid grid-cols-3 gap-1.5 rounded-[18px] bg-[var(--bg)] px-2.5 py-3">
+                        <dl className="mt-5 grid grid-cols-3 gap-2 rounded-[18px] bg-[var(--bg)] px-3 py-3">
                           {spec.kpis.map((kpi, index) => (
                             <div key={kpi.id} className="min-w-0">
-                              <dt className="text-[10.5px] font-medium whitespace-nowrap text-[var(--text-secondary)]">
+                              <dt className="text-[10.5px] leading-[1.3] font-medium text-[var(--text-secondary)]">
                                 {card.kpiLabels[index]}
                               </dt>
-                              <dd className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] whitespace-nowrap text-[var(--text-primary)] tabular-nums sm:text-[13.5px]">
+                              <dd className="mt-0.5 text-[13px] leading-[1.25] font-semibold tracking-[-0.02em] text-[var(--text-primary)] tabular-nums sm:text-[13.5px]">
                                 {kpi.value[locale]}
                               </dd>
                             </div>
@@ -950,9 +900,7 @@ export function ModelsPage({
                                 : 'bg-[var(--bg)] text-[var(--text-primary)] ring-1 ring-[var(--border)] hover:bg-[var(--surface-pressed)]'
                             }`}
                           >
-                            <span>
-                              {t(locale, 'models.lineup.huggingfaceCta')} ({spec.huggingfaceRepo})
-                            </span>
+                            <span>{t(locale, 'models.lineup.huggingfaceCta')}</span>
                             <ArrowUpRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                           </a>
                         </div>
@@ -1018,13 +966,13 @@ export function ModelsPage({
                           {card.summary}
                         </p>
 
-                        <dl className="mt-5 grid grid-cols-3 gap-1.5 rounded-[18px] bg-[var(--bg)] px-2.5 py-3">
+                        <dl className="mt-5 grid grid-cols-3 gap-2 rounded-[18px] bg-[var(--bg)] px-3 py-3">
                           {spec.kpis.map((kpi, index) => (
                             <div key={kpi.id} className="min-w-0">
-                              <dt className="text-[10.5px] font-medium whitespace-nowrap text-[var(--text-secondary)]">
+                              <dt className="text-[10.5px] leading-[1.3] font-medium text-[var(--text-secondary)]">
                                 {card.kpiLabels[index]}
                               </dt>
-                              <dd className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] whitespace-nowrap text-[var(--text-primary)] tabular-nums sm:text-[13.5px]">
+                              <dd className="mt-0.5 text-[13px] leading-[1.25] font-semibold tracking-[-0.02em] text-[var(--text-primary)] tabular-nums sm:text-[13.5px]">
                                 {kpi.value[locale]}
                               </dd>
                             </div>
@@ -1067,9 +1015,7 @@ export function ModelsPage({
                                 : 'bg-[var(--bg)] text-[var(--text-primary)] ring-1 ring-[var(--border)] hover:bg-[var(--surface-pressed)]'
                             }`}
                           >
-                            <span>
-                              {t(locale, 'models.lineup.huggingfaceCta')} ({spec.huggingfaceRepo})
-                            </span>
+                            <span>{t(locale, 'models.lineup.huggingfaceCta')}</span>
                             <ArrowUpRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                           </a>
                         </div>
@@ -1726,10 +1672,85 @@ export function ModelsPage({
                 <p className="mt-3 text-[12.5px] leading-[1.55] text-[var(--text-secondary)]">
                   {t(locale, 'models.troer.compare.methodology')}
                 </p>
+
+                {/* 6 BrezhBench tracks breakdown (researcher detail) */}
+                <div className="mt-6 border-t border-[var(--border)] pt-6">
+                  <h4 className="text-[16px] font-semibold text-[var(--text-primary)]">
+                    {t(locale, 'models.troer.compare.tab.tracks')} · BrezhBench v1
+                  </h4>
+                  <div data-troer-tracks="" className="mt-3 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                    {TROER_TRACK_BENCHMARKS.map((track) => {
+                      const noteKey = troerTrackNoteKey[track.id];
+                      return (
+                        <div
+                          key={track.id}
+                          className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4"
+                        >
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                              {t(locale, troerTrackLabelKey[track.id])}
+                            </span>
+                            <span className="text-[14px] font-semibold text-[var(--signature)] tabular-nums">
+                              {formatChartNumber(track.maxV3, locale, 2)} chrF++
+                            </span>
+                          </div>
+                          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--surface-variant)]">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-[var(--signature)] to-[var(--signature-mid)]"
+                              style={{ width: `${Math.min(100, track.maxV3)}%` }}
+                            />
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--text-secondary)] tabular-nums">
+                            <span>
+                              {track.miniV2 !== null
+                                ? `Troer Mini v2 : ${formatChartNumber(track.miniV2, locale, 2)} chrF++`
+                                : 'Troer Max v3'}
+                            </span>
+                            {noteKey && (
+                              <span className="font-medium text-[var(--signature)]">
+                                {t(locale, noteKey)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             )}
           </div>
         </details>
+
+        {/* Discreet bottom relay link to switch pillars without scrolling back up */}
+        <div
+          data-pillar-relay=""
+          className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-[var(--border)] bg-[var(--surface)] px-5 py-4"
+        >
+          <span className="text-[13px] font-medium text-[var(--text-secondary)]">
+            {t(locale, 'models.stage.relayLabel')}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-pillar-relay-btn={nextPillar}
+              onClick={() => handleSelectPillar(nextPillar, true)}
+              className="group inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-1.5 text-[13px] font-semibold text-[var(--text-on-accent)] transition-all hover:bg-[var(--accent-hover)] active:scale-[0.98]"
+            >
+              <span>{pillarTitleMap[nextPillar]}</span>
+              <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </button>
+            <button
+              type="button"
+              data-pillar-relay-btn={otherPillar}
+              onClick={() => handleSelectPillar(otherPillar, true)}
+              className="group inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full bg-[var(--surface-variant)] px-4 py-1.5 text-[13px] font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-pressed)]"
+            >
+              <span>{pillarTitleMap[otherPillar]}</span>
+              <ArrowRightIcon className="h-3.5 w-3.5 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5" />
+            </button>
+          </div>
+        </div>
       </section>
 
       {/* Cross-pillar Cloud API & Contribution banners */}

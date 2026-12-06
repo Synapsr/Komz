@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AboutPage } from './components/AboutPage';
 import { AboutSection } from './components/AboutSection';
-import { CapabilityMarquee } from './components/CapabilityMarquee';
 import { CloudPage } from './components/CloudPage';
 import { DownloadSection } from './components/DownloadSection';
 import { EditorialStatement } from './components/EditorialStatement';
@@ -13,7 +12,6 @@ import { ModelsPage } from './components/ModelsPage';
 import { MomentsSection } from './components/MomentsSection';
 import { NavPill } from './components/NavPill';
 import { OpenSourceSection } from './components/OpenSourceSection';
-import { SimplicitySection } from './components/SimplicitySection';
 import type { Locale } from './i18n/translations';
 import {
   getInitialLocale,
@@ -230,9 +228,7 @@ export function App({ initialLocale, initialRoute }: AppProps = {}) {
             />
             <EditorialStatement locale={locale} />
             <MomentsSection locale={locale} onNavigate={navigate} />
-            <CapabilityMarquee locale={locale} />
             <HomeModelComparator locale={locale} onNavigate={navigate} />
-            <SimplicitySection locale={locale} />
             <DownloadSection locale={locale} platform={platform} onNavigate={navigate} />
             <OpenSourceSection locale={locale} onNavigate={navigate} />
             <AboutSection locale={locale} onNavigate={navigate} />

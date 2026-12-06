@@ -1,4 +1,3 @@
-import type { MouseEvent } from 'react';
 import { t, type Locale } from '../i18n/translations';
 import {
   DESKTOP_DOWNLOAD_OPTIONS,
@@ -6,11 +5,9 @@ import {
   getDefaultDesktopDownload,
 } from '../lib/downloads';
 import { platformToDownloadGroup, type DetectedPlatform } from '../lib/platform';
-import { getLocalizedPath } from '../lib/router';
 import {
   AndroidIcon,
   AppleIcon,
-  ArrowRightIcon,
   DesktopIcon,
   DownloadIcon,
 } from './Icons';
@@ -21,26 +18,9 @@ export interface DownloadSectionProps {
   onNavigate?: (target: string) => void;
 }
 
-export function DownloadSection({ locale, platform, onNavigate }: DownloadSectionProps) {
+export function DownloadSection({ locale, platform }: DownloadSectionProps) {
   const detectedGroup = platformToDownloadGroup(platform);
   const defaultDesktop = getDefaultDesktopDownload(platform);
-
-  const modelsHref = getLocalizedPath(locale, 'models');
-
-  const handleModelsClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (
-      !onNavigate ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey ||
-      event.button !== 0
-    ) {
-      return;
-    }
-    event.preventDefault();
-    onNavigate(modelsHref);
-  };
 
   const desktopPrimaryLabel = t(locale, 'hero.ctaDownloadPlatform', {
     platform: t(locale, `platform.${defaultDesktop.platform}`),
@@ -50,7 +30,7 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
     <section
       id="download"
       aria-labelledby="download-heading"
-      className="mx-auto max-w-[1060px] scroll-mt-10 px-6 py-14 sm:py-20"
+      className="mx-auto max-w-[1060px] scroll-mt-24 px-6 py-14 sm:py-18"
     >
       <div data-reveal="" className="max-w-[640px]">
         <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
@@ -246,8 +226,8 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
         </article>
       </div>
 
-      {/* Public Breton v3 models highlight with discreet link to /models */}
-      <div className="mt-7 rounded-[22px] bg-[var(--surface-variant)] px-6 py-5 sm:px-7 sm:py-6">
+      {/* Concise voice note without duplicating /models CTA */}
+      <div className="mt-7 rounded-[22px] bg-[var(--surface-variant)] px-6 py-4 sm:px-7">
         <div className="flex items-start gap-3">
           <span
             aria-hidden="true"
@@ -257,17 +237,9 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
             <p className="text-[14px] font-semibold text-[var(--text-primary)]">
               {t(locale, 'download.transparencyTitle')}
             </p>
-            <p className="mt-1 text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+            <p className="mt-0.5 text-[14px] leading-[1.55] text-[var(--text-secondary)]">
               {t(locale, 'download.transparencyBody')}
             </p>
-            <a
-              href={modelsHref}
-              onClick={handleModelsClick}
-              className="group mt-3.5 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--signature)] transition-opacity hover:opacity-85"
-            >
-              <span>{t(locale, 'download.modelsCta')}</span>
-              <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </a>
           </div>
         </div>
       </div>

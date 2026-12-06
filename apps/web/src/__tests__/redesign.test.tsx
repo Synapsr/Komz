@@ -6,7 +6,6 @@ import { EditorialStatement } from '../components/EditorialStatement';
 import { HomeModelComparator } from '../components/HomeModelComparator';
 import { MomentsSection } from '../components/MomentsSection';
 import { CATALOG_METRICS } from '../data/modelsData';
-import { t } from '../i18n/translations';
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -23,7 +22,7 @@ afterEach(() => {
 });
 
 describe('Sondine-inspired interactive redesign', () => {
-  it('reveals the floating NavPill after scrolling past the Hero', () => {
+  it('reveals the floating NavPill after scrolling past the Hero and keeps exact link order parity with SiteHeader plus 1-tap mobile /about', () => {
     const { container } = render(<App />);
     const navPill = container.querySelector('[data-nav-pill]');
     expect(navPill).not.toBeNull();
@@ -34,13 +33,27 @@ describe('Sondine-inspired interactive redesign', () => {
 
     expect(navPill?.getAttribute('data-visible')).toBe('true');
     expect(navPill?.querySelector('a[href="https://console.komz.bzh"]')).not.toBeNull();
+
+    // Exact link order parity between SiteHeader desktop nav and NavPill
+    const headerOrder = Array.from(container.querySelectorAll('header nav a[data-nav-link]')).map(
+      (el) => el.getAttribute('data-nav-link')
+    );
+    const pillOrder = Array.from(navPill?.querySelectorAll('a[data-pill-link]') ?? []).map((el) =>
+      el.getAttribute('data-pill-link')
+    );
+    expect(headerOrder).toEqual(['download', 'models', 'cloud', 'about', 'console']);
+    expect(pillOrder).toEqual(headerOrder);
+
+    // 1-tap mobile navigation strip exposes /about directly at 390px
+    const mobileAbout = container.querySelector('[data-mobile-nav] a[href="/fr/about/"]');
+    expect(mobileAbout).not.toBeNull();
   });
 
   it('switches AppPreview between Voice Keyboard, Mobile App, and Computer and lets visitors pick Breton samples', () => {
     const { container, getByRole, getByTestId } = render(<AppPreview locale="fr" />);
 
     expect(getByTestId('keyboard-preview')).toBeTruthy();
-    expect(container.textContent).toContain('Komz · Hors ligne');
+    expect(container.textContent).toContain('Clavier Komz');
 
     // Switch to Mobile App tab
     fireEvent.click(getByRole('tab', { name: 'Application' }));
@@ -82,38 +95,25 @@ describe('Sondine-inspired interactive redesign', () => {
     expect(container.querySelector('[data-moment-panel="cloud"]')).not.toBeNull();
   });
 
-  it('lets visitors toggle Accuracy / Speed / Lightness in HomeModelComparator and displays the full Breton AI suite (STT v4, Komz-TTS v1, Troer v3)', () => {
+  it('renders 3 device-oriented model cards (zero hardcoded fake bars) and the full Breton AI suite in HomeModelComparator', () => {
     const { container } = render(<HomeModelComparator locale="fr" />);
 
-    // Default: Accuracy -> Max v4 first
-    const defaultRows = Array.from(container.querySelectorAll('[data-comparator-row]')).map((el) =>
-      el.getAttribute('data-comparator-row')
+    const deviceCards = Array.from(container.querySelectorAll('[data-comparator-card]')).map(
+      (el) => el.getAttribute('data-comparator-card')
     );
-    expect(defaultRows).toEqual(['max', 'pro', 'mini']);
+    expect(deviceCards).toEqual(['mini', 'pro', 'max']);
+    expect(container.textContent).toContain(CATALOG_METRICS.miniSize.fr);
+    expect(container.textContent).toContain(CATALOG_METRICS.proCpuSpeed.fr);
+    expect(container.textContent).toContain('Komz Max v4');
+
     expect(container.querySelector('[data-ai-suite]')).not.toBeNull();
     expect(container.querySelectorAll('[data-suite-pillar]')).toHaveLength(3);
     expect(container.textContent).toContain('Komz STT v4');
     expect(container.textContent).toContain('Komz-TTS v1');
     expect(container.textContent).toContain('Troer v3');
-    expect(container.textContent).toContain('61,91 chrF++');
+    expect(container.textContent).toContain('N° 1 · Breton & Gallo');
     expect(container.textContent).not.toContain('Bientôt disponible');
-
-    // Switch to Speed -> Mini v4 first
-    const speedTab = container.querySelector('[data-comparator-metric="speed"]');
-    expect(speedTab).not.toBeNull();
-    fireEvent.click(speedTab!);
-    const speedRows = Array.from(container.querySelectorAll('[data-comparator-row]')).map((el) =>
-      el.getAttribute('data-comparator-row')
-    );
-    expect(speedRows).toEqual(['mini', 'pro', 'max']);
-
-    // Switch to Lightness -> Mini v4 first
-    const lightnessTab = container.querySelector('[data-comparator-metric="lightness"]');
-    expect(lightnessTab).not.toBeNull();
-    fireEvent.click(lightnessTab!);
-    expect(container.textContent).toContain(
-      t('fr', 'comparator.value.miniLightness', { ratio: String(CATALOG_METRICS.sizeRatio) })
-    );
+    expect(container.querySelector('[data-home-cloud-cta]')?.getAttribute('href')).toBe('/fr/cloud/');
   });
 
   it('displays Apple-style marketing proof figures (48× faster, 9× lighter, N° 1, 0 €) in EditorialStatement', () => {

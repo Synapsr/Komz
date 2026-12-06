@@ -44,7 +44,7 @@ describe('AboutSection', () => {
     const { container } = render(<AboutSection locale="en" />);
     const section = container.querySelector('section#about');
     expect(section?.textContent).toContain('Built by Synapsr and Lumy, in Brest.');
-    expect(section?.textContent).toContain('Explore synapse.radios.bzh');
+    expect(section?.textContent).toContain('synapse.radios.bzh');
     expect(section?.textContent).toContain('Annotate on Selaou');
     expect(container.querySelector('[data-about-page-cta]')?.getAttribute('href')).toBe(
       '/en/about/'
@@ -133,10 +133,14 @@ describe('AboutPage (/fr/about/, /br/about/, /en/about/)', () => {
     expect(text).toContain('Diwan');
     expect(text).toContain('SMS');
 
-    // 3 story steps, 3 commitments, 4 ecosystem cards
+    // Editorial founder's letter, manifesto pull-quote, 3 commitments, 4 ecosystem cards, and compact footer (no duplicate bottom CTA)
+    expect(page?.querySelector('[data-editorial-letter]')).not.toBeNull();
+    expect(page?.querySelector('[data-manifesto]')).not.toBeNull();
     expect(page?.querySelectorAll('[data-story-step]')).toHaveLength(3);
     expect(page?.querySelectorAll('[data-commitment]')).toHaveLength(3);
     expect(page?.querySelectorAll('[data-ecosystem-card]')).toHaveLength(4);
+    expect(container.querySelector('footer')?.getAttribute('data-footer-mode')).toBe('compact');
+    expect(container.querySelector('footer [data-footer-full-cta]')).toBeNull();
   });
 
   it('switches AboutPage cleanly between FR, BR, and EN', async () => {

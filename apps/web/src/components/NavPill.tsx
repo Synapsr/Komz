@@ -21,9 +21,8 @@ export interface NavPillProps {
 }
 
 /**
- * Sondine-inspired floating frosted-glass navigation pill.
- * Stays tucked out of sight while the Hero header is in view and glides down
- * smoothly once the visitor scrolls past the Hero band.
+ * Floating frosted-glass navigation pill matching SiteHeader's exact link order:
+ * Download · Models · Cloud & API · About · Console.
  */
 export function NavPill({
   locale,
@@ -84,10 +83,10 @@ export function NavPill({
   const isCloud = route === 'cloud';
   const isAbout = route === 'about';
   const homeHref = getLocalizedPath(locale, 'home');
+  const downloadHref = getLocalizedPath(locale, 'home', '#download');
   const modelsHref = getLocalizedPath(locale, 'models');
   const cloudHref = getLocalizedPath(locale, 'cloud');
   const aboutHref = getLocalizedPath(locale, 'about');
-  const downloadHref = getLocalizedPath(locale, 'home', '#download');
 
   return (
     <div
@@ -108,7 +107,7 @@ export function NavPill({
           href={homeHref}
           tabIndex={visible ? 0 : -1}
           onClick={handleLinkClick(homeHref)}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full py-1 pr-2 pl-1 text-[var(--text-primary)] transition-opacity hover:opacity-80"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full py-1 pr-1.5 pl-1 text-[var(--text-primary)] transition-opacity hover:opacity-80 sm:pr-2"
         >
           <KomzMark size={24} />
           <span className="hidden text-[14.5px] font-semibold tracking-[-0.025em] sm:inline">
@@ -121,14 +120,26 @@ export function NavPill({
           className="hidden h-4 w-px bg-[var(--border)] sm:inline-block"
         />
 
+        {/* Order strictly aligned with SiteHeader: Download -> Models -> Cloud -> About -> Console */}
+        <a
+          href={downloadHref}
+          tabIndex={visible ? 0 : -1}
+          onClick={handleLinkClick(downloadHref)}
+          data-pill-link="download"
+          className="hidden whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-variant)] hover:text-[var(--text-primary)] md:inline-flex"
+        >
+          {t(locale, 'nav.download')}
+        </a>
+
         <a
           href={modelsHref}
           tabIndex={visible ? 0 : -1}
           onClick={handleLinkClick(modelsHref)}
           aria-current={isModels ? 'page' : undefined}
-          className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition-colors sm:px-3 sm:text-[13px] ${
+          data-pill-link="models"
+          className={`whitespace-nowrap rounded-full px-2 py-1.5 text-[12px] font-medium transition-colors sm:px-3 sm:text-[13px] ${
             isModels
-              ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)] font-semibold'
+              ? 'bg-[var(--signature-subtle)] font-semibold text-[var(--text-on-signature-subtle)]'
               : 'text-[var(--text-secondary)] hover:bg-[var(--surface-variant)] hover:text-[var(--text-primary)]'
           }`}
         >
@@ -141,9 +152,10 @@ export function NavPill({
           tabIndex={visible ? 0 : -1}
           onClick={handleLinkClick(cloudHref)}
           aria-current={isCloud ? 'page' : undefined}
-          className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition-colors sm:px-3 sm:text-[13px] ${
+          data-pill-link="cloud"
+          className={`whitespace-nowrap rounded-full px-2 py-1.5 text-[12px] font-medium transition-colors sm:px-3 sm:text-[13px] ${
             isCloud
-              ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)] font-semibold'
+              ? 'bg-[var(--signature-subtle)] font-semibold text-[var(--text-on-signature-subtle)]'
               : 'text-[var(--text-secondary)] hover:bg-[var(--surface-variant)] hover:text-[var(--text-primary)]'
           }`}
         >
@@ -156,22 +168,15 @@ export function NavPill({
           tabIndex={visible ? 0 : -1}
           onClick={handleLinkClick(aboutHref)}
           aria-current={isAbout ? 'page' : undefined}
-          className={`hidden whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors lg:inline-flex ${
+          data-pill-link="about"
+          className={`whitespace-nowrap rounded-full px-2 py-1.5 text-[12px] font-medium transition-colors sm:px-3 sm:text-[13px] ${
             isAbout
-              ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)] font-semibold'
+              ? 'bg-[var(--signature-subtle)] font-semibold text-[var(--text-on-signature-subtle)]'
               : 'text-[var(--text-secondary)] hover:bg-[var(--surface-variant)] hover:text-[var(--text-primary)]'
           }`}
         >
-          {t(locale, 'nav.about')}
-        </a>
-
-        <a
-          href={downloadHref}
-          tabIndex={visible ? 0 : -1}
-          onClick={handleLinkClick(downloadHref)}
-          className="hidden whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-variant)] hover:text-[var(--text-primary)] md:inline-flex"
-        >
-          {t(locale, 'nav.download')}
+          <span className="sm:hidden">{t(locale, 'nav.aboutShort')}</span>
+          <span className="hidden sm:inline">{t(locale, 'nav.about')}</span>
         </a>
 
         <a
@@ -179,7 +184,8 @@ export function NavPill({
           target="_blank"
           rel="noopener noreferrer"
           tabIndex={visible ? 0 : -1}
-          className="group hidden items-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--text-on-accent)] transition-all hover:bg-[var(--accent-hover)] active:scale-[0.98] sm:inline-flex"
+          data-pill-link="console"
+          className="group hidden items-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--text-on-accent)] transition-all hover:bg-[var(--accent-hover)] active:scale-[0.98] lg:inline-flex"
         >
           <span>{t(locale, 'nav.console')}</span>
           <ArrowUpRightIcon className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -189,7 +195,7 @@ export function NavPill({
         <div
           role="group"
           aria-label={t(locale, 'nav.switchLang')}
-          className="ml-0.5 inline-flex shrink-0 items-center rounded-full bg-[var(--surface-variant)] p-0.5 text-[11px] font-semibold"
+          className="ml-0.5 inline-flex shrink-0 items-center rounded-full bg-[var(--surface-variant)] p-0.5 text-[10.5px] font-semibold sm:text-[11px]"
         >
           {SUPPORTED_LOCALES.map((code) => {
             const targetHref = getLocalizedPath(code, route);

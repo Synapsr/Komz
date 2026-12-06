@@ -78,9 +78,9 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     window.history.replaceState(null, '', '/fr/');
     const { container } = render(<App />);
 
-    // OpenSourceSection includes a link to /fr/cloud/
-    const openSourceCloudLink = container.querySelector('#open-source a[href="/fr/cloud/"]');
-    expect(openSourceCloudLink).not.toBeNull();
+    // Home exposes one strong Cloud API CTA inside #models-overview
+    const homeCloudLink = container.querySelector('[data-home-cloud-cta]');
+    expect(homeCloudLink?.getAttribute('href')).toBe('/fr/cloud/');
 
     // Header includes a link to /fr/cloud/
     const headerCloudLink = container.querySelector('header a[href="/fr/cloud/"]');
@@ -138,12 +138,14 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     expect(hrefs).toContain('https://huggingface.co/Synapsr/troer-mini-v2');
     expect(frText).toContain(CATALOG_METRICS.maxGpuFp16Speed.fr);
     expect(frText).toContain(CATALOG_METRICS.maxSelaouWer.fr);
-    expect(frText).toContain(CATALOG_METRICS.maxCv22Wer.fr);
     expect(frText).toContain(CATALOG_METRICS.miniCpuSpeed.fr);
     expect(frText).toContain(CATALOG_METRICS.miniPublicGoldWer.fr);
     expect(frText).toContain(CATALOG_METRICS.proSelaouWer.fr);
     expect(frText).toContain(CATALOG_METRICS.proGpuSpeed.fr);
-    expect(frText).toContain(CATALOG_METRICS.proCpuSpeed.fr);
+    expect(container.querySelector('[data-cloud-models-table]')).not.toBeNull();
+    expect(container.querySelectorAll('[data-cloud-model]')).toHaveLength(5);
+    expect(container.querySelector('footer')?.getAttribute('data-footer-mode')).toBe('compact');
+    expect(container.querySelector('[role="radiogroup"]')).not.toBeNull();
 
     // Switch to Breton
     fireEvent.click(getAllByRole('link', { name: 'BR' })[0]);
@@ -153,7 +155,7 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
       expect(document.title).toBe(t('br', 'cloud.meta.title'));
     });
     expect(container.textContent).toContain('Ar vouezh vrezhonek er produiñ');
-    expect(container.textContent).toContain('Open-weights embannet');
+    expect(container.textContent).toContain('Open-weights · N° 1');
 
     // Switch to English
     fireEvent.click(getAllByRole('link', { name: 'EN' })[0]);
@@ -164,7 +166,7 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     });
     expect(container.textContent).toContain('Breton speech AI in production');
     expect(container.textContent).toContain(CATALOG_METRICS.maxSelaouWer.en);
-    expect(container.textContent).toContain('Open weights live');
+    expect(container.textContent).toContain('Open weights · #1');
     expect(container.textContent).toContain('Troer Max v3 & Mini v2');
   });
 
@@ -231,6 +233,7 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
       target: { value: '1200' },
     });
     fireEvent.click(getByRole('checkbox', { name: /Komz-TTS v1/i }));
+    fireEvent.click(getByRole('checkbox', { name: /Troer v3/i }));
     fireEvent.change(getByLabelText(/Volume estimé & message/i), {
       target: { value: '50 h / mois pour sous-titrage' },
     });
@@ -253,7 +256,7 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
       organization: 'Radio Breizh',
       project_url: 'https://github.com/radio-breizh/transcriber',
       usage_type: 'commercial',
-      models: ['komz-max-v4', 'komz-mini-v4', 'komz-tts-v1'],
+      models: ['komz-max-v4', 'komz-mini-v4', 'komz-tts-v1', 'troer-v3'],
       expected_monthly_minutes: 1200,
       notes: '50 h / mois pour sous-titrage',
     });

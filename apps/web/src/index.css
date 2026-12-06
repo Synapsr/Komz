@@ -601,32 +601,6 @@ body {
   animation-play-state: paused;
 }
 
-/* Smooth infinite marquee with gradient edge mask & hover pause */
-@keyframes komzMarquee {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-.komz-marquee-mask {
-  mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
-}
-
-.komz-marquee-track {
-  display: flex;
-  width: max-content;
-  animation: komzMarquee 36s linear infinite;
-}
-
-.komz-marquee-container:hover .komz-marquee-track,
-.komz-marquee-container:focus-within .komz-marquee-track {
-  animation-play-state: paused;
-}
-
 /* Editorial card hover lift */
 .komz-card-hover {
   transition:
@@ -702,9 +676,9 @@ body {
 
 .komz-frame-sunset {
   background:
-    radial-gradient(ellipse 68% 82% at 8% 52%, rgba(235, 134, 48, 0.96) 0%, rgba(238, 174, 114, 0.62) 44%, transparent 72%),
-    radial-gradient(ellipse 72% 84% at 92% 48%, rgba(18, 132, 168, 0.96) 0%, rgba(78, 176, 204, 0.6) 46%, transparent 74%),
-    linear-gradient(112deg, #e28336 0%, #ecc5a4 46%, #88cde0 72%, #1787ad 100%);
+    radial-gradient(ellipse 68% 82% at 8% 52%, rgba(154, 59, 16, 0.96) 0%, rgba(128, 52, 24, 0.58) 44%, transparent 72%),
+    radial-gradient(ellipse 72% 84% at 92% 48%, rgba(14, 88, 116, 0.96) 0%, rgba(20, 102, 130, 0.56) 46%, transparent 74%),
+    linear-gradient(112deg, #9a3b10 0%, #6e3422 46%, #1b5670 74%, #0e5874 100%);
 }
 
 .komz-frame-twilight {
@@ -730,9 +704,9 @@ body {
 
 [data-theme="dark"] .komz-frame-sunset {
   background:
-    radial-gradient(ellipse 68% 82% at 8% 52%, rgba(214, 114, 38, 0.92) 0%, rgba(214, 152, 92, 0.45) 44%, transparent 72%),
-    radial-gradient(ellipse 72% 84% at 92% 48%, rgba(16, 122, 156, 0.92) 0%, rgba(56, 148, 176, 0.45) 46%, transparent 74%),
-    linear-gradient(112deg, #b86224 0%, #7d685c 46%, #2f6c82 74%, #0f6b8c 100%);
+    radial-gradient(ellipse 68% 82% at 8% 52%, rgba(140, 52, 14, 0.95) 0%, rgba(112, 46, 22, 0.5) 44%, transparent 72%),
+    radial-gradient(ellipse 72% 84% at 92% 48%, rgba(12, 73, 98, 0.95) 0%, rgba(18, 86, 112, 0.5) 46%, transparent 74%),
+    linear-gradient(112deg, #8c340e 0%, #5a2b20 46%, #184a60 74%, #0c4962 100%);
 }
 
 /* Tactile fine grain overlay for colored gradient backdrops */
@@ -762,7 +736,7 @@ body {
 }
 
 .komz-stat-sunset {
-  background-image: linear-gradient(125deg, #d96b27 0%, #ea933c 52%, #1889ad 100%);
+  background-image: linear-gradient(125deg, #9a3e0d 0%, #b44c12 52%, #0d5e7a 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -787,7 +761,7 @@ body {
 }
 
 [data-theme="dark"] .komz-stat-sunset {
-  background-image: linear-gradient(125deg, #f5a25d 0%, #fbd093 52%, #6fd0eb 100%);
+  background-image: linear-gradient(125deg, #fb923c 0%, #fdba74 52%, #67e8f9 100%);
 }
 
 [data-theme="dark"] .komz-stat-twilight {
@@ -798,9 +772,9 @@ body {
   background-image: linear-gradient(125deg, #5eead4 0%, #86efac 55%, #bef264 100%);
 }
 
-/* Sondine-style amber-to-teal numbered index */
+/* Sondine-style amber-to-teal numbered index (WCAG AA compliant) */
 .komz-step-num {
-  background-image: linear-gradient(120deg, #df8535 0%, #15938d 100%);
+  background-image: linear-gradient(120deg, #9a3e0d 0%, #0b5e58 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -849,7 +823,6 @@ body {
   .land-sky-in,
   .land-rise,
   .land-progress,
-  .komz-marquee-track,
   .komz-bar-rise,
   .komz-bar-expand,
   .komz-point-pulse {

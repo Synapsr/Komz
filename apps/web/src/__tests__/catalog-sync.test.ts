@@ -48,16 +48,35 @@ describe('catalog synchronization and static serving config', () => {
     const parsed = JSON.parse(publicModelsCatalogRaw) as {
       brand: string;
       huggingface_collection: string;
+      huggingface_org: string;
       models: Array<{ id: string; status: string; recommended: boolean; huggingface_url?: string }>;
+      tts_models: Array<{ id: string; status: string; huggingface_url: string }>;
+      translation_models: Array<{ id: string; status: string; huggingface_url: string }>;
+      translation_benchmark_suite: { leaderboard: Array<{ id: string; global_chrf: number }> };
     };
     expect(parsed.brand).toBe('Komz');
     expect(parsed.huggingface_collection).toMatch(/^https:\/\/huggingface\.co\/collections\/Synapsr\//);
+    expect(parsed.huggingface_org).toBe('https://huggingface.co/Synapsr');
 
     const available = parsed.models.filter((m) => m.status === 'available');
     expect(available.map((m) => m.id)).toEqual(['komz-mini-v4', 'komz-pro-v4', 'komz-max-v4']);
     for (const model of available) {
       expect(model.huggingface_url).toMatch(/^https:\/\/huggingface\.co\/Synapsr\/komz-/);
     }
+
+    expect(parsed.tts_models.map((m) => m.id)).toEqual(['komz-tts-max-v1', 'komz-tts-mini-v1']);
+    for (const tts of parsed.tts_models) {
+      expect(tts.status).toBe('available');
+      expect(tts.huggingface_url).toMatch(/^https:\/\/huggingface\.co\/Synapsr\/komz-tts-/);
+    }
+
+    expect(parsed.translation_models.map((m) => m.id)).toEqual(['troer-max-v3', 'troer-mini-v2']);
+    for (const tr of parsed.translation_models) {
+      expect(tr.status).toBe('available');
+      expect(tr.huggingface_url).toMatch(/^https:\/\/huggingface\.co\/Synapsr\/troer-/);
+    }
+    expect(parsed.translation_benchmark_suite.leaderboard[0]?.id).toBe('troer-max-v3-peak');
+    expect(parsed.translation_benchmark_suite.leaderboard[0]?.global_chrf).toBe(61.91);
 
     const legacy = parsed.models.filter((m) => m.status === 'legacy');
     expect(legacy.map((m) => m.id)).toContain('komz-mini-v3');

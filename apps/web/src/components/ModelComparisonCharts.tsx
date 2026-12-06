@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import {
   COMPARISON_MODELS,
+  TROER_COMPARISON_SYSTEMS,
+  TROER_TRACK_BENCHMARKS,
+  formatChartNumber,
   formatChartPercent,
   formatChartSize,
   formatChartSpeed,
@@ -15,7 +18,9 @@ import {
   getGpuSpeedModels,
   getParetoFrontierModels,
   getSelaouRankedModels,
+  getTroerRankedSystems,
   type ComparisonModel,
+  type TroerComparisonSystem,
 } from '../data/benchmarksComparison';
 import { t, type Locale, type TranslationKey } from '../i18n/translations';
 import { ArrowUpRightIcon } from './Icons';
@@ -1003,6 +1008,543 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
       {/* Methodology footnote */}
       <p className="mt-4 text-[12px] leading-[1.55] text-[var(--text-secondary)]">
         {t(locale, 'models.compare.methodology')}
+      </p>
+    </div>
+  );
+}
+
+type TroerCompareTab = 'global' | 'breton' | 'brFr' | 'frBr' | 'gallo' | 'tracks';
+
+interface TroerBarItem {
+  system: TroerComparisonSystem;
+  value: number;
+  displayValue: string;
+}
+
+function TroerVerticalBarChart({
+  locale,
+  items,
+  maxValue,
+  ticks,
+  selectedId,
+  onSelect,
+}: {
+  locale: Locale;
+  items: readonly TroerBarItem[];
+  maxValue: number;
+  ticks: readonly number[];
+  selectedId: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <div>
+      {/* Desktop / tablet vertical column chart */}
+      <div className="hidden sm:block">
+        <div className="relative pt-8 pb-2 pl-12">
+          <div className="relative h-[260px]">
+            {ticks.map((tick) => {
+              const bottomPct = (tick / maxValue) * 100;
+              return (
+                <div
+                  key={tick}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-0 left-0 flex items-center"
+                  style={{ bottom: `${bottomPct}%` }}
+                >
+                  <span className="-ml-12 w-10 pr-2 text-right text-[11px] font-medium text-[var(--text-secondary)] tabular-nums">
+                    {formatChartNumber(tick, locale, 0)}
+                  </span>
+                  <div
+                    className={`w-full border-t ${
+                      tick === 0
+                        ? 'border-[var(--border)]'
+                        : 'border-dashed border-[var(--border)]/80'
+                    }`}
+                  />
+                </div>
+              );
+            })}
+
+            <div
+              className="relative z-10 grid h-full items-end gap-2.5 px-2"
+              style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+            >
+              {items.map(({ system, value, displayValue }) => {
+                const isSynapsr = system.family === 'synapsr';
+                const isSelected = system.id === selectedId;
+                const heightPct =
+                  value <= 0 ? 2 : Math.max(4, Math.min(100, (value / maxValue) * 100));
+
+                return (
+                  <button
+                    key={system.id}
+                    type="button"
+                    data-troer-bar={system.id}
+                    onMouseEnter={() => onSelect(system.id)}
+                    onFocus={() => onSelect(system.id)}
+                    onClick={() => onSelect(system.id)}
+                    aria-pressed={isSelected}
+                    className="group flex h-full cursor-pointer flex-col items-center justify-end focus:outline-none"
+                  >
+                    <span
+                      className={`mb-1.5 text-[11.5px] font-semibold tracking-[-0.015em] whitespace-nowrap tabular-nums transition-transform group-hover:-translate-y-0.5 ${
+                        isSynapsr
+                          ? 'text-[var(--signature)]'
+                          : isSelected
+                            ? 'text-[var(--text-primary)]'
+                            : 'text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {displayValue}
+                    </span>
+                    <div
+                      className={`w-full max-w-[64px] rounded-t-[12px] transition-all duration-200 ${
+                        isSynapsr
+                          ? 'bg-gradient-to-t from-[var(--signature)] to-[var(--signature-mid)] shadow-[0_8px_22px_-8px_rgba(30,136,128,0.45)]'
+                          : value <= 0
+                            ? 'border border-dashed border-[var(--border)] bg-[var(--surface-variant)]'
+                            : 'bg-[var(--text-secondary)]/26 group-hover:bg-[var(--text-secondary)]/40'
+                      } ${
+                        isSelected
+                          ? 'ring-2 ring-[var(--signature)] ring-offset-2 ring-offset-[var(--surface)]'
+                          : ''
+                      }`}
+                      style={{ height: `${heightPct}%` }}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            className="mt-3 grid gap-2.5 px-2"
+            style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+          >
+            {items.map(({ system }) => {
+              const isSynapsr = system.family === 'synapsr';
+              const isSelected = system.id === selectedId;
+              return (
+                <button
+                  key={system.id}
+                  type="button"
+                  onMouseEnter={() => onSelect(system.id)}
+                  onClick={() => onSelect(system.id)}
+                  className="flex cursor-pointer flex-col items-center text-center focus:outline-none"
+                >
+                  <span
+                    className={`text-[11px] leading-[1.25] tracking-[-0.01em] ${
+                      isSynapsr || isSelected
+                        ? 'font-semibold text-[var(--text-primary)]'
+                        : 'font-medium text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {system.shortName}
+                  </span>
+                  {isSynapsr && (
+                    <span className="mt-1 rounded-full bg-[var(--signature-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-on-signature-subtle)]">
+                      {t(locale, 'models.troer.compare.badgeSynapsr')}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile horizontal bars */}
+      <div className="space-y-3 sm:hidden">
+        {items.map(({ system, value, displayValue }) => {
+          const isSynapsr = system.family === 'synapsr';
+          const isSelected = system.id === selectedId;
+          const widthPct = value <= 0 ? 0 : Math.max(5, Math.min(100, (value / maxValue) * 100));
+
+          return (
+            <button
+              key={system.id}
+              type="button"
+              data-troer-bar-mobile={system.id}
+              onClick={() => onSelect(system.id)}
+              aria-pressed={isSelected}
+              className={`block w-full cursor-pointer rounded-[16px] px-3.5 py-2.5 text-left transition-colors ${
+                isSelected
+                  ? 'bg-[var(--surface-variant)] ring-1 ring-[var(--signature)]/60'
+                  : 'bg-[var(--surface-variant)]/55'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 text-[13px]">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span
+                    className={`truncate ${
+                      isSynapsr
+                        ? 'font-semibold text-[var(--text-primary)]'
+                        : 'font-medium text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {system.name}
+                  </span>
+                  {isSynapsr && (
+                    <span className="shrink-0 rounded-full bg-[var(--signature-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-on-signature-subtle)]">
+                      {t(locale, 'models.troer.compare.badgeSynapsr')}
+                    </span>
+                  )}
+                </span>
+                <span
+                  className={`shrink-0 font-semibold tabular-nums ${
+                    isSynapsr ? 'text-[var(--signature)]' : 'text-[var(--text-primary)]'
+                  }`}
+                >
+                  {displayValue}
+                </span>
+              </div>
+              <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg)]">
+                <div
+                  className={`h-full rounded-full ${
+                    isSynapsr
+                      ? 'bg-gradient-to-r from-[var(--signature)] to-[var(--signature-mid)]'
+                      : 'bg-[var(--text-secondary)]/38'
+                  }`}
+                  style={{ width: `${widthPct}%` }}
+                />
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
+  const [activeTab, setActiveTab] = useState<TroerCompareTab>('global');
+  const [selectedSystemId, setSelectedSystemId] = useState<string>('troer-max-v3-peak');
+
+  const selectedSystem =
+    TROER_COMPARISON_SYSTEMS.find((s) => s.id === selectedSystemId) ?? TROER_COMPARISON_SYSTEMS[0];
+
+  const tabs: ReadonlyArray<{ id: TroerCompareTab; labelKey: TranslationKey }> = [
+    { id: 'global', labelKey: 'models.troer.compare.tab.global' },
+    { id: 'breton', labelKey: 'models.troer.compare.tab.breton' },
+    { id: 'brFr', labelKey: 'models.troer.compare.tab.brFr' },
+    { id: 'frBr', labelKey: 'models.troer.compare.tab.frBr' },
+    { id: 'gallo', labelKey: 'models.troer.compare.tab.gallo' },
+    { id: 'tracks', labelKey: 'models.troer.compare.tab.tracks' },
+  ];
+
+  const formatScore = (val: number | null, decimals = 2): string => {
+    if (val === null) return '—';
+    return formatChartNumber(val, locale, decimals);
+  };
+
+  const buildItems = (axis: Exclude<TroerCompareTab, 'tracks'>): TroerBarItem[] => {
+    if (axis === 'gallo') {
+      const galloRows: TroerBarItem[] = [
+        ...getTroerRankedSystems('gallo')
+          .filter((s) => s.galloChrf !== null)
+          .map((system) => ({
+            system,
+            value: system.galloChrf!,
+            displayValue: formatChartNumber(system.galloChrf!, locale, 1),
+          })),
+        ...TROER_COMPARISON_SYSTEMS.filter((s) =>
+          ['opab-2026', 'google-translate', 'madlad-400-3b', 'deepl-nllb'].includes(s.id)
+        ).map((system) => ({
+          system,
+          value: 0,
+          displayValue: t(locale, 'models.troer.compare.unsupportedShort'),
+        })),
+      ];
+      return galloRows;
+    }
+
+    const decimals = axis === 'global' || axis === 'breton' ? 2 : 1;
+    return getTroerRankedSystems(axis).map((system) => {
+      const rawVal =
+        axis === 'global'
+          ? system.globalChrf
+          : axis === 'breton'
+            ? system.bretonChrf
+            : axis === 'brFr'
+              ? system.brFrChrf
+              : system.frBrChrf;
+      const val = rawVal ?? 0;
+      return {
+        system,
+        value: val,
+        displayValue: system.unsupported
+          ? t(locale, 'models.troer.compare.unsupportedShort')
+          : formatChartNumber(val, locale, decimals),
+      };
+    });
+  };
+
+  const calloutByTab: Record<TroerCompareTab, { badge: string; direction: string }> = {
+    global: {
+      badge: t(locale, 'models.troer.compare.callout.global'),
+      direction: t(locale, 'models.troer.compare.higherBetter'),
+    },
+    breton: {
+      badge: t(locale, 'models.troer.compare.callout.breton'),
+      direction: t(locale, 'models.troer.compare.higherBetter'),
+    },
+    brFr: {
+      badge: t(locale, 'models.troer.compare.callout.brFr'),
+      direction: t(locale, 'models.troer.compare.higherBetter'),
+    },
+    frBr: {
+      badge: t(locale, 'models.troer.compare.callout.frBr'),
+      direction: t(locale, 'models.troer.compare.higherBetter'),
+    },
+    gallo: {
+      badge: t(locale, 'models.troer.compare.callout.gallo'),
+      direction: t(locale, 'models.troer.compare.higherBetter'),
+    },
+    tracks: {
+      badge: t(locale, 'models.troer.compare.callout.tracks'),
+      direction: t(locale, 'models.troer.compare.higherBetter'),
+    },
+  };
+
+  const trackLabelKey: Record<(typeof TROER_TRACK_BENCHMARKS)[number]['id'], TranslationKey> = {
+    mutations: 'models.troer.track.mutations',
+    terminology: 'models.troer.track.terminology',
+    peurunvan: 'models.troer.track.peurunvan',
+    oral: 'models.troer.track.oral',
+    gwenedeg: 'models.troer.track.gwenedeg',
+    gallo: 'models.troer.track.gallo',
+  };
+
+  const trackNoteKey: Partial<
+    Record<(typeof TROER_TRACK_BENCHMARKS)[number]['id'], TranslationKey>
+  > = {
+    oral: 'models.troer.track.oralNote',
+    gallo: 'models.troer.track.galloNote',
+  };
+
+  return (
+    <div
+      data-troer-comparison-module
+      className="mt-8 rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:mt-10 sm:p-8"
+    >
+      {/* Header + Legend */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-[640px]">
+          <h3 className="text-[20px] leading-[1.2] font-semibold tracking-[-0.024em] text-[var(--text-primary)] sm:text-[24px]">
+            {t(locale, 'models.troer.compare.title')}
+          </h3>
+          <p className="mt-1.5 text-[14px] leading-[1.55] text-[var(--text-secondary)]">
+            {t(locale, 'models.troer.compare.subtitle')}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 text-[12px] font-medium text-[var(--text-secondary)]">
+          <span className="inline-flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="h-3 w-3 rounded-[4px] bg-gradient-to-t from-[var(--signature)] to-[var(--signature-mid)]"
+            />
+            <span className="font-semibold text-[var(--text-primary)]">
+              {t(locale, 'models.troer.compare.legendSynapsr')}
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="h-3 w-3 rounded-[4px] bg-[var(--text-secondary)]/35"
+            />
+            <span>{t(locale, 'models.troer.compare.legendExternal')}</span>
+          </span>
+        </div>
+      </div>
+
+      {/* Segmented tab bar */}
+      <div className="mt-6 flex flex-col gap-3 border-b border-[var(--border)] pb-4">
+        <div
+          role="tablist"
+          aria-label={t(locale, 'models.troer.compare.tablistLabel')}
+          className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+        >
+          {tabs.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                id={`troer-tab-${tab.id}`}
+                aria-selected={active}
+                aria-controls={`troer-panel-${tab.id}`}
+                onClick={() => setActiveTab(tab.id)}
+                className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap transition-colors ${
+                  active
+                    ? 'bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[var(--shadow-sm)]'
+                    : 'bg-[var(--surface-variant)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {t(locale, tab.labelKey)}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[11.5px] font-semibold text-[var(--text-on-signature-subtle)]">
+            {calloutByTab[activeTab].badge}
+          </span>
+          <span className="text-[11.5px] font-medium text-[var(--text-secondary)]">
+            {calloutByTab[activeTab].direction}
+          </span>
+        </div>
+      </div>
+
+      {/* Active panel */}
+      <div
+        role="tabpanel"
+        id={`troer-panel-${activeTab}`}
+        aria-labelledby={`troer-tab-${activeTab}`}
+        className="mt-6"
+      >
+        {activeTab === 'tracks' ? (
+          <div data-troer-tracks className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            {TROER_TRACK_BENCHMARKS.map((track) => {
+              const noteKey = trackNoteKey[track.id];
+              return (
+                <div
+                  key={track.id}
+                  className="rounded-[20px] bg-[var(--surface-variant)] p-4 sm:p-5"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-[14px] font-semibold text-[var(--text-primary)]">
+                      {t(locale, trackLabelKey[track.id])}
+                    </span>
+                    <span className="text-[15px] font-semibold text-[var(--signature)] tabular-nums">
+                      {formatChartNumber(track.maxV3, locale, 2)} chrF++
+                    </span>
+                  </div>
+                  <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg)]">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[var(--signature)] to-[var(--signature-mid)]"
+                      style={{ width: `${Math.min(100, (track.maxV3 / 90) * 100)}%` }}
+                    />
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--text-secondary)] tabular-nums">
+                    <span>
+                      {track.miniV2 !== null
+                        ? `Troer Mini v2 : ${formatChartNumber(track.miniV2, locale, 2)} chrF++`
+                        : 'Troer Max v3 (Peak)'}
+                    </span>
+                    {noteKey && (
+                      <span className="font-medium text-[var(--signature)]">
+                        {t(locale, noteKey)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <TroerVerticalBarChart
+            locale={locale}
+            items={buildItems(activeTab)}
+            maxValue={activeTab === 'gallo' ? 50 : 80}
+            ticks={activeTab === 'gallo' ? [0, 10, 20, 30, 40, 50] : [0, 20, 40, 60, 80]}
+            selectedId={selectedSystem.id}
+            onSelect={setSelectedSystemId}
+          />
+        )}
+      </div>
+
+      {/* Inspector panel */}
+      <div
+        data-troer-inspector
+        className="mt-6 rounded-[20px] bg-[var(--surface-variant)] px-4 py-4 sm:px-5"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[15px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
+                {selectedSystem.name}
+              </span>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  selectedSystem.family === 'synapsr'
+                    ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]'
+                    : 'bg-[var(--bg)] text-[var(--text-secondary)] ring-1 ring-[var(--border)]'
+                }`}
+              >
+                {selectedSystem.family === 'synapsr'
+                  ? t(locale, 'models.troer.compare.badgeSynapsr')
+                  : t(locale, 'models.troer.compare.badgeExternal')}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[12.5px] text-[var(--text-secondary)]">
+              {selectedSystem.architecture}
+            </p>
+          </div>
+
+          {selectedSystem.huggingfaceUrl && (
+            <a
+              href={selectedSystem.huggingfaceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-[var(--bg)] px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--text-primary)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--surface-pressed)] sm:self-center"
+            >
+              <span>{t(locale, 'models.compare.openHfRepo')}</span>
+              <ArrowUpRightIcon className="h-3.5 w-3.5 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </a>
+          )}
+        </div>
+
+        <dl className="mt-3.5 grid grid-cols-2 gap-2.5 border-t border-[var(--border)] pt-3.5 text-[12.5px] tabular-nums sm:grid-cols-5">
+          <div>
+            <dt className="text-[11px] font-medium text-[var(--text-secondary)]">
+              {t(locale, 'models.troer.table.global')}
+            </dt>
+            <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
+              {selectedSystem.unsupported
+                ? t(locale, 'models.troer.compare.unsupportedShort')
+                : formatScore(selectedSystem.globalChrf, 2)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[11px] font-medium text-[var(--text-secondary)]">
+              {t(locale, 'models.troer.table.breton')}
+            </dt>
+            <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
+              {selectedSystem.unsupported
+                ? t(locale, 'models.troer.compare.unsupportedShort')
+                : formatScore(selectedSystem.bretonChrf, 2)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[11px] font-medium text-[var(--text-secondary)]">BR → FR</dt>
+            <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
+              {formatScore(selectedSystem.brFrChrf, 1)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[11px] font-medium text-[var(--text-secondary)]">FR → BR</dt>
+            <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
+              {formatScore(selectedSystem.frBrChrf, 1)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[11px] font-medium text-[var(--text-secondary)]">
+              {t(locale, 'models.troer.table.gallo')}
+            </dt>
+            <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
+              {selectedSystem.galloChrf !== null
+                ? formatScore(selectedSystem.galloChrf, 1)
+                : t(locale, 'models.troer.compare.unsupportedShort')}
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <p className="mt-4 text-[12px] leading-[1.55] text-[var(--text-secondary)]">
+        {t(locale, 'models.troer.compare.methodology')}
       </p>
     </div>
   );

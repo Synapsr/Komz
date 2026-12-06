@@ -124,9 +124,9 @@ describe('SSR prerendering, SEO head tags, and Schema.org JSON-LD', () => {
     en: 'Download',
   };
   const expectedModelsCopy: Record<Locale, string> = {
-    fr: 'Trois modèles ouverts',
-    br: 'Tri fatrom digor',
-    en: 'Three open models',
+    fr: 'Trois familles ouvertes',
+    br: 'Teir familh digor',
+    en: 'Three open model families',
   };
   const expectedCloudCopy: Record<Locale, string> = {
     fr: 'api.komz.bzh',
@@ -281,12 +281,40 @@ describe('SEO and GEO static assets', () => {
     expect(llmsTxt).toContain('https://huggingface.co/Synapsr/komz-mini-v4');
     expect(llmsTxt).toContain('Komz Pro v4');
     expect(llmsTxt).toContain('https://huggingface.co/Synapsr/komz-pro-v4');
+    expect(llmsTxt).toContain('Komz-TTS Max v1');
+    expect(llmsTxt).toContain('https://huggingface.co/Synapsr/komz-tts-max-v1');
+    expect(llmsTxt).toContain('Komz-TTS Mini v1');
+    expect(llmsTxt).toContain('https://huggingface.co/Synapsr/komz-tts-mini-v1');
+    expect(llmsTxt).toContain('Troer Max v3');
+    expect(llmsTxt).toContain('https://huggingface.co/Synapsr/troer-max-v3');
+    expect(llmsTxt).toContain('Troer Mini v2');
+    expect(llmsTxt).toContain('https://huggingface.co/Synapsr/troer-mini-v2');
+    expect(llmsTxt).toContain('61.91 chrF++');
+    expect(llmsTxt).toContain('86.3 / 100');
 
     expect(llmsFullTxt).toContain('Komz Mini v4');
     expect(llmsFullTxt).toContain('Komz Pro v4');
     expect(llmsFullTxt).toContain('Komz Mini v3');
     expect(llmsFullTxt).toContain('Komz Pro v3');
     expect(llmsFullTxt).toContain('Komz Max v4');
+    expect(llmsFullTxt).toContain('Komz-TTS Max v1');
+    expect(llmsFullTxt).toContain('Komz-TTS Mini v1');
+    expect(llmsFullTxt).toContain('Troer Max v3');
+    expect(llmsFullTxt).toContain('Troer Mini v2');
+    expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-tts-max-v1');
+    expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-tts-mini-v1');
+    expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/troer-max-v3');
+    expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/troer-mini-v2');
+    expect(llmsFullTxt).toContain('86.3 / 100');
+    expect(llmsFullTxt).toContain('10.29% WER');
+    expect(llmsFullTxt).toContain('0.826');
+    expect(llmsFullTxt).toContain('418 MB');
+    expect(llmsFullTxt).toContain('61.91');
+    expect(llmsFullTxt).toContain('65.68');
+    expect(llmsFullTxt).toContain('41.38');
+    expect(llmsFullTxt).toContain('48.44');
+    expect(llmsFullTxt).toContain('Portail OPAB (éd. 2026)');
+    expect(llmsFullTxt).toContain('Google Translate');
     expect(llmsFullTxt).toContain('https://api.komz.bzh');
     expect(llmsFullTxt).toContain('https://console.komz.bzh');
     expect(llmsFullTxt).toContain('https://komz.bzh/fr/cloud/');

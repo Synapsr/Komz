@@ -76,6 +76,101 @@ export interface CatalogModel {
   recommended_for?: readonly string[];
 }
 
+export interface TtsModelBenchmarks {
+  composite_icl?: number;
+  composite_xvector?: number;
+  baseline_composite?: number;
+  composite?: number;
+  wer_xvector?: number;
+  cer_xvector?: number;
+  wer_icl?: number;
+  cer_icl?: number;
+  wer?: number;
+  cer?: number;
+  wer_standard_news?: number;
+  wer_kltg?: number;
+  secs_wespeaker: number;
+  dnsmos_ovrl: number;
+  dnsmos_bak: number;
+  stable_rhythm_pct?: number;
+}
+
+export interface CatalogTtsModel {
+  id: 'komz-tts-max-v1' | 'komz-tts-mini-v1';
+  name: string;
+  family: 'tts';
+  tier: 'max' | 'mini';
+  version: string;
+  status: 'available';
+  recommended: boolean;
+  params_label: string;
+  size_mb?: number;
+  architecture: string;
+  sample_rate_hz: number;
+  license: string;
+  speed_cpu_4c_x?: number;
+  rtf_cpu_4c?: number;
+  speed_gpu_rtx5080_x?: number;
+  features: readonly string[];
+  formats: readonly string[];
+  benchmarks: TtsModelBenchmarks;
+  huggingface_repo: string;
+  huggingface_url: string;
+}
+
+export interface TranslationModelTracks {
+  peurunvan: number;
+  mutations_syntax?: number;
+  oral_radio_klt: number;
+  gwenedeg: number;
+  gallo: number;
+  terminology_toponyms?: number;
+}
+
+export interface CatalogTranslationModel {
+  id: 'troer-max-v3' | 'troer-mini-v2';
+  name: string;
+  family: 'translation';
+  tier: 'max' | 'mini';
+  version: string;
+  status: 'available';
+  recommended: boolean;
+  params_label: string;
+  adapter_size_mb?: number;
+  size_mb?: number;
+  latency_cpu_s?: number;
+  architecture: string;
+  license: string;
+  formats: readonly string[];
+  benchmarks: {
+    global_chrf: number;
+    global_chrf_fast?: number;
+    bleu: number;
+    grammar_pct: number;
+    breton_chrf: number;
+    br_fr_chrf: number;
+    fr_br_chrf: number;
+    tracks: TranslationModelTracks;
+  };
+  huggingface_repo: string;
+  huggingface_url: string;
+}
+
+export interface TranslationLeaderboardRow {
+  id: string;
+  name: string;
+  family: 'synapsr' | 'external';
+  global_chrf: number;
+  breton_chrf: number;
+  br_fr_chrf: number | null;
+  fr_br_chrf: number | null;
+  gallo_chrf: number | null;
+  bleu?: number;
+  grammar_pct?: number;
+  unsupported?: boolean;
+  huggingface_url?: string;
+}
+
 export interface ModelsCatalog {
   brand: string;
   site: string;
@@ -84,13 +179,35 @@ export interface ModelsCatalog {
   tiers: readonly CatalogTier[];
   reference_baseline: CatalogBaseline;
   models: readonly CatalogModel[];
+  tts_benchmark_suite: {
+    name: string;
+    sentences: number;
+    speaker: string;
+    baseline: {
+      name: string;
+      composite_score: number;
+    };
+  };
+  tts_models: readonly CatalogTtsModel[];
+  translation_benchmark_suite: {
+    name: string;
+    items_total: number;
+    items_breton: number;
+    items_gallo: number;
+    tracks: number;
+    leakage_pct: number;
+    leaderboard: readonly TranslationLeaderboardRow[];
+  };
+  translation_models: readonly CatalogTranslationModel[];
   huggingface_collection: string;
+  huggingface_org: string;
   huggingface_namespace: string;
 }
 
 export const MODELS_CATALOG = rawModelsCatalog as unknown as ModelsCatalog;
 
 export const HUGGINGFACE_COLLECTION_URL = MODELS_CATALOG.huggingface_collection;
+export const HUGGINGFACE_ORG_URL = MODELS_CATALOG.huggingface_org;
 
 function localized(fr: string, en: string, br: string = fr): Record<Locale, string> {
   return { fr, br, en };
@@ -773,3 +890,261 @@ export const ROADMAP_CATALOG_MODELS = {
   miniV4,
   proV4,
 } as const;
+
+function requireTtsModel(id: CatalogTtsModel['id']): CatalogTtsModel {
+  const found = MODELS_CATALOG.tts_models.find((m) => m.id === id);
+  if (!found) {
+    throw new Error(`Missing TTS model "${id}" in models-catalog.json`);
+  }
+  return found;
+}
+
+function requireTranslationModel(id: CatalogTranslationModel['id']): CatalogTranslationModel {
+  const found = MODELS_CATALOG.translation_models.find((m) => m.id === id);
+  if (!found) {
+    throw new Error(`Missing translation model "${id}" in models-catalog.json`);
+  }
+  return found;
+}
+
+export const TTS_MAX_V1 = requireTtsModel('komz-tts-max-v1');
+export const TTS_MINI_V1 = requireTtsModel('komz-tts-mini-v1');
+export const TROER_MAX_V3 = requireTranslationModel('troer-max-v3');
+export const TROER_MINI_V2 = requireTranslationModel('troer-mini-v2');
+
+export interface SuiteKpiSpec {
+  id: string;
+  value: Record<Locale, string>;
+}
+
+export interface TtsCardSpec {
+  id: 'tts-max' | 'tts-mini';
+  catalogId: CatalogTtsModel['id'];
+  name: string;
+  version: string;
+  featured: boolean;
+  license: string;
+  huggingfaceRepo: string;
+  huggingfaceUrl: string;
+  formats: Record<Locale, readonly string[]>;
+  kpis: readonly SuiteKpiSpec[];
+}
+
+export const TTS_LINEUP_SPECS: Record<'max' | 'mini', TtsCardSpec> = {
+  max: {
+    id: 'tts-max',
+    catalogId: TTS_MAX_V1.id,
+    name: TTS_MAX_V1.name,
+    version: TTS_MAX_V1.version,
+    featured: true,
+    license: TTS_MAX_V1.license,
+    huggingfaceRepo: TTS_MAX_V1.huggingface_repo,
+    huggingfaceUrl: TTS_MAX_V1.huggingface_url,
+    formats: {
+      fr: ['24 kHz · 12 Hz codec', 'Full SFT + Diamond Polish', 'Apache-2.0'],
+      br: ['24 kHz · 12 Hz codec', 'Full SFT + Diamond Polish', 'Apache-2.0'],
+      en: ['24 kHz · 12 Hz codec', 'Full SFT + Diamond Polish', 'Apache-2.0'],
+    },
+    kpis: [
+      {
+        id: 'composite',
+        value: localizedBy((l) => `${formatNumber(TTS_MAX_V1.benchmarks.composite_icl!, l, 1)} / 100`),
+      },
+      {
+        id: 'wer',
+        value: localizedBy((l) => formatPercent(TTS_MAX_V1.benchmarks.wer_xvector!, l, 2)),
+      },
+      {
+        id: 'secs',
+        value: localizedBy((l) => formatNumber(TTS_MAX_V1.benchmarks.secs_wespeaker, l, 3)),
+      },
+    ],
+  },
+  mini: {
+    id: 'tts-mini',
+    catalogId: TTS_MINI_V1.id,
+    name: TTS_MINI_V1.name,
+    version: TTS_MINI_V1.version,
+    featured: false,
+    license: TTS_MINI_V1.license,
+    huggingfaceRepo: TTS_MINI_V1.huggingface_repo,
+    huggingfaceUrl: TTS_MINI_V1.huggingface_url,
+    formats: {
+      fr: ['FlowLM 6 couches', 'Mimi 24 kHz VAE', '418 Mo', 'CC-BY-4.0'],
+      br: ['FlowLM 6 gwiskad', 'Mimi 24 kHz VAE', '418 Mo', 'CC-BY-4.0'],
+      en: ['6-Layer FlowLM', 'Mimi 24 kHz VAE', '418 MB', 'CC-BY-4.0'],
+    },
+    kpis: [
+      {
+        id: 'size',
+        value: localizedBy((l) => formatSizeMb(TTS_MINI_V1.size_mb!, l)),
+      },
+      {
+        id: 'cpu',
+        value: localizedBy((l) => `${formatNumber(TTS_MINI_V1.speed_cpu_4c_x!, l, 2)}× RT`),
+      },
+      {
+        id: 'gpu',
+        value: localizedBy((l) => `${formatNumber(TTS_MINI_V1.speed_gpu_rtx5080_x!, l, 0)}× RT`),
+      },
+    ],
+  },
+};
+
+export interface TtsBenchmarkRow {
+  id: string;
+  name: string;
+  mode: Record<Locale, string>;
+  composite: Record<Locale, string>;
+  werCer: Record<Locale, string>;
+  secs: Record<Locale, string>;
+  dnsmos: Record<Locale, string>;
+  speed: Record<Locale, string>;
+  isFeatured?: boolean;
+  isBaseline?: boolean;
+  huggingfaceUrl?: string;
+}
+
+export const TTS_BENCHMARK_ROWS: readonly TtsBenchmarkRow[] = [
+  {
+    id: 'komz-tts-max-v1-icl',
+    name: 'Komz-TTS Max v1',
+    mode: localized('ICL (clonage 3–8 s)', 'ICL (3–8 s cloning)', 'ICL (klonañ 3–8 s)'),
+    composite: localizedBy((l) => `${formatNumber(TTS_MAX_V1.benchmarks.composite_icl!, l, 1)} / 100`),
+    werCer: localizedBy((l) =>
+      formatWerCer(TTS_MAX_V1.benchmarks.wer_icl!, TTS_MAX_V1.benchmarks.cer_icl, l)
+    ),
+    secs: localizedBy((l) => formatNumber(TTS_MAX_V1.benchmarks.secs_wespeaker, l, 3)),
+    dnsmos: localizedBy(
+      (l) =>
+        `${formatNumber(TTS_MAX_V1.benchmarks.dnsmos_ovrl, l, 2)} / ${formatNumber(TTS_MAX_V1.benchmarks.dnsmos_bak, l, 2)}`
+    ),
+    speed: localized('Studio 24 kHz GPU', 'Studio 24 kHz GPU', 'Studio 24 kHz GPU'),
+    isFeatured: true,
+    huggingfaceUrl: TTS_MAX_V1.huggingface_url,
+  },
+  {
+    id: 'komz-tts-max-v1-xvec',
+    name: 'Komz-TTS Max v1',
+    mode: localized('x-vector', 'x-vector', 'x-vector'),
+    composite: localizedBy(
+      (l) => `${formatNumber(TTS_MAX_V1.benchmarks.composite_xvector!, l, 1)} / 100`
+    ),
+    werCer: localizedBy((l) =>
+      formatWerCer(TTS_MAX_V1.benchmarks.wer_xvector!, TTS_MAX_V1.benchmarks.cer_xvector, l)
+    ),
+    secs: localizedBy((l) => formatNumber(TTS_MAX_V1.benchmarks.secs_wespeaker, l, 3)),
+    dnsmos: localizedBy(
+      (l) =>
+        `${formatNumber(TTS_MAX_V1.benchmarks.dnsmos_ovrl, l, 2)} / ${formatNumber(TTS_MAX_V1.benchmarks.dnsmos_bak, l, 2)}`
+    ),
+    speed: localized('Studio 24 kHz GPU', 'Studio 24 kHz GPU', 'Studio 24 kHz GPU'),
+    huggingfaceUrl: TTS_MAX_V1.huggingface_url,
+  },
+  {
+    id: 'komz-tts-mini-v1',
+    name: 'Komz-TTS Mini v1',
+    mode: localized('CPU / Mobile · 418 Mo', 'CPU / Mobile · 418 MB', 'CPU / Hezoug · 418 Mo'),
+    composite: localizedBy((l) => `${formatNumber(TTS_MINI_V1.benchmarks.composite!, l, 1)} / 100`),
+    werCer: localizedBy((l) =>
+      formatWerCer(TTS_MINI_V1.benchmarks.wer!, TTS_MINI_V1.benchmarks.cer, l)
+    ),
+    secs: localizedBy((l) => formatNumber(TTS_MINI_V1.benchmarks.secs_wespeaker, l, 3)),
+    dnsmos: localizedBy(
+      (l) =>
+        `${formatNumber(TTS_MINI_V1.benchmarks.dnsmos_ovrl, l, 2)} / ${formatNumber(TTS_MINI_V1.benchmarks.dnsmos_bak, l, 2)}`
+    ),
+    speed: localizedBy(
+      (l) =>
+        `${formatNumber(TTS_MINI_V1.speed_cpu_4c_x!, l, 2)}× CPU · ${formatNumber(TTS_MINI_V1.speed_gpu_rtx5080_x!, l, 0)}× GPU`
+    ),
+    huggingfaceUrl: TTS_MINI_V1.huggingface_url,
+  },
+  {
+    id: 'tts-baseline',
+    name: MODELS_CATALOG.tts_benchmark_suite.baseline.name,
+    mode: localized('Référence sans SFT', 'Zero-shot baseline', 'Dave hep SFT'),
+    composite: localizedBy(
+      (l) => `${formatNumber(MODELS_CATALOG.tts_benchmark_suite.baseline.composite_score, l, 1)} / 100`
+    ),
+    werCer: localized('—', '—'),
+    secs: localized('—', '—'),
+    dnsmos: localized('—', '—'),
+    speed: localized('GPU', 'GPU'),
+    isBaseline: true,
+  },
+] as const;
+
+export interface TroerCardSpec {
+  id: 'troer-max' | 'troer-mini';
+  catalogId: CatalogTranslationModel['id'];
+  name: string;
+  version: string;
+  featured: boolean;
+  license: string;
+  huggingfaceRepo: string;
+  huggingfaceUrl: string;
+  formats: Record<Locale, readonly string[]>;
+  kpis: readonly SuiteKpiSpec[];
+}
+
+export const TROER_LINEUP_SPECS: Record<'max' | 'mini', TroerCardSpec> = {
+  max: {
+    id: 'troer-max',
+    catalogId: TROER_MAX_V3.id,
+    name: TROER_MAX_V3.name,
+    version: TROER_MAX_V3.version,
+    featured: true,
+    license: TROER_MAX_V3.license,
+    huggingfaceRepo: TROER_MAX_V3.huggingface_repo,
+    huggingfaceUrl: TROER_MAX_V3.huggingface_url,
+    formats: {
+      fr: ['PEFT LoRA (588 Mo)', 'transformers', 'vLLM', '100 % local', 'gemma'],
+      br: ['PEFT LoRA (588 Mo)', 'transformers', 'vLLM', '100 % lec’hel', 'gemma'],
+      en: ['PEFT LoRA (588 MB)', 'transformers', 'vLLM', '100% local', 'gemma'],
+    },
+    kpis: [
+      {
+        id: 'global',
+        value: localizedBy((l) => formatNumber(TROER_MAX_V3.benchmarks.global_chrf, l, 2)),
+      },
+      {
+        id: 'breton',
+        value: localizedBy((l) => formatNumber(TROER_MAX_V3.benchmarks.breton_chrf, l, 2)),
+      },
+      {
+        id: 'grammar',
+        value: localizedBy((l) => formatPercent(TROER_MAX_V3.benchmarks.grammar_pct, l, 2)),
+      },
+    ],
+  },
+  mini: {
+    id: 'troer-mini',
+    catalogId: TROER_MINI_V2.id,
+    name: TROER_MINI_V2.name,
+    version: TROER_MINI_V2.version,
+    featured: false,
+    license: TROER_MINI_V2.license,
+    huggingfaceRepo: TROER_MINI_V2.huggingface_repo,
+    huggingfaceUrl: TROER_MINI_V2.huggingface_url,
+    formats: {
+      fr: ['M2M-100 484M', '975 Mo', '0,04 s CPU', 'MIT'],
+      br: ['M2M-100 484M', '975 Mo', '0,04 s CPU', 'MIT'],
+      en: ['M2M-100 484M', '975 MB', '0.04 s CPU', 'MIT'],
+    },
+    kpis: [
+      {
+        id: 'global',
+        value: localizedBy((l) => formatNumber(TROER_MINI_V2.benchmarks.global_chrf, l, 2)),
+      },
+      {
+        id: 'brFr',
+        value: localizedBy((l) => formatNumber(TROER_MINI_V2.benchmarks.br_fr_chrf, l, 1)),
+      },
+      {
+        id: 'latency',
+        value: localizedBy((l) => `${formatNumber(TROER_MINI_V2.latency_cpu_s!, l, 2)} s`),
+      },
+    ],
+  },
+};

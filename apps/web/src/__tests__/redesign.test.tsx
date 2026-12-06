@@ -82,7 +82,7 @@ describe('Sondine-inspired interactive redesign', () => {
     expect(container.querySelector('[data-moment-panel="cloud"]')).not.toBeNull();
   });
 
-  it('lets visitors toggle Accuracy / Speed / Lightness in HomeModelComparator and displays Komz TTS v1 teaser', () => {
+  it('lets visitors toggle Accuracy / Speed / Lightness in HomeModelComparator and displays the full Breton AI suite (STT v4, Komz-TTS v1, Troer v3)', () => {
     const { container } = render(<HomeModelComparator locale="fr" />);
 
     // Default: Accuracy -> Max v4 first
@@ -90,7 +90,13 @@ describe('Sondine-inspired interactive redesign', () => {
       el.getAttribute('data-comparator-row')
     );
     expect(defaultRows).toEqual(['max', 'pro', 'mini']);
-    expect(container.textContent).toContain('Komz TTS v1');
+    expect(container.querySelector('[data-ai-suite]')).not.toBeNull();
+    expect(container.querySelectorAll('[data-suite-pillar]')).toHaveLength(3);
+    expect(container.textContent).toContain('Komz STT v4');
+    expect(container.textContent).toContain('Komz-TTS v1');
+    expect(container.textContent).toContain('Troer v3');
+    expect(container.textContent).toContain('61,91 chrF++');
+    expect(container.textContent).not.toContain('Bientôt disponible');
 
     // Switch to Speed -> Mini v4 first
     const speedTab = container.querySelector('[data-comparator-metric="speed"]');

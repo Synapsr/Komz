@@ -1,5 +1,12 @@
 import { useId, useState, type FormEvent, type MouseEvent } from 'react';
-import { CATALOG_METRICS, LINEUP_SPECS } from '../data/modelsData';
+import {
+  CATALOG_METRICS,
+  LINEUP_SPECS,
+  TROER_MAX_V3,
+  TROER_MINI_V2,
+  TTS_MAX_V1,
+  TTS_MINI_V1,
+} from '../data/modelsData';
 import { LINKS, t, type Locale } from '../i18n/translations';
 import { getLocalizedPath, scrollToTarget, type AppRoute } from '../lib/router';
 import type { ThemeMode } from '../lib/theme';
@@ -18,6 +25,7 @@ import {
   ServerIcon,
   SpeakerWaveIcon,
   TerminalCodeIcon,
+  TranslateIcon,
 } from './Icons';
 import { SiteHeader } from './SiteHeader';
 import { SkySurface } from './SkySurface';
@@ -409,12 +417,11 @@ export function CloudPage({
     },
   ];
 
-  const cloudModels = [
+  const sttCloudModels = [
     {
       id: LINEUP_SPECS.max.catalogId,
       name: LINEUP_SPECS.max.name,
       icon: ServerIcon,
-      available: true,
       featured: true,
       tag: t(locale, 'cloud.models.max.tag'),
       summary: t(locale, 'cloud.models.max.summary'),
@@ -428,7 +435,6 @@ export function CloudPage({
       id: LINEUP_SPECS.mini.catalogId,
       name: LINEUP_SPECS.mini.name,
       icon: CpuIcon,
-      available: true,
       featured: false,
       tag: t(locale, 'cloud.models.mini.tag'),
       summary: t(locale, 'cloud.models.mini.summary'),
@@ -444,7 +450,6 @@ export function CloudPage({
       id: LINEUP_SPECS.pro.catalogId,
       name: LINEUP_SPECS.pro.name,
       icon: GlobeIcon,
-      available: true,
       featured: false,
       tag: t(locale, 'cloud.models.pro.tag'),
       summary: t(locale, 'cloud.models.pro.summary'),
@@ -457,18 +462,41 @@ export function CloudPage({
         t(locale, 'cloud.models.pro.m3', { cpuSpeed: CATALOG_METRICS.proCpuSpeed[locale] }),
       ],
     },
+  ];
+
+  const openWeightsSuiteCards = [
     {
       id: 'komz-tts-v1 · /v1/audio/speech',
       name: t(locale, 'cloud.models.tts.name'),
       icon: SpeakerWaveIcon,
-      available: false,
-      featured: false,
+      status: t(locale, 'cloud.models.statusOpenWeightsApiImminent'),
       tag: t(locale, 'cloud.models.tts.tag'),
       summary: t(locale, 'cloud.models.tts.summary'),
       metrics: [
         t(locale, 'cloud.models.tts.m1'),
         t(locale, 'cloud.models.tts.m2'),
         t(locale, 'cloud.models.tts.m3'),
+      ],
+      hfLinks: [
+        { label: TTS_MAX_V1.name, href: TTS_MAX_V1.huggingface_url },
+        { label: TTS_MINI_V1.name, href: TTS_MINI_V1.huggingface_url },
+      ],
+    },
+    {
+      id: 'troer-max-v3 · troer-mini-v2',
+      name: t(locale, 'cloud.models.troer.name'),
+      icon: TranslateIcon,
+      status: t(locale, 'cloud.models.statusOpenWeights'),
+      tag: t(locale, 'cloud.models.troer.tag'),
+      summary: t(locale, 'cloud.models.troer.summary'),
+      metrics: [
+        t(locale, 'cloud.models.troer.m1'),
+        t(locale, 'cloud.models.troer.m2'),
+        t(locale, 'cloud.models.troer.m3'),
+      ],
+      hfLinks: [
+        { label: TROER_MAX_V3.name, href: TROER_MAX_V3.huggingface_url },
+        { label: TROER_MINI_V2.name, href: TROER_MINI_V2.huggingface_url },
       ],
     },
   ];
@@ -757,55 +785,31 @@ export function CloudPage({
           </a>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:mt-10 md:grid-cols-2">
-          {cloudModels.map((item, idx) => {
+        {/* Row 1: Live STT API models (3 columns on desktop) */}
+        <div className="mt-8 grid grid-cols-1 gap-5 sm:mt-10 lg:grid-cols-3">
+          {sttCloudModels.map((item, idx) => {
             const Icon = item.icon;
             return (
               <article
                 key={item.id}
                 data-cloud-model={item.id}
                 data-reveal=""
-                data-reveal-delay={idx % 2 === 0 ? '1' : '2'}
+                data-reveal-delay={String(idx + 1)}
                 className={`komz-card-hover flex flex-col justify-between rounded-[26px] p-6 sm:p-7 ${
                   item.featured
                     ? 'bg-[var(--surface)] shadow-[var(--shadow-sm)] ring-1 ring-[var(--signature)]/45'
-                    : item.available
-                      ? 'bg-[var(--surface-variant)]'
-                      : 'border border-dashed border-[var(--signature)]/45 bg-[var(--surface-variant)]/75'
+                    : 'bg-[var(--surface-variant)]'
                 }`}
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div
-                      className={`flex h-11 w-11 items-center justify-center rounded-full shadow-[var(--shadow-sm)] ${
-                        item.available
-                          ? 'bg-[var(--signature-subtle)] text-[var(--signature)]'
-                          : 'bg-[var(--bg)] text-[var(--signature)]'
-                      }`}
-                    >
+                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-[var(--signature)] shadow-[var(--shadow-sm)]">
                       <Icon className="h-5 w-5" />
                     </div>
 
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${
-                        item.available
-                          ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]'
-                          : 'bg-[var(--bg)] text-[var(--text-secondary)] ring-1 ring-[var(--border)]'
-                      }`}
-                    >
-                      {item.available ? (
-                        <CheckIcon className="h-3 w-3 shrink-0 text-[var(--signature)]" />
-                      ) : (
-                        <span
-                          aria-hidden="true"
-                          className="komz-live-dot h-1.5 w-1.5 rounded-full bg-[var(--signature)]"
-                        />
-                      )}
-                      <span>
-                        {item.available
-                          ? t(locale, 'cloud.models.statusAvailable')
-                          : t(locale, 'cloud.models.statusComingSoon')}
-                      </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)]">
+                      <CheckIcon className="h-3 w-3 shrink-0 text-[var(--signature)]" />
+                      <span>{t(locale, 'cloud.models.statusAvailable')}</span>
                     </span>
                   </div>
 
@@ -836,6 +840,83 @@ export function CloudPage({
                   <code className="rounded-full bg-[var(--bg)] px-3 py-1 font-mono text-[12px] font-semibold text-[var(--text-primary)] ring-1 ring-[var(--border)]">
                     {item.id}
                   </code>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Row 2: Newly released open-weights families (Komz-TTS v1 + Troer #1) */}
+        <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
+          {openWeightsSuiteCards.map((item, idx) => {
+            const Icon = item.icon;
+            return (
+              <article
+                key={item.id}
+                data-cloud-model={item.id}
+                data-reveal=""
+                data-reveal-delay={idx % 2 === 0 ? '1' : '2'}
+                className="komz-card-hover flex flex-col justify-between rounded-[26px] bg-[var(--surface)] p-6 shadow-[var(--shadow-sm)] ring-1 ring-[var(--signature)]/35 sm:p-7"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-[var(--signature)] shadow-[var(--shadow-sm)]">
+                      <Icon className="h-5 w-5" />
+                    </div>
+
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)]">
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-[var(--signature)]"
+                      />
+                      <span>{item.status}</span>
+                    </span>
+                  </div>
+
+                  <p className="mt-4 text-[12px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
+                    {item.tag}
+                  </p>
+                  <h3 className="mt-1 text-[21px] leading-[1.24] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
+                    {item.name}
+                  </h3>
+                  <p className="mt-2.5 text-[14.5px] leading-[1.6] text-[var(--text-secondary)]">
+                    {item.summary}
+                  </p>
+
+                  <ul className="mt-4 space-y-2 text-[13.5px] leading-[1.5] text-[var(--text-primary)] tabular-nums">
+                    {item.metrics.map((metric) => (
+                      <li key={metric} className="flex items-start gap-2">
+                        <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--signature)]" />
+                        <span>{metric}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-5 space-y-3 border-t border-[var(--border)] pt-4">
+                  <div className="flex flex-wrap gap-2">
+                    {item.hfLinks.map((hf) => (
+                      <a
+                        key={hf.href}
+                        href={hf.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group inline-flex items-center gap-1 rounded-full bg-[var(--surface-variant)] px-3 py-1.5 text-[12px] font-semibold text-[var(--text-primary)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--surface-pressed)]"
+                      >
+                        <span>{hf.label}</span>
+                        <ArrowUpRightIcon className="h-3.5 w-3.5 text-[var(--signature)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </a>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11.5px] font-semibold tracking-[0.04em] text-[var(--text-secondary)] uppercase">
+                      {t(locale, 'cloud.models.modelIdLabel')}
+                    </span>
+                    <code className="rounded-full bg-[var(--bg)] px-3 py-1 font-mono text-[12px] font-semibold text-[var(--text-primary)] ring-1 ring-[var(--border)]">
+                      {item.id}
+                    </code>
+                  </div>
                 </div>
               </article>
             );

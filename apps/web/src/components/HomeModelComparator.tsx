@@ -2,7 +2,16 @@ import { useState, type MouseEvent } from 'react';
 import { CATALOG_METRICS, LINEUP_SPECS } from '../data/modelsData';
 import { t, type Locale } from '../i18n/translations';
 import { getLocalizedPath } from '../lib/router';
-import { ArrowRightIcon, CloudIcon, CpuIcon, GlobeIcon, ServerIcon, SpeakerWaveIcon } from './Icons';
+import {
+  ArrowRightIcon,
+  CloudIcon,
+  CpuIcon,
+  GlobeIcon,
+  MicIcon,
+  ServerIcon,
+  SpeakerWaveIcon,
+  TranslateIcon,
+} from './Icons';
 
 export interface HomeModelComparatorProps {
   locale: Locale;
@@ -23,6 +32,9 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
   const [metric, setMetric] = useState<MetricKey>('accuracy');
 
   const modelsHref = getLocalizedPath(locale, 'models');
+  const modelsSttHref = getLocalizedPath(locale, 'models', '#lineup');
+  const modelsTtsHref = getLocalizedPath(locale, 'models', '#tts');
+  const modelsTroerHref = getLocalizedPath(locale, 'models', '#troer');
   const cloudHref = getLocalizedPath(locale, 'cloud');
 
   const handleInternalClick = (target: string) => (event: MouseEvent<HTMLAnchorElement>) => {
@@ -299,17 +311,98 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
         </div>
       </div>
 
-      {/* Sondine-inspired vibrant Sunset-to-Cerulean Cloud & Komz TTS v1 banner */}
+      {/* Complete Synapsr Breton AI Suite — 3 open-weights pillars (less is more) */}
       <div
+        data-ai-suite=""
         data-reveal=""
         data-reveal-delay="2"
+        className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-3"
+      >
+        {[
+          {
+            id: 'stt',
+            href: modelsSttHref,
+            icon: MicIcon,
+            badgeBg: 'komz-frame-ocean text-white',
+            tag: t(locale, 'suite.stt.tag'),
+            title: t(locale, 'suite.stt.title'),
+            body: t(locale, 'suite.stt.body'),
+            stat: t(locale, 'suite.stt.stat', { ratio: String(CATALOG_METRICS.cpuRatio) }),
+          },
+          {
+            id: 'tts',
+            href: modelsTtsHref,
+            icon: SpeakerWaveIcon,
+            badgeBg: 'komz-frame-sunset text-white',
+            tag: t(locale, 'suite.tts.tag'),
+            title: t(locale, 'suite.tts.title'),
+            body: t(locale, 'suite.tts.body'),
+            stat: t(locale, 'suite.tts.stat'),
+          },
+          {
+            id: 'troer',
+            href: modelsTroerHref,
+            icon: TranslateIcon,
+            badgeBg: 'komz-frame-twilight text-white',
+            tag: t(locale, 'suite.troer.tag'),
+            title: t(locale, 'suite.troer.title'),
+            body: t(locale, 'suite.troer.body'),
+            stat: t(locale, 'suite.troer.stat'),
+          },
+        ].map((pillar) => {
+          const PillarIcon = pillar.icon;
+          return (
+            <a
+              key={pillar.id}
+              href={pillar.href}
+              onClick={handleInternalClick(pillar.href)}
+              data-suite-pillar={pillar.id}
+              className="komz-card-hover group flex flex-col justify-between rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] hover:border-[var(--signature)]/45"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`flex h-10 w-10 items-center justify-center rounded-full shadow-[var(--shadow-sm)] ${pillar.badgeBg}`}
+                  >
+                    <PillarIcon className="h-4.5 w-4.5" />
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--signature-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-on-signature-subtle)]">
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-[var(--signature)]"
+                    />
+                    <span>{pillar.tag}</span>
+                  </span>
+                </div>
+
+                <h3 className="mt-4 text-[18px] leading-[1.2] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+                  {pillar.title}
+                </h3>
+                <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[var(--text-secondary)]">
+                  {pillar.body}
+                </p>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-[12.5px] font-semibold text-[var(--signature)]">
+                <span className="tabular-nums">{pillar.stat}</span>
+                <ArrowRightIcon className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
+              </div>
+            </a>
+          );
+        })}
+      </div>
+
+      {/* Sondine-inspired vibrant Sunset-to-Cerulean Cloud & Open-Weights Suite banner */}
+      <div
+        data-reveal=""
+        data-reveal-delay="3"
         className="komz-frame-sunset komz-grain mt-7 overflow-hidden rounded-[30px] p-7 shadow-[var(--shadow-md)] sm:p-10"
       >
         <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-[560px]">
             <div className="inline-flex items-center gap-2 rounded-full bg-black/18 px-3.5 py-1 text-[12px] font-semibold text-white backdrop-blur-md">
               <SpeakerWaveIcon className="h-3.5 w-3.5" />
-              <span>Komz Cloud &amp; Komz TTS v1 · {t(locale, 'cloud.models.statusComingSoon')}</span>
+              <span>{t(locale, 'comparator.bannerBadge')}</span>
             </div>
             <h3 className="mt-3.5 text-[26px] leading-[1.12] font-semibold tracking-[-0.032em] text-[#091c24] sm:text-[34px] dark:text-white">
               {t(locale, 'comparator.bannerTitle')}

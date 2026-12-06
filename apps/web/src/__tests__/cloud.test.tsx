@@ -124,9 +124,18 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     expect(frText).toContain('Komz Pro v4');
     expect(frText).toContain('komz-pro-v4');
     expect(frText).not.toContain('komz-pro-v3');
-    expect(frText).toContain('Komz TTS');
+    expect(frText).toContain('Komz-TTS Max v1 & Mini v1');
     expect(frText).toContain('komz-tts-v1');
     expect(frText).toContain('/v1/audio/speech');
+    expect(frText).toContain('Troer Max v3 & Mini v2');
+    expect(frText).toContain('61,91');
+    expect(frText).toContain('86,3 / 100');
+    expect(frText).not.toContain('Bientôt disponible');
+    const hrefs = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-tts-max-v1');
+    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-tts-mini-v1');
+    expect(hrefs).toContain('https://huggingface.co/Synapsr/troer-max-v3');
+    expect(hrefs).toContain('https://huggingface.co/Synapsr/troer-mini-v2');
     expect(frText).toContain(CATALOG_METRICS.maxGpuFp16Speed.fr);
     expect(frText).toContain(CATALOG_METRICS.maxSelaouWer.fr);
     expect(frText).toContain(CATALOG_METRICS.maxCv22Wer.fr);
@@ -144,7 +153,7 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
       expect(document.title).toBe(t('br', 'cloud.meta.title'));
     });
     expect(container.textContent).toContain('Ar vouezh vrezhonek er produiñ');
-    expect(container.textContent).toContain('A-benn nebeut');
+    expect(container.textContent).toContain('Open-weights embannet');
 
     // Switch to English
     fireEvent.click(getAllByRole('link', { name: 'EN' })[0]);
@@ -155,7 +164,8 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     });
     expect(container.textContent).toContain('Breton speech AI in production');
     expect(container.textContent).toContain(CATALOG_METRICS.maxSelaouWer.en);
-    expect(container.textContent).toContain('Coming soon');
+    expect(container.textContent).toContain('Open weights live');
+    expect(container.textContent).toContain('Troer Max v3 & Mini v2');
   });
 
   it('switches curl / Python / JavaScript code tabs and copies snippets with visual feedback', async () => {
@@ -220,7 +230,7 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     fireEvent.change(getByLabelText(/Volume mensuel estimé/i), {
       target: { value: '1200' },
     });
-    fireEvent.click(getByLabelText(/Futur Komz TTS/i));
+    fireEvent.click(getByRole('checkbox', { name: /Komz-TTS v1/i }));
     fireEvent.change(getByLabelText(/Volume estimé & message/i), {
       target: { value: '50 h / mois pour sous-titrage' },
     });

@@ -341,3 +341,176 @@ export function formatChartSize(sizeMb: number, locale: Locale): string {
   const unit = usesFrenchFormat(locale) ? 'Mo' : 'MB';
   return `${formatChartNumber(sizeMb, locale, decimals)} ${unit}`;
 }
+
+export type TroerSystemFamily = 'synapsr' | 'external';
+
+export interface TroerComparisonSystem {
+  id: string;
+  name: string;
+  shortName: string;
+  family: TroerSystemFamily;
+  architecture: string;
+  globalChrf: number;
+  bretonChrf: number;
+  brFrChrf: number | null;
+  frBrChrf: number | null;
+  galloChrf: number | null;
+  bleu?: number;
+  grammarPct?: number;
+  unsupported?: boolean;
+  huggingfaceUrl?: string;
+}
+
+export const TROER_COMPARISON_SYSTEMS: readonly TroerComparisonSystem[] = [
+  {
+    id: 'troer-max-v3-peak',
+    name: 'Synapsr Troer Max v3 (Peak)',
+    shortName: 'Troer Max v3',
+    family: 'synapsr',
+    architecture: 'PEFT LoRA · TranslateGemma 12B (588 Mo)',
+    globalChrf: 61.91,
+    bretonChrf: 65.68,
+    brFrChrf: 71.4,
+    frBrChrf: 63.2,
+    galloChrf: 41.4,
+    bleu: 40.95,
+    grammarPct: 99.16,
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-max-v3',
+  },
+  {
+    id: 'troer-max-v3-fast',
+    name: 'Synapsr Troer Max v3 (Fast)',
+    shortName: 'Troer Max Fast',
+    family: 'synapsr',
+    architecture: 'PEFT LoRA · TranslateGemma 12B (Fast)',
+    globalChrf: 60.09,
+    bretonChrf: 63.91,
+    brFrChrf: 71.4,
+    frBrChrf: 60.7,
+    galloChrf: 39.2,
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-max-v3',
+  },
+  {
+    id: 'opab-2026',
+    name: 'Portail OPAB (éd. 2026)',
+    shortName: 'OPAB 2026',
+    family: 'external',
+    architecture: 'Portail public OPAB (éd. 2026)',
+    globalChrf: 54.29,
+    bretonChrf: 62.11,
+    brFrChrf: 54.8,
+    frBrChrf: 65.4,
+    galloChrf: null,
+  },
+  {
+    id: 'google-translate',
+    name: 'Google Translate',
+    shortName: 'Google',
+    family: 'external',
+    architecture: 'Cloud NMT (breton seul)',
+    globalChrf: 50.09,
+    bretonChrf: 57.3,
+    brFrChrf: 45.7,
+    frBrChrf: 62.4,
+    galloChrf: null,
+  },
+  {
+    id: 'troer-mini-v2',
+    name: 'Synapsr Troer Mini v2 (484M MIT)',
+    shortName: 'Troer Mini v2',
+    family: 'synapsr',
+    architecture: 'M2M-100 484M · 975 Mo · 0,04 s · MIT',
+    globalChrf: 48.44,
+    bretonChrf: 52.46,
+    brFrChrf: 67.4,
+    frBrChrf: 45.7,
+    galloChrf: 26.5,
+    bleu: 30.28,
+    grammarPct: 95.95,
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-mini-v2',
+  },
+  {
+    id: 'lgrobol-m2m100',
+    name: 'lgrobol M2M-100 418M',
+    shortName: 'lgrobol M2M',
+    family: 'external',
+    architecture: 'M2M-100 418M (BR → FR uniquement)',
+    globalChrf: 30.08,
+    bretonChrf: 31.61,
+    brFrChrf: 69.6,
+    frBrChrf: null,
+    galloChrf: null,
+  },
+  {
+    id: 'madlad-400-3b',
+    name: 'Google MADLAD-400 3B',
+    shortName: 'MADLAD-400',
+    family: 'external',
+    architecture: 'T5 3B multilingue (400 langues)',
+    globalChrf: 26.73,
+    bretonChrf: 26.65,
+    brFrChrf: 29.7,
+    frBrChrf: 25.2,
+    galloChrf: null,
+  },
+  {
+    id: 'apertium',
+    name: 'Apertium',
+    shortName: 'Apertium',
+    family: 'external',
+    architecture: 'Traduction à règles (BR → FR)',
+    globalChrf: 12.63,
+    bretonChrf: 14.71,
+    brFrChrf: 39.6,
+    frBrChrf: null,
+    galloChrf: null,
+  },
+  {
+    id: 'deepl-nllb',
+    name: 'DeepL / Meta NLLB-200',
+    shortName: 'DeepL / NLLB',
+    family: 'external',
+    architecture: 'Breton & Gallo non supportés',
+    globalChrf: 0,
+    bretonChrf: 0,
+    brFrChrf: null,
+    frBrChrf: null,
+    galloChrf: null,
+    unsupported: true,
+  },
+] as const;
+
+export interface TroerTrackBenchmark {
+  id: 'mutations' | 'terminology' | 'peurunvan' | 'oral' | 'gwenedeg' | 'gallo';
+  maxV3: number;
+  miniV2: number | null;
+  highlight?: boolean;
+}
+
+export const TROER_TRACK_BENCHMARKS: readonly TroerTrackBenchmark[] = [
+  { id: 'mutations', maxV3: 81.52, miniV2: null, highlight: true },
+  { id: 'terminology', maxV3: 73.57, miniV2: null, highlight: true },
+  { id: 'peurunvan', maxV3: 71.66, miniV2: 66.07, highlight: true },
+  { id: 'oral', maxV3: 62.86, miniV2: 51.99, highlight: true },
+  { id: 'gwenedeg', maxV3: 42.54, miniV2: 33.04, highlight: true },
+  { id: 'gallo', maxV3: 41.38, miniV2: 26.52, highlight: true },
+] as const;
+
+export function getTroerRankedSystems(
+  axis: 'global' | 'breton' | 'brFr' | 'frBr' | 'gallo'
+): readonly TroerComparisonSystem[] {
+  const getVal = (s: TroerComparisonSystem): number | null => {
+    if (axis === 'global') return s.globalChrf;
+    if (axis === 'breton') return s.bretonChrf;
+    if (axis === 'brFr') return s.brFrChrf;
+    if (axis === 'frBr') return s.frBrChrf;
+    return s.galloChrf;
+  };
+
+  return [...TROER_COMPARISON_SYSTEMS]
+    .filter((s) => {
+      if (axis === 'global' || axis === 'breton') return true;
+      return getVal(s) !== null || s.unsupported;
+    })
+    .sort((a, b) => (getVal(b) ?? -1) - (getVal(a) ?? -1));
+}

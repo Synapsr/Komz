@@ -212,3 +212,30 @@ def test_public_access_request_ip_rate_limit(client: TestClient) -> None:
     assert blocked.status_code == 429
     assert "Retry-After" in blocked.headers
     assert blocked.json()["error"]["code"] == "access_request_rate_limit_exceeded"
+
+
+def test_access_request_accepts_tts_and_troer_models_and_aliases(client: TestClient) -> None:
+    resp = client.post(
+        "/v1/access-requests",
+        json={
+            "name": "Maelig Kerne",
+            "email": "maelig@brezhoneg.bzh",
+            "usage_type": "open_source",
+            "models": [
+                "komz-tts-max-v1",
+                "komz-tts-mini-v1",
+                "troer-max-v3",
+                "troer-mini-v2",
+                "komz-tts-v1",
+                "troer-max",
+            ],
+        },
+        headers={"X-Forwarded-For": "203.0.113.55"},
+    )
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["models"] == [
+        "komz-tts-max-v1",
+        "komz-tts-mini-v1",
+        "troer-max-v3",
+        "troer-mini-v2",
+    ]

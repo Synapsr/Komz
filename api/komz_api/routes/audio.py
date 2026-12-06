@@ -22,11 +22,14 @@ router = APIRouter(prefix="/v1/audio", tags=["Audio"])
 
 
 class SpeechSynthesisRequest(BaseModel):
-    """OpenAI Audio Speech / ElevenLabs-style Breton TTS roadmap contract."""
+    """OpenAI Audio Speech contract for Komz-TTS v1 (Max & Mini)."""
 
     model: str = Field(
-        default="komz-tts-v1",
-        description="Target TTS model ID (roadmap: 'komz-tts-v1').",
+        default="komz-tts-max-v1",
+        description=(
+            "Target TTS model ID or alias ('komz-tts-max-v1', 'komz-tts-mini-v1', "
+            "or legacy alias 'komz-tts-v1' / 'komz-tts')."
+        ),
     )
     input: str = Field(
         ...,
@@ -150,12 +153,15 @@ async def create_speech(
     payload: SpeechSynthesisRequest,
     _api_key: ApiKeyRecord = Depends(require_api_key),
 ) -> JSONResponse:
-    """Roadmap Breton Text-to-Speech endpoint (returns clean 501 until komz-tts-v1 launches)."""
+    """Breton Text-to-Speech endpoint (returns clean 501 while Cloud TTS hosting deploys)."""
     spec = resolve_model(payload.model)
     if spec is None:
         raise APIError(
             404,
-            f"TTS model '{payload.model}' not found. Roadmap TTS model is 'komz-tts-v1'.",
+            (
+                f"TTS model '{payload.model}' not found. "
+                "Supported TTS models are 'komz-tts-max-v1' and 'komz-tts-mini-v1'."
+            ),
             error_type="invalid_request_error",
             code="model_not_found",
             param="model",
@@ -164,8 +170,9 @@ async def create_speech(
         raise APIError(
             400,
             (
-                f"Model '{spec.id}' is an ASR model and does not support /v1/audio/speech. "
-                "Use 'komz-tts-v1' for upcoming Breton text-to-speech."
+                f"Model '{spec.id}' has capability '{spec.capability}' and does not support "
+                "/v1/audio/speech. Use 'komz-tts-max-v1' or 'komz-tts-mini-v1' for Breton "
+                "text-to-speech."
             ),
             error_type="invalid_request_error",
             code="model_not_supported_for_speech",
@@ -177,9 +184,10 @@ async def create_speech(
         content={
             **format_error_payload(
                 (
-                    "Komz Breton Text-to-Speech ('komz-tts-v1') is not yet released. "
-                    "This endpoint exposes the stable OpenAI-compatible contract ahead of "
-                    "launch — follow release updates at https://komz.bzh."
+                    f"Komz Breton Text-to-Speech ('{spec.id}') open weights are available on "
+                    f"Hugging Face ({spec.huggingface_url}), while hosted Cloud inference is "
+                    "currently deploying. This endpoint exposes the stable OpenAI-compatible "
+                    "contract ahead of Cloud launch — follow updates at https://komz.bzh."
                 ),
                 error_type="not_implemented_error",
                 code="tts_coming_soon",
@@ -187,6 +195,7 @@ async def create_speech(
             ),
             "model": spec.id,
             "status": spec.status,
+            "huggingface_url": spec.huggingface_url,
             "roadmap": {
                 "capability": "tts",
                 "languages": list(spec.languages),

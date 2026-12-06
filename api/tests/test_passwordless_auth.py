@@ -484,7 +484,7 @@ def test_access_requests_legacy_aliases_and_cors_headers(tmp_path: Path) -> None
         assert resp.status_code == 201, resp.text
         data = resp.json()
         assert data["suggested_tier"] == "community_free"
-        assert data["models"] == ["komz-tts-v1"]
+        assert data["models"] == ["komz-tts-max-v1"]
 
         # CORS preflight from console.komz.bzh allowing X-Komz-Key-Id, Authorization, Content-Type
         preflight = client.options(

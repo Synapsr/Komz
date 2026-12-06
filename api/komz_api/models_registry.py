@@ -5,14 +5,21 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-EngineKind = Literal["faster_whisper", "sherpa_onnx", "tts_roadmap"]
-CapabilityKind = Literal["asr", "tts"]
-ModelStatus = Literal["available", "coming_soon"]
+EngineKind = Literal[
+    "faster_whisper",
+    "sherpa_onnx",
+    "qwen3_tts",
+    "pocket_tts",
+    "peft_llm",
+    "m2m100",
+]
+CapabilityKind = Literal["asr", "tts", "translation"]
+ModelStatus = Literal["available", "open_weights", "coming_soon"]
 
 
 @dataclass(frozen=True)
 class ModelSpec:
-    """Metadata and runtime descriptor for a served or roadmap Komz model."""
+    """Metadata and runtime descriptor for a served or open-weights Komz / Troer model."""
 
     id: str
     name: str
@@ -25,6 +32,7 @@ class ModelSpec:
     created: int
     description: str
     huggingface_repo: str | None = None
+    license: str | None = None
     parameters_m: int | None = None
     size_mb: float | None = None
     feature_dim: int | None = None
@@ -57,6 +65,7 @@ class ModelSpec:
                 "engine": self.engine,
                 "huggingface_repo": self.huggingface_repo,
                 "huggingface_url": self.huggingface_url,
+                "license": self.license,
                 "parameters_m": self.parameters_m,
                 "size_mb": self.size_mb,
                 "feature_dim": self.feature_dim,
@@ -83,6 +92,7 @@ _MODELS: tuple[ModelSpec, ...] = (
         owned_by="synapsr",
         created=1741000000,
         huggingface_repo="Synapsr/komz-max-v4",
+        license="MIT",
         parameters_m=809,
         size_mb=819.1,
         languages=("br", "fr"),
@@ -113,6 +123,7 @@ _MODELS: tuple[ModelSpec, ...] = (
         owned_by="synapsr",
         created=1740800000,
         huggingface_repo="Synapsr/komz-mini-v4",
+        license="CC-BY-4.0",
         parameters_m=115,
         size_mb=177.8,
         feature_dim=80,
@@ -141,6 +152,7 @@ _MODELS: tuple[ModelSpec, ...] = (
         owned_by="synapsr",
         created=1741100000,
         huggingface_repo="Synapsr/komz-pro-v4",
+        license="CC-BY-4.0",
         parameters_m=627,
         size_mb=922.7,
         feature_dim=128,
@@ -173,27 +185,145 @@ _MODELS: tuple[ModelSpec, ...] = (
         ),
     ),
     ModelSpec(
-        id="komz-tts-v1",
-        name="Komz TTS v1",
-        tier="tts",
+        id="komz-tts-max-v1",
+        name="Komz-TTS Max v1",
+        tier="max",
         version="1.0",
         capability="tts",
-        status="coming_soon",
-        engine="tts_roadmap",
+        status="open_weights",
+        engine="qwen3_tts",
         owned_by="synapsr",
-        created=1741200000,
-        huggingface_repo=None,
-        parameters_m=None,
-        size_mb=None,
-        languages=("br",),
+        created=1741500000,
+        huggingface_repo="Synapsr/komz-tts-max-v1",
+        license="Apache-2.0",
+        parameters_m=1920,
+        size_mb=4329.4,
+        languages=("br", "fr"),
         default_language="br",
         priority_gpu=True,
-        speed_note="Roadmap — Breton neural TTS",
-        benchmarks={},
-        aliases=("komz-tts",),
+        speed_note="24 kHz studio · 3 s voice cloning · 5 KLTG dialects",
+        benchmarks={
+            "composite_score": 86.3,
+            "wer": 10.29,
+            "cer": 3.85,
+            "secs": 0.826,
+            "dnsmos_ovrl": 3.35,
+            "dnsmos_sig": 4.14,
+            "sample_rate_hz": 24000,
+            "dialects_kltg": 5,
+        },
+        aliases=("komz-tts-max", "komz-tts-v1", "komz-tts"),
         description=(
-            "Upcoming Breton neural text-to-speech model (ElevenLabs-style expressive Breton "
-            "voices). Exposed now so integrations can prepare against /v1/audio/speech."
+            "Flagship studio Breton text-to-speech model (Qwen3-TTS 1.92B, 24 kHz, Apache-2.0). "
+            "Composite 86.3/100, WER 10.29% / CER 3.85%, SECS 0.826, DNSMOS 3.35 / 4.14, "
+            "3 s voice cloning, FR->BR synthesis, and 5 KLTG dialects. Open-weights available on "
+            "Hugging Face; Cloud inference on /v1/audio/speech is currently deploying."
+        ),
+    ),
+    ModelSpec(
+        id="komz-tts-mini-v1",
+        name="Komz-TTS Mini v1",
+        tier="mini",
+        version="1.0",
+        capability="tts",
+        status="open_weights",
+        engine="pocket_tts",
+        owned_by="synapsr",
+        created=1741500100,
+        huggingface_repo="Synapsr/komz-tts-mini-v1",
+        license="CC-BY-4.0",
+        parameters_m=100,
+        size_mb=418.0,
+        languages=("br",),
+        default_language="br",
+        priority_gpu=False,
+        speed_note="CPU 2.15x RT / GPU 96x RT",
+        benchmarks={
+            "composite_score": 81.8,
+            "wer": 12.16,
+            "cer": 5.49,
+            "secs": 0.802,
+            "dnsmos_ovrl": 3.27,
+            "dnsmos_sig": 4.08,
+            "cpu_rtf_multiplier": 2.15,
+            "gpu_rtf_multiplier": 96.0,
+        },
+        aliases=("komz-tts-mini",),
+        description=(
+            "Real-time CPU Breton text-to-speech model (Kyutai Pocket TTS 100M, 418 MB, "
+            "CC-BY-4.0). 2.15x real-time on CPU / 96x RT on GPU, Composite 81.8/100, WER 12.16% / "
+            "CER 5.49%, SECS 0.802, DNSMOS 3.27 / 4.08. Open-weights available on Hugging Face; "
+            "Cloud inference on /v1/audio/speech is currently deploying."
+        ),
+    ),
+    ModelSpec(
+        id="troer-max-v3",
+        name="Troer Max v3",
+        tier="max",
+        version="3.0",
+        capability="translation",
+        status="open_weights",
+        engine="peft_llm",
+        owned_by="synapsr",
+        created=1741600000,
+        huggingface_repo="Synapsr/troer-max-v3",
+        license="Gemma",
+        parameters_m=12000,
+        size_mb=588.0,
+        languages=("br", "fr", "gallo"),
+        default_language="br",
+        priority_gpu=True,
+        speed_note="PEFT 12B adapter (588 MB) · #1 BrezhBench v1",
+        benchmarks={
+            "brezhbench_chrf_pp": 61.91,
+            "brezhbench_rank": 1,
+            "breton_chrf_pp": 65.68,
+            "opab_2026_breton_chrf_pp": 62.11,
+            "google_translate_breton_chrf_pp": 57.30,
+            "br_to_fr_chrf_pp": 71.4,
+            "gallo_chrf_pp": 41.4,
+            "symbolic_grammar_fidelity_pct": 99.16,
+        },
+        aliases=("troer-max",),
+        description=(
+            "Flagship Breton, Gwenedeg & Gallo <-> French translation model (PEFT 12B, 588 MB "
+            "adapter). #1 on BrezhBench v1 (61.91 chrF++ global; 65.68 Breton alone ahead of "
+            "Portail OPAB 2026 at 62.11 and Google Translate at 57.30), 71.4 BR->FR, 41.4 Gallo, "
+            "and 99.16% symbolic grammatical fidelity. Open-weights available on Hugging Face."
+        ),
+    ),
+    ModelSpec(
+        id="troer-mini-v2",
+        name="Troer Mini v2",
+        tier="mini",
+        version="2.0",
+        capability="translation",
+        status="open_weights",
+        engine="m2m100",
+        owned_by="synapsr",
+        created=1741600100,
+        huggingface_repo="Synapsr/troer-mini-v2",
+        license="MIT",
+        parameters_m=484,
+        size_mb=975.0,
+        languages=("br", "fr", "gallo"),
+        default_language="br",
+        priority_gpu=False,
+        speed_note="0.04 s CPU · 100% MIT",
+        benchmarks={
+            "brezhbench_chrf_pp": 48.44,
+            "breton_chrf_pp": 52.46,
+            "peurunvan_chrf_pp": 66.07,
+            "br_to_fr_chrf_pp": 67.4,
+            "symbolic_grammar_fidelity_pct": 95.95,
+            "cpu_latency_s": 0.04,
+        },
+        aliases=("troer-mini",),
+        description=(
+            "Ultra-fast 100% MIT Breton, Gwenedeg & Gallo <-> French translation model (M2M-100 "
+            "484M, 975 MB, 0.04 s on CPU). 48.44 chrF++ global (52.46 Breton, 66.07 Peurunvan, "
+            "67.4 BR->FR) and 95.95% symbolic grammatical fidelity. Open-weights available on "
+            "Hugging Face."
         ),
     ),
 )

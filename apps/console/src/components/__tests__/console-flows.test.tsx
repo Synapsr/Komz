@@ -360,23 +360,40 @@ describe('Komz Cloud Console flows', () => {
     });
   });
 
-  it('renders TTS coming-soon studio without repetitive banners and with a single early-access CTA', async () => {
+  it('renders TTS studio with Max/Mini selector, Hugging Face links, open-weights status, and single early-access CTA', async () => {
     const user = userEvent.setup();
+    mockPathname.current = '/tts';
+    mockSearchParams.current = new URLSearchParams();
     renderWithProvider(<TtsStudio />);
 
-    expect(screen.getAllByText('Bientôt disponible')).toHaveLength(1);
-    const earlyAccessLinks = screen.getAllByRole('link', { name: /Demander l’accès anticipé/i });
+    expect(screen.getByText('Open-weights disponible')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Open-weights disponibles sur Hugging Face · Hébergement Cloud en déploiement'
+      )
+    ).toBeInTheDocument();
+
+    const maxHfLink = screen.getByRole('link', { name: /Komz-TTS Max v1 · HF/i });
+    const miniHfLink = screen.getByRole('link', { name: /Komz-TTS Mini v1 · HF/i });
+    expect(maxHfLink).toHaveAttribute('href', 'https://huggingface.co/Synapsr/komz-tts-max-v1');
+    expect(miniHfLink).toHaveAttribute('href', 'https://huggingface.co/Synapsr/komz-tts-mini-v1');
+
+    const earlyAccessLinks = screen.getAllByRole('link', { name: /Demander l’accès Cloud TTS/i });
     expect(earlyAccessLinks).toHaveLength(1);
     expect(earlyAccessLinks[0]).toHaveAttribute('href', '/keys?request=tts');
 
-    const generateBtn = screen.getByRole('button', { name: /Générer · Bientôt/i });
+    const generateBtn = screen.getByRole('button', { name: /Générer · Cloud en déploiement/i });
     expect(generateBtn).toBeDisabled();
+
+    // Switch selector from Komz-TTS Max v1 to Komz-TTS Mini v1
+    await user.click(screen.getByRole('button', { name: /Komz-TTS Mini v1/i }));
+    expect(screen.getByText(/"model": "komz-tts-mini-v1"/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /^Brest$/i }));
     expect(screen.getByDisplayValue(/E Brest emaon o chom/)).toBeInTheDocument();
   });
 
-  it('displays account keys, live quotas, creates/revokes personal keys, and pre-checks komz-tts-v1 on /keys?request=tts', async () => {
+  it('displays account keys, live quotas, creates/revokes personal keys, and pre-checks Komz-TTS v1 models on /keys?request=tts', async () => {
     mockPathname.current = '/keys';
     mockSearchParams.current = new URLSearchParams('request=tts');
 
@@ -436,12 +453,16 @@ describe('Komz Cloud Console flows', () => {
     });
     expect(screen.getByText('kmz_live_abcd1234…')).toBeInTheDocument();
 
-    const ttsCheckbox = screen.getByRole('checkbox', { name: /komz-tts-v1/i });
-    expect(ttsCheckbox).toBeChecked();
+    const ttsMaxCheckbox = screen.getByRole('checkbox', { name: /komz-tts-max-v1/i });
+    const ttsMiniCheckbox = screen.getByRole('checkbox', { name: /komz-tts-mini-v1/i });
+    expect(ttsMaxCheckbox).toBeChecked();
+    expect(ttsMiniCheckbox).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /komz-pro-v4/i })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /troer-max-v3/i })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /troer-mini-v2/i })).toBeInTheDocument();
   });
 
-  it('renders ModelsCatalog 100% localized in FR/BR/EN with official fallback badge', async () => {
+  it('renders ModelsCatalog with all 3 Synapsr families localized in FR/BR/EN with official fallback badge', async () => {
     const user = userEvent.setup();
     mockPathname.current = '/models';
 
@@ -463,13 +484,20 @@ describe('Komz Cloud Console flows', () => {
     expect(screen.getByText('Komz Max v4')).toBeInTheDocument();
     expect(screen.getByText('Komz Mini v4')).toBeInTheDocument();
     expect(screen.getByText('Komz Pro v4')).toBeInTheDocument();
-    expect(screen.getByText('Komz TTS v1')).toBeInTheDocument();
+    expect(screen.getByText('Komz-TTS Max v1')).toBeInTheDocument();
+    expect(screen.getByText('Komz-TTS Mini v1')).toBeInTheDocument();
+    expect(screen.getByText('Troer Max v3')).toBeInTheDocument();
+    expect(screen.getByText('Troer Mini v2')).toBeInTheDocument();
+    expect(screen.getByText('#1 Benchmarks')).toBeInTheDocument();
+    expect(screen.getByText('MIT · 0,04 s')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'BR' }));
     expect(screen.getByText('Katalog ofisiel')).toBeInTheDocument();
+    expect(screen.getByText('Troidigezh — Troer (Brezhoneg, Gwenedeg & Gallaoueg ↔ Galleg)')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'EN' }));
     expect(screen.getByText('Official catalog')).toBeInTheDocument();
+    expect(screen.getByText('Translation — Troer (Breton, Gwenedeg & Gallo ↔ French)')).toBeInTheDocument();
   });
 
   it('keeps /admin independently accessible, unlocks in memory, approves requests, assigns keys by email, and lists users', async () => {

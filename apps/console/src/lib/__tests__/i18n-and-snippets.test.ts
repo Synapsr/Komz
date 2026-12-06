@@ -96,7 +96,7 @@ describe('snippet and formatting helpers', () => {
     expect(js).toContain("response_format: 'srt'");
   });
 
-  it('builds TTS snippets targeting /v1/audio/speech with speed and format', () => {
+  it('builds TTS snippets targeting /v1/audio/speech with model, speed and format', () => {
     const curl = buildTtsSnippet('curl', {
       text: "Demat deoc'h",
       voice: 'breizh-default',
@@ -105,9 +105,20 @@ describe('snippet and formatting helpers', () => {
       apiUrl: 'https://api.komz.bzh',
     });
     expect(curl).toContain('https://api.komz.bzh/v1/audio/speech');
-    expect(curl).toContain('"model": "komz-tts-v1"');
+    expect(curl).toContain('"model": "komz-tts-max-v1"');
     expect(curl).toContain('"response_format": "opus"');
     expect(curl).toContain('"speed": 1.15');
+
+    const miniPy = buildTtsSnippet('python', {
+      model: 'komz-tts-mini-v1',
+      text: "Demat deoc'h",
+      voice: 'breizh-default',
+      format: 'wav',
+      speed: 1.0,
+      apiUrl: 'https://api.komz.bzh',
+    });
+    expect(miniPy).toContain('model="komz-tts-mini-v1"');
+    expect(miniPy).toContain('response_format="wav"');
   });
 
   it('builds mailto fallback and formats timers, minutes, and masked keys', () => {
@@ -115,10 +126,11 @@ describe('snippet and formatting helpers', () => {
       name: 'Yann',
       email: 'yann@bzh.example',
       usage_type: 'open_source',
-      models: ['komz-max-v4', 'komz-tts-v1'],
+      models: ['komz-max-v4', 'komz-tts-max-v1', 'troer-max-v3'],
     });
     expect(mailto).toContain('mailto:contact@synapsr.io');
-    expect(decodeURIComponent(mailto)).toContain('komz-tts-v1');
+    expect(decodeURIComponent(mailto)).toContain('komz-tts-max-v1');
+    expect(decodeURIComponent(mailto)).toContain('troer-max-v3');
 
     expect(maskApiKey('kmz_live_1234567890abcdef')).toBe('kmz_live_123••••cdef');
     expect(formatSecondsToTimer(65)).toBe('01:05');

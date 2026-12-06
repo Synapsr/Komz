@@ -1,8 +1,8 @@
 export type Locale = 'fr' | 'br' | 'en';
 export type ThemeMode = 'light' | 'dark';
 
-export type ModelCapability = 'asr' | 'tts';
-export type ModelStatus = 'available' | 'coming_soon';
+export type ModelCapability = 'asr' | 'tts' | 'translation';
+export type ModelStatus = 'available' | 'open_weights' | 'coming_soon';
 export type TierKind = 'community_free' | 'commercial';
 export type UsageType = 'open_source' | 'non_commercial' | 'commercial';
 export type AccessRequestStatus = 'pending' | 'approved' | 'rejected';
@@ -20,6 +20,7 @@ export interface KomzModelMeta {
   engine: string;
   huggingface_repo: string | null;
   huggingface_url: string | null;
+  license?: string | null;
   parameters_m: number | null;
   size_mb: number | null;
   feature_dim?: number | null;

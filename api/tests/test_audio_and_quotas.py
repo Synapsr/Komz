@@ -110,15 +110,16 @@ def test_transcription_validation_errors(
     )
     assert unauth.status_code == 401
 
-    # TTS model sent to transcription endpoint -> 400
-    tts_err = client.post(
-        "/v1/audio/transcriptions",
-        headers=auth,
-        data={"model": "komz-tts-v1"},
-        files={"file": ("a.wav", wav_1s, "audio/wav")},
-    )
-    assert tts_err.status_code == 400
-    assert tts_err.json()["error"]["code"] == "model_not_supported_for_transcription"
+    # TTS and translation models sent to transcription endpoint -> 400
+    for non_asr_model in ("komz-tts-v1", "komz-tts-max-v1", "komz-tts-mini-v1", "troer-max-v3"):
+        tts_err = client.post(
+            "/v1/audio/transcriptions",
+            headers=auth,
+            data={"model": non_asr_model},
+            files={"file": ("a.wav", wav_1s, "audio/wav")},
+        )
+        assert tts_err.status_code == 400
+        assert tts_err.json()["error"]["code"] == "model_not_supported_for_transcription"
 
     # Bad response_format -> 400
     fmt_err = client.post(
@@ -243,6 +244,7 @@ def test_speech_tts_roadmap_returns_clean_501(
     api_key, _ = mint_key(client, admin_headers, name="TTS Preview Key")
     auth = {"Authorization": f"Bearer {api_key}"}
 
+    # Legacy alias komz-tts-v1 resolves to komz-tts-max-v1 and returns clean 501
     resp = client.post(
         "/v1/audio/speech",
         headers=auth,
@@ -258,14 +260,32 @@ def test_speech_tts_roadmap_returns_clean_501(
     body = resp.json()
     assert body["error"]["type"] == "not_implemented_error"
     assert body["error"]["code"] == "tts_coming_soon"
-    assert body["model"] == "komz-tts-v1"
-    assert body["status"] == "coming_soon"
+    assert body["model"] == "komz-tts-max-v1"
+    assert body["status"] == "open_weights"
+    assert body["huggingface_url"] == "https://huggingface.co/Synapsr/komz-tts-max-v1"
 
-    # ASR model sent to /v1/audio/speech -> 400
-    wrong_cap = client.post(
+    # Komz-TTS Mini v1 also returns clean 501 with its HF URL
+    resp_mini = client.post(
         "/v1/audio/speech",
         headers=auth,
-        json={"model": "komz-max-v4", "input": "Demat !"},
+        json={
+            "model": "komz-tts-mini-v1",
+            "input": "Demat deoc'h !",
+            "response_format": "wav",
+        },
     )
-    assert wrong_cap.status_code == 400
-    assert wrong_cap.json()["error"]["code"] == "model_not_supported_for_speech"
+    assert resp_mini.status_code == 501
+    mini_body = resp_mini.json()
+    assert mini_body["model"] == "komz-tts-mini-v1"
+    assert mini_body["status"] == "open_weights"
+    assert mini_body["huggingface_url"] == "https://huggingface.co/Synapsr/komz-tts-mini-v1"
+
+    # ASR or translation model sent to /v1/audio/speech -> 400
+    for wrong_model in ("komz-max-v4", "troer-max-v3"):
+        wrong_cap = client.post(
+            "/v1/audio/speech",
+            headers=auth,
+            json={"model": wrong_model, "input": "Demat !"},
+        )
+        assert wrong_cap.status_code == 400
+        assert wrong_cap.json()["error"]["code"] == "model_not_supported_for_speech"

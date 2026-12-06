@@ -67,7 +67,9 @@ export function KeysDashboard() {
     refreshAccount,
   } = useConsole();
   const searchParams = useSearchParams();
-  const isTtsRequest = searchParams.get('request') === 'tts';
+  const requestKind = searchParams.get('request');
+  const isTtsRequest = requestKind === 'tts';
+  const isTranslationRequest = requestKind === 'translation';
 
   // New personal key form & one-time reveal
   const [showNewKeyForm, setShowNewKeyForm] = useState(false);
@@ -92,10 +94,14 @@ export function KeysDashboard() {
   const [organization, setOrganization] = useState(user?.organization ?? '');
   const [projectUrl, setProjectUrl] = useState('');
   const [usageType, setUsageType] = useState<UsageType>(
-    user?.usage_type ?? (isTtsRequest ? 'open_source' : 'commercial')
+    user?.usage_type ?? (isTtsRequest || isTranslationRequest ? 'open_source' : 'commercial')
   );
   const [selectedModels, setSelectedModels] = useState<string[]>(() =>
-    isTtsRequest ? ['komz-tts-v1', 'komz-max-v4'] : ['komz-max-v4', 'komz-pro-v4']
+    isTtsRequest
+      ? ['komz-tts-max-v1', 'komz-tts-mini-v1', 'komz-max-v4']
+      : isTranslationRequest
+        ? ['troer-max-v3', 'troer-mini-v2']
+        : ['komz-max-v4', 'komz-pro-v4']
   );
   const [expectedMinutes, setExpectedMinutes] = useState('');
   const [notes, setNotes] = useState('');
@@ -116,12 +122,25 @@ export function KeysDashboard() {
 
   useEffect(() => {
     if (isTtsRequest) {
-      setSelectedModels((prev) =>
-        prev.includes('komz-tts-v1') ? prev : ['komz-tts-v1', ...prev]
-      );
+      setSelectedModels((prev) => {
+        const next = [...prev];
+        for (const id of ['komz-tts-mini-v1', 'komz-tts-max-v1']) {
+          if (!next.includes(id)) next.unshift(id);
+        }
+        return next;
+      });
+      requestSectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    } else if (isTranslationRequest) {
+      setSelectedModels((prev) => {
+        const next = [...prev];
+        for (const id of ['troer-mini-v2', 'troer-max-v3']) {
+          if (!next.includes(id)) next.unshift(id);
+        }
+        return next;
+      });
       requestSectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     }
-  }, [isTtsRequest]);
+  }, [isTtsRequest, isTranslationRequest]);
 
   const loadUsage = useCallback(async () => {
     if (!sessionToken || !selectedKeyId) {
@@ -863,9 +882,9 @@ export function KeysDashboard() {
                       className="accent-[var(--signature)]"
                     />
                     <span className="font-mono">{modelId}</span>
-                    {modelId === 'komz-tts-v1' && (
+                    {(modelId.startsWith('komz-tts-') || modelId.startsWith('troer-')) && (
                       <span className="rounded-full bg-[var(--bg)] px-1.5 py-0.5 text-[10px]">
-                        {t('nav.badge.soon')}
+                        {t('keys.request.badge.openWeights')}
                       </span>
                     )}
                   </label>

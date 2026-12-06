@@ -119,102 +119,59 @@ describe('routing and ModelsPage', () => {
     });
   });
 
-  it('renders verified lineup specs, benchmarks, archives, dialects, roadmap, and links on /models', () => {
-    window.history.replaceState(null, '', '/models');
+  it('renders 3 interactive visual pillars and verified STT, TTS, and Troer audited figures, positioning quadrants, and collapsible technical details on /models', async () => {
+    window.history.replaceState(null, '', '/fr/models/');
     const { container } = render(<App />);
-    const text = container.textContent ?? '';
 
-    // Lineup models & verified specs sourced from models-catalog.json
-    expect(text).toContain('Komz Mini v4');
-    expect(text).toContain('177,8 Mo');
-    expect(text).toContain('125,5× RT');
-    expect(text).toContain('1 377× RT');
+    // 3 big interactive pillar cards immediately visible
+    const pillarCards = container.querySelectorAll('[data-pillar-card]');
+    expect(pillarCards).toHaveLength(3);
+    expect(container.textContent).toContain('L’IA bretonne, simple, rapide et libre.');
+    expect(container.textContent).toContain('Parler → Écrire');
+    expect(container.textContent).toContain('Écrire → Faire parler');
+    expect(container.textContent).toContain('Traduire');
 
-    // Komz-TTS v1 audited figures & open-weights availability
-    expect(text).toContain('Komz-TTS Max v1');
-    expect(text).toContain('86,3 / 100');
-    expect(text).toContain('10,29 %');
-    expect(text).toContain('3,85 %');
-    expect(text).toContain('0,826');
-    expect(text).toContain('Komz-TTS Mini v1');
-    expect(text).toContain('418 Mo');
-    expect(text).toContain('2,15× RT');
-    expect(text).toContain('96× RT');
-    expect(text).toContain('81,8 / 100');
+    // Pillar 1 (default): STT — Layer A, 2D Quadrant, Model Cards, and Layer C Technical Details
+    expect(container.querySelector('[data-active-pillar="stt"]')).not.toBeNull();
+    expect(container.querySelector('[data-positioning-quadrant="stt"]')).not.toBeNull();
+    expect(container.querySelector('[data-tech-details="stt"]')).not.toBeNull();
 
-    // Troer #1 audited BrezhBench v1 figures
-    expect(text).toContain('Troer Max v3');
-    expect(text).toContain('61,91');
-    expect(text).toContain('65,68');
-    expect(text).toContain('99,16 %');
-    expect(text).toContain('41,38');
-    expect(text).toContain('Troer Mini v2');
-    expect(text).toContain('48,44');
-    expect(text).toContain('0,04 s');
-    expect(text).toContain('Portail OPAB (éd. 2026)');
-    expect(text).toContain('Google Translate');
-    expect(text).toContain('Google MADLAD-400 3B');
-    expect(text).toContain('DeepL / Meta NLLB-200');
-    expect(text).not.toContain('Bientôt disponible');
-
-    expect(text).toContain('Komz Pro v4');
-    expect(text).toContain('922,7 Mo');
-    expect(text).toContain('49× RT');
-    expect(text).toContain('610× RT');
-    expect(text).toContain('10,71 %');
-
-    expect(text).toContain('Komz Max v4');
-    expect(text).toContain('819 Mo');
-    expect(text).toContain('1,62 Go');
-    expect(text).toContain('66,2× RT');
-    expect(text).toContain('50,2× RT');
-    expect(text).toContain('809M');
-    expect(text).toContain('14,48 %');
-    expect(text).toContain('45,53 %');
-    expect(text).toContain('4,91 % / 1,10 %');
-    expect(text).not.toContain('En entraînement GPU');
-    expect(text).not.toContain('Planifié');
-
-    // Transparent benchmarks & external baseline
-    expect(text).toContain('bretagne-whisper-ct2');
-    expect(text).toContain('18,26 %');
-    expect(text).toContain('9,84 %');
-    expect(text).toContain('18,03 %');
-    expect(text).toContain('44,48 %');
-    expect(text).toContain('18,47 % / 7,79 %');
-    expect(text).toContain('18,51 % / 7,82 %');
-    expect(text).toContain('10,33 %');
-    expect(text).toContain('18,15 %');
-    expect(text).toContain('9,47 %');
-    expect(text).toContain('17,82 %');
-    expect(text).toContain('46,25 %');
-    expect(text).toContain('23,79 %');
-    expect(text).toContain('20,25 % / 8,50 %');
-    expect(text).toContain('19,67 % / 8,13 %');
-    expect(text).toContain('15,10 %');
-    expect(text).toContain('52,21 %');
-    expect(text).toContain('17,14 % / 11,79 %');
-
-    // Archives (includes Komz Mini v3, Komz Pro v3, Komz Mini v1, and Komz Pro v2)
-    expect(text).toContain('Komz Mini v3');
-    expect(text).toContain('136,5 Mo');
-    expect(text).toContain('86,3× RT');
-    expect(text).toContain('46,00 %');
-    expect(text).toContain('Komz Pro v3');
-    expect(text).toContain('670,6 Mo');
-    expect(text).toContain('25,2× RT');
-    expect(text).toContain('21,11 %');
-    expect(text).toContain('13,0 %');
-    expect(text).toContain('Komz Mini v1');
-    expect(text).toContain('75× RT');
-    expect(text).toContain('21,70 %');
-    expect(text).toContain('50,62 %');
-    expect(text).toContain('Komz Pro v2');
-    expect(text).toContain('18,8× RT');
-    expect(text).toContain('26,60 %');
-    expect(text).toContain('56,32 %');
-
-    // 6 dialects & v4 roadmap
+    const sttText = container.textContent ?? '';
+    expect(sttText).toContain('Komz Mini v4');
+    expect(sttText).toContain('177,8 Mo');
+    expect(sttText).toContain('125,5× RT');
+    expect(sttText).toContain('1 377× RT');
+    expect(sttText).toContain('Komz Pro v4');
+    expect(sttText).toContain('922,7 Mo');
+    expect(sttText).toContain('49× RT');
+    expect(sttText).toContain('610× RT');
+    expect(sttText).toContain('10,71 %');
+    expect(sttText).toContain('Komz Max v4');
+    expect(sttText).toContain('819 Mo');
+    expect(sttText).toContain('1,62 Go');
+    expect(sttText).toContain('66,2× RT');
+    expect(sttText).toContain('50,2× RT');
+    expect(sttText).toContain('809M');
+    expect(sttText).toContain('14,48 %');
+    expect(sttText).toContain('45,53 %');
+    expect(sttText).toContain('4,91 % / 1,10 %');
+    expect(sttText).toContain('bretagne-whisper-ct2');
+    expect(sttText).toContain('18,26 %');
+    expect(sttText).toContain('9,84 %');
+    expect(sttText).toContain('44,48 %');
+    expect(sttText).toContain('18,47 % / 7,79 %');
+    expect(sttText).toContain('10,33 %');
+    expect(sttText).toContain('18,15 %');
+    expect(sttText).toContain('9,47 %');
+    expect(sttText).toContain('46,25 %');
+    expect(sttText).toContain('23,79 %');
+    expect(sttText).toContain('20,25 % / 8,50 %');
+    expect(sttText).toContain('15,10 %');
+    expect(sttText).toContain('52,21 %');
+    expect(sttText).toContain('Komz Mini v3');
+    expect(sttText).toContain('Komz Pro v3');
+    expect(sttText).toContain('Komz Mini v1');
+    expect(sttText).toContain('Komz Pro v2');
     for (const dialect of [
       'Léon',
       'Cornouaille',
@@ -223,28 +180,99 @@ describe('routing and ModelsPage', () => {
       'Centre-Bretagne',
       'Pays Nantais',
     ]) {
-      expect(text).toContain(dialect);
+      expect(sttText).toContain(dialect);
     }
-    expect(text).toContain('Komz Mini v4');
-    expect(text).toContain('Komz Pro v4');
 
-    // Contribution & Hugging Face links
-    const hrefs = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
-    expect(hrefs).toContain(HUGGINGFACE_COLLECTION_URL);
-    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v4');
-    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v4');
-    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-max-v4');
-    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-tts-max-v1');
-    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-tts-mini-v1');
-    expect(hrefs).toContain('https://huggingface.co/Synapsr/troer-max-v3');
-    expect(hrefs).toContain('https://huggingface.co/Synapsr/troer-mini-v2');
-    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v3');
-    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v3');
-    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v1');
-    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v2');
-    expect(hrefs).toContain(LINKS.selaou);
-    expect(hrefs).toContain(LINKS.github);
-    expect(hrefs).toContain(LINKS.modelContract);
+    const sttHrefs = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(sttHrefs).toContain(HUGGINGFACE_COLLECTION_URL);
+    expect(sttHrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v4');
+    expect(sttHrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v4');
+    expect(sttHrefs).toContain('https://huggingface.co/Synapsr/komz-max-v4');
+    expect(sttHrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v3');
+    expect(sttHrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v3');
+    expect(sttHrefs).toContain(LINKS.selaou);
+    expect(sttHrefs).toContain(LINKS.github);
+    expect(sttHrefs).toContain(LINKS.modelContract);
+
+    // Switch to Pillar 2: TTS
+    const ttsCard = container.querySelector('[data-pillar-card="tts"]');
+    expect(ttsCard).not.toBeNull();
+    fireEvent.click(ttsCard!);
+
+    expect(container.querySelector('[data-active-pillar="tts"]')).not.toBeNull();
+    expect(container.querySelector('[data-positioning-quadrant="tts"]')).not.toBeNull();
+    expect(container.querySelector('[data-tts-comparison-module]')).not.toBeNull();
+    expect(container.querySelector('[data-tech-details="tts"]')).not.toBeNull();
+
+    const ttsText = container.textContent ?? '';
+    expect(ttsText).toContain('Komz-TTS Max v1');
+    expect(ttsText).toContain('86,3 / 100');
+    expect(ttsText).toContain('10,29 %');
+    expect(ttsText).toContain('3,85 %');
+    expect(ttsText).toContain('0,826');
+    expect(ttsText).toContain('Komz-TTS Mini v1');
+    expect(ttsText).toContain('418 Mo');
+    expect(ttsText).toContain('2,15× RT');
+    expect(ttsText).toContain('96× RT');
+    expect(ttsText).toContain('81,8 / 100');
+
+    const ttsHrefs = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(ttsHrefs).toContain('https://huggingface.co/Synapsr/komz-tts-max-v1');
+    expect(ttsHrefs).toContain('https://huggingface.co/Synapsr/komz-tts-mini-v1');
+
+    // Switch to Pillar 3: Troer
+    const troerCard = container.querySelector('[data-pillar-card="troer"]');
+    expect(troerCard).not.toBeNull();
+    fireEvent.click(troerCard!);
+
+    expect(container.querySelector('[data-active-pillar="troer"]')).not.toBeNull();
+    expect(container.querySelector('[data-positioning-quadrant="troer"]')).not.toBeNull();
+    expect(container.querySelector('[data-troer-comparison-module]')).not.toBeNull();
+    expect(container.querySelector('[data-tech-details="troer"]')).not.toBeNull();
+
+    const troerText = container.textContent ?? '';
+    expect(troerText).toContain('Troer Max v3');
+    expect(troerText).toContain('61,91');
+    expect(troerText).toContain('65,68');
+    expect(troerText).toContain('99,16 %');
+    expect(troerText).toContain('41,38');
+    expect(troerText).toContain('Troer Mini v2');
+    expect(troerText).toContain('48,44');
+    expect(troerText).toContain('0,04 s');
+    expect(troerText).toContain('Portail OPAB (éd. 2026)');
+    expect(troerText).toContain('Google Translate');
+    expect(troerText).toContain('Google MADLAD-400 3B');
+    expect(troerText).toContain('DeepL / Meta NLLB-200');
+    expect(troerText).not.toContain('Bientôt disponible');
+
+    const troerHrefs = Array.from(container.querySelectorAll('a')).map((a) =>
+      a.getAttribute('href')
+    );
+    expect(troerHrefs).toContain('https://huggingface.co/Synapsr/troer-max-v3');
+    expect(troerHrefs).toContain('https://huggingface.co/Synapsr/troer-mini-v2');
+  });
+
+  it('auto-selects the matching pillar from URL hashes (#stt, #tts, #troer)', async () => {
+    window.history.replaceState(null, '', '/fr/models/#tts');
+    const { container } = render(<App />);
+
+    await waitFor(() => {
+      expect(container.querySelector('[data-active-pillar="tts"]')).not.toBeNull();
+    });
+
+    window.history.replaceState(null, '', '/fr/models/#troer');
+    window.dispatchEvent(new Event('hashchange'));
+
+    await waitFor(() => {
+      expect(container.querySelector('[data-active-pillar="troer"]')).not.toBeNull();
+    });
+
+    window.history.replaceState(null, '', '/fr/models/#stt');
+    window.dispatchEvent(new Event('hashchange'));
+
+    await waitFor(() => {
+      expect(container.querySelector('[data-active-pillar="stt"]')).not.toBeNull();
+    });
   });
 
   it('switches /models copy and document title cleanly to EN', async () => {
@@ -259,16 +287,21 @@ describe('routing and ModelsPage', () => {
       expect(document.title).toBe(t('en', 'models.meta.title'));
     });
 
-    expect(container.textContent).toContain('Three open model families, built for Breton.');
-    expect(container.textContent).toContain('Komz-TTS Max v1');
-    expect(container.textContent).toContain('Troer Max v3');
-    expect(container.textContent).toContain('61.91');
+    expect(container.textContent).toContain('Breton AI, simple, fast and open.');
+    expect(container.textContent).toContain('Speak → Write');
+    expect(container.textContent).toContain('Write → Speak');
+    expect(container.textContent).toContain('Translate');
     expect(container.textContent).toContain('177.8 MB');
     expect(container.textContent).toContain('125.5× RT');
     expect(container.textContent).toContain('922.7 MB');
     expect(container.textContent).toContain('49× RT');
     expect(container.textContent).toContain('10.71%');
     expect(container.textContent).toContain('44.48%');
+
+    // Switch to Troer pillar in EN
+    fireEvent.click(container.querySelector('[data-pillar-card="troer"]')!);
+    expect(container.textContent).toContain('Troer Max v3');
+    expect(container.textContent).toContain('61.91');
   });
 
   it('switches / and /models cleanly to Breton (BR) via crawlable FR · BR · EN links and updates <html lang>', async () => {
@@ -308,9 +341,10 @@ describe('routing and ModelsPage', () => {
     });
 
     const modelsText = container.textContent ?? '';
-    expect(modelsText).toContain('Teir familh digor, soñjet evit ar brezhoneg.');
-    expect(modelsText).toContain('Komz-TTS Max v1');
-    expect(modelsText).toContain('Troer Max v3');
+    expect(modelsText).toContain('An IA vrezhonek, eeun, buan ha frank.');
+    expect(modelsText).toContain('Komz → Skrivañ');
+    expect(modelsText).toContain('Skrivañ → Lakaat da gomz');
+    expect(modelsText).toContain('Treiñ');
     expect(modelsText).toContain('4 c’halon');
     expect(modelsText).toContain('e-keñver Whisper');
     expect(modelsText).toContain('(gwellañ)');
@@ -460,7 +494,7 @@ describe('routing and ModelsPage', () => {
   });
 
   it('renders the interactive BrezhBench v1 Troer comparison charts across all 6 tabs with Troer Max v3 #1', () => {
-    window.history.replaceState(null, '', '/fr/models/');
+    window.history.replaceState(null, '', '/fr/models/#troer');
     const { container, getByRole } = render(<App />);
 
     const troerModule = container.querySelector('[data-troer-comparison-module]');

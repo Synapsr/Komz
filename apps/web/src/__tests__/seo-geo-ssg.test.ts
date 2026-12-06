@@ -103,6 +103,36 @@ describe('multilingual prefix routing', () => {
       canonicalPath: '/en/cloud/',
       isRoot: false,
     });
+    expect(resolveRoute('/about')).toEqual({
+      route: 'about',
+      locale: null,
+      canonicalPath: '/fr/about/',
+      isRoot: false,
+    });
+    expect(resolveRoute('/qui-sommes-nous/')).toEqual({
+      route: 'about',
+      locale: null,
+      canonicalPath: '/fr/about/',
+      isRoot: false,
+    });
+    expect(resolveRoute('/fr/about/')).toEqual({
+      route: 'about',
+      locale: 'fr',
+      canonicalPath: '/fr/about/',
+      isRoot: false,
+    });
+    expect(resolveRoute('/br/diwar-benn/')).toEqual({
+      route: 'about',
+      locale: 'br',
+      canonicalPath: '/br/about/',
+      isRoot: false,
+    });
+    expect(resolveRoute('/en/about/')).toEqual({
+      route: 'about',
+      locale: 'en',
+      canonicalPath: '/en/about/',
+      isRoot: false,
+    });
   });
 
   it('builds localized paths with optional hash anchors', () => {
@@ -113,25 +143,33 @@ describe('multilingual prefix routing', () => {
     expect(getLocalizedPath('fr', 'cloud')).toBe('/fr/cloud/');
     expect(getLocalizedPath('br', 'cloud', '#request-access')).toBe('/br/cloud/#request-access');
     expect(getLocalizedPath('en', 'cloud')).toBe('/en/cloud/');
+    expect(getLocalizedPath('fr', 'about')).toBe('/fr/about/');
+    expect(getLocalizedPath('br', 'about')).toBe('/br/about/');
+    expect(getLocalizedPath('en', 'about')).toBe('/en/about/');
   });
 });
 
 describe('SSR prerendering, SEO head tags, and Schema.org JSON-LD', () => {
-  const routes: readonly AppRoute[] = ['home', 'models', 'cloud'];
+  const routes: readonly AppRoute[] = ['home', 'models', 'cloud', 'about'];
   const expectedHomeCopy: Record<Locale, string> = {
     fr: 'Télécharger',
     br: 'Pellgargañ',
     en: 'Download',
   };
   const expectedModelsCopy: Record<Locale, string> = {
-    fr: 'Trois familles ouvertes',
-    br: 'Teir familh digor',
-    en: 'Three open model families',
+    fr: 'Parler → Écrire',
+    br: 'Komz → Skrivañ',
+    en: 'Speak → Write',
   };
   const expectedCloudCopy: Record<Locale, string> = {
     fr: 'api.komz.bzh',
     br: 'Ar vouezh vrezhonek er produiñ',
     en: 'Breton speech AI in production',
+  };
+  const expectedAboutCopy: Record<Locale, string> = {
+    fr: 'Des passionnés de tech',
+    br: 'Tud tomm ouzh an deknologiezh',
+    en: 'Tech builders who',
   };
 
   for (const locale of SUPPORTED_LOCALES) {
@@ -146,7 +184,9 @@ describe('SSR prerendering, SEO head tags, and Schema.org JSON-LD', () => {
             ? expectedHomeCopy[locale]
             : route === 'models'
               ? expectedModelsCopy[locale]
-              : expectedCloudCopy[locale]
+              : route === 'cloud'
+                ? expectedCloudCopy[locale]
+                : expectedAboutCopy[locale]
         );
 
         // Crawlable language links exist in static HTML
@@ -199,7 +239,7 @@ describe('SSR prerendering, SEO head tags, and Schema.org JSON-LD', () => {
           expect(types).toContain('TechArticle');
           expect(types).toContain('SoftwareSourceCode');
           expect(types).toContain('Dataset');
-        } else {
+        } else if (route === 'cloud') {
           expect(types).toContain('WebPage');
           expect(types).toContain('BreadcrumbList');
           expect(types).toContain('WebAPI');
@@ -209,6 +249,12 @@ describe('SSR prerendering, SEO head tags, and Schema.org JSON-LD', () => {
           expect(webApiNode?.offers?.[0]['@type']).toBe('Offer');
           expect(webApiNode?.offers?.[0].price).toBe('0');
           expect(webApiNode?.offers?.[1]['@type']).toBe('Offer');
+        } else {
+          expect(types).toContain('WebSite');
+          expect(types).toContain('Organization');
+          expect(types).toContain('AboutPage');
+          expect(types).toContain('BreadcrumbList');
+          expect(html).toContain('/images/team.jpg');
         }
       });
     }
@@ -241,7 +287,7 @@ describe('SEO and GEO static assets', () => {
     expect(robotsTxt).toContain('Sitemap: https://komz.bzh/sitemap.xml');
   });
 
-  it('lists all 9 canonical URLs with complete hreflang alternates in sitemap.xml', () => {
+  it('lists all 12 canonical URLs with complete hreflang alternates in sitemap.xml', () => {
     expect(sitemapXml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
 
     const canonicalUrls = [
@@ -254,15 +300,18 @@ describe('SEO and GEO static assets', () => {
       'https://komz.bzh/fr/cloud/',
       'https://komz.bzh/br/cloud/',
       'https://komz.bzh/en/cloud/',
+      'https://komz.bzh/fr/about/',
+      'https://komz.bzh/br/about/',
+      'https://komz.bzh/en/about/',
     ];
 
     for (const url of canonicalUrls) {
       expect(sitemapXml).toContain(`<loc>${url}</loc>`);
     }
-    expect((sitemapXml.match(/hreflang="fr"/g) ?? []).length).toBe(9);
-    expect((sitemapXml.match(/hreflang="br"/g) ?? []).length).toBe(9);
-    expect((sitemapXml.match(/hreflang="en"/g) ?? []).length).toBe(9);
-    expect((sitemapXml.match(/hreflang="x-default"/g) ?? []).length).toBe(9);
+    expect((sitemapXml.match(/hreflang="fr"/g) ?? []).length).toBe(12);
+    expect((sitemapXml.match(/hreflang="br"/g) ?? []).length).toBe(12);
+    expect((sitemapXml.match(/hreflang="en"/g) ?? []).length).toBe(12);
+    expect((sitemapXml.match(/hreflang="x-default"/g) ?? []).length).toBe(12);
   });
 
   it('provides concise llms.txt and comprehensive factual llms-full.txt with verified metrics', () => {
@@ -378,6 +427,13 @@ describe('SEO and GEO static assets', () => {
       '/en/cloud',
       '/cloud',
       '/api',
+      '/fr/about',
+      '/br/about',
+      '/en/about',
+      '/about',
+      '/qui-sommes-nous',
+      '/a-propos',
+      '/diwar-benn',
     ]) {
       expect(rewriteSources).toContain(requiredRoute);
     }

@@ -636,9 +636,60 @@ body {
     background-color 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.komz-card-hover:hover {
-  transform: translateY(-2px);
-}
+  .komz-card-hover:hover {
+    transform: translateY(-2px);
+  }
+
+  /* Animated bar & positioning chart micro-motion */
+  @keyframes komzBarRise {
+    from {
+      transform: scaleY(0.12);
+      opacity: 0.4;
+    }
+    to {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+  }
+
+  .komz-bar-rise {
+    transform-origin: bottom center;
+    animation: komzBarRise 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes komzBarExpand {
+    from {
+      transform: scaleX(0.08);
+      opacity: 0.45;
+    }
+    to {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+  }
+
+  .komz-bar-expand {
+    transform-origin: left center;
+    animation: komzBarExpand 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes komzPointPulse {
+    0%,
+    100% {
+      transform: scale(0.92);
+      opacity: 0.45;
+    }
+    50% {
+      transform: scale(1.16);
+      opacity: 0.85;
+    }
+  }
+
+  .komz-point-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: komzPointPulse 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
 
 /* ── Sondine-inspired vibrant Breton coastal color frames & tactile grain ── */
 
@@ -798,7 +849,10 @@ body {
   .land-sky-in,
   .land-rise,
   .land-progress,
-  .komz-marquee-track {
+  .komz-marquee-track,
+  .komz-bar-rise,
+  .komz-bar-expand,
+  .komz-point-pulse {
     animation: none !important;
   }
 

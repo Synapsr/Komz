@@ -63,7 +63,7 @@ export function Footer({
   const downloadHref = getLocalizedPath(locale, 'home', '#download');
   const modelsHref = getLocalizedPath(locale, 'models');
   const cloudHref = getLocalizedPath(locale, 'cloud');
-  const aboutHref = getLocalizedPath(locale, 'home', '#about');
+  const aboutHref = getLocalizedPath(locale, 'about');
   const faqHref = getLocalizedPath(locale, 'home', '#faq');
 
   return (

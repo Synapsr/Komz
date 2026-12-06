@@ -31,7 +31,11 @@ class AccessRequestCreate(BaseModel):
     models: list[str] = Field(
         default_factory=lambda: ["komz-max-v4", "komz-mini-v4"],
         min_length=1,
-        max_length=10,
+        max_length=12,
+        description=(
+            "Requested model IDs or aliases (STT: komz-max-v4, komz-mini-v4, komz-pro-v4; "
+            "TTS: komz-tts-max-v1, komz-tts-mini-v1; Translation: troer-max-v3, troer-mini-v2)."
+        ),
     )
     expected_monthly_minutes: int | None = Field(default=None, ge=1, le=10_000_000)
     notes: str | None = Field(default=None, max_length=2000)

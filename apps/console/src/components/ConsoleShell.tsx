@@ -34,7 +34,7 @@ interface NavItem {
 
 const STUDIO_NAV: readonly NavItem[] = [
   { href: '/', labelKey: 'nav.stt', icon: Mic },
-  { href: '/tts', labelKey: 'nav.tts', icon: AudioLines, badgeKey: 'nav.badge.soon' },
+  { href: '/tts', labelKey: 'nav.tts', icon: AudioLines, badgeKey: 'nav.badge.ttsReleased' },
 ];
 
 const PLATFORM_NAV: readonly NavItem[] = [

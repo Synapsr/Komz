@@ -5,7 +5,7 @@ Official cloud speech inference backend for **Komz** (`https://api.komz.bzh`).
 - **Free for open-source and non-commercial projects** (`community_free` tier): API key granted on request with generous fair-use quotas (`60 req/h`, `18,000 s/month` / 5 h audio, `25 MB` max file size) and access to the entire Komz lineup.
 - **Scalable commercial usage on request** (`commercial` tier): custom high or unlimited quotas, GPU priority for **Komz Max v4**, and multi-worker horizontal scaling.
 - **100% OpenAI Audio API compatible**: drop-in replacement for `openai` Python/JS SDKs and `curl` on `POST /v1/audio/transcriptions` and `GET /v1/models`.
-- **Breton TTS roadmap ready**: exposes the stable `POST /v1/audio/speech` contract and `komz-tts-v1` model (`501 Not Implemented` until release).
+- **Komz-TTS v1 & Troer open-weights catalog**: exposes `komz-tts-max-v1`, `komz-tts-mini-v1` (with `komz-tts-v1` / `komz-tts` aliases), `troer-max-v3`, and `troer-mini-v2` in `GET /v1/models` with Hugging Face links, licenses, and official benchmarks, while keeping `POST /v1/audio/speech` on a clean `501 Not Implemented` contract until hosted TTS launches.
 
 ---
 
@@ -16,7 +16,10 @@ Official cloud speech inference backend for **Komz** (`https://api.komz.bzh`).
 | `komz-max-v4` | `komz-max` | `faster_whisper` (`Synapsr/komz-max-v4`) | 809M · 819 MB INT8 / 1.62 GB FP16 | GPU FP16 66.2× RT (CPU INT8 fallback) · **14.48% Selaou WER**, **4.91% CV22 WER** | Available |
 | `komz-mini-v4` | `komz-mini` | `sherpa_onnx` (`Synapsr/komz-mini-v4`) | 115M · 177.8 MB | CPU **125.5× RT** · **#1 Public Gold (44.48% WER)** | Available |
 | `komz-pro-v4` | `komz-pro`, `komz-pro-v3` | `sherpa_onnx` (`Synapsr/komz-pro-v4`) | 627M · 922.7 MB | CPU **49.0× RT** / GPU **610.2× RT** · **#1 non-Whisper (18.15% Selaou WER / 9.47% CER)** · Breton & French (`br`, `fr`) · 0 hallucination loops | Available |
-| `komz-tts-v1` | `komz-tts` | Roadmap Breton Neural TTS | — | Expressive Breton speech synthesis (`/v1/audio/speech`) | Coming soon |
+| `komz-tts-max-v1` | `komz-tts-max`, `komz-tts-v1`, `komz-tts` | `qwen3_tts` (`Synapsr/komz-tts-max-v1`) | 1.92B · Apache-2.0 | 24 kHz studio · Composite **86.3/100** · WER **10.29%** / CER **3.85%** · SECS **0.826** · DNSMOS **3.35/4.14** · 3 s voice cloning + 5 KLTG dialects | Open weights (Cloud deploying) |
+| `komz-tts-mini-v1` | `komz-tts-mini` | `pocket_tts` (`Synapsr/komz-tts-mini-v1`) | 100M · 418 MB · CC-BY-4.0 | CPU **2.15× RT** / GPU **96× RT** · Composite **81.8/100** · WER **12.16%** / CER **5.49%** · SECS **0.802** · DNSMOS **3.27/4.08** | Open weights (Cloud deploying) |
+| `troer-max-v3` | `troer-max` | `peft_llm` (`Synapsr/troer-max-v3`) | 12B PEFT · 588 MB adapter · Gemma | **#1 BrezhBench v1 (61.91 chrF++ global · 65.68 Breton · 71.4 BR→FR · 41.4 Gallo)** · **99.16%** symbolic grammar | Open weights |
+| `troer-mini-v2` | `troer-mini` | `m2m100` (`Synapsr/troer-mini-v2`) | 484M · 975 MB · MIT | **0.04 s CPU** · 100% MIT · **48.44 chrF++** global (52.46 Breton · 66.07 Peurunvan · 67.4 BR→FR) · **95.95%** symbolic grammar | Open weights |
 
 All ASR outputs are returned **verbatim** in UTF-8, preserving Breton orthography (`c'h`, `ñ`, `ù`, `ê`, `é`, `è`, `à`), punctuation, and capitalization untouched.
 

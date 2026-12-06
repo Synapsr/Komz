@@ -22,22 +22,33 @@ def test_list_models_openai_compatible(client: TestClient) -> None:
     body = resp.json()
     assert body["object"] == "list"
     ids = [m["id"] for m in body["data"]]
-    assert ids == ["komz-max-v4", "komz-mini-v4", "komz-pro-v4", "komz-tts-v1"]
+    assert ids == [
+        "komz-max-v4",
+        "komz-mini-v4",
+        "komz-pro-v4",
+        "komz-tts-max-v1",
+        "komz-tts-mini-v1",
+        "troer-max-v3",
+        "troer-mini-v2",
+    ]
 
     by_id = {m["id"]: m for m in body["data"]}
     assert by_id["komz-max-v4"]["object"] == "model"
     assert by_id["komz-max-v4"]["owned_by"] == "synapsr"
     assert by_id["komz-max-v4"]["komz"]["huggingface_repo"] == "Synapsr/komz-max-v4"
+    assert by_id["komz-max-v4"]["komz"]["license"] == "MIT"
     assert by_id["komz-max-v4"]["komz"]["engine"] == "faster_whisper"
     assert by_id["komz-max-v4"]["komz"]["benchmarks"]["selaou_gold_wer_int8"] == 14.48
     assert by_id["komz-max-v4"]["komz"]["benchmarks"]["cv22_wer_int8"] == 4.91
 
     assert by_id["komz-mini-v4"]["komz"]["engine"] == "sherpa_onnx"
+    assert by_id["komz-mini-v4"]["komz"]["license"] == "CC-BY-4.0"
     assert by_id["komz-mini-v4"]["komz"]["feature_dim"] == 80
 
     pro_meta = by_id["komz-pro-v4"]["komz"]
     assert pro_meta["engine"] == "sherpa_onnx"
     assert pro_meta["huggingface_repo"] == "Synapsr/komz-pro-v4"
+    assert pro_meta["license"] == "CC-BY-4.0"
     assert pro_meta["parameters_m"] == 627
     assert pro_meta["size_mb"] == 922.7
     assert pro_meta["feature_dim"] == 128
@@ -51,8 +62,61 @@ def test_list_models_openai_compatible(client: TestClient) -> None:
     assert pro_meta["benchmarks"]["radio_fr_wer"] == 10.71
     assert pro_meta["benchmarks"]["hallucination_loops"] == 0
 
-    assert by_id["komz-tts-v1"]["komz"]["capability"] == "tts"
-    assert by_id["komz-tts-v1"]["komz"]["status"] == "coming_soon"
+    tts_max_meta = by_id["komz-tts-max-v1"]["komz"]
+    assert tts_max_meta["capability"] == "tts"
+    assert tts_max_meta["status"] == "open_weights"
+    assert tts_max_meta["huggingface_url"] == "https://huggingface.co/Synapsr/komz-tts-max-v1"
+    assert tts_max_meta["license"] == "Apache-2.0"
+    assert tts_max_meta["parameters_m"] == 1920
+    assert tts_max_meta["benchmarks"]["composite_score"] == 86.3
+    assert tts_max_meta["benchmarks"]["wer"] == 10.29
+    assert tts_max_meta["benchmarks"]["cer"] == 3.85
+    assert tts_max_meta["benchmarks"]["secs"] == 0.826
+    assert tts_max_meta["benchmarks"]["dnsmos_ovrl"] == 3.35
+    assert tts_max_meta["benchmarks"]["dnsmos_sig"] == 4.14
+    assert "komz-tts-v1" in tts_max_meta["aliases"]
+    assert "komz-tts" in tts_max_meta["aliases"]
+
+    tts_mini_meta = by_id["komz-tts-mini-v1"]["komz"]
+    assert tts_mini_meta["capability"] == "tts"
+    assert tts_mini_meta["status"] == "open_weights"
+    assert tts_mini_meta["huggingface_url"] == "https://huggingface.co/Synapsr/komz-tts-mini-v1"
+    assert tts_mini_meta["license"] == "CC-BY-4.0"
+    assert tts_mini_meta["parameters_m"] == 100
+    assert tts_mini_meta["size_mb"] == 418.0
+    assert tts_mini_meta["benchmarks"]["composite_score"] == 81.8
+    assert tts_mini_meta["benchmarks"]["wer"] == 12.16
+    assert tts_mini_meta["benchmarks"]["cer"] == 5.49
+    assert tts_mini_meta["benchmarks"]["secs"] == 0.802
+    assert tts_mini_meta["benchmarks"]["dnsmos_ovrl"] == 3.27
+    assert tts_mini_meta["benchmarks"]["dnsmos_sig"] == 4.08
+
+    troer_max_meta = by_id["troer-max-v3"]["komz"]
+    assert troer_max_meta["capability"] == "translation"
+    assert troer_max_meta["status"] == "open_weights"
+    assert troer_max_meta["huggingface_url"] == "https://huggingface.co/Synapsr/troer-max-v3"
+    assert troer_max_meta["license"] == "Gemma"
+    assert troer_max_meta["size_mb"] == 588.0
+    assert troer_max_meta["benchmarks"]["brezhbench_chrf_pp"] == 61.91
+    assert troer_max_meta["benchmarks"]["brezhbench_rank"] == 1
+    assert troer_max_meta["benchmarks"]["breton_chrf_pp"] == 65.68
+    assert troer_max_meta["benchmarks"]["br_to_fr_chrf_pp"] == 71.4
+    assert troer_max_meta["benchmarks"]["gallo_chrf_pp"] == 41.4
+    assert troer_max_meta["benchmarks"]["symbolic_grammar_fidelity_pct"] == 99.16
+
+    troer_mini_meta = by_id["troer-mini-v2"]["komz"]
+    assert troer_mini_meta["capability"] == "translation"
+    assert troer_mini_meta["status"] == "open_weights"
+    assert troer_mini_meta["huggingface_url"] == "https://huggingface.co/Synapsr/troer-mini-v2"
+    assert troer_mini_meta["license"] == "MIT"
+    assert troer_mini_meta["parameters_m"] == 484
+    assert troer_mini_meta["size_mb"] == 975.0
+    assert troer_mini_meta["benchmarks"]["brezhbench_chrf_pp"] == 48.44
+    assert troer_mini_meta["benchmarks"]["breton_chrf_pp"] == 52.46
+    assert troer_mini_meta["benchmarks"]["peurunvan_chrf_pp"] == 66.07
+    assert troer_mini_meta["benchmarks"]["br_to_fr_chrf_pp"] == 67.4
+    assert troer_mini_meta["benchmarks"]["symbolic_grammar_fidelity_pct"] == 95.95
+    assert troer_mini_meta["benchmarks"]["cpu_latency_s"] == 0.04
 
 
 def test_get_model_and_aliases(client: TestClient) -> None:
@@ -61,7 +125,12 @@ def test_get_model_and_aliases(client: TestClient) -> None:
         ("komz-mini", "komz-mini-v4"),
         ("komz-pro", "komz-pro-v4"),
         ("komz-pro-v3", "komz-pro-v4"),
-        ("komz-tts", "komz-tts-v1"),
+        ("komz-tts", "komz-tts-max-v1"),
+        ("komz-tts-v1", "komz-tts-max-v1"),
+        ("komz-tts-max", "komz-tts-max-v1"),
+        ("komz-tts-mini", "komz-tts-mini-v1"),
+        ("troer-max", "troer-max-v3"),
+        ("troer-mini", "troer-mini-v2"),
     ]:
         resp = client.get(f"/v1/models/{alias}")
         assert resp.status_code == 200

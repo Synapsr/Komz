@@ -73,6 +73,7 @@ console.log(transcript);`;
 export function buildTtsSnippet(
   lang: SnippetLang,
   options: {
+    model?: string;
     text: string;
     voice: string;
     format: TtsFormatOption;
@@ -82,6 +83,7 @@ export function buildTtsSnippet(
 ): string {
   const apiBase = (options.apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
   const v1Base = `${apiBase}/v1`;
+  const modelId = options.model?.trim() || 'komz-tts-max-v1';
   const cleanText = (options.text.trim() || "Demat deoc'h, penaos emañ ar bed ?").replace(
     /\s+/g,
     ' '
@@ -94,7 +96,7 @@ export function buildTtsSnippet(
   -H "Authorization: Bearer $KOMZ_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "model": "komz-tts-v1",
+    "model": "${modelId}",
     "voice": "${options.voice}",
     "input": ${escapedJson},
     "response_format": "${options.format}",
@@ -113,7 +115,7 @@ client = OpenAI(
 )
 
 response = client.audio.speech.create(
-    model="komz-tts-v1",
+    model="${modelId}",
     voice="${options.voice}",
     input=${escapedJson},
     response_format="${options.format}",
@@ -132,7 +134,7 @@ const client = new OpenAI({
 });
 
 const speech = await client.audio.speech.create({
-  model: 'komz-tts-v1',
+  model: '${modelId}',
   voice: '${options.voice}',
   input: ${escapedJson},
   response_format: '${options.format}',

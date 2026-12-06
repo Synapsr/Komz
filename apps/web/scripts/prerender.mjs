@@ -18,10 +18,10 @@ const PAGES = [
   { outFile: 'fr/models/index.html', locale: 'fr', route: 'models', expectedCopy: 'Komz Mini v4' },
   { outFile: 'br/models/index.html', locale: 'br', route: 'models', expectedCopy: 'Tri fatrom digor' },
   { outFile: 'en/models/index.html', locale: 'en', route: 'models', expectedCopy: 'Three open models' },
-  { outFile: 'cloud/index.html', locale: 'fr', route: 'cloud', expectedCopy: 'api.komz.synapsr.io' },
-  { outFile: 'fr/cloud/index.html', locale: 'fr', route: 'cloud', expectedCopy: 'api.komz.synapsr.io' },
-  { outFile: 'br/cloud/index.html', locale: 'br', route: 'cloud', expectedCopy: 'api.komz.synapsr.io' },
-  { outFile: 'en/cloud/index.html', locale: 'en', route: 'cloud', expectedCopy: 'api.komz.synapsr.io' },
+  { outFile: 'cloud/index.html', locale: 'fr', route: 'cloud', expectedCopy: 'api.komz.bzh' },
+  { outFile: 'fr/cloud/index.html', locale: 'fr', route: 'cloud', expectedCopy: 'api.komz.bzh' },
+  { outFile: 'br/cloud/index.html', locale: 'br', route: 'cloud', expectedCopy: 'api.komz.bzh' },
+  { outFile: 'en/cloud/index.html', locale: 'en', route: 'cloud', expectedCopy: 'api.komz.bzh' },
 ];
 
 const SEO_HEAD_PATTERN = /<!--seo-head-start-->[\s\S]*?<!--seo-head-end-->/;

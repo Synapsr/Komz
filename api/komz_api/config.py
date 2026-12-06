@@ -8,6 +8,9 @@ from pathlib import Path
 from typing import Literal
 
 DEFAULT_CORS_ORIGINS: tuple[str, ...] = (
+    "https://komz.bzh",
+    "https://www.komz.bzh",
+    "https://console.komz.bzh",
     "https://komz.synapsr.io",
     "https://console.komz.synapsr.io",
     "http://localhost:3000",
@@ -83,7 +86,7 @@ class Settings:
     port: int = 8000
     env: str = "production"
     log_level: str = "INFO"
-    public_url: str = "https://api.komz.synapsr.io"
+    public_url: str = "https://api.komz.bzh"
 
     db_path: Path = Path("./data/komz_api.db")
     models_cache_dir: Path = Path("./data/models")
@@ -170,7 +173,7 @@ class Settings:
             port=_env_int("KOMZ_API_PORT", 8000),
             env=_env_str("KOMZ_API_ENV", "production"),
             log_level=_env_str("KOMZ_API_LOG_LEVEL", "INFO").upper(),
-            public_url=_env_str("KOMZ_API_PUBLIC_URL", "https://api.komz.synapsr.io"),
+            public_url=_env_str("KOMZ_API_PUBLIC_URL", "https://api.komz.bzh"),
             db_path=Path(_env_str("KOMZ_API_DB_PATH", "./data/komz_api.db")),
             models_cache_dir=Path(
                 _env_str(

@@ -39,14 +39,14 @@ type SubmitState = 'idle' | 'submitting' | 'success' | 'fallback';
 const API_BASE_URL = (import.meta.env.VITE_KOMZ_API_URL || LINKS.cloudApi).replace(/\/+$/, '');
 
 const CODE_SNIPPETS: Record<CodeTabId, string> = {
-  curl: `curl -X POST https://api.komz.synapsr.io/v1/audio/transcriptions \\
+  curl: `curl -X POST https://api.komz.bzh/v1/audio/transcriptions \\
   -H "Authorization: Bearer $KOMZ_API_KEY" \\
   -F "file=@brezhoneg.wav" \\
   -F "model=komz-max-v4" \\
   -F "language=br"`,
   python: `from openai import OpenAI
 
-client = OpenAI(base_url="https://api.komz.synapsr.io/v1", api_key="kmz_...")
+client = OpenAI(base_url="https://api.komz.bzh/v1", api_key="kmz_...")
 transcript = client.audio.transcriptions.create(
     model="komz-max-v4", file=open("brezhoneg.wav", "rb"), language="br"
 )
@@ -56,7 +56,7 @@ form.append("file", audioBlob, "brezhoneg.wav");
 form.append("model", "komz-max-v4");
 form.append("language", "br");
 
-const res = await fetch("https://api.komz.synapsr.io/v1/audio/transcriptions", {
+const res = await fetch("https://api.komz.bzh/v1/audio/transcriptions", {
   method: "POST",
   headers: { Authorization: \`Bearer \${process.env.KOMZ_API_KEY}\` },
   body: form,

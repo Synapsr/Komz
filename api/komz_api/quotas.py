@@ -77,7 +77,7 @@ def enforce_transcription_preflight(
             (
                 f"Monthly audio quota exceeded ({used_seconds:.1f}s / "
                 f"{api_key.monthly_audio_seconds_limit}s for {month}). "
-                "Upgrade or request a higher quota at https://komz.synapsr.io."
+                "Upgrade or request a higher quota at https://komz.bzh."
             ),
             error_type="rate_limit_error",
             code="monthly_quota_exceeded",

@@ -4,10 +4,11 @@
 
 All speech recognition runs **100% locally on your device** using [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and Silero VAD — no account, no cloud transcription, no analytics, and no telemetry.
 
-- **Website**: [komz.synapsr.io](https://komz.synapsr.io)
-- **Public Models**: [komz.synapsr.io/models](https://komz.synapsr.io/models)
-- **OTA Model Catalog**: `https://komz.synapsr.io/catalog.json`
-- **Feedback Server**: `https://feedback.komz.synapsr.io`
+- **Website**: [komz.bzh](https://komz.bzh)
+- **Public Models**: [komz.bzh/models](https://komz.bzh/models)
+- **Cloud & API**: [komz.bzh/cloud](https://komz.bzh/cloud) · API [`https://api.komz.bzh`](https://api.komz.bzh) · Console [console.komz.bzh](https://console.komz.bzh)
+- **OTA Model Catalog**: `https://komz.bzh/catalog.json`
+- **Feedback Server**: `https://feedback.komz.bzh`
 
 ## Public Breton Models
 
@@ -34,7 +35,7 @@ Komz/
 │   ├── ios/              # Native iPhone app (Swift + SwiftUI)
 │   ├── android/          # Native Android app (Kotlin + Jetpack Compose)
 │   ├── desktop/          # Cross-platform desktop app (Tauri 2) + komz-cli
-│   └── web/              # Public website (komz.synapsr.io) & OTA catalog host
+│   └── web/              # Public website (komz.bzh) & OTA catalog host
 ├── server/               # Self-hostable feedback intake service & HF dataset exporter
 ├── models/
 │   └── catalog.json      # Canonical model pack catalog (VAD + Komz Mini v4 & Komz Pro v4)
@@ -62,7 +63,7 @@ Every Komz app follows the strict [Model Contract](docs/model-contract.md):
 1. Recognition uses `sherpa-onnx` (`OfflineRecognizer` with `OfflineTransducerModelConfig` and `modelType = "nemo_transducer"`).
 2. Each model pack is a flat directory containing `encoder.int8.onnx`, `decoder.int8.onnx`, `joiner.int8.onnx`, `tokens.txt`, and `config.json` (which supplies `featureDim`, `sampleRate`, etc.).
 3. Model output is displayed **verbatim** in UTF-8 (preserving Breton apostrophes such as `c'h`, diacritics `ñ ù ê é è à`, capitals, and punctuation).
-4. Apps embed [`models/catalog.json`](models/catalog.json), refresh updates from `https://komz.synapsr.io/catalog.json`, and also support **"Import a model folder"** in Settings.
+4. Apps embed [`models/catalog.json`](models/catalog.json), refresh updates from `https://komz.bzh/catalog.json`, and also support **"Import a model folder"** in Settings.
 
 Any new `nemo_transducer` checkpoint published to `models/catalog.json` (or imported locally as a folder) works immediately across iOS, Android, and Desktop with **zero application code changes**.
 
@@ -70,7 +71,7 @@ Any new `nemo_transducer` checkpoint published to `models/catalog.json` (or impo
 
 Komz is **offline-first and privacy-first**:
 
-- **No network traffic during normal use**: the network is used only to download model packs and, if you explicitly opt in, to upload feedback to `https://feedback.komz.synapsr.io` (or your own self-hosted instance).
+- **No network traffic during normal use**: the network is used only to download model packs and, if you explicitly opt in, to upload feedback to `https://feedback.komz.bzh` (or your own self-hosted instance).
 - **Explicit per-submission consent**: after a transcription, you can tap 👍 or 👎, optionally edit the corrected text, and choose whether to check the consent box (unchecked by default). Without consent, **nothing leaves your device**.
 - **Privacy by design**: the feedback server ([`server/`](server/README.md)) never stores IP addresses or `User-Agent` headers. Submissions are tagged only with a random per-install `clientId` shown in app Settings so users can request GDPR deletion at any time.
 - **Open dataset export**: consented recordings and corrections can be exported in Hugging Face `audiofolder` format (`metadata.jsonl` + `audio/*.wav`, without `clientId`) to continue improving open Breton speech recognition models.

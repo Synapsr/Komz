@@ -31,12 +31,12 @@ describe('Komz Cloud API client', () => {
       model: 'komz-max-v4',
       language: 'br',
       responseFormat: 'json',
-      apiUrl: 'https://api.komz.synapsr.io',
+      apiUrl: 'https://api.komz.bzh',
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('https://api.komz.synapsr.io/v1/audio/transcriptions');
+    expect(url).toBe('https://api.komz.bzh/v1/audio/transcriptions');
     expect(init.method).toBe('POST');
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer kmz_live_testkey');
     expect(init.body).toBeInstanceOf(FormData);
@@ -71,7 +71,7 @@ describe('Komz Cloud API client', () => {
       )
     );
 
-    await expect(fetchUsage('kmz_live_bad', 'https://api.komz.synapsr.io')).rejects.toMatchObject({
+    await expect(fetchUsage('kmz_live_bad', 'https://api.komz.bzh')).rejects.toMatchObject({
       name: 'KomzApiError',
       status: 401,
       code: 'invalid_api_key',
@@ -90,7 +90,7 @@ describe('Komz Cloud API client', () => {
           usage_type: 'open_source',
           models: ['komz-max-v4'],
         },
-        'https://api.komz.synapsr.io'
+        'https://api.komz.bzh'
       );
       expect.unreachable('Should have thrown');
     } catch (err) {
@@ -127,18 +127,18 @@ describe('Komz Cloud API client', () => {
       );
     vi.stubGlobal('fetch', fetchMock);
 
-    const models = await fetchModels('https://api.komz.synapsr.io');
+    const models = await fetchModels('https://api.komz.bzh');
     expect(models.object).toBe('list');
 
     const approved = await adminApproveAccessRequest(
       'adm_token_123',
       'req_1',
       undefined,
-      'https://api.komz.synapsr.io'
+      'https://api.komz.bzh'
     );
     expect(approved.api_key).toBe('kmz_live_secret_once');
 
-    const revoked = await adminRevokeKey('adm_token_123', 'key_1', 'https://api.komz.synapsr.io');
+    const revoked = await adminRevokeKey('adm_token_123', 'key_1', 'https://api.komz.bzh');
     expect(revoked.deleted).toBe(true);
   });
 });

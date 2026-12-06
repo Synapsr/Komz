@@ -3,7 +3,7 @@ import { LINKS, SUPPORTED_LOCALES, t, type Locale, type TranslationKey } from '.
 import { DOWNLOAD_URLS } from './downloads';
 import { getLocalizedPath, type AppRoute } from './router';
 
-export const SITE_ORIGIN = 'https://komz.synapsr.io';
+export const SITE_ORIGIN = 'https://komz.bzh';
 export const OG_IMAGE_URL = `${SITE_ORIGIN}/og-image.png`;
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;

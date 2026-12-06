@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_KOMZ_API_URL, DEFAULT_KOMZ_WEB_URL, KOMZ_CONTACT_EMAIL } from '../config';
 import { SUPPORTED_LOCALES, TRANSLATIONS, type TranslationKey } from '../i18n';
 import {
   buildAccessRequestMailto,
@@ -57,14 +58,20 @@ describe('i18n completeness and Breton fidelity', () => {
 });
 
 describe('snippet and formatting helpers', () => {
+  it('defaults config URLs to komz.bzh and preserves contact@synapsr.io', () => {
+    expect(DEFAULT_KOMZ_API_URL).toBe('https://api.komz.bzh');
+    expect(DEFAULT_KOMZ_WEB_URL).toBe('https://komz.bzh');
+    expect(KOMZ_CONTACT_EMAIL).toBe('contact@synapsr.io');
+  });
+
   it('builds STT curl, python, and js snippets pointing to /v1/audio/transcriptions', () => {
     const curl = buildSttSnippet('curl', {
       model: 'komz-max-v4',
       language: 'br',
       responseFormat: 'verbose_json',
-      apiUrl: 'https://api.komz.synapsr.io',
+      apiUrl: 'https://api.komz.bzh',
     });
-    expect(curl).toContain('https://api.komz.synapsr.io/v1/audio/transcriptions');
+    expect(curl).toContain('https://api.komz.bzh/v1/audio/transcriptions');
     expect(curl).toContain('model="komz-max-v4"');
     expect(curl).toContain('language="br"');
     expect(curl).toContain('response_format="verbose_json"');
@@ -73,18 +80,18 @@ describe('snippet and formatting helpers', () => {
       model: 'komz-mini-v4',
       language: 'auto',
       responseFormat: 'json',
-      apiUrl: 'https://api.komz.synapsr.io',
+      apiUrl: 'https://api.komz.bzh',
     });
-    expect(pyAuto).toContain('base_url="https://api.komz.synapsr.io/v1"');
+    expect(pyAuto).toContain('base_url="https://api.komz.bzh/v1"');
     expect(pyAuto).not.toContain('language=');
 
     const js = buildSttSnippet('javascript', {
       model: 'komz-pro-v4',
       language: 'fr',
       responseFormat: 'srt',
-      apiUrl: 'https://api.komz.synapsr.io',
+      apiUrl: 'https://api.komz.bzh',
     });
-    expect(js).toContain("baseURL: 'https://api.komz.synapsr.io/v1'");
+    expect(js).toContain("baseURL: 'https://api.komz.bzh/v1'");
     expect(js).toContain("model: 'komz-pro-v4'");
     expect(js).toContain("response_format: 'srt'");
   });
@@ -95,9 +102,9 @@ describe('snippet and formatting helpers', () => {
       voice: 'breizh-default',
       format: 'opus',
       speed: 1.15,
-      apiUrl: 'https://api.komz.synapsr.io',
+      apiUrl: 'https://api.komz.bzh',
     });
-    expect(curl).toContain('https://api.komz.synapsr.io/v1/audio/speech');
+    expect(curl).toContain('https://api.komz.bzh/v1/audio/speech');
     expect(curl).toContain('"model": "komz-tts-v1"');
     expect(curl).toContain('"response_format": "opus"');
     expect(curl).toContain('"speed": 1.15');

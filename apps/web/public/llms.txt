@@ -6,29 +6,31 @@ Komz transcribes spoken Breton (and Breton/French code-switching) directly on iP
 
 ## Canonical Pages
 
-- [Komz — Français](https://komz.synapsr.io/fr/): Official French landing page, interactive app preview, direct downloads, and FAQ.
-- [Komz — Brezhoneg](https://komz.synapsr.io/br/): Official Breton landing page (treuzskrivadur dre gomz e brezhoneg, 100 % ezlinenn ha tarzh digor).
-- [Komz — English](https://komz.synapsr.io/en/): Official English landing page for offline Breton speech-to-text.
-- [Modèles Komz — Français](https://komz.synapsr.io/fr/models/): Complete benchmarks, architectures, corpus details, and v4 roadmap in French.
-- [Patromoù Komz — Brezhoneg](https://komz.synapsr.io/br/models/): Complete model catalog, benchmarks, dialects, and roadmap in Breton.
-- [Komz Models — English](https://komz.synapsr.io/en/models/): Complete benchmarks, architectures, corpus details, and v4 roadmap in English.
-- [Komz Cloud & API — Français](https://komz.synapsr.io/fr/cloud/): OpenAI SDK-compatible Breton speech API (`https://api.komz.synapsr.io`), free open-source/non-commercial tier, scalable commercial hosting, and upcoming Breton TTS.
-- [Komz Kload & API — Brezhoneg](https://komz.synapsr.io/br/cloud/): Breton Cloud API page (`https://api.komz.synapsr.io`), free tier for open-source and non-commercial projects, scalable commercial infrastructure, and Komz TTS roadmap.
-- [Komz Cloud & API — English](https://komz.synapsr.io/en/cloud/): Managed Breton Speech-to-Text API (`https://api.komz.synapsr.io`), developer console (`https://console.komz.synapsr.io`), free open-source access, and custom commercial hosting.
+- [Komz — Français](https://komz.bzh/fr/): Official French landing page, interactive app preview, direct downloads, and FAQ.
+- [Komz — Brezhoneg](https://komz.bzh/br/): Official Breton landing page (treuzskrivadur dre gomz e brezhoneg, 100 % ezlinenn ha tarzh digor).
+- [Komz — English](https://komz.bzh/en/): Official English landing page for offline Breton speech-to-text.
+- [Modèles Komz — Français](https://komz.bzh/fr/models/): Complete benchmarks, architectures, corpus details, and v4 roadmap in French.
+- [Patromoù Komz — Brezhoneg](https://komz.bzh/br/models/): Complete model catalog, benchmarks, dialects, and roadmap in Breton.
+- [Komz Models — English](https://komz.bzh/en/models/): Complete benchmarks, architectures, corpus details, and v4 roadmap in English.
+- [Komz Cloud & API — Français](https://komz.bzh/fr/cloud/): OpenAI SDK-compatible Breton speech API (`https://api.komz.bzh`), free open-source/non-commercial tier, scalable commercial hosting, and upcoming Breton TTS.
+- [Komz Kload & API — Brezhoneg](https://komz.bzh/br/cloud/): Breton Cloud API page (`https://api.komz.bzh`), free tier for open-source and non-commercial projects, scalable commercial infrastructure, and Komz TTS roadmap.
+- [Komz Cloud & API — English](https://komz.bzh/en/cloud/): Managed Breton Speech-to-Text API (`https://api.komz.bzh`), developer console (`https://console.komz.bzh`), free open-source access, and custom commercial hosting.
+
+> Compatibility mirror: `https://komz.synapsr.io` remains live as a backwards-compatible mirror.
 
 ## Komz Cloud API
 
-- **API Endpoint**: `https://api.komz.synapsr.io/v1/audio/transcriptions` (OpenAI SDK compatible).
-- **Developer Console**: `https://console.komz.synapsr.io`.
+- **API Endpoint**: `https://api.komz.bzh/v1/audio/transcriptions` (OpenAI SDK compatible).
+- **Developer Console**: `https://console.komz.bzh`.
 - **Open Source & Non-Commercial (Free, €0)**: Free API key on request with generous fair-use quota (300 min/month, 60 req/h, 25 MB/file) for open-source projects, researchers, schools, community radios, and Breton non-profits.
 - **Commercial & Scalable (Custom)**: Managed high-availability GPU/CPU infrastructure (autoscaled GPU for Komz Max v4 + ultra-fast CPU for Komz Mini v4 and Komz Pro v4), custom quotas, SLA, and sovereign deployment via `contact@synapsr.io`.
 - **Roadmap**: Komz TTS (natural Breton speech synthesis via `/v1/audio/speech`, coming soon).
 
 ## Machine-Readable Catalogs & Extended Reference
 
-- [Full LLM Reference (FR / EN / BR)](https://komz.synapsr.io/llms-full.txt): Detailed citable facts, verified WER/CER tables, direct download URLs, and Q&A.
-- [Models Benchmarks Catalog JSON](https://komz.synapsr.io/models-catalog.json): Structured JSON containing all verified Komz Mini v4, Pro v4, and Max v4 benchmarks, sizes, speeds, and Hugging Face links.
-- [App Model Pack Catalog JSON](https://komz.synapsr.io/catalog.json): Canonical ONNX model pack manifest consumed by Komz apps.
+- [Full LLM Reference (FR / EN / BR)](https://komz.bzh/llms-full.txt): Detailed citable facts, verified WER/CER tables, direct download URLs, and Q&A.
+- [Models Benchmarks Catalog JSON](https://komz.bzh/models-catalog.json): Structured JSON containing all verified Komz Mini v4, Pro v4, and Max v4 benchmarks, sizes, speeds, and Hugging Face links.
+- [App Model Pack Catalog JSON](https://komz.bzh/catalog.json): Canonical ONNX model pack manifest consumed by Komz apps.
 
 ## Direct Downloads & Open Source
 

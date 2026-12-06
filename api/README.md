@@ -1,6 +1,6 @@
 # Komz Cloud API (`api/`)
 
-Official cloud speech inference backend for **Komz** (`https://api.komz.synapsr.io`).
+Official cloud speech inference backend for **Komz** (`https://api.komz.bzh`).
 
 - **Free for open-source and non-commercial projects** (`community_free` tier): API key granted on request with generous fair-use quotas (`60 req/h`, `18,000 s/month` / 5 h audio, `25 MB` max file size) and access to the entire Komz lineup.
 - **Scalable commercial usage on request** (`commercial` tier): custom high or unlimited quotas, GPU priority for **Komz Max v4**, and multi-worker horizontal scaling.
@@ -30,7 +30,7 @@ All ASR outputs are returned **verbatim** in UTF-8, preserving Breton orthograph
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://api.komz.synapsr.io/v1",
+    base_url="https://api.komz.bzh/v1",
     api_key="kmz_live_your_key_here",
 )
 
@@ -57,7 +57,7 @@ import fs from "node:fs";
 import OpenAI from "openai";
 
 const client = new OpenAI({
-  baseURL: "https://api.komz.synapsr.io/v1",
+  baseURL: "https://api.komz.bzh/v1",
   apiKey: process.env.KOMZ_API_KEY,
 });
 
@@ -73,7 +73,7 @@ console.log(transcript.text);
 ### `curl`
 
 ```bash
-curl -sS https://api.komz.synapsr.io/v1/audio/transcriptions \
+curl -sS https://api.komz.bzh/v1/audio/transcriptions \
   -H "Authorization: Bearer kmz_live_your_key_here" \
   -F "file=@sample.wav" \
   -F "model=komz-max-v4" \

@@ -132,6 +132,7 @@ def _sanitize_error_detail(
         if secret:
             cleaned = cleaned.replace(secret, "[REDACTED]")
     cleaned = re.sub(r"kmz_live_[A-Za-z0-9_-]+", "[REDACTED_API_KEY]", cleaned)
+    cleaned = re.sub(r"kmz_sess_[A-Za-z0-9_-]+", "[REDACTED_SESSION_TOKEN]", cleaned)
     cleaned = re.sub(r"\bre_[A-Za-z0-9_-]{8,}\b", "[REDACTED_RESEND_KEY]", cleaned)
     if len(cleaned) > 240:
         cleaned = f"{cleaned[:237]}..."
@@ -210,13 +211,15 @@ def _render_html_layout(
     eyebrow: str,
     body_html: str,
     reply_to: str,
+    lang: str = "fr",
 ) -> str:
     esc_title = html.escape(title)
     esc_eyebrow = html.escape(eyebrow)
     esc_reply = html.escape(reply_to)
+    html_lang = lang if lang in {"fr", "br", "en"} else "fr"
     return (
         "<!DOCTYPE html>\n"
-        '<html lang="fr">\n'
+        f'<html lang="{html_lang}">\n'
         "<head>\n"
         '  <meta charset="utf-8" />\n'
         '  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n'
@@ -698,10 +701,18 @@ class EmailService:
             "Démarrage rapide — Python (SDK OpenAI)</div>"
             f'<pre style="{_STYLE_PRE}">{html.escape(python_snippet)}</pre>'
             "</div>"
-            '<p style="margin:0;">'
+            '<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0;">'
+            "<tr>"
+            '<td style="padding-right:10px;">'
             f'<a href="{esc_keys_url}" style="{_STYLE_BTN_PRIMARY}">'
             "Suivre ma consommation &amp; tester dans le Studio</a>"
-            "</p>"
+            "</td>"
+            "<td>"
+            f'<a href="{html.escape(console_url, quote=True)}" style="{_STYLE_BTN_SECONDARY}">'
+            "Ouvrir la Console Komz</a>"
+            "</td>"
+            "</tr>"
+            "</table>"
         )
 
         html_doc = _render_html_layout(
@@ -729,6 +740,7 @@ class EmailService:
             f"{curl_snippet}\n\n"
             "Exemple Python (SDK OpenAI) :\n"
             f"{python_snippet}\n\n"
+            f"Console Komz Cloud (connexion par e-mail) : {console_url}\n"
             f"Suivre votre consommation et tester dans le Studio : {keys_url}\n"
             f"Contact : {reply_to}\n"
         )
@@ -807,6 +819,138 @@ class EmailService:
         return self.send_email(
             to=[record.email],
             subject=subject,
+            html_body=html_doc,
+            text_body=text_doc,
+        )
+
+    def send_login_code_email(
+        self,
+        *,
+        recipient_email: str,
+        code: str,
+        magic_url: str,
+        locale: str = "fr",
+        expires_in_minutes: int = 15,
+    ) -> EmailSendResult:
+        """Send passwordless 6-digit OTP code + 1-click magic link email (FR / BR / EN)."""
+        lang = locale if locale in {"fr", "br", "en"} else "fr"
+        reply_to = self._settings.email_reply_to or "contact@synapsr.io"
+
+        copy_by_lang: dict[str, dict[str, str]] = {
+            "fr": {
+                "subject": f"[Komz Cloud] Votre code de connexion : {code}",
+                "eyebrow": "Connexion sans mot de passe · Komz Cloud",
+                "title": "Votre code de connexion Komz Cloud",
+                "intro": (
+                    "Utilisez le code à 6 chiffres ci-dessous ou cliquez directement sur le "
+                    "bouton pour vous connecter à la console Komz Cloud."
+                ),
+                "code_label": "Votre code à usage unique",
+                "cta": "Se connecter en 1 clic",
+                "validity": (
+                    f"Ce code et ce lien sont valables {expires_in_minutes} minutes "
+                    "et ne peuvent être utilisés qu’une seule fois."
+                ),
+                "ignore": (
+                    "Si vous n’êtes pas à l’origine de cette demande, vous pouvez "
+                    "simplement ignorer cet e-mail."
+                ),
+                "link_fallback": "Ou copiez ce lien dans votre navigateur :",
+            },
+            "br": {
+                "subject": f"[Komz Cloud] Ho kod kevreañ : {code}",
+                "eyebrow": "Kevreañ hep ger-tremen · Komz Cloud",
+                "title": "Ho kod kevreañ Komz Cloud",
+                "intro": (
+                    "Implijit ar c’hod 6 sifr amañ dindan pe klikit war-eeun war an afell "
+                    "evit kevreañ ouzh konsolenn Komz Cloud."
+                ),
+                "code_label": "Ho kod un-implij",
+                "cta": "Kevreañ en 1 c’hlik",
+                "validity": (
+                    f"Talvoudek eo ar c’hod hag al liamm-mañ e-pad {expires_in_minutes} munutenn "
+                    "ha ne c’hallont bezañ implijet nemet ur wech."
+                ),
+                "ignore": (
+                    "Ma n’ho peus ket goulennet ar c’hevreañ-mañ e c’hallit lezel "
+                    "ar postel-mañ a-gostez."
+                ),
+                "link_fallback": "Pe eilit al liamm-mañ en ho merdeer :",
+            },
+            "en": {
+                "subject": f"[Komz Cloud] Your sign-in code: {code}",
+                "eyebrow": "Passwordless sign-in · Komz Cloud",
+                "title": "Your Komz Cloud sign-in code",
+                "intro": (
+                    "Enter the 6-digit code below or click the button to sign in directly "
+                    "to the Komz Cloud Console."
+                ),
+                "code_label": "Your one-time code",
+                "cta": "Sign in with 1 click",
+                "validity": (
+                    f"This code and link expire in {expires_in_minutes} minutes "
+                    "and can only be used once."
+                ),
+                "ignore": (
+                    "If you did not request this sign-in email, you can safely ignore it."
+                ),
+                "link_fallback": "Or copy this link into your browser:",
+            },
+        }
+        copy = copy_by_lang[lang]
+
+        esc_code = html.escape(code)
+        esc_magic_url = html.escape(magic_url, quote=True)
+        esc_magic_display = html.escape(magic_url)
+
+        code_style = (
+            f"background-color:#FFFFFF;border:1px solid #14B8A6;border-radius:10px;"
+            f"padding:16px 20px;font-family:{_FONT_MONO};font-size:32px;font-weight:700;"
+            "letter-spacing:0.24em;color:#0F172A;text-align:center;"
+        )
+
+        body_html = (
+            f'<p style="margin:0 0 18px 0;">{html.escape(copy["intro"])}</p>'
+            f'<div style="{_STYLE_KEY_WRAP}">'
+            f'<div style="{_STYLE_BOX_TITLE}">{html.escape(copy["code_label"])}</div>'
+            f'<div style="{code_style}">{esc_code}</div>'
+            "</div>"
+            '<p style="margin:0 0 20px 0;text-align:center;">'
+            f'<a href="{esc_magic_url}" style="{_STYLE_BTN_PRIMARY}">'
+            f'{html.escape(copy["cta"])}</a>'
+            "</p>"
+            '<p style="margin:0 0 12px 0;font-size:13px;color:#475569;">'
+            f'{html.escape(copy["validity"])}'
+            "</p>"
+            '<p style="margin:0 0 16px 0;font-size:12px;color:#64748B;word-break:break-all;">'
+            f'{html.escape(copy["link_fallback"])}<br />'
+            f'<a href="{esc_magic_url}" style="{_STYLE_LINK}">{esc_magic_display}</a>'
+            "</p>"
+            '<p style="margin:0;font-size:12px;color:#64748B;">'
+            f'{html.escape(copy["ignore"])}'
+            "</p>"
+        )
+
+        html_doc = _render_html_layout(
+            title=copy["title"],
+            eyebrow=copy["eyebrow"],
+            body_html=body_html,
+            reply_to=reply_to,
+            lang=lang,
+        )
+
+        text_doc = (
+            f"{copy['title']}\n\n"
+            f"{copy['intro']}\n\n"
+            f"{copy['code_label']} : {code}\n\n"
+            f"{copy['cta']} :\n{magic_url}\n\n"
+            f"{copy['validity']}\n"
+            f"{copy['ignore']}\n"
+        )
+
+        return self.send_email(
+            to=[recipient_email],
+            subject=copy["subject"],
             html_body=html_doc,
             text_body=text_doc,
         )

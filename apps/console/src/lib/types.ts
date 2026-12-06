@@ -159,6 +159,7 @@ export interface ApiKeyPublicRecord {
   name: string;
   key_prefix: string;
   tier: TierKind | string;
+  user_id?: string | null;
   owner_email: string | null;
   organization: string | null;
   rate_limit_per_hour: number;
@@ -169,6 +170,66 @@ export interface ApiKeyPublicRecord {
   created_at: string;
   revoked_at: string | null;
   last_used_at: string | null;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  name: string | null;
+  organization: string | null;
+  usage_type: UsageType | null;
+  locale: Locale | string;
+  onboarding_completed_at: string | null;
+  created_at: string;
+  last_login_at: string | null;
+}
+
+export interface UserApiKeyItem extends ApiKeyPublicRecord {
+  current_month_audio_seconds: number;
+  current_month_requests: number;
+}
+
+export interface AuthRequestResponse {
+  ok: boolean;
+  email: string;
+  expires_in_seconds: number;
+  email_sent: boolean;
+}
+
+export interface AuthVerifyResponse {
+  session_token: string;
+  expires_at: string;
+  user: UserProfile;
+  keys: UserApiKeyItem[];
+  needs_onboarding: boolean;
+}
+
+export interface AuthMeResponse {
+  user: UserProfile;
+  keys: UserApiKeyItem[];
+  pending_access_requests: AccessRequestRecord[];
+  self_serve_enabled: boolean;
+  self_serve_max_active_keys?: number;
+  needs_onboarding?: boolean;
+}
+
+export interface UpdateMeInput {
+  name?: string | null;
+  organization?: string | null;
+  usage_type?: UsageType | null;
+  locale?: Locale;
+  complete_onboarding?: boolean;
+}
+
+export interface UpdateMeResponse {
+  user: UserProfile;
+  needs_onboarding: boolean;
+}
+
+export interface UserCreateKeyResponse {
+  api_key: string;
+  key: UserApiKeyItem;
+  warning: string;
 }
 
 export interface AdminKeyItem extends ApiKeyPublicRecord {
@@ -238,4 +299,16 @@ export interface AdminRevokeKeyResponse {
   deleted: boolean;
   status: string;
   revoked_at: string | null;
+}
+
+export interface AdminUserItem extends UserProfile {
+  onboarding_completed: boolean;
+  active_keys_count: number;
+  total_keys_count: number;
+  keys: ApiKeyPublicRecord[];
+}
+
+export interface AdminUsersResponse {
+  object: 'list';
+  data: AdminUserItem[];
 }

@@ -18,7 +18,7 @@ from komz_api.db import Repository, SQLiteRepository
 from komz_api.emails import EmailService
 from komz_api.engines.router import InferenceRouter
 from komz_api.errors import APIError, format_error_payload
-from komz_api.routes import access, admin, audio, health, models, usage
+from komz_api.routes import access, admin, audio, auth, health, models, usage
 
 logger = logging.getLogger(__name__)
 
@@ -145,6 +145,7 @@ def create_app(
 
     app.include_router(health.router)
     app.include_router(models.router)
+    app.include_router(auth.router)
     app.include_router(audio.router)
     app.include_router(usage.router)
     app.include_router(access.router)

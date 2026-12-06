@@ -18,6 +18,8 @@ export function getKomzWebUrl(): string {
 
 export const STORAGE_KEYS = {
   apiKey: 'komz_console_api_key',
+  sessionToken: 'komz_console_session_token',
+  selectedKeyId: 'komz_console_selected_key_id',
   locale: 'komz_console_locale',
   theme: 'komz_console_theme',
 } as const;

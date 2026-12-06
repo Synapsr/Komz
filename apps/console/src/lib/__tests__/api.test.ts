@@ -1,12 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   adminApproveAccessRequest,
+  adminListUsers,
   adminRevokeKey,
+  createMyKey,
+  fetchAuthMe,
   fetchModels,
   fetchUsage,
   KomzApiError,
+  logoutSession,
+  requestLoginCode,
+  revokeMyKey,
   submitAccessRequest,
   transcribeAudio,
+  updateAuthMe,
+  verifyLoginCode,
 } from '../api';
 
 describe('Komz Cloud API client', () => {
@@ -140,5 +148,125 @@ describe('Komz Cloud API client', () => {
 
     const revoked = await adminRevokeKey('adm_token_123', 'key_1', 'https://api.komz.bzh');
     expect(revoked.deleted).toBe(true);
+  });
+
+  it('calls passwordless auth, account, personal keys, and session STT endpoints cleanly', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ ok: true, email: 'ana@bzh.org', expires_in_seconds: 900, email_sent: true }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            session_token: 'kmz_sess_abc123',
+            expires_at: '2027-01-05T00:00:00Z',
+            user: { id: 'usr_1', email: 'ana@bzh.org', name: null, organization: null, usage_type: null, locale: 'br', onboarding_completed_at: null, created_at: '2026-12-06T00:00:00Z', last_login_at: '2026-12-06T00:00:00Z' },
+            keys: [],
+            needs_onboarding: true,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            user: { id: 'usr_1', email: 'ana@bzh.org', name: 'Ana', organization: null, usage_type: 'open_source', locale: 'br', onboarding_completed_at: null, created_at: '2026-12-06T00:00:00Z', last_login_at: '2026-12-06T00:00:00Z' },
+            keys: [],
+            pending_access_requests: [],
+            self_serve_enabled: true,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            user: { id: 'usr_1', email: 'ana@bzh.org', name: 'Ana', organization: 'Skol', usage_type: 'open_source', locale: 'br', onboarding_completed_at: '2026-12-06T00:01:00Z', created_at: '2026-12-06T00:00:00Z', last_login_at: '2026-12-06T00:00:00Z' },
+            needs_onboarding: false,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            api_key: 'kmz_live_selfserve_secret',
+            key: { id: 'key_me_1', name: 'My Key', key_prefix: 'kmz_live_selfserv', tier: 'community_free', status: 'active' },
+            warning: 'Shown once',
+          }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ text: 'Demat !' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ id: 'key_me_1', deleted: true, status: 'revoked', revoked_at: '2026-12-06T00:02:00Z' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ object: 'list', data: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const reqRes = await requestLoginCode('ana@bzh.org', 'br', 'https://api.komz.bzh');
+    expect(reqRes.ok).toBe(true);
+
+    const verRes = await verifyLoginCode({ email: 'ana@bzh.org', code: '123456' }, 'https://api.komz.bzh');
+    expect(verRes.session_token).toBe('kmz_sess_abc123');
+
+    const meRes = await fetchAuthMe('kmz_sess_abc123', 'https://api.komz.bzh');
+    expect(meRes.self_serve_enabled).toBe(true);
+
+    const updated = await updateAuthMe(
+      'kmz_sess_abc123',
+      { name: 'Ana', complete_onboarding: true },
+      'https://api.komz.bzh'
+    );
+    expect(updated.needs_onboarding).toBe(false);
+
+    const created = await createMyKey('kmz_sess_abc123', 'My Key', 'https://api.komz.bzh');
+    expect(created.api_key).toBe('kmz_live_selfserve_secret');
+
+    const stt = await transcribeAudio({
+      sessionToken: 'kmz_sess_abc123',
+      keyId: 'key_me_1',
+      file: new Blob(['wav'], { type: 'audio/wav' }),
+      filename: 'test.wav',
+      model: 'komz-max-v4',
+      language: 'br',
+      responseFormat: 'json',
+      apiUrl: 'https://api.komz.bzh',
+    });
+    expect(stt.text).toBe('Demat !');
+    const sttCallHeaders = (fetchMock.mock.calls[5]![1] as RequestInit).headers as Record<string, string>;
+    expect(sttCallHeaders.Authorization).toBe('Bearer kmz_sess_abc123');
+    expect(sttCallHeaders['X-Komz-Key-Id']).toBe('key_me_1');
+
+    const rev = await revokeMyKey('kmz_sess_abc123', 'key_me_1', 'https://api.komz.bzh');
+    expect(rev.deleted).toBe(true);
+
+    await logoutSession('kmz_sess_abc123', 'https://api.komz.bzh');
+
+    const users = await adminListUsers('adm_token_123', 'https://api.komz.bzh');
+    expect(users.object).toBe('list');
   });
 });

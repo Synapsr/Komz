@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   Trash2,
   Unlock,
+  Users,
   X,
 } from 'lucide-react';
 import { useConsole } from './ConsoleProvider';
@@ -22,6 +23,7 @@ import {
   adminCreateKey,
   adminListAccessRequests,
   adminListKeys,
+  adminListUsers,
   adminRejectAccessRequest,
   adminRevokeKey,
   KomzApiError,
@@ -31,10 +33,11 @@ import type {
   AccessRequestRecord,
   AccessRequestStatus,
   AdminKeyItem,
+  AdminUserItem,
   TierKind,
 } from '@/lib/types';
 
-type AdminTab = 'requests' | 'keys';
+type AdminTab = 'requests' | 'keys' | 'users';
 type RequestFilter = 'all' | AccessRequestStatus;
 
 export function AdminPanel() {
@@ -50,6 +53,7 @@ export function AdminPanel() {
   const [requestFilter, setRequestFilter] = useState<RequestFilter>('pending');
   const [requests, setRequests] = useState<AccessRequestRecord[]>([]);
   const [keys, setKeys] = useState<AdminKeyItem[]>([]);
+  const [users, setUsers] = useState<AdminUserItem[]>([]);
   const [billingMonth, setBillingMonth] = useState<string>('');
   const [loadingData, setLoadingData] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -71,6 +75,7 @@ export function AdminPanel() {
   const [newKeyRateLimit, setNewKeyRateLimit] = useState('');
   const [newKeyMonthlyMinutes, setNewKeyMonthlyMinutes] = useState('');
   const [newKeyUnlimited, setNewKeyUnlimited] = useState(false);
+  const [newKeySendEmail, setNewKeySendEmail] = useState(true);
   const [creatingKey, setCreatingKey] = useState(false);
 
   // Revoke confirmation tracking
@@ -80,12 +85,14 @@ export function AdminPanel() {
     setLoadingData(true);
     setErrorMessage(null);
     try {
-      const [reqRes, keysRes] = await Promise.all([
+      const [reqRes, keysRes, usersRes] = await Promise.all([
         adminListAccessRequests(token, filter === 'all' ? undefined : filter),
         adminListKeys(token),
+        adminListUsers(token).catch(() => ({ object: 'list' as const, data: [] })),
       ]);
       setRequests(reqRes.data);
       setKeys(keysRes.data);
+      setUsers(usersRes.data);
       setBillingMonth(keysRes.billing_month);
       return true;
     } catch (err) {
@@ -115,6 +122,7 @@ export function AdminPanel() {
     setTokenInput('');
     setRequests([]);
     setKeys([]);
+    setUsers([]);
     setIssuedSecret(null);
     setErrorMessage(null);
     setConfirmRevokeId(null);
@@ -167,23 +175,31 @@ export function AdminPanel() {
     setErrorMessage(null);
     try {
       const minutesVal = newKeyMonthlyMinutes.trim() ? Number(newKeyMonthlyMinutes.trim()) : null;
+      const trimmedEmail = newKeyEmail.trim() || null;
       const res = await adminCreateKey(activeToken, {
         name: newKeyName.trim(),
         tier: newKeyTier,
-        owner_email: newKeyEmail.trim() || null,
+        owner_email: trimmedEmail,
         organization: newKeyOrg.trim() || null,
         rate_limit_per_hour: newKeyRateLimit.trim() ? Number(newKeyRateLimit.trim()) : null,
         monthly_audio_seconds_limit:
           !newKeyUnlimited && minutesVal && minutesVal > 0 ? Math.round(minutesVal * 60) : null,
         unlimited_monthly_quota: newKeyUnlimited,
+        send_email: Boolean(trimmedEmail && newKeySendEmail),
       });
-      setIssuedSecret({ apiKey: res.api_key, label: res.key.name });
+      setIssuedSecret({
+        apiKey: res.api_key,
+        label: res.key.name,
+        emailSent: trimmedEmail && newKeySendEmail ? res.email_sent : undefined,
+        emailError: res.email_error,
+      });
       setNewKeyName('');
       setNewKeyEmail('');
       setNewKeyOrg('');
       setNewKeyRateLimit('');
       setNewKeyMonthlyMinutes('');
       setNewKeyUnlimited(false);
+      setNewKeySendEmail(true);
       setShowCreateForm(false);
       await loadAll(activeToken, requestFilter);
     } catch (err) {
@@ -405,6 +421,19 @@ export function AdminPanel() {
               >
                 {t('admin.tabs.keys')} ({keys.length})
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'users'}
+                onClick={() => setActiveTab('users')}
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'users'
+                    ? 'bg-[var(--accent)] text-[var(--text-on-accent)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {t('admin.tabs.users')} ({users.length})
+              </button>
             </div>
 
             {activeTab === 'requests' ? (
@@ -427,11 +456,14 @@ export function AdminPanel() {
             ) : (
               <button
                 type="button"
-                onClick={() => setShowCreateForm((prev) => !prev)}
+                onClick={() => {
+                  setActiveTab('keys');
+                  setShowCreateForm((prev) => (activeTab === 'keys' ? !prev : true));
+                }}
                 className="komz-pill-primary px-4 py-2 text-xs"
               >
                 <Plus className="h-3.5 w-3.5" />
-                <span>{t('admin.keys.createCta')}</span>
+                <span>{t('admin.keys.assignCta')}</span>
               </button>
             )}
           </div>
@@ -544,7 +576,7 @@ export function AdminPanel() {
                   <div className="flex items-center justify-between">
                     <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
                       <KeyRound className="h-4 w-4 text-[var(--signature)]" />
-                      <span>{t('admin.keys.createTitle')}</span>
+                      <span>{t('admin.keys.assignTitle')}</span>
                     </h2>
                     <button
                       type="button"
@@ -638,15 +670,30 @@ export function AdminPanel() {
                     </label>
                   </div>
 
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
-                    <input
-                      type="checkbox"
-                      checked={newKeyUnlimited}
-                      onChange={(e) => setNewKeyUnlimited(e.target.checked)}
-                      className="accent-[var(--signature)]"
-                    />
-                    <span>{t('admin.keys.field.unlimited')}</span>
-                  </label>
+                  <div className="flex flex-wrap items-center gap-5">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
+                      <input
+                        type="checkbox"
+                        checked={newKeyUnlimited}
+                        onChange={(e) => setNewKeyUnlimited(e.target.checked)}
+                        className="accent-[var(--signature)]"
+                      />
+                      <span>{t('admin.keys.field.unlimited')}</span>
+                    </label>
+
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
+                      <input
+                        type="checkbox"
+                        checked={newKeySendEmail}
+                        onChange={(e) => setNewKeySendEmail(e.target.checked)}
+                        disabled={!newKeyEmail.trim()}
+                        className="accent-[var(--signature)] disabled:opacity-50"
+                      />
+                      <span className={!newKeyEmail.trim() ? 'opacity-60' : ''}>
+                        {t('admin.keys.field.sendEmail')}
+                      </span>
+                    </label>
+                  </div>
 
                   <div>
                     <button
@@ -659,7 +706,7 @@ export function AdminPanel() {
                       ) : (
                         <Plus className="h-3.5 w-3.5" />
                       )}
-                      <span>{t('admin.keys.createSubmit')}</span>
+                      <span>{t('admin.keys.assignSubmit')}</span>
                     </button>
                   </div>
                 </form>
@@ -748,6 +795,105 @@ export function AdminPanel() {
                       </article>
                     );
                   })}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Tab 3: Registered Users & Assigned Keys */}
+          {activeTab === 'users' && (
+            <section className="space-y-3">
+              {users.length === 0 ? (
+                <div className="komz-card flex flex-col items-center gap-2 p-8 text-center text-sm text-[var(--text-secondary)]">
+                  <Users className="h-5 w-5 text-[var(--signature)]" />
+                  <span>{t('admin.users.empty')}</span>
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-[16px] border border-[var(--border)] bg-[var(--surface-elevated)]">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-[var(--border)] bg-[var(--surface-variant)] text-[var(--text-secondary)]">
+                      <tr>
+                        <th className="px-4 py-3 font-medium">{t('admin.users.col.user')}</th>
+                        <th className="px-4 py-3 font-medium">{t('admin.users.col.usage')}</th>
+                        <th className="px-4 py-3 font-medium">{t('admin.users.col.onboarding')}</th>
+                        <th className="px-4 py-3 font-medium">{t('admin.users.col.keys')}</th>
+                        <th className="px-4 py-3 font-medium">{t('admin.users.col.lastLogin')}</th>
+                        <th className="px-4 py-3 text-right font-medium" />
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border)]">
+                      {users.map((userItem) => (
+                        <tr key={userItem.id}>
+                          <td className="px-4 py-3">
+                            <p className="font-semibold text-[var(--text-primary)]">
+                              {userItem.name || userItem.email}
+                            </p>
+                            <p className="font-mono text-[11px] text-[var(--text-secondary)]">
+                              {userItem.email}
+                              {userItem.organization ? ` · ${userItem.organization}` : ''}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 text-[var(--text-secondary)]">
+                            {userItem.usage_type ? t(`common.usageType.${userItem.usage_type}`) : '—'}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                userItem.onboarding_completed
+                                  ? 'bg-[var(--success-subtle)] text-[var(--text-on-success-subtle)]'
+                                  : 'bg-[var(--warning-subtle)] text-[var(--text-on-warning-subtle)]'
+                              }`}
+                            >
+                              {userItem.onboarding_completed
+                                ? t('admin.users.onboardingDone')
+                                : t('admin.users.onboardingPending')}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-mono font-semibold text-[var(--text-primary)]">
+                                {userItem.active_keys_count}/{userItem.total_keys_count}
+                              </span>
+                              {userItem.keys.slice(0, 2).map((k) => (
+                                <code
+                                  key={k.id}
+                                  className="rounded bg-[var(--surface-variant)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]"
+                                >
+                                  {k.key_prefix}…
+                                </code>
+                              ))}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[11px] text-[var(--text-secondary)]">
+                            {userItem.last_login_at
+                              ? userItem.last_login_at.slice(0, 10)
+                              : t('admin.users.neverLoggedIn')}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNewKeyEmail(userItem.email);
+                                setNewKeyOrg(userItem.organization ?? '');
+                                setNewKeyName(
+                                  userItem.name
+                                    ? `${userItem.name} — Komz Cloud`
+                                    : `${userItem.email.split('@')[0]} — Komz Cloud`
+                                );
+                                setNewKeySendEmail(true);
+                                setActiveTab('keys');
+                                setShowCreateForm(true);
+                              }}
+                              className="komz-pill-secondary px-3 py-1 text-[11px]"
+                            >
+                              <Plus className="h-3 w-3" />
+                              <span>{t('admin.users.assignKeyAction')}</span>
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </section>

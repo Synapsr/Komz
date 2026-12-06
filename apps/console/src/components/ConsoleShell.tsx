@@ -8,6 +8,9 @@ import {
   Boxes,
   ExternalLink,
   KeyRound,
+  Loader2,
+  LogIn,
+  LogOut,
   Menu,
   Mic,
   Moon,
@@ -16,6 +19,9 @@ import {
   X,
 } from 'lucide-react';
 import { useConsole } from './ConsoleProvider';
+import { KomzMark } from './KomzBrandMark';
+import { LoginView } from './LoginView';
+import { OnboardingFlow } from './OnboardingFlow';
 import { getKomzWebUrl } from '@/lib/config';
 import { LOCALE_LABELS, SUPPORTED_LOCALES, type TranslationKey } from '@/lib/i18n';
 
@@ -37,57 +43,79 @@ const PLATFORM_NAV: readonly NavItem[] = [
   { href: '/admin', labelKey: 'nav.admin', icon: ShieldCheck },
 ];
 
-function formatSidebarKeyPrefix(rawKey: string): string {
-  const trimmed = rawKey.trim();
-  if (!trimmed) return '';
-  if (trimmed.length <= 12) return `${trimmed}…`;
-  return `${trimmed.slice(0, 12)}…`;
-}
-
-function KomzMark({ className = 'h-7 w-7' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 1024 1024"
-      className={className}
-      aria-hidden="true"
-      focusable="false"
-    >
-      <defs>
-        <linearGradient id="komz-console-mark" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#0B4F4C" />
-          <stop offset="52%" stopColor="#14B8A6" />
-          <stop offset="100%" stopColor="#99E6D8" />
-        </linearGradient>
-        <radialGradient id="komz-console-sun" cx="85%" cy="15%" r="60%">
-          <stop offset="0%" stopColor="#F0D5B8" stopOpacity="0.88" />
-          <stop offset="100%" stopColor="#14B8A6" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect width="1024" height="1024" rx="236" fill="url(#komz-console-mark)" />
-      <rect width="1024" height="1024" rx="236" fill="url(#komz-console-sun)" />
-      <g fill="#FFFFFF">
-        <rect x="254" y="438" width="64" height="148" rx="32" />
-        <rect x="366" y="358" width="64" height="308" rx="32" />
-        <rect x="480" y="294" width="64" height="436" rx="32" />
-        <rect x="594" y="358" width="64" height="308" rx="32" />
-        <rect x="706" y="438" width="64" height="148" rx="32" />
-      </g>
-    </svg>
-  );
+function getUserInitials(name: string | null | undefined, email: string): string {
+  const cleanName = (name ?? '').trim();
+  if (cleanName) {
+    const parts = cleanName.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0]![0]}${parts[1]![0]}`.toUpperCase();
+    }
+    return cleanName.slice(0, 2).toUpperCase();
+  }
+  const local = email.split('@')[0] || 'K';
+  return local.slice(0, 2).toUpperCase();
 }
 
 export function ConsoleShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/';
-  const { locale, setLocale, t, theme, toggleTheme, apiKey } = useConsole();
+  const {
+    locale,
+    setLocale,
+    t,
+    theme,
+    toggleTheme,
+    authStatus,
+    user,
+    activeUserKeys,
+    needsOnboarding,
+    logout,
+  } = useConsole();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const webUrl = getKomzWebUrl();
-  const isConnected = apiKey.length > 0;
+
+  const isAuthRoute = pathname === '/login' || pathname.startsWith('/auth/');
+  const isOnboardingRoute = pathname === '/onboarding';
+  const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
+
+  // Auth routes render standalone without sidebar chrome
+  if (isAuthRoute) {
+    return <>{children}</>;
+  }
+
+  // Protected routes & onboarding require passwordless sign-in (Admin remains independent)
+  if (!isAdminRoute) {
+    if (authStatus === 'loading') {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-[var(--text-secondary)]">
+          <div className="flex items-center gap-2.5 text-sm">
+            <Loader2 className="h-4 w-4 animate-spin text-[var(--signature)]" />
+            <span>{t('common.loading')}</span>
+          </div>
+        </div>
+      );
+    }
+
+    if (authStatus === 'unauthenticated') {
+      return <LoginView />;
+    }
+
+    if (isOnboardingRoute) {
+      return <>{children}</>;
+    }
+
+    if (needsOnboarding) {
+      return <OnboardingFlow />;
+    }
+  }
 
   const isRouteActive = (href: string) => {
     if (href === '/') return pathname === '/';
     return pathname === href || pathname.startsWith(`${href}/`);
   };
+
+  const activeKeyCount = activeUserKeys.length;
+  const initials = user ? getUserInitials(user.name, user.email) : '';
 
   const renderNavGroup = (sectionKey: TranslationKey, items: readonly NavItem[]) => (
     <div className="space-y-1">
@@ -172,32 +200,71 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
         </nav>
       </div>
 
-      {/* Footer: API key button, language/theme switchers, site link */}
+      {/* Footer: Connected user account + logout, language/theme switchers, site link */}
       <div className="space-y-3 border-t border-[var(--border)] pt-3.5">
-        {isConnected ? (
-          <Link
-            href="/keys"
-            onClick={() => setMobileOpen(false)}
-            className="flex items-center justify-between gap-2 rounded-[12px] border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-2 text-xs transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]"
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--success)]" />
-              <span className="truncate font-mono text-[11px] font-medium text-[var(--text-primary)]">
-                {formatSidebarKeyPrefix(apiKey)}
-              </span>
-            </span>
-            <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-[var(--text-secondary)]">
-              {t('nav.apiKey.manageCta')}
-            </span>
-          </Link>
+        {user ? (
+          <div className="space-y-2 rounded-[12px] border border-[var(--border)] bg-[var(--surface-elevated)] p-2.5">
+            <div className="flex items-center gap-2.5">
+              <div
+                aria-hidden="true"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-xs font-semibold text-[var(--text-on-signature-subtle)]"
+              >
+                {initials}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                  {user.name || user.email}
+                </p>
+                <p className="truncate font-mono text-[10.5px] text-[var(--text-secondary)]">
+                  {user.email}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2">
+              <Link
+                href="/keys"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                    activeKeyCount > 0 ? 'bg-[var(--success)]' : 'bg-[var(--warning)]'
+                  }`}
+                />
+                <span>
+                  {activeKeyCount === 0
+                    ? t('nav.account.noKey')
+                    : `${activeKeyCount} ${
+                        activeKeyCount === 1
+                          ? t('nav.account.keyCountOne')
+                          : t('nav.account.keysCount')
+                      }`}
+                </span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  void logout();
+                }}
+                aria-label={t('nav.account.signOut')}
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--danger)]"
+              >
+                <LogOut className="h-3 w-3 shrink-0" />
+                <span>{t('nav.account.signOut')}</span>
+              </button>
+            </div>
+          </div>
         ) : (
           <Link
-            href="/keys"
+            href="/login"
             onClick={() => setMobileOpen(false)}
             className="komz-pill-primary w-full px-3.5 py-2 text-xs whitespace-nowrap"
           >
-            <KeyRound className="h-3.5 w-3.5 shrink-0" />
-            <span>{t('nav.apiKey.connectCta')}</span>
+            <LogIn className="h-3.5 w-3.5 shrink-0" />
+            <span>{t('auth.continueCta')}</span>
           </Link>
         )}
 
@@ -274,7 +341,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobile Top Bar — strictly 1 slim single-line row */}
+        {/* Mobile Top Bar */}
         <header className="sticky top-0 z-30 flex h-14 flex-nowrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)]/95 px-3.5 backdrop-blur-md lg:hidden">
           <div className="flex min-w-0 items-center gap-2">
             <button
@@ -293,17 +360,17 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <Link
-              href="/keys"
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
-            >
-              <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                  isConnected ? 'bg-[var(--success)]' : 'bg-[var(--text-secondary)]/50'
-                }`}
-              />
-              <span className="whitespace-nowrap">{t('nav.keysShort')}</span>
-            </Link>
+            {user && (
+              <Link
+                href="/keys"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
+              >
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-[9px] font-bold text-[var(--text-on-signature-subtle)]">
+                  {initials}
+                </span>
+                <span className="max-w-[110px] truncate text-[11px]">{user.email}</span>
+              </Link>
+            )}
             <button
               type="button"
               onClick={toggleTheme}

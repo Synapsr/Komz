@@ -29,9 +29,68 @@ def current_billing_month(now: datetime | None = None) -> str:
 
 def current_hour_window(now_ts: float | None = None) -> tuple[int, int]:
     """Return (window_start_epoch, reset_epoch) for the current UTC hour."""
+    return current_time_window(3600, now_ts=now_ts)
+
+
+def current_time_window(
+    window_seconds: int = 3600,
+    *,
+    now_ts: float | None = None,
+) -> tuple[int, int]:
+    """Return (window_start_epoch, reset_epoch) for an aligned UTC time window."""
     ts = int(now_ts if now_ts is not None else time.time())
-    window_start = (ts // 3600) * 3600
-    return window_start, window_start + 3600
+    window_start = (ts // window_seconds) * window_seconds
+    return window_start, window_start + window_seconds
+
+
+@dataclass(frozen=True)
+class UserRecord:
+    id: str
+    email: str
+    name: str | None
+    organization: str | None
+    usage_type: UsageType | None
+    locale: str
+    onboarding_completed_at: str | None
+    created_at: str
+    last_login_at: str | None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "email": self.email,
+            "name": self.name,
+            "organization": self.organization,
+            "usage_type": self.usage_type,
+            "locale": self.locale,
+            "onboarding_completed_at": self.onboarding_completed_at,
+            "created_at": self.created_at,
+            "last_login_at": self.last_login_at,
+        }
+
+
+@dataclass(frozen=True)
+class AuthChallengeRecord:
+    id: str
+    email: str
+    code_hash: str
+    magic_token_hash: str
+    locale: str
+    attempts: int
+    expires_at: str
+    consumed_at: str | None
+    created_at: str
+
+
+@dataclass(frozen=True)
+class UserSessionRecord:
+    id: str
+    user_id: str
+    token_hash: str
+    expires_at: str
+    revoked_at: str | None
+    created_at: str
+    last_seen_at: str | None
 
 
 @dataclass(frozen=True)
@@ -51,6 +110,7 @@ class ApiKeyRecord:
     created_at: str
     revoked_at: str | None
     last_used_at: str | None
+    user_id: str | None = None
 
     def to_public_dict(self) -> dict[str, Any]:
         """Return safe representation without key_hash or raw secret."""
@@ -59,6 +119,7 @@ class ApiKeyRecord:
             "name": self.name,
             "key_prefix": self.key_prefix,
             "tier": self.tier,
+            "user_id": self.user_id,
             "owner_email": self.owner_email,
             "organization": self.organization,
             "rate_limit_per_hour": self.rate_limit_per_hour,
@@ -137,13 +198,79 @@ class Repository(Protocol):
         owner_email: str | None = None,
         organization: str | None = None,
         access_request_id: str | None = None,
+        user_id: str | None = None,
     ) -> ApiKeyRecord: ...
 
     def get_api_key_by_hash(self, key_hash: str) -> ApiKeyRecord | None: ...
     def get_api_key_by_id(self, key_id: str) -> ApiKeyRecord | None: ...
     def list_api_keys(self) -> list[ApiKeyRecord]: ...
+    def list_user_api_keys(
+        self,
+        user_id: str,
+        *,
+        active_only: bool = False,
+    ) -> list[ApiKeyRecord]: ...
+    def link_keys_to_user(self, user_id: str, email: str) -> int: ...
     def revoke_api_key(self, key_id: str) -> ApiKeyRecord | None: ...
     def touch_api_key(self, key_id: str) -> None: ...
+
+    def upsert_user(
+        self,
+        email: str,
+        *,
+        name: str | None = None,
+        organization: str | None = None,
+        usage_type: UsageType | None = None,
+        locale: str | None = None,
+        mark_login: bool = False,
+    ) -> UserRecord: ...
+    def get_user_by_id(self, user_id: str) -> UserRecord | None: ...
+    def get_user_by_email(self, email: str) -> UserRecord | None: ...
+    def update_user(
+        self,
+        user_id: str,
+        *,
+        name: str | None = None,
+        name_set: bool = False,
+        organization: str | None = None,
+        organization_set: bool = False,
+        usage_type: UsageType | None = None,
+        usage_type_set: bool = False,
+        locale: str | None = None,
+        complete_onboarding: bool = False,
+    ) -> UserRecord | None: ...
+    def list_users_with_stats(self) -> list[dict[str, Any]]: ...
+
+    def create_auth_challenge(
+        self,
+        *,
+        email: str,
+        code_hash: str,
+        magic_token_hash: str,
+        locale: str,
+        expires_at: str,
+    ) -> AuthChallengeRecord: ...
+    def get_latest_active_challenge_for_email(
+        self,
+        email: str,
+    ) -> AuthChallengeRecord | None: ...
+    def get_auth_challenge_by_magic_token_hash(
+        self,
+        magic_token_hash: str,
+    ) -> AuthChallengeRecord | None: ...
+    def increment_challenge_attempts(self, challenge_id: str) -> int: ...
+    def consume_auth_challenge(self, challenge_id: str) -> None: ...
+
+    def create_user_session(
+        self,
+        *,
+        user_id: str,
+        token_hash: str,
+        expires_at: str,
+    ) -> UserSessionRecord: ...
+    def get_user_session_by_token_hash(self, token_hash: str) -> UserSessionRecord | None: ...
+    def touch_user_session(self, session_id: str) -> None: ...
+    def revoke_user_session(self, session_id: str) -> None: ...
 
     def consume_rate_limit(
         self,
@@ -151,6 +278,7 @@ class Repository(Protocol):
         limit: int,
         *,
         now_ts: float | None = None,
+        window_seconds: int = 3600,
     ) -> RateLimitResult: ...
 
     def get_rate_limit_count(
@@ -158,6 +286,7 @@ class Repository(Protocol):
         scope_key: str,
         *,
         now_ts: float | None = None,
+        window_seconds: int = 3600,
     ) -> tuple[int, int]: ...
 
     def record_usage_event(
@@ -205,6 +334,13 @@ class Repository(Protocol):
         limit: int = 100,
     ) -> list[AccessRequestRecord]: ...
 
+    def list_access_requests_for_email(
+        self,
+        email: str,
+        *,
+        status: AccessRequestStatus | None = None,
+    ) -> list[AccessRequestRecord]: ...
+
     def mark_access_request_approved(
         self,
         request_id: str,
@@ -222,6 +358,42 @@ class Repository(Protocol):
 
 
 SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    name TEXT,
+    organization TEXT,
+    usage_type TEXT CHECK (
+        usage_type IN ('open_source', 'non_commercial', 'commercial') OR usage_type IS NULL
+    ),
+    locale TEXT NOT NULL DEFAULT 'fr',
+    onboarding_completed_at TEXT,
+    created_at TEXT NOT NULL,
+    last_login_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS auth_challenges (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL,
+    code_hash TEXT NOT NULL,
+    magic_token_hash TEXT NOT NULL UNIQUE,
+    locale TEXT NOT NULL DEFAULT 'fr',
+    attempts INTEGER NOT NULL DEFAULT 0,
+    expires_at TEXT NOT NULL,
+    consumed_at TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TEXT NOT NULL,
+    revoked_at TEXT,
+    created_at TEXT NOT NULL,
+    last_seen_at TEXT
+);
+
 CREATE TABLE IF NOT EXISTS access_requests (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -246,6 +418,7 @@ CREATE TABLE IF NOT EXISTS api_keys (
     key_prefix TEXT NOT NULL,
     key_hash TEXT NOT NULL UNIQUE,
     tier TEXT NOT NULL CHECK (tier IN ('community_free', 'commercial')),
+    user_id TEXT REFERENCES users(id),
     owner_email TEXT,
     organization TEXT,
     rate_limit_per_hour INTEGER NOT NULL,
@@ -284,16 +457,68 @@ CREATE INDEX IF NOT EXISTS idx_usage_events_key_month ON usage_events(api_key_id
 CREATE INDEX IF NOT EXISTS idx_usage_events_month_model ON usage_events(billing_month, model_id);
 CREATE INDEX IF NOT EXISTS idx_access_requests_status ON access_requests(status, created_at);
 CREATE INDEX IF NOT EXISTS idx_rate_limit_window_start ON rate_limit_windows(window_start);
+CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+CREATE INDEX IF NOT EXISTS idx_auth_challenges_email ON auth_challenges(email, created_at);
+CREATE INDEX IF NOT EXISTS idx_auth_challenges_magic ON auth_challenges(magic_token_hash);
+CREATE INDEX IF NOT EXISTS idx_user_sessions_token ON user_sessions(token_hash);
+CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions(user_id);
+"""
+
+POST_MIGRATION_INDEXES_SQL = """
+CREATE INDEX IF NOT EXISTS idx_api_keys_user_id ON api_keys(user_id);
+CREATE INDEX IF NOT EXISTS idx_api_keys_owner_email ON api_keys(LOWER(owner_email));
 """
 
 
+def _row_to_user(row: sqlite3.Row) -> UserRecord:
+    return UserRecord(
+        id=row["id"],
+        email=row["email"],
+        name=row["name"],
+        organization=row["organization"],
+        usage_type=row["usage_type"],
+        locale=row["locale"] or "fr",
+        onboarding_completed_at=row["onboarding_completed_at"],
+        created_at=row["created_at"],
+        last_login_at=row["last_login_at"],
+    )
+
+
+def _row_to_auth_challenge(row: sqlite3.Row) -> AuthChallengeRecord:
+    return AuthChallengeRecord(
+        id=row["id"],
+        email=row["email"],
+        code_hash=row["code_hash"],
+        magic_token_hash=row["magic_token_hash"],
+        locale=row["locale"] or "fr",
+        attempts=int(row["attempts"]),
+        expires_at=row["expires_at"],
+        consumed_at=row["consumed_at"],
+        created_at=row["created_at"],
+    )
+
+
+def _row_to_user_session(row: sqlite3.Row) -> UserSessionRecord:
+    return UserSessionRecord(
+        id=row["id"],
+        user_id=row["user_id"],
+        token_hash=row["token_hash"],
+        expires_at=row["expires_at"],
+        revoked_at=row["revoked_at"],
+        created_at=row["created_at"],
+        last_seen_at=row["last_seen_at"],
+    )
+
+
 def _row_to_api_key(row: sqlite3.Row) -> ApiKeyRecord:
+    keys = row.keys()
     return ApiKeyRecord(
         id=row["id"],
         name=row["name"],
         key_prefix=row["key_prefix"],
         key_hash=row["key_hash"],
         tier=row["tier"],
+        user_id=row["user_id"] if "user_id" in keys else None,
         owner_email=row["owner_email"],
         organization=row["organization"],
         rate_limit_per_hour=row["rate_limit_per_hour"],
@@ -355,6 +580,13 @@ class SQLiteRepository:
         with self._lock:
             conn = self._connect()
             conn.executescript(SCHEMA_SQL)
+            # Safe migration for pre-existing databases without api_keys.user_id.
+            columns = {
+                row["name"] for row in conn.execute("PRAGMA table_info(api_keys)").fetchall()
+            }
+            if "user_id" not in columns:
+                conn.execute("ALTER TABLE api_keys ADD COLUMN user_id TEXT REFERENCES users(id)")
+            conn.executescript(POST_MIGRATION_INDEXES_SQL)
             conn.commit()
 
     def close(self) -> None:
@@ -382,18 +614,22 @@ class SQLiteRepository:
         owner_email: str | None = None,
         organization: str | None = None,
         access_request_id: str | None = None,
+        user_id: str | None = None,
     ) -> ApiKeyRecord:
         key_id = f"key_{uuid.uuid4().hex[:16]}"
         created_at = utc_now_iso()
+        normalized_email = (
+            owner_email.strip().lower() if owner_email and owner_email.strip() else None
+        )
         with self._lock:
             conn = self._connect()
             conn.execute(
                 """
                 INSERT INTO api_keys (
-                    id, name, key_prefix, key_hash, tier, owner_email, organization,
+                    id, name, key_prefix, key_hash, tier, user_id, owner_email, organization,
                     rate_limit_per_hour, monthly_audio_seconds_limit, max_file_size_mb,
                     status, access_request_id, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)
                 """,
                 (
                     key_id,
@@ -401,7 +637,8 @@ class SQLiteRepository:
                     key_prefix,
                     key_hash,
                     tier,
-                    owner_email,
+                    user_id,
+                    normalized_email,
                     organization,
                     rate_limit_per_hour,
                     monthly_audio_seconds_limit,
@@ -441,6 +678,363 @@ class SQLiteRepository:
             ).fetchall()
             return [_row_to_api_key(row) for row in rows]
 
+    def list_user_api_keys(
+        self,
+        user_id: str,
+        *,
+        active_only: bool = False,
+    ) -> list[ApiKeyRecord]:
+        with self._lock:
+            conn = self._connect()
+            if active_only:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM api_keys
+                    WHERE user_id = ? AND status = 'active'
+                    ORDER BY created_at DESC
+                    """,
+                    (user_id,),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM api_keys
+                    WHERE user_id = ?
+                    ORDER BY created_at DESC
+                    """,
+                    (user_id,),
+                ).fetchall()
+            return [_row_to_api_key(row) for row in rows]
+
+    def link_keys_to_user(self, user_id: str, email: str) -> int:
+        normalized = email.strip().lower()
+        if not normalized:
+            return 0
+        with self._lock:
+            conn = self._connect()
+            cursor = conn.execute(
+                """
+                UPDATE api_keys
+                SET user_id = ?
+                WHERE user_id IS NULL AND LOWER(owner_email) = ?
+                """,
+                (user_id, normalized),
+            )
+            conn.commit()
+            return int(cursor.rowcount)
+
+    def upsert_user(
+        self,
+        email: str,
+        *,
+        name: str | None = None,
+        organization: str | None = None,
+        usage_type: UsageType | None = None,
+        locale: str | None = None,
+        mark_login: bool = False,
+    ) -> UserRecord:
+        normalized = email.strip().lower()
+        now_iso = utc_now_iso()
+        clean_locale = locale if locale in {"fr", "br", "en"} else "fr"
+        with self._lock:
+            conn = self._connect()
+            existing = conn.execute(
+                "SELECT * FROM users WHERE email = ?",
+                (normalized,),
+            ).fetchone()
+            if existing is None:
+                user_id = f"usr_{uuid.uuid4().hex[:16]}"
+                conn.execute(
+                    """
+                    INSERT INTO users (
+                        id, email, name, organization, usage_type, locale,
+                        onboarding_completed_at, created_at, last_login_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)
+                    """,
+                    (
+                        user_id,
+                        normalized,
+                        name.strip() if name and name.strip() else None,
+                        organization.strip() if organization and organization.strip() else None,
+                        usage_type,
+                        clean_locale,
+                        now_iso,
+                        now_iso if mark_login else None,
+                    ),
+                )
+                conn.commit()
+                row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+                assert row is not None
+                return _row_to_user(row)
+
+            updates: list[str] = []
+            params: list[Any] = []
+            if mark_login:
+                updates.append("last_login_at = ?")
+                params.append(now_iso)
+            if name and name.strip() and not existing["name"]:
+                updates.append("name = ?")
+                params.append(name.strip())
+            if organization and organization.strip() and not existing["organization"]:
+                updates.append("organization = ?")
+                params.append(organization.strip())
+            if usage_type and not existing["usage_type"]:
+                updates.append("usage_type = ?")
+                params.append(usage_type)
+            if updates:
+                params.append(existing["id"])
+                conn.execute(f"UPDATE users SET {', '.join(updates)} WHERE id = ?", params)
+                conn.commit()
+            row = conn.execute("SELECT * FROM users WHERE id = ?", (existing["id"],)).fetchone()
+            assert row is not None
+            return _row_to_user(row)
+
+    def get_user_by_id(self, user_id: str) -> UserRecord | None:
+        with self._lock:
+            conn = self._connect()
+            row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+            return _row_to_user(row) if row is not None else None
+
+    def get_user_by_email(self, email: str) -> UserRecord | None:
+        normalized = email.strip().lower()
+        with self._lock:
+            conn = self._connect()
+            row = conn.execute("SELECT * FROM users WHERE email = ?", (normalized,)).fetchone()
+            return _row_to_user(row) if row is not None else None
+
+    def update_user(
+        self,
+        user_id: str,
+        *,
+        name: str | None = None,
+        name_set: bool = False,
+        organization: str | None = None,
+        organization_set: bool = False,
+        usage_type: UsageType | None = None,
+        usage_type_set: bool = False,
+        locale: str | None = None,
+        complete_onboarding: bool = False,
+    ) -> UserRecord | None:
+        with self._lock:
+            conn = self._connect()
+            existing = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+            if existing is None:
+                return None
+
+            updates: list[str] = []
+            params: list[Any] = []
+            if name_set:
+                updates.append("name = ?")
+                params.append(name.strip() if name and name.strip() else None)
+            if organization_set:
+                updates.append("organization = ?")
+                params.append(
+                    organization.strip() if organization and organization.strip() else None
+                )
+            if usage_type_set:
+                updates.append("usage_type = ?")
+                params.append(usage_type)
+            if locale is not None and locale in {"fr", "br", "en"}:
+                updates.append("locale = ?")
+                params.append(locale)
+            if complete_onboarding and existing["onboarding_completed_at"] is None:
+                updates.append("onboarding_completed_at = ?")
+                params.append(utc_now_iso())
+
+            if updates:
+                params.append(user_id)
+                conn.execute(f"UPDATE users SET {', '.join(updates)} WHERE id = ?", params)
+                conn.commit()
+
+            updated = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+            assert updated is not None
+            return _row_to_user(updated)
+
+    def list_users_with_stats(self) -> list[dict[str, Any]]:
+        with self._lock:
+            conn = self._connect()
+            user_rows = conn.execute(
+                "SELECT * FROM users ORDER BY created_at DESC",
+            ).fetchall()
+            key_rows = conn.execute(
+                "SELECT * FROM api_keys ORDER BY created_at DESC",
+            ).fetchall()
+            keys_by_user: dict[str, list[ApiKeyRecord]] = {}
+            keys_by_email: dict[str, list[ApiKeyRecord]] = {}
+            for krow in key_rows:
+                rec = _row_to_api_key(krow)
+                if rec.user_id:
+                    keys_by_user.setdefault(rec.user_id, []).append(rec)
+                elif rec.owner_email:
+                    keys_by_email.setdefault(rec.owner_email.lower(), []).append(rec)
+
+            items: list[dict[str, Any]] = []
+            for urow in user_rows:
+                user = _row_to_user(urow)
+                combined = list(keys_by_user.get(user.id, []))
+                seen_ids = {k.id for k in combined}
+                for unlinked in keys_by_email.get(user.email.lower(), []):
+                    if unlinked.id not in seen_ids:
+                        combined.append(unlinked)
+                active_count = sum(1 for k in combined if k.status == "active")
+                items.append(
+                    {
+                        **user.to_dict(),
+                        "onboarding_completed": user.onboarding_completed_at is not None,
+                        "active_keys_count": active_count,
+                        "total_keys_count": len(combined),
+                        "keys": [k.to_public_dict() for k in combined],
+                    }
+                )
+            return items
+
+    def create_auth_challenge(
+        self,
+        *,
+        email: str,
+        code_hash: str,
+        magic_token_hash: str,
+        locale: str,
+        expires_at: str,
+    ) -> AuthChallengeRecord:
+        challenge_id = f"chl_{uuid.uuid4().hex[:16]}"
+        created_at = utc_now_iso()
+        normalized = email.strip().lower()
+        clean_locale = locale if locale in {"fr", "br", "en"} else "fr"
+        with self._lock:
+            conn = self._connect()
+            conn.execute(
+                """
+                INSERT INTO auth_challenges (
+                    id, email, code_hash, magic_token_hash, locale, attempts,
+                    expires_at, consumed_at, created_at
+                ) VALUES (?, ?, ?, ?, ?, 0, ?, NULL, ?)
+                """,
+                (
+                    challenge_id,
+                    normalized,
+                    code_hash,
+                    magic_token_hash,
+                    clean_locale,
+                    expires_at,
+                    created_at,
+                ),
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT * FROM auth_challenges WHERE id = ?",
+                (challenge_id,),
+            ).fetchone()
+            assert row is not None
+            return _row_to_auth_challenge(row)
+
+    def get_latest_active_challenge_for_email(
+        self,
+        email: str,
+    ) -> AuthChallengeRecord | None:
+        normalized = email.strip().lower()
+        with self._lock:
+            conn = self._connect()
+            row = conn.execute(
+                """
+                SELECT * FROM auth_challenges
+                WHERE email = ? AND consumed_at IS NULL
+                ORDER BY created_at DESC, rowid DESC
+                LIMIT 1
+                """,
+                (normalized,),
+            ).fetchone()
+            return _row_to_auth_challenge(row) if row is not None else None
+
+    def get_auth_challenge_by_magic_token_hash(
+        self,
+        magic_token_hash: str,
+    ) -> AuthChallengeRecord | None:
+        with self._lock:
+            conn = self._connect()
+            row = conn.execute(
+                "SELECT * FROM auth_challenges WHERE magic_token_hash = ?",
+                (magic_token_hash,),
+            ).fetchone()
+            return _row_to_auth_challenge(row) if row is not None else None
+
+    def increment_challenge_attempts(self, challenge_id: str) -> int:
+        with self._lock:
+            conn = self._connect()
+            conn.execute(
+                "UPDATE auth_challenges SET attempts = attempts + 1 WHERE id = ?",
+                (challenge_id,),
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT attempts FROM auth_challenges WHERE id = ?",
+                (challenge_id,),
+            ).fetchone()
+            return int(row["attempts"]) if row is not None else 0
+
+    def consume_auth_challenge(self, challenge_id: str) -> None:
+        with self._lock:
+            conn = self._connect()
+            conn.execute(
+                "UPDATE auth_challenges SET consumed_at = ? WHERE id = ?",
+                (utc_now_iso(), challenge_id),
+            )
+            conn.commit()
+
+    def create_user_session(
+        self,
+        *,
+        user_id: str,
+        token_hash: str,
+        expires_at: str,
+    ) -> UserSessionRecord:
+        session_id = f"ses_{uuid.uuid4().hex[:16]}"
+        created_at = utc_now_iso()
+        with self._lock:
+            conn = self._connect()
+            conn.execute(
+                """
+                INSERT INTO user_sessions (
+                    id, user_id, token_hash, expires_at, revoked_at, created_at, last_seen_at
+                ) VALUES (?, ?, ?, ?, NULL, ?, ?)
+                """,
+                (session_id, user_id, token_hash, expires_at, created_at, created_at),
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT * FROM user_sessions WHERE id = ?",
+                (session_id,),
+            ).fetchone()
+            assert row is not None
+            return _row_to_user_session(row)
+
+    def get_user_session_by_token_hash(self, token_hash: str) -> UserSessionRecord | None:
+        with self._lock:
+            conn = self._connect()
+            row = conn.execute(
+                "SELECT * FROM user_sessions WHERE token_hash = ?",
+                (token_hash,),
+            ).fetchone()
+            return _row_to_user_session(row) if row is not None else None
+
+    def touch_user_session(self, session_id: str) -> None:
+        with self._lock:
+            conn = self._connect()
+            conn.execute(
+                "UPDATE user_sessions SET last_seen_at = ? WHERE id = ?",
+                (utc_now_iso(), session_id),
+            )
+            conn.commit()
+
+    def revoke_user_session(self, session_id: str) -> None:
+        with self._lock:
+            conn = self._connect()
+            conn.execute(
+                "UPDATE user_sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL",
+                (utc_now_iso(), session_id),
+            )
+            conn.commit()
+
     def revoke_api_key(self, key_id: str) -> ApiKeyRecord | None:
         revoked_at = utc_now_iso()
         with self._lock:
@@ -473,8 +1067,9 @@ class SQLiteRepository:
         limit: int,
         *,
         now_ts: float | None = None,
+        window_seconds: int = 3600,
     ) -> RateLimitResult:
-        window_start, reset_epoch = current_hour_window(now_ts)
+        window_start, reset_epoch = current_time_window(window_seconds, now_ts=now_ts)
         with self._lock:
             conn = self._connect()
             row = conn.execute(
@@ -523,8 +1118,9 @@ class SQLiteRepository:
         scope_key: str,
         *,
         now_ts: float | None = None,
+        window_seconds: int = 3600,
     ) -> tuple[int, int]:
-        window_start, reset_epoch = current_hour_window(now_ts)
+        window_start, reset_epoch = current_time_window(window_seconds, now_ts=now_ts)
         with self._lock:
             conn = self._connect()
             row = conn.execute(
@@ -826,6 +1422,35 @@ class SQLiteRepository:
                     LIMIT ?
                     """,
                     (limit,),
+                ).fetchall()
+            return [_row_to_access_request(row) for row in rows]
+
+    def list_access_requests_for_email(
+        self,
+        email: str,
+        *,
+        status: AccessRequestStatus | None = None,
+    ) -> list[AccessRequestRecord]:
+        normalized = email.strip().lower()
+        with self._lock:
+            conn = self._connect()
+            if status is not None:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM access_requests
+                    WHERE LOWER(email) = ? AND status = ?
+                    ORDER BY created_at DESC
+                    """,
+                    (normalized, status),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM access_requests
+                    WHERE LOWER(email) = ?
+                    ORDER BY created_at DESC
+                    """,
+                    (normalized,),
                 ).fetchall()
             return [_row_to_access_request(row) for row in rows]
 

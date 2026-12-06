@@ -27,6 +27,7 @@ export interface ServerConfig {
   rateLimitWindowMs: number;
   rateLimitIpMax: number;
   rateLimitClientMax: number;
+  rateLimitTelemetryIpMax: number;
   logLevel: 'debug' | 'info' | 'warn' | 'error' | 'silent';
 }
 
@@ -35,6 +36,7 @@ export const DEFAULT_MAX_DURATION_SECONDS = 13 * 60; // 13 minutes (780 s)
 export const DEFAULT_MAX_TEXT_LENGTH = 50_000;
 export const DEFAULT_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 export const DEFAULT_RATE_LIMIT_MAX = 30;
+export const DEFAULT_TELEMETRY_RATE_LIMIT_IP_MAX = 300;
 
 function parsePositiveInt(raw: string | undefined, fallback: number, name: string): number {
   if (raw === undefined || raw.trim() === '') return fallback;
@@ -120,6 +122,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
       env.RATE_LIMIT_CLIENT_MAX,
       DEFAULT_RATE_LIMIT_MAX,
       'RATE_LIMIT_CLIENT_MAX',
+    ),
+    rateLimitTelemetryIpMax: parsePositiveInt(
+      env.RATE_LIMIT_TELEMETRY_IP_MAX,
+      DEFAULT_TELEMETRY_RATE_LIMIT_IP_MAX,
+      'RATE_LIMIT_TELEMETRY_IP_MAX',
     ),
     logLevel,
   };

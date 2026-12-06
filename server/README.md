@@ -7,10 +7,11 @@ See [docs/feedback-api.md](../docs/feedback-api.md) for the complete HTTP API co
 ## Features
 
 - **Exact Komz Feedback API**: `POST /v1/feedback` (`multipart/form-data` with `Idempotency-Key` deduplication) and `GET /v1/health`.
-- **Strict validation**: Zod schema validation for `metadata`, mandatory `consent.accepted === true`, RIFF/WAVE header verification (PCM, 16 kHz, mono, 16-bit), max size 25 MiB, max duration 13 minutes, text length caps, verbatim UTF-8 preservation (never trims or lowercases Breton/French text).
+- **Anonymous Usage Telemetry**: `POST /v1/telemetry` (strict JSON schema, 8 KiB body limit, dedicated in-memory IP rate limit) recording only anonymous `model_download` and `transcription` metrics (`202 Accepted`).
+- **Strict validation**: Zod schema validation for `metadata` and telemetry events, mandatory `consent.accepted === true` for feedback, RIFF/WAVE header verification (PCM, 16 kHz, mono, 16-bit), max size 25 MiB, max duration 13 minutes, text length caps, verbatim UTF-8 preservation (never trims or lowercases Breton/French text).
 - **Pluggable storage**: local filesystem (default) or any S3-compatible bucket (AWS S3, Scaleway, OVH, Cloudflare R2, MinIO, Garage) + SQLite index (built-in `node:sqlite`, zero native C++ build dependencies).
-- **Privacy by design**: never stores IP addresses or `User-Agent` headers; in-memory sliding-window rate limiting per hashed IP and per `clientId`; structured logs without personal data.
-- **Admin & dataset export** (Bearer `ADMIN_TOKEN`): stats, paginated listing, delete by `id`, GDPR erasure by `clientId`, and Hugging Face `audiofolder` export (CLI and HTTP `.tar.gz` / `.jsonl`).
+- **Privacy by design**: never stores IP addresses or `User-Agent` headers; telemetry never collects `clientId`, device identifiers, audio, or transcribed text; in-memory sliding-window rate limiting per hashed IP and per `clientId`; structured logs without personal data.
+- **Admin & dataset export** (Bearer `ADMIN_TOKEN`): feedback stats/listing/delete, anonymous telemetry stats & event listing, GDPR erasure by `clientId`, and Hugging Face `audiofolder` export (CLI and HTTP `.tar.gz` / `.jsonl`).
 
 ## Quick Start (Docker Compose)
 
@@ -77,7 +78,68 @@ Useful scripts:
 | `RATE_LIMIT_WINDOW_MS` | `3600000` (1 h) | Sliding window duration for rate limits |
 | `RATE_LIMIT_IP_MAX` | `30` | Max `POST /v1/feedback` requests per IP per window |
 | `RATE_LIMIT_CLIENT_MAX` | `30` | Max `POST /v1/feedback` requests per `clientId` per window |
+| `RATE_LIMIT_TELEMETRY_IP_MAX` | `300` | Max `POST /v1/telemetry` requests per IP per window |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error`, or `silent` |
+
+## Anonymous Telemetry API
+
+Komz apps (iOS, Android, Desktop) can send 100% anonymous usage metrics to `POST /v1/telemetry` to measure model downloads and local transcription volume/duration.
+
+### Anonymity Guarantees
+
+- **Zero personal data**: no IP address, no `clientId`, no device identifier, no transcribed text, no audio, and no `User-Agent` header is ever stored or logged.
+- **Strict schema enforcement**: unknown fields (such as `clientId`, `transcript`, or `deviceId`) are rejected with `400 invalid_telemetry_payload`.
+- **In-memory IP rate limiting only**: the client IP is HMAC-hashed with an ephemeral per-process secret strictly for in-memory rate limiting (`RATE_LIMIT_TELEMETRY_IP_MAX`, default `300` requests per window) and is never persisted or written to logs.
+
+### `POST /v1/telemetry`
+
+Accepts `application/json` (max body size `8 KiB`) and responds with `202 Accepted` and `{"ok":true}`.
+
+**Model download event (`model_download`):**
+
+```bash
+curl -X POST http://localhost:3000/v1/telemetry \
+  -H "Content-Type: application/json" \
+  -d '{
+    "event": "model_download",
+    "modelId": "komz-pro-v4",
+    "modelVersion": "4.0",
+    "platform": "macos",
+    "appVersion": "0.4.0",
+    "success": true,
+    "durationMs": 12450
+  }'
+```
+
+**Transcription event (`transcription`):**
+
+```bash
+curl -X POST http://localhost:3000/v1/telemetry \
+  -H "Content-Type: application/json" \
+  -d '{
+    "event": "transcription",
+    "modelId": "komz-pro-v4",
+    "modelVersion": "4.0",
+    "platform": "ios",
+    "appVersion": "0.4.0",
+    "source": "mic",
+    "audioDurationMs": 15200,
+    "inferenceDurationMs": 840
+  }'
+```
+
+### Admin Telemetry Endpoints (Bearer `ADMIN_TOKEN`)
+
+- **`GET /v1/admin/telemetry/stats`**: aggregated counts and durations (`totalEvents`, `modelDownloads`, `transcriptions`, `daily` series sorted by `YYYY-MM-DD`, `oldestCreatedAt`, `newestCreatedAt`). Optional query filters: `platform`, `modelId`, `since`, `until`, `days` (default `30`).
+- **`GET /v1/admin/telemetry/events`**: paginated list of most recent telemetry events. Optional query filters: `event` (`model_download` | `transcription`), `modelId`, `platform`, `since`, `until`, `limit` (`1..500`, default `50`), `offset` (default `0`).
+
+```bash
+curl -H "Authorization: Bearer $ADMIN_TOKEN" \
+  "http://localhost:3000/v1/admin/telemetry/stats?days=30"
+
+curl -H "Authorization: Bearer $ADMIN_TOKEN" \
+  "http://localhost:3000/v1/admin/telemetry/events?event=transcription&limit=50&offset=0"
+```
 
 ## Exporting a Hugging Face Dataset
 

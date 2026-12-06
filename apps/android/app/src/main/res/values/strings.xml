@@ -71,6 +71,8 @@
     <string name="settings_feedback_section_title">Partage des retours vocaux</string>
     <string name="settings_feedback_consent_title">Partager mes avis vocaux</string>
     <string name="settings_feedback_consent_body">Envoie votre extrait vocal et votre avis lorsque vous touchez 👍 ou 👎 pour améliorer le breton libre. Sans compte ni suivi.</string>
+    <string name="settings_telemetry_title">Statistiques d’utilisation anonymes</string>
+    <string name="settings_telemetry_body">Envoie anonymement les téléchargements de modèles et la durée des transcriptions pour améliorer Komz. Aucun audio, texte ni identifiant n’est transmis.</string>
     <string name="settings_gdpr_id_label">Identifiant anonyme (RGPD)</string>
     <string name="settings_gdpr_id_copied">Identifiant copié</string>
     <string name="a11y_copy_gdpr_id">Copier l’identifiant anonyme</string>

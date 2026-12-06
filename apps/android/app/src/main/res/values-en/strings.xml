@@ -71,6 +71,8 @@
     <string name="settings_feedback_section_title">Voice feedback sharing</string>
     <string name="settings_feedback_consent_title">Share my voice feedback</string>
     <string name="settings_feedback_consent_body">Sends your voice clip and rating when you tap 👍 or 👎 to improve open Breton. No account or tracking.</string>
+    <string name="settings_telemetry_title">Anonymous usage telemetry</string>
+    <string name="settings_telemetry_body">Anonymously sends model downloads and transcription durations to help improve Komz. No audio, text, or device identifiers are ever sent.</string>
     <string name="settings_gdpr_id_label">Anonymous ID (GDPR)</string>
     <string name="settings_gdpr_id_copied">ID copied</string>
     <string name="a11y_copy_gdpr_id">Copy anonymous ID</string>

@@ -209,6 +209,7 @@ class TranscriptionPipelineTest {
             finalText
         )
         assertEquals(2, updates.size)
+        assertTrue(pipeline.totalInferenceDurationMs >= 0L)
     }
 
     @Test

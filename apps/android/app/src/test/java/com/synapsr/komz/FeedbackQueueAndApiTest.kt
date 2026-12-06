@@ -64,7 +64,7 @@ class FeedbackQueueAndApiTest {
 
     @Test
     fun buildConfigFeedbackUrlDefaultsToKomzProductionEndpoint() {
-        assertEquals("https://feedback.komz.synapsr.io", BuildConfig.FEEDBACK_URL)
+        assertEquals("https://feedback.komz.bzh", BuildConfig.FEEDBACK_URL)
     }
 
     @Test

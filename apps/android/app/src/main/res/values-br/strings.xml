@@ -71,6 +71,8 @@
     <string name="settings_feedback_section_title">Rannañ an alioù mouezh</string>
     <string name="settings_feedback_consent_title">Rannañ ma alioù mouezh</string>
     <string name="settings_feedback_consent_body">Kas a ra ho tamm son hag hoc’h ali pa bouezit war 👍 pe 👎 evit gwellaat ar brezhoneg frank. Hep kont na heuliañ.</string>
+    <string name="settings_telemetry_title">Statistikoù implij dizanv</string>
+    <string name="settings_telemetry_body">Kas a ra en un doare dizanv pellgargadurioù ar patromoù ha padelezh an treuzskrivadurioù evit gwellaat Komz. Son, testenn na heñvelder ebet ne vez kaset.</string>
     <string name="settings_gdpr_id_label">Anavezer dizanv (RGPD)</string>
     <string name="settings_gdpr_id_copied">Anavezer eilet</string>
     <string name="a11y_copy_gdpr_id">Eilañ an anavezer dizanv</string>

@@ -183,6 +183,9 @@ class ModelDownloadWorker(
         val chunkDeadlineMs = System.currentTimeMillis() + MAX_CHUNK_DURATION_MS
         val shouldYieldChunk: () -> Boolean = { System.currentTimeMillis() >= chunkDeadlineMs }
         explicitlyCancelledPacks.remove(pack.id)
+        val downloadStartedAtNanos = downloadStartNanos.computeIfAbsent(pack.id) { System.nanoTime() }
+        fun elapsedDownloadMs(): Long =
+            ((System.nanoTime() - downloadStartedAtNanos) / 1_000_000L).coerceAtLeast(0L)
 
         ensureNotificationChannel()
 
@@ -361,6 +364,13 @@ class ModelDownloadWorker(
                     totalBytes = totalSize
                 )
             )
+            downloadStartNanos.remove(pack.id)
+            container.telemetryClient.trackModelDownload(
+                modelId = pack.id,
+                modelVersion = pack.version,
+                success = true,
+                durationMs = elapsedDownloadMs()
+            )
             Result.success()
         } catch (_: DownloadChunkYieldException) {
             // Bounded chunk completed safely before WorkManager's 10-minute execution cap;
@@ -372,6 +382,7 @@ class ModelDownloadWorker(
                 (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     stopReason == WorkInfo.STOP_REASON_CANCELLED_BY_APP)
             if (isExplicitUserCancel) {
+                downloadStartNanos.remove(pack.id)
                 ModelDownloadTracker.update(
                     ModelDownloadProgress(
                         packId = pack.id,
@@ -395,6 +406,13 @@ class ModelDownloadWorker(
                     errorMessage = msg
                 )
             )
+            downloadStartNanos.remove(pack.id)
+            container.telemetryClient.trackModelDownload(
+                modelId = pack.id,
+                modelVersion = pack.version,
+                success = false,
+                durationMs = elapsedDownloadMs()
+            )
             Result.failure(Data.Builder().putString(KEY_ERROR, msg).build())
         } catch (e: ModelVerificationException) {
             workDir.deleteRecursively()
@@ -406,6 +424,13 @@ class ModelDownloadWorker(
                     errorMessage = msg
                 )
             )
+            downloadStartNanos.remove(pack.id)
+            container.telemetryClient.trackModelDownload(
+                modelId = pack.id,
+                modelVersion = pack.version,
+                success = false,
+                durationMs = elapsedDownloadMs()
+            )
             Result.failure(Data.Builder().putString(KEY_ERROR, msg).build())
         } catch (e: Exception) {
             val msg = e.message ?: applicationContext.getString(R.string.errors_download_failed_body)
@@ -415,6 +440,13 @@ class ModelDownloadWorker(
                     phase = DownloadPhase.FAILED,
                     errorMessage = msg
                 )
+            )
+            downloadStartNanos.remove(pack.id)
+            container.telemetryClient.trackModelDownload(
+                modelId = pack.id,
+                modelVersion = pack.version,
+                success = false,
+                durationMs = elapsedDownloadMs()
             )
             Result.failure(Data.Builder().putString(KEY_ERROR, msg).build())
         } finally {
@@ -485,6 +517,7 @@ class ModelDownloadWorker(
         private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
         private val explicitlyCancelledPacks: MutableSet<String> =
             Collections.newSetFromMap(ConcurrentHashMap())
+        private val downloadStartNanos: ConcurrentHashMap<String, Long> = ConcurrentHashMap()
 
         private fun notificationId(packId: String): Int =
             NOTIFICATION_ID_BASE + (packId.hashCode() and 0x0FFF)
@@ -493,6 +526,7 @@ class ModelDownloadWorker(
 
         fun enqueue(context: Context, pack: ModelPack) {
             explicitlyCancelledPacks.remove(pack.id)
+            downloadStartNanos[pack.id] = System.nanoTime()
             val input = Data.Builder()
                 .putString(KEY_PACK_JSON, json.encodeToString(ModelPack.serializer(), pack))
                 .build()
@@ -513,6 +547,7 @@ class ModelDownloadWorker(
 
         fun cancel(context: Context, packId: String) {
             explicitlyCancelledPacks.add(packId)
+            downloadStartNanos.remove(packId)
             WorkManager.getInstance(context).cancelUniqueWork(workName(packId))
             runCatching {
                 context.getSystemService(NotificationManager::class.java)

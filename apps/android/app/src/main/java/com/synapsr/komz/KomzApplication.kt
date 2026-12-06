@@ -16,6 +16,7 @@ import com.synapsr.komz.data.history.HistoryRepository
 import com.synapsr.komz.data.history.KomzDatabase
 import com.synapsr.komz.data.model.ModelPackManager
 import com.synapsr.komz.data.settings.AppPreferences
+import com.synapsr.komz.data.telemetry.TelemetryClient
 import okhttp3.OkHttpClient
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -45,6 +46,11 @@ class AppContainer(context: Context) {
     )
 
     val feedbackApiClient: FeedbackApiClient = FeedbackApiClient(httpClient)
+
+    val telemetryClient: TelemetryClient = TelemetryClient(
+        httpClient = httpClient,
+        configProvider = preferences
+    )
 
     val feedbackRepository: FeedbackRepository = FeedbackRepository(
         context = appContext,

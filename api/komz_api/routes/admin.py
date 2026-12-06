@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from komz_api.auth import generate_api_key, require_admin
 from komz_api.config import Settings
 from komz_api.db import AccessRequestStatus, Repository, TierKind, current_billing_month
+from komz_api.emails import EmailSendResult, EmailService
 from komz_api.errors import APIError
 from komz_api.routes.access import suggested_tier_for_usage
 
@@ -29,10 +30,12 @@ class ApproveAccessRequestBody(BaseModel):
     unlimited_monthly_quota: bool = False
     max_file_size_mb: int | None = Field(default=None, ge=1, le=2048)
     review_note: str | None = Field(default=None, max_length=1000)
+    send_email: bool = True
 
 
 class RejectAccessRequestBody(BaseModel):
     review_note: str | None = Field(default=None, max_length=1000)
+    send_email: bool = True
 
 
 class CreateApiKeyBody(BaseModel):
@@ -44,6 +47,7 @@ class CreateApiKeyBody(BaseModel):
     monthly_audio_seconds_limit: int | None = Field(default=None, ge=1)
     unlimited_monthly_quota: bool = False
     max_file_size_mb: int | None = Field(default=None, ge=1, le=2048)
+    send_email: bool = False
 
 
 def _resolve_quota_overrides(
@@ -149,12 +153,28 @@ def approve_access_request(
     )
     assert updated_req is not None
 
-    return {
+    email_service: EmailService = request.app.state.email_service
+    if payload.send_email:
+        email_result = email_service.send_api_key_issued(
+            recipient_email=existing.email,
+            recipient_name=existing.name,
+            key_record=created_key,
+            raw_key=raw_key,
+            review_note=payload.review_note,
+        )
+    else:
+        email_result = EmailSendResult(sent=False, skipped=True)
+
+    response: dict[str, Any] = {
         "access_request": updated_req.to_dict(),
         "key": created_key.to_public_dict(),
         "api_key": raw_key,
         "warning": "Store this API key securely now. It will not be shown again.",
+        "email_sent": email_result.sent,
     }
+    if email_result.error is not None:
+        response["email_error"] = email_result.error
+    return response
 
 
 @router.post("/access-requests/{request_id}/reject")
@@ -185,7 +205,23 @@ def reject_access_request(
 
     updated = repo.mark_access_request_rejected(existing.id, review_note=payload.review_note)
     assert updated is not None
-    return {"access_request": updated.to_dict()}
+
+    email_service: EmailService = request.app.state.email_service
+    if payload.send_email:
+        email_result = email_service.send_access_request_rejected(
+            updated,
+            review_note=payload.review_note,
+        )
+    else:
+        email_result = EmailSendResult(sent=False, skipped=True)
+
+    response: dict[str, Any] = {
+        "access_request": updated.to_dict(),
+        "email_sent": email_result.sent,
+    }
+    if email_result.error is not None:
+        response["email_error"] = email_result.error
+    return response
 
 
 @router.post("/keys", status_code=status.HTTP_201_CREATED)
@@ -218,11 +254,27 @@ def create_key(
         monthly_audio_seconds_limit=monthly_limit,
         max_file_size_mb=max_mb,
     )
-    return {
+
+    email_service: EmailService = request.app.state.email_service
+    if payload.send_email and payload.owner_email and payload.owner_email.strip():
+        email_result = email_service.send_api_key_issued(
+            recipient_email=payload.owner_email.strip(),
+            recipient_name=payload.name,
+            key_record=created_key,
+            raw_key=raw_key,
+        )
+    else:
+        email_result = EmailSendResult(sent=False, skipped=True)
+
+    response: dict[str, Any] = {
         "key": created_key.to_public_dict(),
         "api_key": raw_key,
         "warning": "Store this API key securely now. It will not be shown again.",
+        "email_sent": email_result.sent,
     }
+    if email_result.error is not None:
+        response["email_error"] = email_result.error
+    return response
 
 
 @router.get("/keys")

@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from komz_api.auth import extract_client_ip, hash_ip
 from komz_api.db import Repository, TierKind
+from komz_api.emails import EmailService
 from komz_api.errors import APIError
 from komz_api.models_registry import resolve_model
 from komz_api.quotas import enforce_public_ip_rate_limit
@@ -108,6 +109,10 @@ def submit_access_request(
         client_ip_hash=ip_digest,
     )
 
+    email_service: EmailService = request.app.state.email_service
+    requester_email_result = email_service.send_access_request_acknowledgement(record)
+    admin_email_result = email_service.send_access_request_admin_notification(record)
+
     tier = suggested_tier_for_usage(record.usage_type)
     return {
         "id": record.id,
@@ -119,4 +124,8 @@ def submit_access_request(
             "Access request received. Free open-source and non-commercial keys are reviewed "
             "promptly; commercial requests include custom quota onboarding."
         ),
+        "notifications": {
+            "requester_email_sent": requester_email_result.sent,
+            "admin_email_sent": admin_email_result.sent,
+        },
     }

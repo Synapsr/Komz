@@ -95,6 +95,10 @@ public enum KomzStrings {
     public static func overrideFormat(_ key: String, _ arg1: String, _ arg2: String, language: AppLanguage = activeLanguage) -> String {
         String(format: override(key, language: language), locale: language.locale, arg1, arg2)
     }
+
+    public static func overrideCount(_ key: String, _ count: Int, language: AppLanguage = activeLanguage) -> String {
+        String(format: override(key, language: language), locale: language.locale, Int64(count))
+    }
 }
 
 public enum KomzFormatters {
@@ -277,6 +281,17 @@ public enum AppAppearance: String, CaseIterable, Identifiable, Sendable {
         case .system: return KomzStrings.text("settings.appearance.system")
         case .light: return KomzStrings.text("settings.appearance.light")
         case .dark: return KomzStrings.text("settings.appearance.dark")
+        }
+    }
+}
+
+public extension KeyboardWarmSessionDuration {
+    var localizedLabel: String {
+        switch self {
+        case .off: return KomzStrings.override("keyboard.settings.warm_off")
+        case .fiveMinutes: return KomzStrings.override("keyboard.settings.warm_5m")
+        case .fifteenMinutes: return KomzStrings.override("keyboard.settings.warm_15m")
+        case .oneHour: return KomzStrings.override("keyboard.settings.warm_1h")
         }
     }
 }

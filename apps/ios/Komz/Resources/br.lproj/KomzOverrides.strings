@@ -68,3 +68,54 @@
 "feedback.correction_sheet.label" = "Testenn reizhet";
 "feedback.correction_sheet.send" = "Kas ar reizhadenn";
 "feedback.error.audio_too_large" = "Re hir eo an enrolladenn-mañ evit bezañ kaset evel ali (~13 munutenn d’ar muiañ).";
+
+"keyboard.banner.title" = "Diktit e brezhoneg en holl arloadoù";
+"keyboard.banner.cta" = "Kefluniañ klavier Komz";
+"keyboard.banner.dismiss_a11y" = "Kuzhat pedadenn ar c’hlavier";
+
+"keyboard.warm.active_pill" = "Mikro ar c’hlavier prest · %d mun";
+"keyboard.warm.stop" = "Paouez";
+
+"keyboard.settings.section" = "Klavier iOS Komz";
+"keyboard.settings.row_title" = "Klavier mouezh brezhonek";
+"keyboard.settings.row_subtitle" = "Diktit e brezhoneg e Kemennadennoù, Notennoù, WhatsApp hag ho holl arloadoù";
+"keyboard.settings.status_ready" = "Prest";
+"keyboard.settings.status_setup" = "Da gefluniañ";
+"keyboard.settings.warm_label" = "Mirout ar mikro prest";
+"keyboard.settings.warm_helper" = "Diwall a ra da zistreiñ da Gomz bep tro. Paouez a ra ent emgefre e dibenn an dale.";
+"keyboard.settings.warm_off" = "Diweredekaet";
+"keyboard.settings.warm_5m" = "5 mun";
+"keyboard.settings.warm_15m" = "15 mun";
+"keyboard.settings.warm_1h" = "1 eur";
+
+"keyboard.setup.title" = "Klavier Komz";
+"keyboard.setup.subtitle" = "Diktit e brezhoneg en holl arloadoù, 100 % ezlinenn.";
+"keyboard.setup.ready_title" = "Prest eo klavier Komz !";
+"keyboard.setup.ready_body" = "Bremañ e c’hallit diktañ e brezhoneg en holl arloadoù en ur bouezañ war ar voul-zouar 🌐.";
+"keyboard.setup.done" = "Echuiñ";
+
+"keyboard.setup.step1.title" = "Mikro";
+"keyboard.setup.step1.body" = "Implijout a ra Komz ho mikro evit treuzskrivañ ho mouezh e brezhoneg war ho iPhone.";
+"keyboard.setup.step1.cta" = "Kenderc’hel";
+"keyboard.setup.step1.denied_cta" = "Digeriñ Arventennoù";
+"keyboard.setup.step1.done" = "Mikro gweredekaet";
+
+"keyboard.setup.step2.title" = "Gweredekaat klavier Komz hag ar moned klok";
+"keyboard.setup.step2.guide_line1" = "Klavieroù → Komz ✓";
+"keyboard.setup.step2.guide_line2" = "Moned klok ✓";
+"keyboard.setup.step2.privacy_note" = "Goulenn a ra iOS ar moned klok evit liammañ ar c’hlavier ouzh ar vouezh vrezhonek staliet e Komz. Netra ne guita biken ho iPhone.";
+"keyboard.setup.step2.cta" = "Digeriñ Arventennoù";
+"keyboard.setup.step2.done" = "Klavier ha moned klok gweredekaet";
+"keyboard.setup.step2.missing_full_access" = "Klavier gweredekaet · gweredekait ar moned klok en Arventennoù bremañ";
+
+"keyboard.setup.step3.title" = "Klask amañ";
+"keyboard.setup.step3.guide" = "Pouezit war ar voul-zouar 🌐 en traoñ a-gleiz evit dibab Komz ha diktit ur frazenn.";
+"keyboard.setup.step3.placeholder" = "Pouezit amañ evit amprouiñ klavier Komz…";
+
+"keyboard.setup.shortcut_tip.title" = "Bouton Ober ha Siri";
+"keyboard.setup.shortcut_tip.body" = "En Arventennoù → Bouton Ober → Berradenn, dibabit « Dicter en breton » evit loc’hañ Komz diouzhtu.";
+
+"keyboard.error.no_model" = "Staliit ar vouezh vrezhonek e Komz da gentañ evit implijout an diktañ.";
+
+"privacy.point_keyboard.title" = "Klavier iOS Komz ha moned klok";
+"privacy.point_keyboard.body" = "Ar moned klok a dalvez hepken da liammañ klavier Komz ouzh al lusker mouezh ezlinenn staliet war ho iPhone. Biken ne vez kaset lizherenn pe enrolladenn ebet war Internet.";

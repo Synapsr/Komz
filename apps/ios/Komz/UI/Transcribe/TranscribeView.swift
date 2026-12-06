@@ -107,6 +107,17 @@ struct TranscribeView: View {
         VStack(spacing: KomzTheme.Spacing.space0) {
             KomzBrandHeader()
 
+            if appState.keyboardController.isWarmSessionActive {
+                warmSessionActivePill
+                    .padding(.horizontal, KomzTheme.Spacing.space5)
+                    .padding(.top, KomzTheme.Spacing.space2)
+            } else if !appState.keyboardController.isKeyboardReady
+                && !appState.keyboardController.isSetupBannerDismissed {
+                keyboardInvitationCard
+                    .padding(.horizontal, KomzTheme.Spacing.space5)
+                    .padding(.top, KomzTheme.Spacing.space2)
+            }
+
             Spacer()
 
             VStack(spacing: KomzTheme.Spacing.space6) {
@@ -146,6 +157,101 @@ struct TranscribeView: View {
 
             Spacer()
         }
+    }
+
+    private var warmSessionActivePill: some View {
+        HStack(spacing: KomzTheme.Spacing.space3) {
+            HStack(spacing: KomzTheme.Spacing.space2) {
+                Circle()
+                    .fill(KomzTheme.Colors.signature)
+                    .frame(width: 8, height: 8)
+                Text(
+                    KomzStrings.overrideCount(
+                        "keyboard.warm.active_pill",
+                        appState.keyboardController.warmSessionRemainingMinutes
+                    )
+                )
+                .font(KomzTheme.Typography.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(KomzTheme.Colors.textOnRecordingSubtle)
+                .monospacedDigit()
+            }
+
+            Spacer(minLength: KomzTheme.Spacing.space2)
+
+            Button {
+                appState.keyboardController.stopWarmSession()
+            } label: {
+                Text(KomzStrings.override("keyboard.warm.stop"))
+                    .font(KomzTheme.Typography.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(KomzTheme.Colors.textOnSignature)
+                    .padding(.horizontal, KomzTheme.Spacing.space3)
+                    .frame(minHeight: 30)
+                    .background(KomzTheme.Colors.signature, in: Capsule())
+            }
+            .buttonStyle(KomzPressButtonStyle())
+            .accessibilityIdentifier("warm_session_stop_button")
+        }
+        .padding(.horizontal, KomzTheme.Spacing.space4)
+        .padding(.vertical, KomzTheme.Spacing.space2 + 2)
+        .background(KomzTheme.Colors.recordingSubtle, in: Capsule())
+    }
+
+    private var keyboardInvitationCard: some View {
+        HStack(spacing: KomzTheme.Spacing.space3) {
+            Button {
+                appState.isShowingKeyboardSetup = true
+            } label: {
+                HStack(spacing: KomzTheme.Spacing.space3) {
+                    ZStack {
+                        Circle()
+                            .fill(KomzTheme.Colors.recordingSubtle)
+                            .frame(width: 36, height: 36)
+                        KomzIcon(.microphone, size: 17)
+                            .foregroundStyle(KomzTheme.Colors.signature)
+                    }
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(KomzStrings.override("keyboard.banner.title"))
+                            .font(KomzTheme.Typography.callout)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(KomzTheme.Colors.textPrimary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+
+                        Text(KomzStrings.override("keyboard.banner.cta"))
+                            .font(KomzTheme.Typography.caption)
+                            .fontWeight(.medium)
+                            .foregroundStyle(KomzTheme.Colors.signature)
+                            .lineLimit(1)
+                    }
+
+                    Spacer(minLength: KomzTheme.Spacing.space1)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("keyboard_setup_invitation_cta")
+
+            Button {
+                appState.keyboardController.isSetupBannerDismissed = true
+            } label: {
+                KomzIcon(.x, size: 15)
+                    .foregroundStyle(KomzTheme.Colors.textSecondary)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(KomzStrings.override("keyboard.banner.dismiss_a11y"))
+            .accessibilityIdentifier("keyboard_setup_invitation_dismiss")
+        }
+        .padding(.horizontal, KomzTheme.Spacing.space4)
+        .padding(.vertical, KomzTheme.Spacing.space3)
+        .background(
+            KomzTheme.Colors.surfaceVariant,
+            in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+        )
     }
 
     // MARK: - Recording (recording-active)

@@ -27,6 +27,9 @@ struct KomzApp: App {
             .onChange(of: scenePhase) { _, newPhase in
                 appState.onScenePhaseChanged(newPhase)
             }
+            .onOpenURL { url in
+                appState.handleDeepLink(url)
+            }
         }
     }
 }

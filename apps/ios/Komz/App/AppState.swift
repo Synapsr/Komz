@@ -59,9 +59,11 @@ public final class AppState {
     public let asrEngine: SherpaOnnxASREngine
     public let micService: MicrophoneCaptureService
     public let fileImporter: AudioFileImporter
+    public let keyboardController: KeyboardWarmSessionController
 
     private let userDefaults: UserDefaults
     private let telemetryEnabledFlag: AtomicTelemetryFlag
+    private var shouldPublishNextRecordingToKeyboard = false
 
     public var telemetryEnabled: Bool {
         didSet {
@@ -92,6 +94,7 @@ public final class AppState {
     public var language: AppLanguage {
         didSet {
             UserDefaults.standard.set(language.rawValue, forKey: Self.languageKey)
+            keyboardController.syncLanguage(language)
         }
     }
 
@@ -102,6 +105,8 @@ public final class AppState {
     }
 
     public var selectedTab: MainTab = .transcribe
+    public var isShowingKeyboardSetup: Bool = false
+    public private(set) var lastHandledDeepLink: KeyboardDeepLink?
 
     public var phase: TranscriptionPhase = .idle
     public var committedTranscript: String = ""
@@ -130,7 +135,8 @@ public final class AppState {
     public init(
         configuration: AppConfiguration = AppConfiguration(),
         userDefaults: UserDefaults = .standard,
-        telemetryTransport: any HTTPTransportProtocol = URLSessionHTTPTransport()
+        telemetryTransport: any HTTPTransportProtocol = URLSessionHTTPTransport(),
+        keyboardBridgeStore: KeyboardBridgeStore = KeyboardBridgeStore()
     ) {
         self.configuration = configuration
         self.userDefaults = userDefaults
@@ -179,6 +185,17 @@ public final class AppState {
         self.asrEngine = SherpaOnnxASREngine()
         self.micService = MicrophoneCaptureService()
         self.fileImporter = AudioFileImporter()
+        self.keyboardController = KeyboardWarmSessionController(
+            bridgeStore: keyboardBridgeStore,
+            asrEngine: self.asrEngine,
+            micService: self.micService,
+            modelManager: self.modelManager,
+            historyStore: history,
+            telemetryClient: telemetry,
+            appVersion: configuration.appVersion,
+            userDefaults: userDefaults,
+            isUITest: isUITest
+        )
 
         if args.contains("-UITestDark") {
             self.appearance = .dark
@@ -215,11 +232,23 @@ public final class AppState {
 
         self.modelManager.onPackInstalled = { [weak self] installed in
             guard let self else { return }
+            self.keyboardController.syncModelMetadata()
             if self.loadedPackIDForUI == installed.id {
                 self.loadedPackIDForUI = nil
                 Task {
                     await self.asrEngine.unload()
                 }
+            }
+        }
+
+        self.keyboardController.syncLanguage(self.language)
+        self.keyboardController.onHistoryUpdated = { [weak self] in
+            await self?.reloadHistory()
+        }
+
+        if !isUITest {
+            PendingDictationIntentStore.shared.register { [weak self] in
+                self?.handleDeepLink(KeyboardBridgeConstants.dictateURL)
             }
         }
 
@@ -268,6 +297,34 @@ public final class AppState {
         importedFileName = nil
         recordedSamples.removeAll()
         phase = .idle
+    }
+
+    @discardableResult
+    public func handleDeepLink(_ url: URL) -> Bool {
+        guard let route = KeyboardDeepLink.parse(url) else {
+            return false
+        }
+        lastHandledDeepLink = route
+        hasCompletedOnboarding = true
+
+        switch route {
+        case .setup:
+            isShowingKeyboardSetup = true
+            keyboardController.refreshStatus()
+            return true
+
+        case .dictate:
+            isShowingKeyboardSetup = false
+            selectedTab = .transcribe
+            keyboardController.activateWarmSession(andStartDictation: false)
+            if modelManager.activePack != nil {
+                shouldPublishNextRecordingToKeyboard = true
+                startRecording()
+            } else {
+                phase = .error(KomzStrings.override("keyboard.error.no_model"))
+            }
+            return true
+        }
     }
 
     public func toggleRecording() {
@@ -332,7 +389,8 @@ public final class AppState {
                 vadIngestTask = ingestTask
                 self.activeVADIngestTask = ingestTask
 
-                let captureStream = try await micService.startCapture()
+                self.keyboardController.pauseKeepAliveForForegroundCapture()
+                let captureStream = try await micService.startCapture(mixWithOthers: self.keyboardController.isWarmSessionActive)
                 self.recordingStartDate = Date()
                 self.phase = .recording
                 self.startTimer()
@@ -401,13 +459,15 @@ public final class AppState {
                     await livePipeline.cancel()
                 }
                 self.stopTimer()
-                self.micService.stopCapture()
+                self.micService.stopCapture(deactivateSession: !self.keyboardController.isWarmSessionActive)
+                self.keyboardController.resumeKeepAliveAfterForegroundCapture()
                 self.liveAudioLevel = 0
                 self.isSpeechActive = false
                 self.provisionalTranscript = ""
                 self.activeLivePipeline = nil
                 self.activeVADIngestTask = nil
                 self.activeLiveUIUpdateTask = nil
+                self.shouldPublishNextRecordingToKeyboard = false
                 self.phase = .idle
             } catch {
                 vadContinuation.finish()
@@ -418,13 +478,15 @@ public final class AppState {
                     await livePipeline.cancel()
                 }
                 self.stopTimer()
-                self.micService.stopCapture()
+                self.micService.stopCapture(deactivateSession: !self.keyboardController.isWarmSessionActive)
+                self.keyboardController.resumeKeepAliveAfterForegroundCapture()
                 self.liveAudioLevel = 0
                 self.isSpeechActive = false
                 self.provisionalTranscript = ""
                 self.activeLivePipeline = nil
                 self.activeVADIngestTask = nil
                 self.activeLiveUIUpdateTask = nil
+                self.shouldPublishNextRecordingToKeyboard = false
                 self.phase = .error(error.localizedDescription)
             }
         }
@@ -432,7 +494,7 @@ public final class AppState {
 
     public func stopRecording() {
         guard phase == .recording else { return }
-        micService.stopCapture()
+        micService.stopCapture(deactivateSession: !keyboardController.isWarmSessionActive)
     }
 
     public func importAudioFile(url: URL) {
@@ -513,7 +575,7 @@ public final class AppState {
 
     public func cancelOngoingWork() {
         stopTimer()
-        micService.stopCapture()
+        micService.stopCapture(deactivateSession: !keyboardController.isWarmSessionActive)
         activeRecordingTask?.cancel()
         activeRecordingTask = nil
         activeImportTask?.cancel()
@@ -533,6 +595,7 @@ public final class AppState {
 
     public func switchActivePack(id: String) {
         modelManager.setActivePack(id: id)
+        keyboardController.syncModelMetadata()
         if loadedPackIDForUI != id {
             loadedPackIDForUI = nil
             Task {
@@ -549,6 +612,7 @@ public final class AppState {
             }
         }
         try modelManager.deleteInstalledPack(id: id)
+        keyboardController.syncModelMetadata()
     }
 
     public func deleteHistoryRecord(id: UUID) async {
@@ -570,6 +634,8 @@ public final class AppState {
     public func onScenePhaseChanged(_ scenePhase: ScenePhase) {
         if scenePhase == .active {
             feedbackService.onAppDidBecomeActive()
+            keyboardController.refreshStatus()
+            keyboardController.syncModelMetadata()
             let args = ProcessInfo.processInfo.arguments
             let isUITest = args.contains("-UITestOnboarding")
                 || args.contains("-UITestMainIdle")
@@ -655,6 +721,16 @@ public final class AppState {
         lastCompletedRecord = record
         lastSessionAudioSamples = samples
         phase = .result
+
+        if source == .mic && shouldPublishNextRecordingToKeyboard {
+            shouldPublishNextRecordingToKeyboard = false
+            let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                keyboardController.bridgeStore.publishTranscript(trimmed)
+                KeyboardDarwinNotifier.post(.stateChanged)
+            }
+        }
+        keyboardController.resumeKeepAliveAfterForegroundCapture()
     }
 
     private func startTimer() {

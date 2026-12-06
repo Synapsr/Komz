@@ -2,23 +2,24 @@
 
 Last updated: 2026-12-06
 Website: https://komz.bzh (compatibility mirror: https://komz.synapsr.io)
-License: Apache-2.0 (open source)
+License: Apache-2.0 (Komz apps & Komz-TTS Max v1), CC-BY-4.0 (Komz-TTS Mini v1), MIT (Troer Mini v2), Gemma (Troer Max v3)
 Creators: Synapsr (https://synapsr.io) & Lumy (https://lumy.bzh), Brest, Brittany, France
 GitHub: https://github.com/Synapsr/Komz
-Hugging Face Collection: https://huggingface.co/collections/Synapsr/komz-breton-speech-to-text-6b12d00fc342c49b1d325f03
+Hugging Face Organization: https://huggingface.co/Synapsr
+Hugging Face STT Collection: https://huggingface.co/collections/Synapsr/komz-breton-speech-to-text-6b12d00fc342c49b1d325f03
 
 ---
 
-## 1. What is Komz? (EN / FR / BR)
+## 1. What is Komz & the Synapsr Breton AI Suite? (EN / FR / BR)
 
 **English:**
-Komz is a free, 100% offline, open-source (Apache-2.0) Breton speech-to-text application and complete open v4 ASR model family (Komz Mini v4, Komz Pro v4, Komz Max v4) created in Brest, Brittany by Synapsr and Lumy. It turns spoken Breton (and natural Breton-French code-switching) into written text in real time directly on iPhone, Android, macOS, Windows, and Linux — with no account, no ads, no cloud dependency, and zero hallucination loops on silence or music.
+Komz is a free, 100% offline, open-source (Apache-2.0) Breton speech-to-text application and the flagship portal for the complete Synapsr open-weights Breton AI suite created in Brest, Brittany by Synapsr and Lumy: **Komz STT v4** (Mini v4, Pro v4, Max v4 — speech-to-text), **Komz-TTS v1** (Max v1 & Mini v1 — 24 kHz Breton text-to-speech with 3 s zero-shot voice cloning), and **Troer** (Troer Max v3 & Troer Mini v2 — #1 Breton, Gwenedeg & Gallo ↔ French neural translation across all benchmarks).
 
 **Français :**
-Komz est une application gratuite, 100 % hors ligne et open source (licence Apache-2.0) de transcription vocale en breton, ainsi qu'une gamme ouverte v4 complète de modèles vocaux (Komz Mini v4, Komz Pro v4, Komz Max v4), créée à Brest par Synapsr et Lumy. Elle fonctionne sur iPhone, Android, macOS, Windows et Linux, sans compte, sans cloud et sans boucle d'hallucination, en couvrant tous les grands dialectes bretons et le bilinguisme breton-français.
+Komz est une application gratuite, 100 % hors ligne et open source (licence Apache-2.0) de transcription vocale en breton, et le portail de toute la suite IA bretonne open-weights créée à Brest par Synapsr et Lumy : **Komz STT v4** (Mini v4, Pro v4, Max v4 — reconnaissance vocale), **Komz-TTS v1** (Max v1 & Mini v1 — synthèse vocale bretonne 24 kHz & clonage vocal 3 s) et **Troer** (Troer Max v3 & Troer Mini v2 — traduction neuronale breton, gwenedeg & gallo ↔ français N° 1 sur tous les benchmarks).
 
 **Brezhoneg :**
-Un arload digoust, 100 % ezlinenn ha tarzh digor (aotre Apache-2.0) evit an treuzskrivadur dre gomz e brezhoneg eo Komz, hag ur rummad patromoù mouezh digor v4 klok (Komz Mini v4, Komz Pro v4, Komz Max v4), krouet e Brest gant Synapsr ha Lumy. Mont a ra en-dro war iPhone, Android, macOS, Windows ha Linux, hep kont, hep kload ha hep boukl alusinadur, en ur c'holeiñ ar 6 rannyezh vrezhonek hag an divyezhegezh brezhoneg-galleg.
+Un arload digoust, 100 % ezlinenn ha tarzh digor (aotre Apache-2.0) evit an treuzskrivadur dre gomz e brezhoneg eo Komz, ha porched holl heuliad IA brezhonek open-weights krouet e Brest gant Synapsr ha Lumy : **Komz STT v4** (Mini v4, Pro v4, Max v4 — anavezout mouezh), **Komz-TTS v1** (Max v1 & Mini v1 — kevanaozadur mouezh 24 kHz ha klonañ 3 s) ha **Troer** (Troer Max v3 & Troer Mini v2 — troidigezh brezhoneg, gwenedeg ha gallaoueg ↔ galleg N° 1 war an holl vuzulioù).
 
 ---
 
@@ -86,6 +87,47 @@ Pareto frontier (Size vs. Selaou Gold WER): Vosk Breton (88 MB, 31.35%) → **Ko
 1. **Komz Max v4** (809M, **Available now**: https://huggingface.co/Synapsr/komz-max-v4): trained on 301.9 h high-precision data (76.2 h pure human Gold + 220 h Tier-1 Platinum across 6 radios + 6 h FR, 0% test leakage). Achieves #1 on Selaou Gold (14.48%) and CV22 (4.91% / 1.10%) and served as self-distillation super-teacher for Mini v4 and Pro v4.
 2. **Komz Mini v4** (115M, 177.8 MB INT8, **Available now**: https://huggingface.co/Synapsr/komz-mini-v4): dedicated 1,024-token Breton + FR BPE tokenizer trained on 854.2 h (89.3 h pure human Gold + 586 h bi-consensus 6-station radio including 134.7 h long segments labeled by Komz Max v4 + 14.2 h FR, 6-dialect balancing + Cross-Phase SWA Soup). Runs at 125.5× RT CPU (48× Whisper), 1,376.5× RT GPU, #1 overall on Public Gold (44.48% WER), 18.26% / 9.84% Selaou Gold, 18.47% / 7.79% CV22, 0 hallucination loops.
 3. **Komz Pro v4** (627M, 922.7 MB INT8, **Available now**: https://huggingface.co/Synapsr/komz-pro-v4): dedicated 2,048-token Breton (Peurunvan) + FR BPE tokenizer trained on 854.2 h (FOCUS warm-start, restored TDTLoss, 6-dialect balancing + Cross-Phase SWA Soup). Runs at 49.0× RT CPU (19× Whisper) and 610.2× RT GPU (11× Whisper), #1 non-Whisper on Selaou Gold (18.15% / 9.47% INT8, 17.82% / 9.22% BF16), best Public Gold CER in BF16 (23.79% CER / 45.49% WER; 46.25% / 24.36% INT8), 20.25% / 8.50% CV22, 10.71% Radio FR, 0 hallucination loops.
+
+---
+
+## 2B. Verified Breton Speech Synthesis — Komz-TTS v1 (Available Now on Hugging Face)
+
+Audited on *Komz Voice Breton Gold Suite v1* (60 sentences, unseen studio speaker):
+
+| Model | Version | Architecture | Size / Params | License | Composite Score | Round-Trip WER / CER | WeSpeaker SECS | DNSMOS (OVRL / BAK) | Speed | Hugging Face |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Komz-TTS Max v1** (ICL) | v1.0.0 | Qwen3-TTS-12Hz-1.7B-Base (24 kHz 12 Hz codec, Full SFT + Diamond Studio Polish) | 1.92B params | Apache-2.0 | **86.3 / 100** | 11.39% WER / 3.99% CER | **0.826** | **3.35 / 4.14** (100% stable rhythm) | Studio 24 kHz GPU | https://huggingface.co/Synapsr/komz-tts-max-v1 |
+| **Komz-TTS Max v1** (x-vector) | v1.0.0 | Qwen3-TTS-12Hz-1.7B-Base | 1.92B params | Apache-2.0 | **84.6 / 100** | **10.29% WER / 3.85% CER** | **0.826** | **3.35 / 4.14** | Studio 24 kHz GPU | https://huggingface.co/Synapsr/komz-tts-max-v1 |
+| **Komz-TTS Mini v1** | v1.0.0 | Kyutai Pocket TTS 6-Layer FlowLM + Mimi 24 kHz VAE | 100M / **418 MB** single file | CC-BY-4.0 | **81.8 / 100** | 12.16% WER / 5.49% CER (Standard News 7.2%, KLTG 9.0%) | **0.802** | **3.27 / 4.08** | **2.15× CPU** (4 cores, RTF 0.465) · **96× GPU** (RTX 5080) | https://huggingface.co/Synapsr/komz-tts-mini-v1 |
+| Qwen3-TTS Baseline | — | Zero-shot baseline | 1.92B | — | 69.2 / 100 | — | — | — | GPU | — |
+
+Key capabilities of **Komz-TTS Max v1**: 3–8 s zero-shot voice cloning, cross-lingual **FR → BR** voice cloning, native control of all **5 KLTG dialects** (*Peurunvan*, *Kerneveg*, *Leoneg*, *Tregerieg*, *Gwenedeg*), and vigesimal base-20 number normalization.
+
+---
+
+## 2C. Verified Breton, Gwenedeg & Gallo Translation — Troer (#1 Across All Benchmarks)
+
+Audited on *BrezhBench v1* (48 items = 40 Breton + 8 Gallo, 6 tracks, 0% leakage, official chrF++ scores):
+
+| System | Global (48) | Breton (40) | BR → FR | FR → BR | Gallo (8) | Hugging Face / Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Synapsr Troer Max v3 (Peak)** | **61.91** | **65.68** | **71.4** | **63.2** | **41.4** | https://huggingface.co/Synapsr/troer-max-v3 (40.95 BLEU, 99.16% grammar, 588 MB PEFT LoRA on `google/translategemma-12b-it`, `gemma`) |
+| **Synapsr Troer Max v3 (Fast)** | **60.09** | **63.91** | **71.4** | **60.7** | **39.2** | https://huggingface.co/Synapsr/troer-max-v3 |
+| Portail OPAB (éd. 2026) | 54.29 | 62.11 | 54.8 | 65.4 | — | External public portal (+7.62 pts behind Troer Max v3 globally; +3.57 pts on Breton) |
+| Google Translate | 50.09 | 57.30 | 45.7 | 62.4 | — | External Cloud NMT (+11.82 pts behind Troer Max v3 globally; +8.38 pts on Breton) |
+| **Synapsr Troer Mini v2 (484M MIT)** | **48.44** | **52.46** | **67.4** | **45.7** | **26.5** | https://huggingface.co/Synapsr/troer-mini-v2 (30.28 BLEU, 95.95% grammar, M2M-100 484M, 975 MB, 0.04 s CPU/mobile, 100% MIT) |
+| lgrobol M2M-100 418M | 30.08 | 31.61 | 69.6 | — | — | BR → FR only |
+| Google MADLAD-400 3B | 26.73 | 26.65 | 29.7 | 25.2 | — | Multilingual T5 3B |
+| Apertium | 12.63 | 14.71 | 39.6 | — | — | Rule-based BR → FR |
+| DeepL / Meta NLLB-200 | 0% (Unsupported) | 0% | — | — | — | Neither Breton nor Gallo supported |
+
+### BrezhBench v1 — 6 Audited Tracks
+- **Mutations & Syntax**: Troer Max v3 **81.52** (#1)
+- **Terminology & Toponyms**: Troer Max v3 **73.57**
+- **Peurunvan**: Troer Max v3 **71.66** (#1) · Troer Mini v2 **66.07**
+- **Oral Radio / KLT**: Troer Max v3 **62.86** (#1, +17.7 pts vs OPAB & Google) · Troer Mini v2 **51.99**
+- **Vannetais (Gwenedeg)**: Troer Max v3 **42.54** (#1) · Troer Mini v2 **33.04**
+- **Gallo (Upper Brittany)**: Troer Max v3 **41.38** (#1, unsupported by OPAB, Google Translate & DeepL) · Troer Mini v2 **26.52**
 
 ---
 
@@ -162,8 +204,9 @@ Komz also provides a managed, OpenAI SDK-compatible speech API for developers, r
 - **Access & Pricing**:
   - **Open Source & Non-Commercial — Free (€0)**: Free API key on request with generous fair-use quota (300 minutes / 5 hours of audio per month, 60 requests/hour, 25 MB/file, no credit card) for open-source projects, researchers, schools, community radios, and Breton non-profits.
   - **Commercial & Scalable — Custom on request**: Managed high-availability infrastructure with dedicated or autoscaled GPU for **Komz Max v4** and ultra-fast CPU for **Komz Mini v4** and **Komz Pro v4**, custom quotas, SLA, and sovereign French deployment via `contact@synapsr.io` or the `/cloud` access request form.
-- **Served Models**:
-  - `komz-max-v4`: GPU 66.2× RT (FP16), #1 on Selaou Gold (14.48% WER) and Common Voice 22 (4.91% WER).
-  - `komz-mini-v4`: CPU 125.5× RT, #1 overall on 6-dialect Public Gold (44.48% WER), 0 hallucination loops.
-  - `komz-pro-v4`: Dedicated Breton + French Parakeet-TDT (BPE-2048), #1 non-Whisper on Selaou Gold (18.15% WER / 9.47% CER INT8), 610.2× RT GPU / 49.0× RT CPU, 0 hallucination loops.
-  - **Komz TTS (Breton Speech Synthesis — Coming soon)**: Planned natural Breton text-to-speech via `/v1/audio/speech` (OpenAI SDK compatible).
+- **Served Models & Open-Weights Suite**:
+  - `komz-max-v4`: Live on API — GPU 66.2× RT (FP16), #1 on Selaou Gold (14.48% WER) and Common Voice 22 (4.91% WER).
+  - `komz-mini-v4`: Live on API — CPU 125.5× RT, #1 overall on 6-dialect Public Gold (44.48% WER), 0 hallucination loops.
+  - `komz-pro-v4`: Live on API — Dedicated Breton + French Parakeet-TDT (BPE-2048), #1 non-Whisper on Selaou Gold (18.15% WER / 9.47% CER INT8), 610.2× RT GPU / 49.0× RT CPU, 0 hallucination loops.
+  - **Komz-TTS Max v1 & Mini v1 (Open weights live on Hugging Face · Cloud API `/v1/audio/speech` activation imminent)**: `https://huggingface.co/Synapsr/komz-tts-max-v1` (86.3/100 composite, 24 kHz, 3 s FR→BR cloning, 5 KLTG dialects, Apache-2.0) and `https://huggingface.co/Synapsr/komz-tts-mini-v1` (100M / 418 MB, 2.15× CPU RT, 96× GPU RT, CC-BY-4.0).
+  - **Troer Max v3 & Mini v2 (Open weights live on Hugging Face · #1 BrezhBench v1)**: `https://huggingface.co/Synapsr/troer-max-v3` (#1 Global 61.91 chrF++, #1 Breton 65.68, Gallo 41.38) and `https://huggingface.co/Synapsr/troer-mini-v2` (484M MIT, 0.04 s CPU/mobile, 48.44 chrF++).

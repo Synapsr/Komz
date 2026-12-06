@@ -130,6 +130,33 @@ describe('routing and ModelsPage', () => {
     expect(text).toContain('125,5× RT');
     expect(text).toContain('1 377× RT');
 
+    // Komz-TTS v1 audited figures & open-weights availability
+    expect(text).toContain('Komz-TTS Max v1');
+    expect(text).toContain('86,3 / 100');
+    expect(text).toContain('10,29 %');
+    expect(text).toContain('3,85 %');
+    expect(text).toContain('0,826');
+    expect(text).toContain('Komz-TTS Mini v1');
+    expect(text).toContain('418 Mo');
+    expect(text).toContain('2,15× RT');
+    expect(text).toContain('96× RT');
+    expect(text).toContain('81,8 / 100');
+
+    // Troer #1 audited BrezhBench v1 figures
+    expect(text).toContain('Troer Max v3');
+    expect(text).toContain('61,91');
+    expect(text).toContain('65,68');
+    expect(text).toContain('99,16 %');
+    expect(text).toContain('41,38');
+    expect(text).toContain('Troer Mini v2');
+    expect(text).toContain('48,44');
+    expect(text).toContain('0,04 s');
+    expect(text).toContain('Portail OPAB (éd. 2026)');
+    expect(text).toContain('Google Translate');
+    expect(text).toContain('Google MADLAD-400 3B');
+    expect(text).toContain('DeepL / Meta NLLB-200');
+    expect(text).not.toContain('Bientôt disponible');
+
     expect(text).toContain('Komz Pro v4');
     expect(text).toContain('922,7 Mo');
     expect(text).toContain('49× RT');
@@ -207,6 +234,10 @@ describe('routing and ModelsPage', () => {
     expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v4');
     expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v4');
     expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-max-v4');
+    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-tts-max-v1');
+    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-tts-mini-v1');
+    expect(hrefs).toContain('https://huggingface.co/Synapsr/troer-max-v3');
+    expect(hrefs).toContain('https://huggingface.co/Synapsr/troer-mini-v2');
     expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v3');
     expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v3');
     expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v1');
@@ -228,7 +259,10 @@ describe('routing and ModelsPage', () => {
       expect(document.title).toBe(t('en', 'models.meta.title'));
     });
 
-    expect(container.textContent).toContain('Three open models, built for Breton.');
+    expect(container.textContent).toContain('Three open model families, built for Breton.');
+    expect(container.textContent).toContain('Komz-TTS Max v1');
+    expect(container.textContent).toContain('Troer Max v3');
+    expect(container.textContent).toContain('61.91');
     expect(container.textContent).toContain('177.8 MB');
     expect(container.textContent).toContain('125.5× RT');
     expect(container.textContent).toContain('922.7 MB');
@@ -274,7 +308,9 @@ describe('routing and ModelsPage', () => {
     });
 
     const modelsText = container.textContent ?? '';
-    expect(modelsText).toContain('Tri fatrom digor, soñjet evit ar brezhoneg.');
+    expect(modelsText).toContain('Teir familh digor, soñjet evit ar brezhoneg.');
+    expect(modelsText).toContain('Komz-TTS Max v1');
+    expect(modelsText).toContain('Troer Max v3');
     expect(modelsText).toContain('4 c’halon');
     expect(modelsText).toContain('e-keñver Whisper');
     expect(modelsText).toContain('(gwellañ)');
@@ -421,6 +457,54 @@ describe('routing and ModelsPage', () => {
     expect(moduleEl?.textContent).toContain('7,8 %');
     expect(moduleEl?.textContent).toContain('8,5 %');
     expect(moduleEl?.textContent).toContain('11,8 %');
+  });
+
+  it('renders the interactive BrezhBench v1 Troer comparison charts across all 6 tabs with Troer Max v3 #1', () => {
+    window.history.replaceState(null, '', '/fr/models/');
+    const { container, getByRole } = render(<App />);
+
+    const troerModule = container.querySelector('[data-troer-comparison-module]');
+    expect(troerModule).not.toBeNull();
+
+    // Default tab: Global (48) shows all 9 systems with Troer Max v3 Peak #1 (61,91)
+    const globalBars = Array.from(troerModule?.querySelectorAll('[data-troer-bar]') ?? []).map(
+      (el) => el.getAttribute('data-troer-bar')
+    );
+    expect(globalBars).toHaveLength(9);
+    expect(globalBars[0]).toBe('troer-max-v3-peak');
+    expect(globalBars[1]).toBe('troer-max-v3-fast');
+    expect(globalBars[2]).toBe('opab-2026');
+    expect(globalBars[3]).toBe('google-translate');
+    expect(globalBars[4]).toBe('troer-mini-v2');
+
+    // Inspector defaults to Troer Max v3 Peak with HF repo link
+    const inspector = troerModule?.querySelector('[data-troer-inspector]');
+    expect(inspector?.textContent).toContain('Synapsr Troer Max v3 (Peak)');
+    expect(inspector?.textContent).toContain('61,91');
+    expect(inspector?.querySelector('a')?.getAttribute('href')).toBe(
+      'https://huggingface.co/Synapsr/troer-max-v3'
+    );
+
+    // Switch to Gallo tab
+    fireEvent.click(getByRole('tab', { name: 'Gallo (8)' }));
+    const galloBars = Array.from(troerModule?.querySelectorAll('[data-troer-bar]') ?? []).map(
+      (el) => el.getAttribute('data-troer-bar')
+    );
+    expect(galloBars.slice(0, 3)).toEqual([
+      'troer-max-v3-peak',
+      'troer-max-v3-fast',
+      'troer-mini-v2',
+    ]);
+
+    // Switch to 6 tracks tab
+    fireEvent.click(getByRole('tab', { name: '6 pistes' }));
+    expect(troerModule?.querySelector('[data-troer-tracks]')).not.toBeNull();
+    expect(troerModule?.textContent).toContain('81,52');
+    expect(troerModule?.textContent).toContain('73,57');
+    expect(troerModule?.textContent).toContain('71,66');
+    expect(troerModule?.textContent).toContain('62,86');
+    expect(troerModule?.textContent).toContain('42,54');
+    expect(troerModule?.textContent).toContain('41,38');
   });
 
   it('contains zero legacy non-Komz model names and zero private local paths across apps/web/src', () => {

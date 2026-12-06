@@ -316,3 +316,13 @@ export function PauseIcon({ className = 'h-3 w-3' }: IconProps) {
     </svg>
   );
 }
+
+export function TranslateIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <path d="M4 6h9M8.5 4v2m2.5 0c-.6 3.5-2.8 6.4-6 8" />
+      <path d="M6.2 9.5c1.1 1.7 2.8 3.2 4.8 4.2" />
+      <path d="m12.5 19.5 3.8-9.5 3.7 9.5M13.8 16.5h4.9" />
+    </svg>
+  );
+}

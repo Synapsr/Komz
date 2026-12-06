@@ -622,6 +622,282 @@
       }
     }
   ],
+  "tts_benchmark_suite": {
+    "name": "Komz Voice Breton Gold Suite v1",
+    "sentences": 60,
+    "speaker": "Unseen studio voice (zero-shot)",
+    "baseline": {
+      "name": "Qwen3-TTS baseline",
+      "composite_score": 69.2
+    }
+  },
+  "tts_models": [
+    {
+      "id": "komz-tts-max-v1",
+      "name": "Komz-TTS Max v1",
+      "family": "tts",
+      "tier": "max",
+      "version": "1.0.0",
+      "status": "available",
+      "recommended": true,
+      "params_label": "1.92B",
+      "architecture": "Qwen3-TTS-12Hz-1.7B-Base (24 kHz studio 12 Hz codec, Full SFT + Diamond Studio Polish)",
+      "sample_rate_hz": 24000,
+      "license": "Apache-2.0",
+      "features": [
+        "Zero-shot 3-8 s voice cloning",
+        "Cross-lingual FR -> BR voice cloning",
+        "Native 5 KLTG dialects control (Peurunvan, Kerneveg, Leoneg, Tregerieg, Gwenedeg)",
+        "Vigesimal base-20 number normalization"
+      ],
+      "formats": [
+        "24 kHz 12 Hz codec",
+        "Full SFT + Diamond Polish",
+        "Apache-2.0"
+      ],
+      "benchmarks": {
+        "composite_icl": 86.3,
+        "composite_xvector": 84.6,
+        "baseline_composite": 69.2,
+        "wer_xvector": 10.29,
+        "cer_xvector": 3.85,
+        "wer_icl": 11.39,
+        "cer_icl": 3.99,
+        "secs_wespeaker": 0.826,
+        "dnsmos_ovrl": 3.35,
+        "dnsmos_bak": 4.14,
+        "stable_rhythm_pct": 100
+      },
+      "huggingface_repo": "Synapsr/komz-tts-max-v1",
+      "huggingface_url": "https://huggingface.co/Synapsr/komz-tts-max-v1"
+    },
+    {
+      "id": "komz-tts-mini-v1",
+      "name": "Komz-TTS Mini v1",
+      "family": "tts",
+      "tier": "mini",
+      "version": "1.0.0",
+      "status": "available",
+      "recommended": true,
+      "params_label": "100M",
+      "size_mb": 418,
+      "architecture": "Kyutai Pocket TTS 6-Layer FlowLM + Mimi 24 kHz VAE",
+      "sample_rate_hz": 24000,
+      "license": "CC-BY-4.0",
+      "speed_cpu_4c_x": 2.15,
+      "rtf_cpu_4c": 0.465,
+      "speed_gpu_rtx5080_x": 96,
+      "features": [
+        "Single-file 418 MB 24 kHz CPU/mobile synthesis",
+        "2.15x real-time on 4 CPU cores without GPU (RTF 0.465)",
+        "96x real-time on RTX 5080 GPU",
+        "Zero-shot voice cloning (SECS 0.802)"
+      ],
+      "formats": [
+        "FlowLM 6-Layer",
+        "Mimi 24 kHz VAE",
+        "418 MB single file",
+        "CC-BY-4.0"
+      ],
+      "benchmarks": {
+        "composite": 81.8,
+        "wer": 12.16,
+        "cer": 5.49,
+        "wer_standard_news": 7.2,
+        "wer_kltg": 9.0,
+        "secs_wespeaker": 0.802,
+        "dnsmos_ovrl": 3.27,
+        "dnsmos_bak": 4.08
+      },
+      "huggingface_repo": "Synapsr/komz-tts-mini-v1",
+      "huggingface_url": "https://huggingface.co/Synapsr/komz-tts-mini-v1"
+    }
+  ],
+  "translation_benchmark_suite": {
+    "name": "BrezhBench v1",
+    "items_total": 48,
+    "items_breton": 40,
+    "items_gallo": 8,
+    "tracks": 6,
+    "leakage_pct": 0,
+    "leaderboard": [
+      {
+        "id": "troer-max-v3-peak",
+        "name": "Synapsr Troer Max v3 (Peak)",
+        "family": "synapsr",
+        "global_chrf": 61.91,
+        "breton_chrf": 65.68,
+        "br_fr_chrf": 71.4,
+        "fr_br_chrf": 63.2,
+        "gallo_chrf": 41.4,
+        "bleu": 40.95,
+        "grammar_pct": 99.16,
+        "huggingface_url": "https://huggingface.co/Synapsr/troer-max-v3"
+      },
+      {
+        "id": "troer-max-v3-fast",
+        "name": "Synapsr Troer Max v3 (Fast)",
+        "family": "synapsr",
+        "global_chrf": 60.09,
+        "breton_chrf": 63.91,
+        "br_fr_chrf": 71.4,
+        "fr_br_chrf": 60.7,
+        "gallo_chrf": 39.2,
+        "huggingface_url": "https://huggingface.co/Synapsr/troer-max-v3"
+      },
+      {
+        "id": "opab-2026",
+        "name": "Portail OPAB (éd. 2026)",
+        "family": "external",
+        "global_chrf": 54.29,
+        "breton_chrf": 62.11,
+        "br_fr_chrf": 54.8,
+        "fr_br_chrf": 65.4,
+        "gallo_chrf": null
+      },
+      {
+        "id": "google-translate",
+        "name": "Google Translate",
+        "family": "external",
+        "global_chrf": 50.09,
+        "breton_chrf": 57.3,
+        "br_fr_chrf": 45.7,
+        "fr_br_chrf": 62.4,
+        "gallo_chrf": null
+      },
+      {
+        "id": "troer-mini-v2",
+        "name": "Synapsr Troer Mini v2 (484M MIT)",
+        "family": "synapsr",
+        "global_chrf": 48.44,
+        "breton_chrf": 52.46,
+        "br_fr_chrf": 67.4,
+        "fr_br_chrf": 45.7,
+        "gallo_chrf": 26.5,
+        "bleu": 30.28,
+        "grammar_pct": 95.95,
+        "huggingface_url": "https://huggingface.co/Synapsr/troer-mini-v2"
+      },
+      {
+        "id": "lgrobol-m2m100",
+        "name": "lgrobol M2M-100 418M",
+        "family": "external",
+        "global_chrf": 30.08,
+        "breton_chrf": 31.61,
+        "br_fr_chrf": 69.6,
+        "fr_br_chrf": null,
+        "gallo_chrf": null
+      },
+      {
+        "id": "madlad-400-3b",
+        "name": "Google MADLAD-400 3B",
+        "family": "external",
+        "global_chrf": 26.73,
+        "breton_chrf": 26.65,
+        "br_fr_chrf": 29.7,
+        "fr_br_chrf": 25.2,
+        "gallo_chrf": null
+      },
+      {
+        "id": "apertium",
+        "name": "Apertium",
+        "family": "external",
+        "global_chrf": 12.63,
+        "breton_chrf": 14.71,
+        "br_fr_chrf": 39.6,
+        "fr_br_chrf": null,
+        "gallo_chrf": null
+      },
+      {
+        "id": "deepl-nllb",
+        "name": "DeepL / Meta NLLB-200",
+        "family": "external",
+        "global_chrf": 0,
+        "breton_chrf": 0,
+        "br_fr_chrf": null,
+        "fr_br_chrf": null,
+        "gallo_chrf": null,
+        "unsupported": true
+      }
+    ]
+  },
+  "translation_models": [
+    {
+      "id": "troer-max-v3",
+      "name": "Troer Max v3",
+      "family": "translation",
+      "tier": "max",
+      "version": "3.0.0",
+      "status": "available",
+      "recommended": true,
+      "params_label": "12B + 588 MB LoRA",
+      "adapter_size_mb": 588,
+      "architecture": "PEFT LoRA on google/translategemma-12b-it (100% local)",
+      "license": "gemma",
+      "formats": [
+        "PEFT LoRA (588 MB)",
+        "transformers",
+        "vLLM",
+        "gemma"
+      ],
+      "benchmarks": {
+        "global_chrf": 61.91,
+        "global_chrf_fast": 60.09,
+        "bleu": 40.95,
+        "grammar_pct": 99.16,
+        "breton_chrf": 65.68,
+        "br_fr_chrf": 71.4,
+        "fr_br_chrf": 63.2,
+        "tracks": {
+          "peurunvan": 71.66,
+          "mutations_syntax": 81.52,
+          "oral_radio_klt": 62.86,
+          "gwenedeg": 42.54,
+          "gallo": 41.38,
+          "terminology_toponyms": 73.57
+        }
+      },
+      "huggingface_repo": "Synapsr/troer-max-v3",
+      "huggingface_url": "https://huggingface.co/Synapsr/troer-max-v3"
+    },
+    {
+      "id": "troer-mini-v2",
+      "name": "Troer Mini v2",
+      "family": "translation",
+      "tier": "mini",
+      "version": "2.0.0",
+      "status": "available",
+      "recommended": true,
+      "params_label": "484M",
+      "size_mb": 975,
+      "latency_cpu_s": 0.04,
+      "architecture": "M2M-100 484M full-parameter (CPU/mobile)",
+      "license": "MIT",
+      "formats": [
+        "M2M-100 484M",
+        "975 MB",
+        "0.04 s CPU",
+        "MIT"
+      ],
+      "benchmarks": {
+        "global_chrf": 48.44,
+        "bleu": 30.28,
+        "grammar_pct": 95.95,
+        "breton_chrf": 52.46,
+        "br_fr_chrf": 67.4,
+        "fr_br_chrf": 45.7,
+        "tracks": {
+          "peurunvan": 66.07,
+          "oral_radio_klt": 51.99,
+          "gwenedeg": 33.04,
+          "gallo": 26.52
+        }
+      },
+      "huggingface_repo": "Synapsr/troer-mini-v2",
+      "huggingface_url": "https://huggingface.co/Synapsr/troer-mini-v2"
+    }
+  ],
   "huggingface_collection": "https://huggingface.co/collections/Synapsr/komz-breton-speech-to-text-6b12d00fc342c49b1d325f03",
+  "huggingface_org": "https://huggingface.co/Synapsr",
   "huggingface_namespace": "Synapsr"
 }

@@ -1,11 +1,19 @@
 import type { MouseEvent } from 'react';
 import {
+  TROER_COMPARISON_SYSTEMS,
+  formatChartNumber,
+} from '../data/benchmarksComparison';
+import {
   ARCHIVE_ROWS,
   BENCHMARK_ROWS,
   CATALOG_METRICS,
   HUGGINGFACE_COLLECTION_URL,
+  HUGGINGFACE_ORG_URL,
   LINEUP_SPECS,
   ROADMAP_CATALOG_MODELS,
+  TROER_LINEUP_SPECS,
+  TTS_BENCHMARK_ROWS,
+  TTS_LINEUP_SPECS,
 } from '../data/modelsData';
 import { LINKS, t, type Locale, type TranslationKey } from '../i18n/translations';
 import { getLocalizedPath, type AppRoute } from '../lib/router';
@@ -19,12 +27,15 @@ import {
   CpuIcon,
   GitHubIcon,
   GlobeIcon,
+  MicIcon,
   RadioWaveIcon,
   ServerIcon,
   ShieldOfflineIcon,
+  SpeakerWaveIcon,
   StarIcon,
+  TranslateIcon,
 } from './Icons';
-import { ModelComparisonCharts } from './ModelComparisonCharts';
+import { ModelComparisonCharts, TroerComparisonCharts } from './ModelComparisonCharts';
 import { SiteHeader } from './SiteHeader';
 import { SkySurface } from './SkySurface';
 import { SkyWord } from './SkyWord';
@@ -63,24 +74,133 @@ export function ModelsPage({
 
   const heroStats: Array<{ id: string; value: string; detail: string }> = [
     {
-      id: 'lighter',
-      value: t(locale, 'models.hero.stat1.value', { ratio: String(CATALOG_METRICS.sizeRatio) }),
+      id: 'stt',
+      value: t(locale, 'models.hero.stat1.value', { ratio: String(CATALOG_METRICS.cpuRatio) }),
       detail: t(locale, 'models.hero.stat1.detail', {
         miniSize: CATALOG_METRICS.miniSize[locale],
-        baselineSize: CATALOG_METRICS.baselineSizeGb[locale],
-      }),
-    },
-    {
-      id: 'faster',
-      value: t(locale, 'models.hero.stat2.value', { ratio: String(CATALOG_METRICS.cpuRatio) }),
-      detail: t(locale, 'models.hero.stat2.detail', {
         miniCpu: CATALOG_METRICS.miniCpuFactor[locale],
       }),
     },
     {
-      id: 'hallucination',
+      id: 'tts',
+      value: t(locale, 'models.hero.stat2.value'),
+      detail: t(locale, 'models.hero.stat2.detail'),
+    },
+    {
+      id: 'troer',
       value: t(locale, 'models.hero.stat3.value'),
       detail: t(locale, 'models.hero.stat3.detail'),
+    },
+  ];
+
+  const familyNav = [
+    {
+      id: 'lineup',
+      href: getLocalizedPath(locale, 'models', '#lineup'),
+      index: '01',
+      icon: MicIcon,
+      title: t(locale, 'models.families.stt.title'),
+      meta: t(locale, 'models.families.stt.meta'),
+    },
+    {
+      id: 'tts',
+      href: getLocalizedPath(locale, 'models', '#tts'),
+      index: '02',
+      icon: SpeakerWaveIcon,
+      title: t(locale, 'models.families.tts.title'),
+      meta: t(locale, 'models.families.tts.meta'),
+    },
+    {
+      id: 'troer',
+      href: getLocalizedPath(locale, 'models', '#troer'),
+      index: '03',
+      icon: TranslateIcon,
+      title: t(locale, 'models.families.troer.title'),
+      meta: t(locale, 'models.families.troer.meta'),
+    },
+  ];
+
+  const ttsCards = [
+    {
+      spec: TTS_LINEUP_SPECS.max,
+      icon: SpeakerWaveIcon,
+      badge: t(locale, 'models.tts.max.badge'),
+      status: t(locale, 'models.mini.status'),
+      meta: t(locale, 'models.tts.max.meta'),
+      summary: t(locale, 'models.tts.max.summary'),
+      kpiLabels: [
+        t(locale, 'models.tts.max.kpi1'),
+        t(locale, 'models.tts.max.kpi2'),
+        t(locale, 'models.tts.max.kpi3'),
+      ],
+      points: [
+        t(locale, 'models.tts.max.p1'),
+        t(locale, 'models.tts.max.p2'),
+        t(locale, 'models.tts.max.p3'),
+        t(locale, 'models.tts.max.p4'),
+        t(locale, 'models.tts.max.p5'),
+      ],
+    },
+    {
+      spec: TTS_LINEUP_SPECS.mini,
+      icon: CpuIcon,
+      badge: t(locale, 'models.tts.mini.badge'),
+      status: t(locale, 'models.mini.status'),
+      meta: t(locale, 'models.tts.mini.meta'),
+      summary: t(locale, 'models.tts.mini.summary'),
+      kpiLabels: [
+        t(locale, 'models.tts.mini.kpi1'),
+        t(locale, 'models.tts.mini.kpi2'),
+        t(locale, 'models.tts.mini.kpi3'),
+      ],
+      points: [
+        t(locale, 'models.tts.mini.p1'),
+        t(locale, 'models.tts.mini.p2'),
+        t(locale, 'models.tts.mini.p3'),
+        t(locale, 'models.tts.mini.p4'),
+      ],
+    },
+  ];
+
+  const troerCards = [
+    {
+      spec: TROER_LINEUP_SPECS.max,
+      icon: TranslateIcon,
+      badge: t(locale, 'models.troer.max.badge'),
+      status: t(locale, 'models.mini.status'),
+      meta: t(locale, 'models.troer.max.meta'),
+      summary: t(locale, 'models.troer.max.summary'),
+      kpiLabels: [
+        t(locale, 'models.troer.max.kpi1'),
+        t(locale, 'models.troer.max.kpi2'),
+        t(locale, 'models.troer.max.kpi3'),
+      ],
+      points: [
+        t(locale, 'models.troer.max.p1'),
+        t(locale, 'models.troer.max.p2'),
+        t(locale, 'models.troer.max.p3'),
+        t(locale, 'models.troer.max.p4'),
+        t(locale, 'models.troer.max.p5'),
+      ],
+    },
+    {
+      spec: TROER_LINEUP_SPECS.mini,
+      icon: CpuIcon,
+      badge: t(locale, 'models.troer.mini.badge'),
+      status: t(locale, 'models.mini.status'),
+      meta: t(locale, 'models.troer.mini.meta'),
+      summary: t(locale, 'models.troer.mini.summary'),
+      kpiLabels: [
+        t(locale, 'models.troer.mini.kpi1'),
+        t(locale, 'models.troer.mini.kpi2'),
+        t(locale, 'models.troer.mini.kpi3'),
+      ],
+      points: [
+        t(locale, 'models.troer.mini.p1'),
+        t(locale, 'models.troer.mini.p2'),
+        t(locale, 'models.troer.mini.p3'),
+        t(locale, 'models.troer.mini.p4'),
+      ],
     },
   ];
 
@@ -313,6 +433,15 @@ export function ModelsPage({
 
               <div className="land-rise land-delay-3 mt-7 flex flex-wrap items-center justify-center gap-3">
                 <a
+                  href={HUGGINGFACE_ORG_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[14px] font-semibold text-[#0A0A0B] shadow-[var(--shadow-sm)] transition-colors hover:bg-[#F5F5F7] active:scale-[0.98]"
+                >
+                  <span>{t(locale, 'models.hero.orgCta')}</span>
+                  <ArrowUpRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </a>
+                <a
                   href={HUGGINGFACE_COLLECTION_URL}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -341,11 +470,50 @@ export function ModelsPage({
         </div>
       </section>
 
-      {/* Section 1: Komz Lineup (Mini, Pro, Max) */}
+      {/* 3-Family quick jump navigation */}
+      <section
+        aria-label={t(locale, 'models.families.navLabel')}
+        className="mx-auto max-w-[1060px] px-5 pt-8 sm:px-6 sm:pt-12"
+      >
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {familyNav.map((family) => {
+            const Icon = family.icon;
+            return (
+              <a
+                key={family.id}
+                href={family.href}
+                onClick={handleInternalClick(family.href)}
+                data-family-nav={family.id}
+                className="komz-card-hover group flex items-center justify-between gap-3 rounded-[22px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 shadow-[var(--shadow-sm)] hover:border-[var(--signature)]/50"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-[var(--signature)]">
+                    <Icon className="h-4.5 w-4.5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-mono text-[11px] font-bold text-[var(--signature)]">
+                      {family.index}
+                    </p>
+                    <p className="truncate text-[14.5px] font-semibold text-[var(--text-primary)]">
+                      {family.title}
+                    </p>
+                    <p className="truncate text-[12px] text-[var(--text-secondary)]">
+                      {family.meta}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRightIcon className="h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--signature)]" />
+              </a>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Family 01: Komz STT v4 Lineup (Mini, Pro, Max) */}
       <section
         id="lineup"
         aria-labelledby="lineup-heading"
-        className="mx-auto max-w-[1060px] px-5 pt-12 pb-10 sm:px-6 sm:pt-20 sm:pb-16"
+        className="mx-auto max-w-[1060px] scroll-mt-20 px-5 pt-12 pb-10 sm:px-6 sm:pt-16 sm:pb-16"
       >
         <div data-reveal="" className="max-w-[680px]">
           <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
@@ -825,6 +993,485 @@ export function ModelsPage({
               </table>
             </div>
           </details>
+        </div>
+      </section>
+
+      {/* Family 02: Komz-TTS v1 — Breton Text-to-Speech (24 kHz) */}
+      <section
+        id="tts"
+        aria-labelledby="tts-heading"
+        className="mx-auto max-w-[1060px] scroll-mt-20 px-5 py-10 sm:px-6 sm:py-16"
+      >
+        <div data-reveal="" className="max-w-[720px]">
+          <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
+            {t(locale, 'models.tts.eyebrow')}
+          </p>
+          <h2
+            id="tts-heading"
+            className="mt-2.5 text-[28px] leading-[1.14] font-semibold tracking-[-0.032em] text-[var(--text-primary)] sm:text-[38px]"
+          >
+            {t(locale, 'models.tts.title')}
+          </h2>
+          <p className="mt-3 text-[15px] leading-[1.6] text-[var(--text-secondary)] sm:text-[17px]">
+            {t(locale, 'models.tts.subtitle')}
+          </p>
+        </div>
+
+        <div className="mt-8 grid grid-cols-1 gap-5 sm:mt-10 lg:grid-cols-2 lg:gap-6">
+          {ttsCards.map((card, idx) => {
+            const Icon = card.icon;
+            const { spec } = card;
+            return (
+              <article
+                key={spec.id}
+                data-model-card={spec.id}
+                data-reveal=""
+                data-reveal-delay={String(idx + 1)}
+                className={`komz-card-hover flex flex-col justify-between rounded-[26px] p-5 sm:p-7 ${
+                  spec.featured
+                    ? 'bg-[var(--surface)] shadow-[var(--shadow-md)] ring-2 ring-[var(--signature)]'
+                    : 'bg-[var(--surface-variant)]'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div
+                      className={`flex h-11 w-11 items-center justify-center rounded-full shadow-[var(--shadow-sm)] ${
+                        spec.featured
+                          ? 'bg-[var(--signature-subtle)] text-[var(--signature)]'
+                          : 'bg-[var(--bg)] text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </div>
+
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)]">
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-[var(--signature)]"
+                      />
+                      <span>
+                        {card.status} · v{spec.version}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="mt-4 sm:mt-5">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${
+                        spec.featured
+                          ? 'bg-[var(--signature)] text-[var(--text-on-signature)]'
+                          : 'bg-[var(--bg)] text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {spec.featured && <StarIcon className="h-3 w-3 shrink-0" />}
+                      <span>{card.badge}</span>
+                    </span>
+                  </div>
+
+                  <h3 className="mt-3.5 text-[23px] leading-[1.2] font-semibold tracking-[-0.026em] text-[var(--text-primary)] sm:mt-4 sm:text-[24px]">
+                    {spec.name}
+                  </h3>
+                  <p className="mt-1 text-[13px] font-medium text-[var(--text-secondary)]">
+                    {card.meta}
+                  </p>
+                  <p className="mt-3 text-[14px] leading-[1.58] text-[var(--text-secondary)]">
+                    {card.summary}
+                  </p>
+
+                  <dl className="mt-5 grid grid-cols-3 gap-1.5 rounded-[18px] bg-[var(--bg)] px-2.5 py-3">
+                    {spec.kpis.map((kpi, index) => (
+                      <div key={kpi.id} className="min-w-0">
+                        <dt className="text-[10.5px] font-medium whitespace-nowrap text-[var(--text-secondary)]">
+                          {card.kpiLabels[index]}
+                        </dt>
+                        <dd className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] whitespace-nowrap text-[var(--text-primary)] tabular-nums sm:text-[13.5px]">
+                          {kpi.value[locale]}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+
+                  <ul className="mt-5 space-y-2.5">
+                    {card.points.map((pointText) => (
+                      <li
+                        key={pointText}
+                        className="flex items-start gap-2.5 text-[14px] leading-[1.48] text-[var(--text-secondary)]"
+                      >
+                        <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--signature)]" />
+                        <span>{pointText}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-6 border-t border-[var(--border)] pt-4">
+                  <div className="flex flex-wrap gap-1.5">
+                    {spec.formats[locale].map((format) => (
+                      <span
+                        key={format}
+                        className="rounded-full bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] ring-1 ring-[var(--border)]"
+                      >
+                        {format}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="mt-4">
+                    <a
+                      href={spec.huggingfaceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`group inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-semibold transition-all active:scale-[0.98] ${
+                        spec.featured
+                          ? 'bg-[var(--accent)] text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)]'
+                          : 'bg-[var(--bg)] text-[var(--text-primary)] ring-1 ring-[var(--border)] hover:bg-[var(--surface-pressed)]'
+                      }`}
+                    >
+                      <span>
+                        {t(locale, 'models.lineup.huggingfaceCta')} ({spec.huggingfaceRepo})
+                      </span>
+                      <ArrowUpRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </a>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Audited Komz Voice Breton Gold Suite v1 table */}
+        <div className="mt-7">
+          <div className="overflow-x-auto rounded-[24px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)]">
+            <table className="w-full min-w-[680px] border-collapse text-left text-[12.5px] tabular-nums">
+              <caption className="sr-only">{t(locale, 'models.tts.table.caption')}</caption>
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--surface-variant)] text-[11px] font-semibold text-[var(--text-secondary)]">
+                  <th scope="col" className="py-3.5 pr-2 pl-4">
+                    {t(locale, 'models.table.model')}
+                  </th>
+                  <th scope="col" className="px-2 py-3.5">
+                    {t(locale, 'models.tts.table.mode')}
+                  </th>
+                  <th scope="col" className="px-2 py-3.5">
+                    {t(locale, 'models.tts.table.composite')}
+                  </th>
+                  <th scope="col" className="px-2 py-3.5">
+                    {t(locale, 'models.tts.table.werCer')}
+                  </th>
+                  <th scope="col" className="px-2 py-3.5">
+                    WeSpeaker SECS
+                  </th>
+                  <th scope="col" className="px-2 py-3.5">
+                    DNSMOS (OVRL / BAK)
+                  </th>
+                  <th scope="col" className="py-3.5 pr-4 pl-2">
+                    {t(locale, 'models.tts.table.speed')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {TTS_BENCHMARK_ROWS.map((row) => (
+                  <tr
+                    key={row.id}
+                    className={
+                      row.isFeatured
+                        ? 'bg-[var(--signature-subtle)]/45'
+                        : row.isBaseline
+                          ? 'bg-[var(--surface-variant)]/40 text-[var(--text-secondary)]'
+                          : ''
+                    }
+                  >
+                    <th scope="row" className="py-3.5 pr-2 pl-4 font-semibold text-[var(--text-primary)]">
+                      {row.huggingfaceUrl ? (
+                        <a
+                          href={row.huggingfaceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 hover:text-[var(--signature)]"
+                        >
+                          <span>{row.name}</span>
+                          <ArrowUpRightIcon className="h-3 w-3 shrink-0 opacity-70" />
+                        </a>
+                      ) : (
+                        row.name
+                      )}
+                    </th>
+                    <td className="px-2 py-3.5 text-[var(--text-secondary)]">{row.mode[locale]}</td>
+                    <td
+                      className={`px-2 py-3.5 font-semibold whitespace-nowrap ${
+                        row.isFeatured ? 'text-[var(--signature)]' : 'text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {row.composite[locale]}
+                    </td>
+                    <td className="px-2 py-3.5 whitespace-nowrap text-[var(--text-primary)]">
+                      {row.werCer[locale]}
+                    </td>
+                    <td className="px-2 py-3.5 whitespace-nowrap text-[var(--text-primary)]">
+                      {row.secs[locale]}
+                    </td>
+                    <td className="px-2 py-3.5 whitespace-nowrap text-[var(--text-primary)]">
+                      {row.dnsmos[locale]}
+                    </td>
+                    <td className="py-3.5 pr-4 pl-2 whitespace-nowrap text-[var(--text-secondary)]">
+                      {row.speed[locale]}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2.5 text-[12px] text-[var(--text-secondary)]">
+            {t(locale, 'models.tts.table.footnote')}
+          </p>
+        </div>
+      </section>
+
+      {/* Family 03: Troer — #1 Breton, Gwenedeg & Gallo Translation */}
+      <section
+        id="troer"
+        aria-labelledby="troer-heading"
+        className="mx-auto max-w-[1060px] scroll-mt-20 px-5 py-10 sm:px-6 sm:py-16"
+      >
+        <div data-reveal="" className="max-w-[740px]">
+          <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
+            {t(locale, 'models.troer.eyebrow')}
+          </p>
+          <h2
+            id="troer-heading"
+            className="mt-2.5 text-[28px] leading-[1.14] font-semibold tracking-[-0.032em] text-[var(--text-primary)] sm:text-[38px]"
+          >
+            {t(locale, 'models.troer.title')}
+          </h2>
+          <p className="mt-3 text-[15px] leading-[1.6] text-[var(--text-secondary)] sm:text-[17px]">
+            {t(locale, 'models.troer.subtitle')}
+          </p>
+        </div>
+
+        <div className="mt-8 grid grid-cols-1 gap-5 sm:mt-10 lg:grid-cols-2 lg:gap-6">
+          {troerCards.map((card, idx) => {
+            const Icon = card.icon;
+            const { spec } = card;
+            return (
+              <article
+                key={spec.id}
+                data-model-card={spec.id}
+                data-reveal=""
+                data-reveal-delay={String(idx + 1)}
+                className={`komz-card-hover flex flex-col justify-between rounded-[26px] p-5 sm:p-7 ${
+                  spec.featured
+                    ? 'bg-[var(--surface)] shadow-[var(--shadow-md)] ring-2 ring-[var(--signature)]'
+                    : 'bg-[var(--surface-variant)]'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div
+                      className={`flex h-11 w-11 items-center justify-center rounded-full shadow-[var(--shadow-sm)] ${
+                        spec.featured
+                          ? 'bg-[var(--signature-subtle)] text-[var(--signature)]'
+                          : 'bg-[var(--bg)] text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </div>
+
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)]">
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-[var(--signature)]"
+                      />
+                      <span>
+                        {card.status} · v{spec.version}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="mt-4 sm:mt-5">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${
+                        spec.featured
+                          ? 'bg-[var(--signature)] text-[var(--text-on-signature)]'
+                          : 'bg-[var(--bg)] text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {spec.featured && <StarIcon className="h-3 w-3 shrink-0" />}
+                      <span>{card.badge}</span>
+                    </span>
+                  </div>
+
+                  <h3 className="mt-3.5 text-[23px] leading-[1.2] font-semibold tracking-[-0.026em] text-[var(--text-primary)] sm:mt-4 sm:text-[24px]">
+                    {spec.name}
+                  </h3>
+                  <p className="mt-1 text-[13px] font-medium text-[var(--text-secondary)]">
+                    {card.meta}
+                  </p>
+                  <p className="mt-3 text-[14px] leading-[1.58] text-[var(--text-secondary)]">
+                    {card.summary}
+                  </p>
+
+                  <dl className="mt-5 grid grid-cols-3 gap-1.5 rounded-[18px] bg-[var(--bg)] px-2.5 py-3">
+                    {spec.kpis.map((kpi, index) => (
+                      <div key={kpi.id} className="min-w-0">
+                        <dt className="text-[10.5px] font-medium whitespace-nowrap text-[var(--text-secondary)]">
+                          {card.kpiLabels[index]}
+                        </dt>
+                        <dd className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] whitespace-nowrap text-[var(--text-primary)] tabular-nums sm:text-[13.5px]">
+                          {kpi.value[locale]}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+
+                  <ul className="mt-5 space-y-2.5">
+                    {card.points.map((pointText) => (
+                      <li
+                        key={pointText}
+                        className="flex items-start gap-2.5 text-[14px] leading-[1.48] text-[var(--text-secondary)]"
+                      >
+                        <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--signature)]" />
+                        <span>{pointText}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-6 border-t border-[var(--border)] pt-4">
+                  <div className="flex flex-wrap gap-1.5">
+                    {spec.formats[locale].map((format) => (
+                      <span
+                        key={format}
+                        className="rounded-full bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] ring-1 ring-[var(--border)]"
+                      >
+                        {format}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="mt-4">
+                    <a
+                      href={spec.huggingfaceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`group inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-semibold transition-all active:scale-[0.98] ${
+                        spec.featured
+                          ? 'bg-[var(--accent)] text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)]'
+                          : 'bg-[var(--bg)] text-[var(--text-primary)] ring-1 ring-[var(--border)] hover:bg-[var(--surface-pressed)]'
+                      }`}
+                    >
+                      <span>
+                        {t(locale, 'models.lineup.huggingfaceCta')} ({spec.huggingfaceRepo})
+                      </span>
+                      <ArrowUpRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </a>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Interactive visual BrezhBench v1 comparator */}
+        <TroerComparisonCharts locale={locale} />
+
+        {/* Complete BrezhBench v1 comparative table */}
+        <div className="mt-7">
+          <div className="overflow-x-auto rounded-[24px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)]">
+            <table className="w-full min-w-[680px] border-collapse text-left text-[12.5px] tabular-nums">
+              <caption className="sr-only">{t(locale, 'models.troer.table.caption')}</caption>
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--surface-variant)] text-[11px] font-semibold text-[var(--text-secondary)]">
+                  <th scope="col" className="py-3.5 pr-2 pl-4">
+                    {t(locale, 'models.troer.table.system')}
+                  </th>
+                  <th scope="col" className="px-2 py-3.5">
+                    {t(locale, 'models.troer.table.global')}
+                  </th>
+                  <th scope="col" className="px-2 py-3.5">
+                    {t(locale, 'models.troer.table.breton')}
+                  </th>
+                  <th scope="col" className="px-2 py-3.5">
+                    BR → FR
+                  </th>
+                  <th scope="col" className="px-2 py-3.5">
+                    FR → BR
+                  </th>
+                  <th scope="col" className="py-3.5 pr-4 pl-2">
+                    {t(locale, 'models.troer.table.gallo')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {TROER_COMPARISON_SYSTEMS.map((sys) => {
+                  const isTop = sys.id === 'troer-max-v3-peak';
+                  const isSynapsr = sys.family === 'synapsr';
+                  return (
+                    <tr
+                      key={sys.id}
+                      className={
+                        isTop
+                          ? 'bg-[var(--signature-subtle)]/45'
+                          : sys.unsupported
+                            ? 'bg-[var(--surface-variant)]/40 text-[var(--text-secondary)]'
+                            : ''
+                      }
+                    >
+                      <th scope="row" className="py-3.5 pr-2 pl-4 font-semibold text-[var(--text-primary)]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {sys.huggingfaceUrl ? (
+                            <a
+                              href={sys.huggingfaceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 hover:text-[var(--signature)]"
+                            >
+                              <span>{sys.name}</span>
+                              <ArrowUpRightIcon className="h-3 w-3 shrink-0 opacity-70" />
+                            </a>
+                          ) : (
+                            <span>{sys.name}</span>
+                          )}
+                          {isTop && (
+                            <span className="rounded-full bg-[var(--signature)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-on-signature)]">
+                              #1
+                            </span>
+                          )}
+                        </div>
+                      </th>
+                      <td
+                        className={`px-2 py-3.5 font-semibold whitespace-nowrap ${
+                          isSynapsr ? 'text-[var(--signature)]' : 'text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {sys.unsupported
+                          ? t(locale, 'models.troer.compare.unsupportedFull')
+                          : formatChartNumber(sys.globalChrf, locale, 2)}
+                      </td>
+                      <td className="px-2 py-3.5 whitespace-nowrap text-[var(--text-primary)]">
+                        {sys.unsupported ? '—' : formatChartNumber(sys.bretonChrf, locale, 2)}
+                      </td>
+                      <td className="px-2 py-3.5 whitespace-nowrap text-[var(--text-primary)]">
+                        {sys.brFrChrf !== null ? formatChartNumber(sys.brFrChrf, locale, 1) : '—'}
+                      </td>
+                      <td className="px-2 py-3.5 whitespace-nowrap text-[var(--text-primary)]">
+                        {sys.frBrChrf !== null ? formatChartNumber(sys.frBrChrf, locale, 1) : '—'}
+                      </td>
+                      <td
+                        className={`py-3.5 pr-4 pl-2 whitespace-nowrap ${
+                          sys.galloChrf !== null
+                            ? 'font-semibold text-[var(--signature)]'
+                            : 'text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        {sys.galloChrf !== null ? formatChartNumber(sys.galloChrf, locale, 1) : '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 

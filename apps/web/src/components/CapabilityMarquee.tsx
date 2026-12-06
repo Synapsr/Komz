@@ -17,6 +17,8 @@ const MARQUEE_KEYS: readonly TranslationKey[] = [
   'marquee.item10',
   'marquee.item11',
   'marquee.item12',
+  'marquee.item13',
+  'marquee.item14',
 ] as const;
 
 const DOT_COLORS = [

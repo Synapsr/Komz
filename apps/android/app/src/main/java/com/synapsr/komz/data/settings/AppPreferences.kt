@@ -16,6 +16,7 @@ data class SettingsSnapshot(
     val remoteCatalogUrlOverride: String,
     val effectiveRemoteCatalogUrl: String,
     val feedbackConsentGranted: Boolean = false,
+    val telemetryEnabled: Boolean = true,
     val clientId: String = "",
     val appLanguage: String, // "" = system, "fr", "br", "en"
     val appearanceMode: String // "system", "light", "dark"
@@ -62,11 +63,16 @@ interface FeedbackConfigProvider {
     val effectiveFeedbackServerUrl: String
 }
 
+interface TelemetryConfigProvider {
+    val telemetryEnabled: Boolean
+    val effectiveFeedbackServerUrl: String
+}
+
 class AppPreferences(
     context: Context,
     private val defaultFeedbackUrl: String = BuildConfig.FEEDBACK_URL,
     private val defaultCatalogUrl: String = BuildConfig.CATALOG_URL
-) : FeedbackConfigProvider {
+) : FeedbackConfigProvider, TelemetryConfigProvider {
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -137,6 +143,14 @@ class AppPreferences(
     val feedbackConsentAcceptedAt: String?
         get() = prefs.getString(KEY_FEEDBACK_CONSENT_ACCEPTED_AT, null)?.takeIf { it.isNotBlank() }
 
+    override val telemetryEnabled: Boolean
+        get() = prefs.getBoolean(KEY_TELEMETRY_ENABLED, true)
+
+    fun setTelemetryEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_TELEMETRY_ENABLED, enabled).apply()
+        refresh()
+    }
+
     var appLanguage: String
         get() = prefs.getString(KEY_APP_LANGUAGE, "")?.trim().orEmpty()
         set(value) {
@@ -167,6 +181,7 @@ class AppPreferences(
             remoteCatalogUrlOverride = catOverride,
             effectiveRemoteCatalogUrl = catOverride.ifBlank { defaultCatalogUrl.trim() },
             feedbackConsentGranted = feedbackConsentGranted,
+            telemetryEnabled = telemetryEnabled,
             clientId = clientId,
             appLanguage = appLanguage,
             appearanceMode = appearanceMode
@@ -186,6 +201,7 @@ class AppPreferences(
         private const val KEY_CATALOG_URL_OVERRIDE = "catalog_url_override"
         private const val KEY_FEEDBACK_CONSENT_GRANTED = "feedback_consent_granted"
         private const val KEY_FEEDBACK_CONSENT_ACCEPTED_AT = "feedback_consent_accepted_at"
+        private const val KEY_TELEMETRY_ENABLED = "telemetry_enabled"
         private const val KEY_APP_LANGUAGE = "app_language"
         private const val KEY_APPEARANCE_MODE = "appearance_mode"
     }

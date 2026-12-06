@@ -106,10 +106,10 @@ data class PackFile(
 )
 
 object ModelCatalogRepository {
-    const val DEFAULT_CATALOG_URL = "https://komz.synapsr.io/catalog.json"
+    const val DEFAULT_CATALOG_URL = "https://komz.bzh/catalog.json"
     const val FALLBACK_CATALOG_URL =
         "https://raw.githubusercontent.com/Synapsr/Komz/main/models/catalog.json"
-    const val MODELS_PAGE_URL = "https://komz.synapsr.io/models"
+    const val MODELS_PAGE_URL = "https://komz.bzh/models"
 
     const val LIGHT_PACK_ID = "komz-mini-v4"
     const val PRO_PACK_ID = "komz-pro-v4"

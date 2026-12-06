@@ -78,6 +78,7 @@ fun SettingsScreen(
     onSetActivePack: (String) -> Unit,
     onDeletePack: (String) -> Unit,
     onSetFeedbackConsent: (Boolean) -> Unit,
+    onSetTelemetryEnabled: (Boolean) -> Unit = {},
     onRetryFeedbackUploads: () -> Unit,
     onSelectLanguage: (String) -> Unit,
     onSelectAppearance: (String) -> Unit,
@@ -368,6 +369,46 @@ fun SettingsScreen(
                                     }
                                 }
                             }
+                        }
+                    }
+
+                    // Anonymous usage telemetry (100% anonymous, opt-out anytime)
+                    Surface(
+                        shape = RoundedCornerShape(Dimens.radiusMd),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(Dimens.cardPadding),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.space3)
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(Dimens.space1)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.settings_telemetry_title),
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = stringResource(R.string.settings_telemetry_body),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = settingsState.telemetryEnabled,
+                                onCheckedChange = onSetTelemetryEnabled,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                    checkedTrackColor = MaterialTheme.colorScheme.primary
+                                ),
+                                modifier = Modifier.testTag("settings_telemetry_switch")
+                            )
                         }
                     }
 

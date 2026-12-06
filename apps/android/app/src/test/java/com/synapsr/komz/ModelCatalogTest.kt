@@ -22,7 +22,8 @@ class ModelCatalogTest {
     @Test
     fun buildConfigCatalogUrlDefaultsToKomzProductionCatalog() {
         assertEquals(ModelCatalogRepository.DEFAULT_CATALOG_URL, BuildConfig.CATALOG_URL)
-        assertEquals("https://komz.synapsr.io/catalog.json", BuildConfig.CATALOG_URL)
+        assertEquals("https://komz.bzh/catalog.json", BuildConfig.CATALOG_URL)
+        assertEquals("https://komz.bzh/models", ModelCatalogRepository.MODELS_PAGE_URL)
     }
 
     @Test

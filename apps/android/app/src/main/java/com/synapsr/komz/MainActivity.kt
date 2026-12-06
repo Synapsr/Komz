@@ -327,6 +327,7 @@ private fun KomzAppNav(viewModel: KomzViewModel, darkTheme: Boolean) {
                 onSetActivePack = viewModel::setActivePack,
                 onDeletePack = viewModel::deletePack,
                 onSetFeedbackConsent = viewModel::setFeedbackConsent,
+                onSetTelemetryEnabled = viewModel::setTelemetryEnabled,
                 onRetryFeedbackUploads = viewModel::retryPendingFeedbackNow,
                 onSelectLanguage = viewModel::setAppLanguage,
                 onSelectAppearance = viewModel::setAppearanceMode,

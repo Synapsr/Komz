@@ -28,11 +28,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 class TranscriptionPipeline(
     private val vad: VoiceActivityDetector,
     private val recognizer: SpeechRecognizerEngine,
-    private val sampleRate: Int = AudioResampler.TARGET_SAMPLE_RATE
+    private val sampleRate: Int = AudioResampler.TARGET_SAMPLE_RATE,
+    private val clockMs: () -> Long = { System.nanoTime() / 1_000_000L }
 ) {
     private val pendingBuffer = FloatArray(vad.windowSize)
     private var pendingCount = 0
     private val segmentsText = mutableListOf<String>()
+
+    var totalInferenceDurationMs: Long = 0L
+        private set
 
     val currentTranscript: String
         get() = joinSegments(segmentsText)
@@ -40,6 +44,7 @@ class TranscriptionPipeline(
     fun reset() {
         pendingCount = 0
         segmentsText.clear()
+        totalInferenceDurationMs = 0L
         vad.reset()
     }
 
@@ -98,7 +103,9 @@ class TranscriptionPipeline(
     ) {
         val segments = vad.drainSegments()
         for (segment in segments) {
+            val startMs = clockMs()
             val raw = recognizer.transcribeSegment(segment.samples, sampleRate)
+            totalInferenceDurationMs += (clockMs() - startMs).coerceAtLeast(0L)
             // Only strip outer boundary whitespace so consecutive segments join with a single space;
             // never modify case, punctuation, diacritics, apostrophes, or inner characters.
             val segmentText = trimBoundaryWhitespace(raw)
@@ -218,6 +225,7 @@ class LiveTranscriptionPipeline(
     private var lastPreviewedSampleCount = 0
     private var lastPreviewCompletedAtMs: Long? = null
     private var lastDecodeMs = 0L
+    private var cumulativeInferenceMs = 0L
     private var currentProvisional = ""
     private var finishing = false
     private var flushCompleted = false
@@ -234,6 +242,9 @@ class LiveTranscriptionPipeline(
 
     val currentState: LiveTranscriptState
         get() = _state.value
+
+    val totalInferenceDurationMs: Long
+        get() = synchronized(stateLock) { cumulativeInferenceMs }
 
     /**
      * Starts the serialized background ASR worker on [asrDispatcher] inside [scope].
@@ -391,6 +402,7 @@ class LiveTranscriptionPipeline(
             lastPreviewedSampleCount = 0
             lastPreviewCompletedAtMs = null
             lastDecodeMs = 0L
+            cumulativeInferenceMs = 0L
             finishing = false
             flushCompleted = false
             cancelled = false
@@ -530,6 +542,7 @@ class LiveTranscriptionPipeline(
 
                     var emitted: LiveTranscriptState? = null
                     synchronized(stateLock) {
+                        cumulativeInferenceMs += decodeMs
                         if (lastDecodeMs == 0L) {
                             lastDecodeMs = decodeMs
                         }
@@ -569,6 +582,7 @@ class LiveTranscriptionPipeline(
 
                 var emitted: LiveTranscriptState? = null
                 synchronized(stateLock) {
+                    cumulativeInferenceMs += decodeMs
                     lastDecodeMs = decodeMs
                     lastPreviewCompletedAtMs = endMs
                     lastPreviewedEpoch = action.epoch

@@ -687,6 +687,10 @@ fun PrivacyDialog(onDismiss: () -> Unit) {
                 body = stringResource(R.string.privacy_point_network_body)
             )
             PrivacyPointCard(
+                title = stringResource(R.string.settings_telemetry_title),
+                body = stringResource(R.string.settings_telemetry_body)
+            )
+            PrivacyPointCard(
                 title = stringResource(R.string.privacy_point_dataset_title),
                 body = stringResource(R.string.privacy_point_dataset_body)
             )

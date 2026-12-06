@@ -24,6 +24,7 @@ import com.synapsr.komz.data.model.ModelDownloadTracker
 import com.synapsr.komz.data.model.ModelDownloadWorker
 import com.synapsr.komz.data.model.ModelPack
 import com.synapsr.komz.data.settings.SettingsSnapshot
+import com.synapsr.komz.data.telemetry.TelemetryClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -401,6 +402,13 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
                         source = FeedbackMetadata.SOURCE_MIC,
                         audioFilePath = wavFile.absolutePath
                     )
+                    container.telemetryClient.trackTranscription(
+                        modelId = activePack.config.id,
+                        modelVersion = activePack.config.version,
+                        source = TelemetryClient.SOURCE_MIC,
+                        audioDurationMs = recordedDurationMs,
+                        inferenceDurationMs = pipeline.totalInferenceDurationMs
+                    )
                     _captureState.value = CaptureUiState(
                         phase = CapturePhase.IDLE,
                         elapsedMs = recordedDurationMs,
@@ -539,6 +547,13 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
                         source = FeedbackMetadata.SOURCE_IMPORT,
                         audioFilePath = wavFile.absolutePath
                     )
+                    container.telemetryClient.trackTranscription(
+                        modelId = activePack.config.id,
+                        modelVersion = activePack.config.version,
+                        source = TelemetryClient.SOURCE_IMPORT,
+                        audioDurationMs = decoded.durationMs,
+                        inferenceDurationMs = pipeline.totalInferenceDurationMs
+                    )
                     _captureState.value = CaptureUiState(
                         phase = CapturePhase.IDLE,
                         elapsedMs = decoded.durationMs,
@@ -580,6 +595,10 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setFeedbackConsent(granted: Boolean) {
         container.preferences.feedbackConsentGranted = granted
+    }
+
+    fun setTelemetryEnabled(enabled: Boolean) {
+        container.preferences.setTelemetryEnabled(enabled)
     }
 
     fun submitFeedback(

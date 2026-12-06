@@ -209,6 +209,7 @@ class TranscriptionPipelineTest {
             finalText
         )
         assertEquals(2, updates.size)
+        assertTrue(pipeline.totalInferenceDurationMs >= 0L)
     }
 
     @Test
@@ -367,6 +368,7 @@ class TranscriptionPipelineTest {
         runCurrent()
         assertEquals("Demat d'an holl, c'hwi", pipeline.currentState.provisionalTranscript)
         assertEquals(1, recognizer.maxConcurrentCalls)
+        assertEquals(1_300L, pipeline.totalInferenceDurationMs)
 
         pipeline.finish()
     }

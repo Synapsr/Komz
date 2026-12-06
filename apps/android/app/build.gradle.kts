@@ -69,8 +69,8 @@ tasks.register("downloadSherpaOnnxAar") {
     }
 }
 
-val defaultKomzFeedbackUrl = "https://feedback.komz.synapsr.io"
-val defaultKomzCatalogUrl = "https://komz.synapsr.io/catalog.json"
+val defaultKomzFeedbackUrl = "https://feedback.komz.bzh"
+val defaultKomzCatalogUrl = "https://komz.bzh/catalog.json"
 
 val komzFeedbackUrl = (
     project.findProperty("KOMZ_FEEDBACK_URL")?.toString()

@@ -5,19 +5,20 @@ import { useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
   CheckCircle2,
+  Clock,
   Code2,
-  Eye,
-  EyeOff,
   Gauge,
+  KeyRound,
   Loader2,
-  LogOut,
   Mail,
+  Plus,
   RefreshCw,
   Send,
-  Shield,
+  ShieldAlert,
+  Trash2,
 } from 'lucide-react';
 import { useConsole } from './ConsoleProvider';
-import { CodeSnippetTabs } from './CodeSnippetTabs';
+import { CodeSnippetTabs, CopyButton } from './CodeSnippetTabs';
 import { fetchUsage, KomzApiError, submitAccessRequest } from '@/lib/api';
 import { ALL_REQUESTABLE_MODEL_IDS } from '@/lib/models-fallback';
 import {
@@ -32,26 +33,69 @@ import type {
   UsageType,
 } from '@/lib/types';
 
+function formatShortDate(iso: string | null | undefined, locale: string): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  try {
+    return parsed.toLocaleDateString(locale === 'en' ? 'en-US' : 'fr-FR', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
 export function KeysDashboard() {
-  const { t, apiKey, setApiKey, clearApiKey, hydrated } = useConsole();
+  const {
+    locale,
+    t,
+    hydrated,
+    sessionToken,
+    user,
+    userKeys,
+    activeUserKeys,
+    selectedKeyId,
+    setSelectedKeyId,
+    pendingAccessRequests,
+    selfServeEnabled,
+    selfServeMaxActiveKeys,
+    createPersonalKey,
+    revokePersonalKey,
+    refreshAccount,
+  } = useConsole();
   const searchParams = useSearchParams();
   const isTtsRequest = searchParams.get('request') === 'tts';
 
-  // My API key state
-  const [keyInput, setKeyInput] = useState('');
-  const [showKey, setShowKey] = useState(false);
+  // New personal key form & one-time reveal
+  const [showNewKeyForm, setShowNewKeyForm] = useState(false);
+  const [newKeyName, setNewKeyName] = useState('');
+  const [creatingKey, setCreatingKey] = useState(false);
+  const [keyActionError, setKeyActionError] = useState<string | null>(null);
+  const [newlyCreatedSecret, setNewlyCreatedSecret] = useState<{
+    apiKey: string;
+    name: string;
+  } | null>(null);
+  const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+
+  // Live usage for selected active key
   const [usage, setUsage] = useState<UsageResponse | null>(null);
   const [usageLoading, setUsageLoading] = useState(false);
   const [usageError, setUsageError] = useState<string | null>(null);
 
-  // Access request form state
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [organization, setOrganization] = useState('');
+  // Commercial / TTS early-access request form state (prefilled from user profile)
+  const [name, setName] = useState(user?.name ?? '');
+  const [email, setEmail] = useState(user?.email ?? '');
+  const [organization, setOrganization] = useState(user?.organization ?? '');
   const [projectUrl, setProjectUrl] = useState('');
-  const [usageType, setUsageType] = useState<UsageType>('open_source');
+  const [usageType, setUsageType] = useState<UsageType>(
+    user?.usage_type ?? (isTtsRequest ? 'open_source' : 'commercial')
+  );
   const [selectedModels, setSelectedModels] = useState<string[]>(() =>
-    isTtsRequest ? ['komz-tts-v1', 'komz-max-v4'] : ['komz-max-v4', 'komz-mini-v4']
+    isTtsRequest ? ['komz-tts-v1', 'komz-max-v4'] : ['komz-max-v4', 'komz-pro-v4']
   );
   const [expectedMinutes, setExpectedMinutes] = useState('');
   const [notes, setNotes] = useState('');
@@ -63,6 +107,14 @@ export function KeysDashboard() {
   const requestSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
+    if (user) {
+      setName((prev) => prev || user.name || '');
+      setEmail((prev) => prev || user.email || '');
+      setOrganization((prev) => prev || user.organization || '');
+    }
+  }, [user]);
+
+  useEffect(() => {
     if (isTtsRequest) {
       setSelectedModels((prev) =>
         prev.includes('komz-tts-v1') ? prev : ['komz-tts-v1', ...prev]
@@ -71,9 +123,8 @@ export function KeysDashboard() {
     }
   }, [isTtsRequest]);
 
-  const loadUsage = useCallback(async (keyToTest: string) => {
-    const trimmed = keyToTest.trim();
-    if (!trimmed) {
+  const loadUsage = useCallback(async () => {
+    if (!sessionToken || !selectedKeyId) {
       setUsage(null);
       setUsageError(null);
       return;
@@ -81,7 +132,7 @@ export function KeysDashboard() {
     setUsageLoading(true);
     setUsageError(null);
     try {
-      const data = await fetchUsage(trimmed);
+      const data = await fetchUsage(sessionToken, undefined, selectedKeyId);
       setUsage(data);
     } catch (err) {
       setUsage(null);
@@ -89,33 +140,51 @@ export function KeysDashboard() {
     } finally {
       setUsageLoading(false);
     }
-  }, []);
+  }, [sessionToken, selectedKeyId]);
 
   useEffect(() => {
     if (!hydrated) return;
-    setKeyInput(apiKey);
-    if (apiKey) {
-      void loadUsage(apiKey);
-    }
-  }, [hydrated, apiKey, loadUsage]);
-
-  const handleSaveAndTest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = keyInput.trim();
-    setApiKey(trimmed);
-    if (trimmed) {
-      await loadUsage(trimmed);
+    if (sessionToken && selectedKeyId) {
+      void loadUsage();
     } else {
       setUsage(null);
-      setUsageError(null);
+    }
+  }, [hydrated, sessionToken, selectedKeyId, loadUsage]);
+
+  const canCreateMoreKeys =
+    selfServeEnabled && activeUserKeys.length < selfServeMaxActiveKeys;
+
+  const handleCreateKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreatingKey(true);
+    setKeyActionError(null);
+    try {
+      const res = await createPersonalKey(newKeyName.trim() || undefined);
+      setNewlyCreatedSecret({ apiKey: res.api_key, name: res.key.name });
+      setNewKeyName('');
+      setShowNewKeyForm(false);
+    } catch (err) {
+      setKeyActionError(err instanceof KomzApiError ? err.message : String(err));
+    } finally {
+      setCreatingKey(false);
     }
   };
 
-  const handleDisconnect = () => {
-    clearApiKey();
-    setKeyInput('');
-    setUsage(null);
-    setUsageError(null);
+  const handleRevoke = async (keyId: string) => {
+    if (confirmRevokeId !== keyId) {
+      setConfirmRevokeId(keyId);
+      return;
+    }
+    setRevokingId(keyId);
+    setKeyActionError(null);
+    try {
+      await revokePersonalKey(keyId);
+      setConfirmRevokeId(null);
+    } catch (err) {
+      setKeyActionError(err instanceof KomzApiError ? err.message : String(err));
+    } finally {
+      setRevokingId(null);
+    }
   };
 
   const toggleModelSelection = (modelId: string) => {
@@ -150,8 +219,12 @@ export function KeysDashboard() {
     try {
       const res = await submitAccessRequest(buildPayload());
       setRequestResult(res);
+      void refreshAccount();
     } catch (err) {
-      if (err instanceof KomzApiError && (err.isNetworkError || err.status >= 500 || err.status === 0)) {
+      if (
+        err instanceof KomzApiError &&
+        (err.isNetworkError || err.status >= 500 || err.status === 0)
+      ) {
         setApiUnreachable(true);
         setRequestError(err.message);
       } else if (err instanceof KomzApiError) {
@@ -204,240 +277,422 @@ export function KeysDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Compact Header */}
-      <div className="space-y-1">
-        <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">
-          {t('keys.title')}
-        </h1>
-        <p className="max-w-2xl text-sm text-[var(--text-secondary)]">{t('keys.subtitle')}</p>
-      </div>
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">
+            {t('keys.account.title')}
+          </h1>
+          <p className="max-w-2xl text-sm text-[var(--text-secondary)]">
+            {t('keys.account.subtitle')}
+          </p>
+        </div>
 
-      {/* Section 1: My API Key + Live Quotas */}
-      <section className="komz-card space-y-5 p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-[var(--text-primary)]">
-              {t('keys.myKey.title')}
-            </h2>
-            <p className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-              <Shield className="h-3.5 w-3.5 text-[var(--signature)]" />
-              <span>{t('keys.myKey.privacyNote')}</span>
-            </p>
-          </div>
-          {apiKey && (
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              void refreshAccount();
+              void loadUsage();
+            }}
+            disabled={usageLoading}
+            className="komz-pill-secondary px-3 py-2 text-xs"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${usageLoading ? 'animate-spin' : ''}`} />
+            <span>{t('common.refresh')}</span>
+          </button>
+
+          {selfServeEnabled && (
             <button
               type="button"
-              onClick={handleDisconnect}
-              className="komz-pill-secondary px-3 py-1.5 text-xs text-[var(--danger)]"
+              disabled={!canCreateMoreKeys}
+              onClick={() => {
+                setShowNewKeyForm((prev) => !prev);
+                setKeyActionError(null);
+              }}
+              className="komz-pill-primary px-4 py-2 text-xs"
             >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>{t('keys.myKey.disconnect')}</span>
+              <Plus className="h-3.5 w-3.5" />
+              <span>{t('keys.account.newKeyCta')}</span>
             </button>
           )}
         </div>
+      </div>
 
-        <form onSubmit={handleSaveAndTest} className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
-            <input
-              type={showKey ? 'text' : 'password'}
-              value={keyInput}
-              onChange={(e) => setKeyInput(e.target.value)}
-              placeholder={t('keys.myKey.placeholder')}
-              autoComplete="off"
-              spellCheck={false}
-              aria-label={t('keys.myKey.title')}
-              className="komz-input py-2.5 pr-10 pl-3.5 font-mono text-sm"
-            />
+      {/* One-time Secret Key Reveal Banner */}
+      {newlyCreatedSecret && (
+        <div
+          role="status"
+          className="space-y-3 rounded-[16px] border border-[var(--signature)] bg-[var(--signature-subtle)] p-5 text-[var(--text-on-signature-subtle)]"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />
+              <div className="space-y-1">
+                <h2 className="text-sm font-semibold">{t('keys.account.newSecretTitle')}</h2>
+                <p className="text-xs opacity-90">
+                  <strong>{newlyCreatedSecret.name}</strong> — {t('keys.account.newSecretWarning')}
+                </p>
+              </div>
+            </div>
             <button
               type="button"
-              onClick={() => setShowKey((prev) => !prev)}
-              aria-label={showKey ? t('keys.myKey.hide') : t('keys.myKey.show')}
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              onClick={() => setNewlyCreatedSecret(null)}
+              className="komz-pill-secondary px-3 py-1 text-xs"
             >
-              {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {t('admin.secretBanner.dismiss')}
             </button>
           </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--signature)]/40 bg-[var(--bg)] px-3.5 py-2.5">
+            <code className="break-all font-mono text-sm font-semibold text-[var(--text-primary)]">
+              {newlyCreatedSecret.apiKey}
+            </code>
+            <CopyButton text={newlyCreatedSecret.apiKey} size="sm" />
+          </div>
+        </div>
+      )}
 
+      {/* Create New Personal Key Form */}
+      {showNewKeyForm && (
+        <form onSubmit={handleCreateKey} className="komz-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+          <input
+            type="text"
+            value={newKeyName}
+            onChange={(e) => setNewKeyName(e.target.value)}
+            placeholder={t('keys.account.newKeyPlaceholder')}
+            aria-label={t('keys.account.newKeyPlaceholder')}
+            className="komz-input flex-1 px-3.5 py-2 text-sm"
+          />
           <div className="flex items-center gap-2">
             <button
               type="submit"
-              disabled={usageLoading || !keyInput.trim()}
-              className="komz-pill-primary px-5 py-2.5 text-xs"
+              disabled={creatingKey}
+              className="komz-pill-primary px-5 py-2 text-xs"
             >
-              {usageLoading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              {creatingKey ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>{t('keys.account.newKeyCreating')}</span>
+                </>
               ) : (
-                <CheckCircle2 className="h-3.5 w-3.5" />
+                <>
+                  <KeyRound className="h-3.5 w-3.5" />
+                  <span>{t('keys.account.newKeyCta')}</span>
+                </>
               )}
-              <span>{t('keys.myKey.saveAndTest')}</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setShowNewKeyForm(false)}
+              className="komz-pill-secondary px-3.5 py-2 text-xs"
+            >
+              {t('common.cancel')}
+            </button>
+          </div>
+        </form>
+      )}
 
-            {apiKey && (
+      {keyActionError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-[12px] bg-[var(--danger-subtle)] px-3.5 py-2.5 text-xs text-[var(--text-on-danger-subtle)]"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{keyActionError}</span>
+        </div>
+      )}
+
+      {/* Account Keys List */}
+      <section className="space-y-3">
+        {selfServeEnabled && activeUserKeys.length >= selfServeMaxActiveKeys && (
+          <p className="text-xs text-[var(--text-secondary)]">
+            {t('keys.account.limitReached')}
+          </p>
+        )}
+
+        {userKeys.length === 0 ? (
+          <div className="komz-card flex flex-col items-center gap-3 p-8 text-center">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-[var(--signature)]">
+              <KeyRound className="h-5 w-5" />
+            </div>
+            <p className="text-sm text-[var(--text-secondary)]">{t('keys.account.empty')}</p>
+            {selfServeEnabled && (
               <button
                 type="button"
-                onClick={() => void loadUsage(apiKey)}
-                disabled={usageLoading}
-                className="komz-pill-secondary px-3.5 py-2.5 text-xs"
+                disabled={creatingKey}
+                onClick={() => {
+                  setCreatingKey(true);
+                  setKeyActionError(null);
+                  void createPersonalKey()
+                    .then((res) => setNewlyCreatedSecret({ apiKey: res.api_key, name: res.key.name }))
+                    .catch((err) =>
+                      setKeyActionError(err instanceof KomzApiError ? err.message : String(err))
+                    )
+                    .finally(() => setCreatingKey(false));
+                }}
+                className="komz-pill-primary px-5 py-2 text-xs"
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${usageLoading ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">{t('keys.myKey.refresh')}</span>
+                {creatingKey ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5" />
+                )}
+                <span>{t('onboarding.step2.createCta')}</span>
               </button>
             )}
           </div>
-        </form>
+        ) : (
+          <div className="space-y-3">
+            {userKeys.map((keyItem) => {
+              const isRevoked = keyItem.status !== 'active';
+              const isSelected = !isRevoked && selectedKeyId === keyItem.id;
+              const isConfirming = confirmRevokeId === keyItem.id;
+              const limit = keyItem.monthly_audio_seconds_limit;
+              const used = keyItem.current_month_audio_seconds ?? 0;
+              const pct = limit && limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
+              const lastUsedLabel = formatShortDate(keyItem.last_used_at, locale);
 
-        {usageError && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-[12px] bg-[var(--danger-subtle)] px-3.5 py-2.5 text-xs text-[var(--text-on-danger-subtle)]"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{usageError}</span>
-          </div>
-        )}
+              return (
+                <article
+                  key={keyItem.id}
+                  className={`komz-card space-y-3 p-4 sm:p-5 ${
+                    isSelected ? 'border-[var(--signature)]/60' : ''
+                  }`}
+                >
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                          {keyItem.name}
+                        </h2>
+                        <code className="rounded bg-[var(--surface-variant)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                          {keyItem.key_prefix}…
+                        </code>
+                        <span className="rounded-full bg-[var(--signature-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-on-signature-subtle)]">
+                          {tierLabel(keyItem.tier)}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                            isRevoked
+                              ? 'bg-[var(--danger-subtle)] text-[var(--text-on-danger-subtle)]'
+                              : 'bg-[var(--success-subtle)] text-[var(--text-on-success-subtle)]'
+                          }`}
+                        >
+                          {isRevoked ? t('admin.keys.status.revoked') : t('admin.keys.status.active')}
+                        </span>
+                      </div>
 
-        {/* Usage Dashboard */}
-        {usage && (
-          <div className="space-y-5 border-t border-[var(--border)] pt-5">
-            {/* Top KPI row */}
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-[14px] border border-[var(--border)] bg-[var(--bg)] p-4">
-                <p className="text-xs text-[var(--text-secondary)]">{t('keys.usage.plan')}</p>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--signature-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text-on-signature-subtle)]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--signature)]" />
-                    {tierLabel(usage.api_key.tier)}
-                  </span>
-                </div>
-                <p className="mt-1.5 truncate text-xs text-[var(--text-secondary)]">
-                  {usage.api_key.name}
-                </p>
-              </div>
+                      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)]">
+                        <span>
+                          {keyItem.rate_limit_per_hour} req/h · max {keyItem.max_file_size_mb} MB
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          {t('keys.account.lastUsed')}:{' '}
+                          {lastUsedLabel || t('keys.account.neverUsed')}
+                        </span>
+                      </p>
+                    </div>
 
-              <div className="rounded-[14px] border border-[var(--border)] bg-[var(--bg)] p-4">
-                <p className="text-xs text-[var(--text-secondary)]">{t('keys.usage.prefix')}</p>
-                <p className="mt-1.5 font-mono text-sm font-semibold text-[var(--text-primary)]">
-                  {usage.api_key.key_prefix}…
-                </p>
-                <p className="mt-1 text-xs text-[var(--success)]">{t('keys.myKey.verified')}</p>
-              </div>
+                    {!isRevoked && (
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        {isSelected ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--success-subtle)] px-3 py-1 text-[11px] font-semibold text-[var(--text-on-success-subtle)]">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>{t('keys.account.selected')}</span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedKeyId(keyItem.id)}
+                            className="komz-pill-secondary px-3 py-1 text-xs"
+                          >
+                            {t('keys.account.useInStudio')}
+                          </button>
+                        )}
 
-              <div className="rounded-[14px] border border-[var(--border)] bg-[var(--bg)] p-4">
-                <p className="text-xs text-[var(--text-secondary)]">{t('keys.usage.maxFile')}</p>
-                <p className="mt-1.5 font-mono text-lg font-semibold tabular-nums text-[var(--text-primary)]">
-                  {usage.limits.max_file_size_mb} MB
-                </p>
-                <p className="mt-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                  {usage.current_month.billing_month}
-                </p>
-              </div>
-            </div>
+                        {isConfirming && (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmRevokeId(null)}
+                            className="komz-pill-secondary px-3 py-1 text-xs"
+                          >
+                            {t('common.cancel')}
+                          </button>
+                        )}
 
-            {/* Quota Gauges */}
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2.5 rounded-[14px] border border-[var(--border)] bg-[var(--bg)] p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                    <Gauge className="h-4 w-4 text-[var(--signature)]" />
-                    {t('keys.usage.monthlyTitle')}
-                  </span>
-                  <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-                    {formatMinutesFromSeconds(monthlyUsed)} {t('common.minutes')} /{' '}
-                    {monthlyLimit === null
-                      ? t('common.unlimited')
-                      : `${formatMinutesFromSeconds(monthlyLimit)} ${t('common.minutes')}`}
-                  </span>
-                </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-variant)]">
-                  <div
-                    className="h-full rounded-full bg-[var(--signature)] transition-all"
-                    style={{ width: `${monthlyLimit === null ? 8 : monthlyPercent}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                  <span>
-                    {formatMinutesFromSeconds(monthlyUsed)} {t('common.minutes')}{' '}
-                    {t('keys.usage.used')}
-                  </span>
-                  <span>
-                    {usage.current_month.audio_seconds_remaining === null
-                      ? t('common.unlimited')
-                      : `${formatMinutesFromSeconds(usage.current_month.audio_seconds_remaining)} ${t('common.minutes')} ${t('keys.usage.remaining')}`}
-                  </span>
-                </div>
-              </div>
+                        <button
+                          type="button"
+                          disabled={revokingId === keyItem.id}
+                          onClick={() => void handleRevoke(keyItem.id)}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                            isConfirming
+                              ? 'bg-[var(--danger)] text-[var(--text-on-danger)]'
+                              : 'komz-pill-secondary text-[var(--danger)]'
+                          }`}
+                        >
+                          {revokingId === keyItem.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-3.5 w-3.5" />
+                          )}
+                          <span>
+                            {isConfirming ? t('keys.account.revokeConfirm') : t('keys.account.revoke')}
+                          </span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
 
-              <div className="space-y-2.5 rounded-[14px] border border-[var(--border)] bg-[var(--bg)] p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--text-primary)]">
-                    {t('keys.usage.hourlyTitle')}
-                  </span>
-                  <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-                    {hourlyUsed} / {hourlyLimit}
-                  </span>
-                </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-variant)]">
-                  <div
-                    className="h-full rounded-full bg-[var(--signature-mid)] transition-all"
-                    style={{ width: `${hourlyPercent}%` }}
-                  />
-                </div>
-                <p className="text-xs text-[var(--text-secondary)]">
-                  <strong className="font-mono tabular-nums text-[var(--text-primary)]">
-                    {usage.current_hour.requests_remaining}
-                  </strong>{' '}
-                  {t('keys.usage.hourlyRemaining')}
-                </p>
-              </div>
-            </div>
-
-            {/* Breakdown by model */}
-            <div className="space-y-2.5">
-              <h3 className="text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
-                {t('keys.usage.byModelTitle')}
-              </h3>
-              {usage.by_model.length > 0 ? (
-                <div className="overflow-x-auto rounded-[14px] border border-[var(--border)] bg-[var(--bg)]">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[var(--border)] bg-[var(--surface-variant)] text-[var(--text-secondary)]">
-                      <tr>
-                        <th className="px-4 py-2.5 font-medium">{t('keys.usage.col.model')}</th>
-                        <th className="px-4 py-2.5 font-medium">{t('keys.usage.col.requests')}</th>
-                        <th className="px-4 py-2.5 font-medium">{t('keys.usage.col.audio')}</th>
-                        <th className="px-4 py-2.5 font-medium">{t('keys.usage.col.latency')}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--border)]">
-                      {usage.by_model.map((row) => (
-                        <tr key={row.model_id}>
-                          <td className="px-4 py-2.5 font-mono font-medium text-[var(--text-primary)]">
-                            {row.model_id}
-                          </td>
-                          <td className="px-4 py-2.5 font-mono tabular-nums">
-                            {row.requests_count}
-                          </td>
-                          <td className="px-4 py-2.5 font-mono tabular-nums">
-                            {formatMinutesFromSeconds(row.audio_seconds)} {t('common.minutes')}
-                          </td>
-                          <td className="px-4 py-2.5 font-mono tabular-nums">
-                            {Math.round(row.avg_processing_ms)} ms
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p className="rounded-[12px] border border-dashed border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-xs text-[var(--text-secondary)]">
-                  {t('keys.usage.byModelEmpty')}
-                </p>
-              )}
-            </div>
+                  {/* Per-key monthly quota bar */}
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                      <span>{t('keys.usage.monthlyTitle')}</span>
+                      <span className="font-mono tabular-nums">
+                        {formatMinutesFromSeconds(used)} {t('common.minutes')} /{' '}
+                        {limit === null
+                          ? t('common.unlimited')
+                          : `${formatMinutesFromSeconds(limit)} ${t('common.minutes')}`}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-variant)]">
+                      <div
+                        className="h-full rounded-full bg-[var(--signature)] transition-all"
+                        style={{ width: `${limit === null ? (used > 0 ? 12 : 0) : pct}%` }}
+                      />
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>
 
-      {/* Section 2: OpenAI SDK Snippets */}
+      {/* Live Usage Breakdown for Selected Active Key */}
+      {usageError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-[12px] bg-[var(--danger-subtle)] px-3.5 py-2.5 text-xs text-[var(--text-on-danger-subtle)]"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{usageError}</span>
+        </div>
+      )}
+
+      {usage && (
+        <section className="komz-card space-y-5 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--text-primary)]">
+              <Gauge className="h-4 w-4 text-[var(--signature)]" />
+              <span>
+                {usage.api_key.name} ({usage.api_key.key_prefix}…)
+              </span>
+            </h2>
+            <span className="font-mono text-xs text-[var(--text-secondary)]">
+              {usage.current_month.billing_month}
+            </span>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2.5 rounded-[14px] border border-[var(--border)] bg-[var(--bg)] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                  {t('keys.usage.monthlyTitle')}
+                </span>
+                <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+                  {formatMinutesFromSeconds(monthlyUsed)} {t('common.minutes')} /{' '}
+                  {monthlyLimit === null
+                    ? t('common.unlimited')
+                    : `${formatMinutesFromSeconds(monthlyLimit)} ${t('common.minutes')}`}
+                </span>
+              </div>
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-variant)]">
+                <div
+                  className="h-full rounded-full bg-[var(--signature)] transition-all"
+                  style={{ width: `${monthlyLimit === null ? 8 : monthlyPercent}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                <span>
+                  {formatMinutesFromSeconds(monthlyUsed)} {t('common.minutes')}{' '}
+                  {t('keys.usage.used')}
+                </span>
+                <span>
+                  {usage.current_month.audio_seconds_remaining === null
+                    ? t('common.unlimited')
+                    : `${formatMinutesFromSeconds(usage.current_month.audio_seconds_remaining)} ${t('common.minutes')} ${t('keys.usage.remaining')}`}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2.5 rounded-[14px] border border-[var(--border)] bg-[var(--bg)] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                  {t('keys.usage.hourlyTitle')}
+                </span>
+                <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+                  {hourlyUsed} / {hourlyLimit}
+                </span>
+              </div>
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-variant)]">
+                <div
+                  className="h-full rounded-full bg-[var(--signature-mid)] transition-all"
+                  style={{ width: `${hourlyPercent}%` }}
+                />
+              </div>
+              <p className="text-xs text-[var(--text-secondary)]">
+                <strong className="font-mono tabular-nums text-[var(--text-primary)]">
+                  {usage.current_hour.requests_remaining}
+                </strong>{' '}
+                {t('keys.usage.hourlyRemaining')}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <h3 className="text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
+              {t('keys.usage.byModelTitle')}
+            </h3>
+            {usage.by_model.length > 0 ? (
+              <div className="overflow-x-auto rounded-[14px] border border-[var(--border)] bg-[var(--bg)]">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[var(--border)] bg-[var(--surface-variant)] text-[var(--text-secondary)]">
+                    <tr>
+                      <th className="px-4 py-2.5 font-medium">{t('keys.usage.col.model')}</th>
+                      <th className="px-4 py-2.5 font-medium">{t('keys.usage.col.requests')}</th>
+                      <th className="px-4 py-2.5 font-medium">{t('keys.usage.col.audio')}</th>
+                      <th className="px-4 py-2.5 font-medium">{t('keys.usage.col.latency')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {usage.by_model.map((row) => (
+                      <tr key={row.model_id}>
+                        <td className="px-4 py-2.5 font-mono font-medium text-[var(--text-primary)]">
+                          {row.model_id}
+                        </td>
+                        <td className="px-4 py-2.5 font-mono tabular-nums">{row.requests_count}</td>
+                        <td className="px-4 py-2.5 font-mono tabular-nums">
+                          {formatMinutesFromSeconds(row.audio_seconds)} {t('common.minutes')}
+                        </td>
+                        <td className="px-4 py-2.5 font-mono tabular-nums">
+                          {Math.round(row.avg_processing_ms)} ms
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="rounded-[12px] border border-dashed border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-xs text-[var(--text-secondary)]">
+                {t('keys.usage.byModelEmpty')}
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* OpenAI SDK Snippets */}
       <section className="komz-card space-y-3 p-5 sm:p-6">
         <div className="space-y-1">
           <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--text-primary)]">
@@ -449,7 +704,37 @@ export function KeysDashboard() {
         <CodeSnippetTabs snippets={snippets} />
       </section>
 
-      {/* Section 3: Request an API Key */}
+      {/* Pending Requests (if any) */}
+      {pendingAccessRequests.length > 0 && (
+        <section className="komz-card space-y-3 p-5">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+            {t('keys.account.pendingRequests')} ({pendingAccessRequests.length})
+          </h2>
+          <div className="space-y-2">
+            {pendingAccessRequests.map((req) => (
+              <div
+                key={req.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-xs"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <code className="font-mono text-[11px] text-[var(--text-secondary)]">{req.id}</code>
+                  <span className="font-medium text-[var(--text-primary)]">
+                    {t(`common.usageType.${req.usage_type}`)}
+                  </span>
+                  <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                    {req.models.join(', ')}
+                  </span>
+                </div>
+                <span className="rounded-full bg-[var(--warning-subtle)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-on-warning-subtle)]">
+                  {t('admin.requests.status.pending')}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Commercial Quota / TTS Early Access Request Form */}
       <section
         id="request-access"
         ref={requestSectionRef}
@@ -457,7 +742,7 @@ export function KeysDashboard() {
       >
         <div className="space-y-1">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
-            {t('keys.request.title')}
+            {t('keys.account.requestCommercialTitle')}
           </h2>
           <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
             {t('keys.request.subtitle')}
@@ -465,7 +750,6 @@ export function KeysDashboard() {
         </div>
 
         <form onSubmit={handleSubmitAccessRequest} className="space-y-5">
-          {/* Usage Type — harmonized 2-line equal-height cards */}
           <div className="space-y-2">
             <span className="block text-xs font-medium text-[var(--text-secondary)]">
               {t('keys.request.field.usageType')}
@@ -556,7 +840,6 @@ export function KeysDashboard() {
             </label>
           </div>
 
-          {/* Models Checkboxes */}
           <div className="space-y-2">
             <span className="block text-xs font-medium text-[var(--text-secondary)]">
               {t('keys.request.field.models')} *

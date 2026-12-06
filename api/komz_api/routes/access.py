@@ -6,7 +6,7 @@ import re
 from typing import Any, Literal
 
 from fastapi import APIRouter, Request, status
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from komz_api.auth import extract_client_ip, hash_ip
 from komz_api.db import Repository, TierKind
@@ -35,6 +35,21 @@ class AccessRequestCreate(BaseModel):
     )
     expected_monthly_minutes: int | None = Field(default=None, ge=1, le=10_000_000)
     notes: str | None = Field(default=None, max_length=2000)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalize_legacy_aliases(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        normalized = dict(data)
+        if not normalized.get("usage_type") and normalized.get("profile"):
+            raw_profile = str(normalized["profile"]).strip().lower().replace("-", "_")
+            normalized["usage_type"] = raw_profile
+        if not normalized.get("project_url") and normalized.get("projectUrl"):
+            normalized["project_url"] = normalized["projectUrl"]
+        if not normalized.get("notes") and normalized.get("message"):
+            normalized["notes"] = normalized["message"]
+        return normalized
 
     @field_validator("name", "organization", "project_url", "notes", mode="before")
     @classmethod

@@ -103,6 +103,15 @@ class Settings:
 
     access_request_rate_limit_per_hour: int = 5
 
+    # Passwordless auth & self-serve keys
+    auth_request_rate_limit_per_15m: int = 5
+    auth_request_ip_rate_limit_per_15m: int = 15
+    auth_challenge_ttl_seconds: int = 900
+    auth_session_ttl_days: int = 30
+    auth_max_code_attempts: int = 5
+    allow_self_serve_free_key: bool = True
+    self_serve_max_active_keys: int = 2
+
     community_free_rate_limit_per_hour: int = 60
     community_free_monthly_seconds: int | None = 18000  # 300 min / 5 h
     community_free_max_file_mb: int = 25
@@ -199,6 +208,25 @@ class Settings:
             sherpa_threads=sherpa_threads,
             access_request_rate_limit_per_hour=max(
                 1, _env_int("KOMZ_API_ACCESS_REQUEST_RATE_LIMIT_PER_HOUR", 5)
+            ),
+            auth_request_rate_limit_per_15m=max(
+                1, _env_int("KOMZ_AUTH_REQUEST_RATE_LIMIT_PER_15M", 5)
+            ),
+            auth_request_ip_rate_limit_per_15m=max(
+                1, _env_int("KOMZ_AUTH_REQUEST_IP_RATE_LIMIT_PER_15M", 15)
+            ),
+            auth_challenge_ttl_seconds=max(
+                60, _env_int("KOMZ_AUTH_CHALLENGE_TTL_SECONDS", 900)
+            ),
+            auth_session_ttl_days=max(
+                1, _env_int("KOMZ_AUTH_SESSION_TTL_DAYS", 30)
+            ),
+            auth_max_code_attempts=max(
+                1, _env_int("KOMZ_AUTH_MAX_CODE_ATTEMPTS", 5)
+            ),
+            allow_self_serve_free_key=_env_bool("KOMZ_ALLOW_SELF_SERVE_FREE_KEY", True),
+            self_serve_max_active_keys=max(
+                1, _env_int("KOMZ_SELF_SERVE_MAX_ACTIVE_KEYS", 2)
             ),
             community_free_rate_limit_per_hour=max(
                 1, _env_int("KOMZ_API_FREE_RATE_LIMIT_PER_HOUR", 60)

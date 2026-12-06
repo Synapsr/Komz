@@ -133,11 +133,18 @@ def approve_access_request(
 
     raw_key, key_prefix, key_hash = generate_api_key()
     key_name = payload.key_name or f"{existing.name} ({existing.organization or tier})"
+    linked_user = repo.upsert_user(
+        existing.email,
+        name=existing.name,
+        organization=existing.organization,
+        usage_type=existing.usage_type,
+    )
     created_key = repo.create_api_key(
         name=key_name,
         key_prefix=key_prefix,
         key_hash=key_hash,
         tier=tier,
+        user_id=linked_user.id,
         owner_email=existing.email,
         organization=existing.organization,
         rate_limit_per_hour=rate_limit,
@@ -145,6 +152,7 @@ def approve_access_request(
         max_file_size_mb=max_mb,
         access_request_id=existing.id,
     )
+    repo.link_keys_to_user(linked_user.id, existing.email)
 
     updated_req = repo.mark_access_request_approved(
         existing.id,
@@ -243,22 +251,38 @@ def create_key(
     )
 
     raw_key, key_prefix, key_hash = generate_api_key()
+    normalized_owner_email = (
+        payload.owner_email.strip().lower()
+        if payload.owner_email and payload.owner_email.strip()
+        else None
+    )
+    linked_user_id: str | None = None
+    if normalized_owner_email:
+        linked_user = repo.upsert_user(
+            normalized_owner_email,
+            organization=payload.organization,
+        )
+        linked_user_id = linked_user.id
+
     created_key = repo.create_api_key(
         name=payload.name,
         key_prefix=key_prefix,
         key_hash=key_hash,
         tier=payload.tier,
-        owner_email=payload.owner_email,
+        user_id=linked_user_id,
+        owner_email=normalized_owner_email,
         organization=payload.organization,
         rate_limit_per_hour=rate_limit,
         monthly_audio_seconds_limit=monthly_limit,
         max_file_size_mb=max_mb,
     )
+    if linked_user_id and normalized_owner_email:
+        repo.link_keys_to_user(linked_user_id, normalized_owner_email)
 
     email_service: EmailService = request.app.state.email_service
-    if payload.send_email and payload.owner_email and payload.owner_email.strip():
+    if payload.send_email and normalized_owner_email:
         email_result = email_service.send_api_key_issued(
-            recipient_email=payload.owner_email.strip(),
+            recipient_email=normalized_owner_email,
             recipient_name=payload.name,
             key_record=created_key,
             raw_key=raw_key,
@@ -343,3 +367,13 @@ def get_admin_usage(
 
     repo: Repository = request.app.state.repo
     return repo.get_global_usage(month)
+
+
+@router.get("/users")
+def list_users(request: Request) -> dict[str, Any]:
+    """List registered users with their active/total API key counts and onboarding status."""
+    repo: Repository = request.app.state.repo
+    return {
+        "object": "list",
+        "data": repo.list_users_with_stats(),
+    }

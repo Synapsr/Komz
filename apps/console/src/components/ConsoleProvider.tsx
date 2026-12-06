@@ -1,9 +1,30 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  createMyKey,
+  fetchAuthMe,
+  KomzApiError,
+  logoutSession,
+  revokeMyKey,
+  updateAuthMe,
+} from '@/lib/api';
 import { STORAGE_KEYS } from '@/lib/config';
 import { isLocale, translate, type TranslationKey } from '@/lib/i18n';
-import type { Locale, ThemeMode } from '@/lib/types';
+import type {
+  AccessRequestRecord,
+  AuthMeResponse,
+  AuthVerifyResponse,
+  Locale,
+  ThemeMode,
+  UpdateMeInput,
+  UpdateMeResponse,
+  UserApiKeyItem,
+  UserCreateKeyResponse,
+  UserProfile,
+} from '@/lib/types';
+
+export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
 interface ConsoleContextValue {
   locale: Locale;
@@ -16,6 +37,25 @@ interface ConsoleContextValue {
   setApiKey: (nextKey: string) => void;
   clearApiKey: () => void;
   hydrated: boolean;
+
+  // Passwordless account & session state
+  authStatus: AuthStatus;
+  sessionToken: string | null;
+  user: UserProfile | null;
+  userKeys: UserApiKeyItem[];
+  activeUserKeys: UserApiKeyItem[];
+  selectedKeyId: string | null;
+  setSelectedKeyId: (keyId: string | null) => void;
+  pendingAccessRequests: AccessRequestRecord[];
+  selfServeEnabled: boolean;
+  selfServeMaxActiveKeys: number;
+  needsOnboarding: boolean;
+  applyAuthVerify: (res: AuthVerifyResponse) => void;
+  refreshAccount: () => Promise<AuthMeResponse | null>;
+  updateProfile: (body: UpdateMeInput) => Promise<UpdateMeResponse>;
+  createPersonalKey: (name?: string) => Promise<UserCreateKeyResponse>;
+  revokePersonalKey: (keyId: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 const ConsoleContext = createContext<ConsoleContextValue | null>(null);
@@ -35,8 +75,82 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const manualThemeRef = useRef(false);
 
+  // Account & session state
+  const [authStatus, setAuthStatus] = useState<AuthStatus>('loading');
+  const [sessionToken, setSessionTokenState] = useState<string | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [userKeys, setUserKeys] = useState<UserApiKeyItem[]>([]);
+  const [selectedKeyIdState, setSelectedKeyIdState] = useState<string | null>(null);
+  const [pendingAccessRequests, setPendingAccessRequests] = useState<AccessRequestRecord[]>([]);
+  const [selfServeEnabled, setSelfServeEnabled] = useState<boolean>(true);
+  const [selfServeMaxActiveKeys, setSelfServeMaxActiveKeys] = useState<number>(2);
+  const [needsOnboarding, setNeedsOnboarding] = useState<boolean>(false);
+
+  const clearSessionState = useCallback(() => {
+    setSessionTokenState(null);
+    setUser(null);
+    setUserKeys([]);
+    setPendingAccessRequests([]);
+    setNeedsOnboarding(false);
+    setAuthStatus('unauthenticated');
+    try {
+      window.localStorage.removeItem(STORAGE_KEYS.sessionToken);
+      window.localStorage.removeItem(STORAGE_KEYS.selectedKeyId);
+    } catch {
+      // Ignore storage errors.
+    }
+  }, []);
+
+  const syncSelectedKey = useCallback((keys: UserApiKeyItem[], preferredId?: string | null) => {
+    const active = keys.filter((k) => k.status === 'active');
+    if (active.length === 0) {
+      setSelectedKeyIdState(null);
+      return;
+    }
+    const candidate = preferredId ?? null;
+    if (candidate && active.some((k) => k.id === candidate)) {
+      setSelectedKeyIdState(candidate);
+      return;
+    }
+    setSelectedKeyIdState(active[0]!.id);
+  }, []);
+
+  const loadAccountWithToken = useCallback(
+    async (token: string | null, preferredKeyId?: string | null): Promise<AuthMeResponse | null> => {
+      try {
+        const data = await fetchAuthMe(token);
+        setUser(data.user);
+        setUserKeys(data.keys);
+        setPendingAccessRequests(data.pending_access_requests ?? []);
+        setSelfServeEnabled(data.self_serve_enabled ?? true);
+        setSelfServeMaxActiveKeys(data.self_serve_max_active_keys ?? 2);
+        setNeedsOnboarding(
+          typeof data.needs_onboarding === 'boolean'
+            ? data.needs_onboarding
+            : data.user.onboarding_completed_at === null
+        );
+        syncSelectedKey(data.keys, preferredKeyId);
+        setAuthStatus('authenticated');
+        return data;
+      } catch (err) {
+        if (err instanceof KomzApiError && err.status === 401) {
+          clearSessionState();
+        } else if (!token) {
+          setAuthStatus('unauthenticated');
+        } else {
+          // Keep unauthenticated if initial session load fails completely
+          setAuthStatus('unauthenticated');
+        }
+        return null;
+      }
+    },
+    [clearSessionState, syncSelectedKey]
+  );
+
   useEffect(() => {
     let resolvedTheme: ThemeMode = 'light';
+    let storedSession: string | null = null;
+    let storedSelectedKey: string | null = null;
     try {
       const storedLocale = window.localStorage.getItem(STORAGE_KEYS.locale);
       if (isLocale(storedLocale)) {
@@ -55,6 +169,18 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
       if (storedKey) {
         setApiKeyState(storedKey.trim());
       }
+
+      const rawSession = window.localStorage.getItem(STORAGE_KEYS.sessionToken);
+      if (rawSession && rawSession.trim()) {
+        storedSession = rawSession.trim();
+        setSessionTokenState(storedSession);
+      }
+
+      const rawSelectedKey = window.localStorage.getItem(STORAGE_KEYS.selectedKeyId);
+      if (rawSelectedKey && rawSelectedKey.trim()) {
+        storedSelectedKey = rawSelectedKey.trim();
+        setSelectedKeyIdState(storedSelectedKey);
+      }
     } catch {
       // Ignore storage errors in restricted contexts.
     }
@@ -62,6 +188,12 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
     setThemeState(resolvedTheme);
     applyThemeToDocument(resolvedTheme);
     setHydrated(true);
+
+    if (storedSession) {
+      void loadAccountWithToken(storedSession, storedSelectedKey);
+    } else {
+      setAuthStatus('unauthenticated');
+    }
 
     const mediaQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
     if (!mediaQuery?.addEventListener) return;
@@ -77,7 +209,7 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
     return () => {
       mediaQuery.removeEventListener('change', handleSystemThemeChange);
     };
-  }, []);
+  }, [loadAccountWithToken]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -141,6 +273,105 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
     setApiKey('');
   }, [setApiKey]);
 
+  const setSelectedKeyId = useCallback((keyId: string | null) => {
+    setSelectedKeyIdState(keyId);
+    try {
+      if (keyId) {
+        window.localStorage.setItem(STORAGE_KEYS.selectedKeyId, keyId);
+      } else {
+        window.localStorage.removeItem(STORAGE_KEYS.selectedKeyId);
+      }
+    } catch {
+      // Ignore storage errors.
+    }
+  }, []);
+
+  const applyAuthVerify = useCallback(
+    (res: AuthVerifyResponse) => {
+      const token = res.session_token.trim();
+      setSessionTokenState(token);
+      setUser(res.user);
+      setUserKeys(res.keys);
+      setNeedsOnboarding(res.needs_onboarding);
+      syncSelectedKey(res.keys, selectedKeyIdState);
+      setAuthStatus('authenticated');
+      if (isLocale(res.user.locale)) {
+        setLocaleState(res.user.locale);
+      }
+      try {
+        window.localStorage.setItem(STORAGE_KEYS.sessionToken, token);
+      } catch {
+        // Ignore storage errors.
+      }
+    },
+    [selectedKeyIdState, syncSelectedKey]
+  );
+
+  const refreshAccount = useCallback(async (): Promise<AuthMeResponse | null> => {
+    return loadAccountWithToken(sessionToken, selectedKeyIdState);
+  }, [loadAccountWithToken, sessionToken, selectedKeyIdState]);
+
+  const updateProfile = useCallback(
+    async (body: UpdateMeInput): Promise<UpdateMeResponse> => {
+      const res = await updateAuthMe(sessionToken, body);
+      setUser(res.user);
+      setNeedsOnboarding(res.needs_onboarding);
+      if (isLocale(res.user.locale)) {
+        setLocaleState(res.user.locale);
+      }
+      return res;
+    },
+    [sessionToken]
+  );
+
+  const createPersonalKey = useCallback(
+    async (name?: string): Promise<UserCreateKeyResponse> => {
+      const res = await createMyKey(sessionToken, name);
+      setUserKeys((prev) => [res.key, ...prev.filter((k) => k.id !== res.key.id)]);
+      setSelectedKeyId(res.key.id);
+      return res;
+    },
+    [sessionToken, setSelectedKeyId]
+  );
+
+  const revokePersonalKey = useCallback(
+    async (keyId: string): Promise<void> => {
+      await revokeMyKey(sessionToken, keyId);
+      setUserKeys((prev) => {
+        const next = prev.map((k) =>
+          k.id === keyId ? { ...k, status: 'revoked', revoked_at: new Date().toISOString() } : k
+        );
+        const active = next.filter((k) => k.status === 'active');
+        if (selectedKeyIdState === keyId) {
+          setSelectedKeyId(active[0]?.id ?? null);
+        }
+        return next;
+      });
+    },
+    [sessionToken, selectedKeyIdState, setSelectedKeyId]
+  );
+
+  const logout = useCallback(async () => {
+    try {
+      await logoutSession(sessionToken);
+    } catch {
+      // Clear local session regardless of network failure.
+    }
+    clearSessionState();
+  }, [sessionToken, clearSessionState]);
+
+  const activeUserKeys = useMemo(
+    () => userKeys.filter((k) => k.status === 'active'),
+    [userKeys]
+  );
+
+  const effectiveSelectedKeyId = useMemo(() => {
+    if (selectedKeyIdState && activeUserKeys.some((k) => k.id === selectedKeyIdState)) {
+      return selectedKeyIdState;
+    }
+    return activeUserKeys[0]?.id ?? null;
+  }, [selectedKeyIdState, activeUserKeys]);
+
   const t = useCallback((key: TranslationKey) => translate(locale, key), [locale]);
 
   const value = useMemo<ConsoleContextValue>(
@@ -155,8 +386,53 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
       setApiKey,
       clearApiKey,
       hydrated,
+      authStatus,
+      sessionToken,
+      user,
+      userKeys,
+      activeUserKeys,
+      selectedKeyId: effectiveSelectedKeyId,
+      setSelectedKeyId,
+      pendingAccessRequests,
+      selfServeEnabled,
+      selfServeMaxActiveKeys,
+      needsOnboarding,
+      applyAuthVerify,
+      refreshAccount,
+      updateProfile,
+      createPersonalKey,
+      revokePersonalKey,
+      logout,
     }),
-    [locale, setLocale, t, theme, toggleTheme, setTheme, apiKey, setApiKey, clearApiKey, hydrated]
+    [
+      locale,
+      setLocale,
+      t,
+      theme,
+      toggleTheme,
+      setTheme,
+      apiKey,
+      setApiKey,
+      clearApiKey,
+      hydrated,
+      authStatus,
+      sessionToken,
+      user,
+      userKeys,
+      activeUserKeys,
+      effectiveSelectedKeyId,
+      setSelectedKeyId,
+      pendingAccessRequests,
+      selfServeEnabled,
+      selfServeMaxActiveKeys,
+      needsOnboarding,
+      applyAuthVerify,
+      refreshAccount,
+      updateProfile,
+      createPersonalKey,
+      revokePersonalKey,
+      logout,
+    ]
   );
 
   return <ConsoleContext.Provider value={value}>{children}</ConsoleContext.Provider>;

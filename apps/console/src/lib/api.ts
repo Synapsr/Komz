@@ -11,11 +11,19 @@ import type {
   AdminKeysResponse,
   AdminRejectResponse,
   AdminRevokeKeyResponse,
+  AdminUsersResponse,
+  AuthMeResponse,
+  AuthRequestResponse,
+  AuthVerifyResponse,
+  Locale,
   ModelsListResponse,
   TranscriptionLanguageOption,
   TranscriptionResponseFormat,
   TranscriptionResultData,
+  UpdateMeInput,
+  UpdateMeResponse,
   UsageResponse,
+  UserCreateKeyResponse,
   VerboseTranscriptionJson,
 } from './types';
 
@@ -88,7 +96,9 @@ async function safeFetch(input: string, init?: RequestInit): Promise<Response> {
 }
 
 export interface TranscribeAudioParams {
-  apiKey: string;
+  apiKey?: string;
+  sessionToken?: string | null;
+  keyId?: string | null;
   file: Blob;
   filename: string;
   model: string;
@@ -113,12 +123,20 @@ export async function transcribeAudio(
     form.append('prompt', params.prompt.trim());
   }
 
+  const headers: Record<string, string> = {};
+  const token = params.apiKey?.trim() || params.sessionToken?.trim();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  if (params.keyId?.trim()) {
+    headers['X-Komz-Key-Id'] = params.keyId.trim();
+  }
+
   const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const response = await safeFetch(`${baseUrl}/v1/audio/transcriptions`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${params.apiKey.trim()}`,
-    },
+    headers,
+    credentials: 'include',
     body: form,
   });
 
@@ -189,19 +207,177 @@ export async function transcribeAudio(
   };
 }
 
-export async function fetchUsage(apiKey: string, apiUrl?: string): Promise<UsageResponse> {
+export async function fetchUsage(
+  authToken: string,
+  apiUrl?: string,
+  keyId?: string | null
+): Promise<UsageResponse> {
   const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const headers: Record<string, string> = {};
+  if (authToken.trim()) {
+    headers.Authorization = `Bearer ${authToken.trim()}`;
+  }
+  if (keyId?.trim()) {
+    headers['X-Komz-Key-Id'] = keyId.trim();
+  }
   const response = await safeFetch(`${baseUrl}/v1/me/usage`, {
     method: 'GET',
-    headers: {
-      Authorization: `Bearer ${apiKey.trim()}`,
-    },
+    headers,
+    credentials: 'include',
     cache: 'no-store',
   });
   if (!response.ok) {
     throw await parseErrorResponse(response);
   }
   return (await response.json()) as UsageResponse;
+}
+
+export async function requestLoginCode(
+  email: string,
+  locale: Locale = 'fr',
+  apiUrl?: string
+): Promise<AuthRequestResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const response = await safeFetch(`${baseUrl}/v1/auth/request`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+    body: JSON.stringify({ email: email.trim(), locale }),
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as AuthRequestResponse;
+}
+
+export async function verifyLoginCode(
+  payload: { email: string; code: string } | { token: string },
+  apiUrl?: string
+): Promise<AuthVerifyResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const response = await safeFetch(`${baseUrl}/v1/auth/verify`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as AuthVerifyResponse;
+}
+
+export async function fetchAuthMe(
+  sessionToken?: string | null,
+  apiUrl?: string
+): Promise<AuthMeResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const headers: Record<string, string> = {};
+  if (sessionToken?.trim()) {
+    headers.Authorization = `Bearer ${sessionToken.trim()}`;
+  }
+  const response = await safeFetch(`${baseUrl}/v1/auth/me`, {
+    method: 'GET',
+    headers,
+    credentials: 'include',
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as AuthMeResponse;
+}
+
+export async function updateAuthMe(
+  sessionToken: string | null,
+  body: UpdateMeInput,
+  apiUrl?: string
+): Promise<UpdateMeResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (sessionToken?.trim()) {
+    headers.Authorization = `Bearer ${sessionToken.trim()}`;
+  }
+  const response = await safeFetch(`${baseUrl}/v1/auth/me`, {
+    method: 'PATCH',
+    headers,
+    credentials: 'include',
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as UpdateMeResponse;
+}
+
+export async function logoutSession(
+  sessionToken?: string | null,
+  apiUrl?: string
+): Promise<void> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const headers: Record<string, string> = {};
+  if (sessionToken?.trim()) {
+    headers.Authorization = `Bearer ${sessionToken.trim()}`;
+  }
+  const response = await safeFetch(`${baseUrl}/v1/auth/logout`, {
+    method: 'POST',
+    headers,
+    credentials: 'include',
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+}
+
+export async function createMyKey(
+  sessionToken: string | null,
+  name?: string,
+  apiUrl?: string
+): Promise<UserCreateKeyResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (sessionToken?.trim()) {
+    headers.Authorization = `Bearer ${sessionToken.trim()}`;
+  }
+  const response = await safeFetch(`${baseUrl}/v1/me/keys`, {
+    method: 'POST',
+    headers,
+    credentials: 'include',
+    body: JSON.stringify(name?.trim() ? { name: name.trim() } : {}),
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as UserCreateKeyResponse;
+}
+
+export async function revokeMyKey(
+  sessionToken: string | null,
+  keyId: string,
+  apiUrl?: string
+): Promise<AdminRevokeKeyResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const headers: Record<string, string> = {};
+  if (sessionToken?.trim()) {
+    headers.Authorization = `Bearer ${sessionToken.trim()}`;
+  }
+  const response = await safeFetch(`${baseUrl}/v1/me/keys/${encodeURIComponent(keyId)}`, {
+    method: 'DELETE',
+    headers,
+    credentials: 'include',
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as AdminRevokeKeyResponse;
 }
 
 export async function fetchModels(apiUrl?: string): Promise<ModelsListResponse> {
@@ -356,4 +532,22 @@ export async function adminRevokeKey(
     throw await parseErrorResponse(response);
   }
   return (await response.json()) as AdminRevokeKeyResponse;
+}
+
+export async function adminListUsers(
+  adminToken: string,
+  apiUrl?: string
+): Promise<AdminUsersResponse> {
+  const baseUrl = (apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const response = await safeFetch(`${baseUrl}/v1/admin/users`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${adminToken.trim()}`,
+    },
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as AdminUsersResponse;
 }

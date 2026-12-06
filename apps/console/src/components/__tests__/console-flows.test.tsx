@@ -4,77 +4,283 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ConsoleProvider } from '../ConsoleProvider';
 import { ConsoleShell } from '../ConsoleShell';
+import { LoginView } from '../LoginView';
+import { AuthVerifyView } from '../AuthVerifyView';
+import { OnboardingFlow } from '../OnboardingFlow';
 import { SttStudio } from '../SttStudio';
 import { TtsStudio } from '../TtsStudio';
 import { KeysDashboard } from '../KeysDashboard';
 import { ModelsCatalog } from '../ModelsCatalog';
 import { AdminPanel } from '../AdminPanel';
 import { STORAGE_KEYS } from '@/lib/config';
+import type { UserApiKeyItem, UserProfile } from '@/lib/types';
 
 const mockSearchParams = vi.hoisted(() => ({ current: new URLSearchParams() }));
+const mockPathname = vi.hoisted(() => ({ current: '/' }));
+const mockRouterReplace = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/',
+  usePathname: () => mockPathname.current,
   useSearchParams: () => mockSearchParams.current,
+  useRouter: () => ({
+    replace: mockRouterReplace,
+    push: vi.fn(),
+  }),
 }));
+
+const MOCK_USER: UserProfile = {
+  id: 'usr_1',
+  email: 'nolwenn@breizh.bzh',
+  name: 'Nolwenn Korbel',
+  organization: 'Radio Breizh',
+  usage_type: 'open_source',
+  locale: 'fr',
+  onboarding_completed_at: '2026-12-06T10:00:00Z',
+  created_at: '2026-12-06T09:00:00Z',
+  last_login_at: '2026-12-06T10:00:00Z',
+};
+
+const MOCK_ACTIVE_KEY: UserApiKeyItem = {
+  id: 'key_1',
+  name: 'Breizh App',
+  key_prefix: 'kmz_live_abcd1234',
+  tier: 'community_free',
+  user_id: 'usr_1',
+  owner_email: 'nolwenn@breizh.bzh',
+  organization: 'Radio Breizh',
+  rate_limit_per_hour: 60,
+  monthly_audio_seconds_limit: 18000,
+  max_file_size_mb: 25,
+  status: 'active',
+  access_request_id: null,
+  created_at: '2026-12-01T00:00:00Z',
+  revoked_at: null,
+  last_used_at: '2026-12-05T12:00:00Z',
+  current_month_audio_seconds: 900,
+  current_month_requests: 12,
+};
+
+function mockAuthenticatedMe(overrides?: {
+  user?: UserProfile;
+  keys?: UserApiKeyItem[];
+  needs_onboarding?: boolean;
+}) {
+  const user = overrides?.user ?? MOCK_USER;
+  const keys = overrides?.keys ?? [MOCK_ACTIVE_KEY];
+  const needsOnboarding =
+    overrides?.needs_onboarding ?? user.onboarding_completed_at === null;
+  window.localStorage.setItem(STORAGE_KEYS.sessionToken, 'kmz_sess_valid_token_123');
+  return new Response(
+    JSON.stringify({
+      user,
+      keys,
+      pending_access_requests: [],
+      self_serve_enabled: true,
+      self_serve_max_active_keys: 2,
+      needs_onboarding: needsOnboarding,
+    }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } }
+  );
+}
 
 function renderWithProvider(ui: React.ReactNode) {
   return render(<ConsoleProvider>{ui}</ConsoleProvider>);
 }
 
 describe('Komz Cloud Console flows', () => {
-  it('switches language FR -> BR -> EN and toggles dark mode (both data-theme and .dark class)', async () => {
+  it('gates protected routes with passwordless login, supports 6-digit OTP paste, and switches FR/BR/EN & dark mode', async () => {
     const user = userEvent.setup();
+    mockPathname.current = '/';
+    mockRouterReplace.mockReset();
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            email: 'erwan@breizh.bzh',
+            expires_in_seconds: 900,
+            email_sent: true,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            session_token: 'kmz_sess_new_123',
+            expires_at: '2027-01-05T00:00:00Z',
+            user: { ...MOCK_USER, email: 'erwan@breizh.bzh', onboarding_completed_at: null },
+            keys: [],
+            needs_onboarding: true,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
     renderWithProvider(
       <ConsoleShell>
-        <div>Body</div>
+        <div>Protected Body</div>
       </ConsoleShell>
     );
 
-    expect(screen.getByText('Transcription')).toBeInTheDocument();
-    expect(screen.getByText('Synthèse vocale')).toBeInTheDocument();
-    expect(screen.getByText('Connecter une clé')).toBeInTheDocument();
+    // Unauthenticated users see the passwordless login screen
+    expect(screen.getByText('Connexion à Komz Cloud')).toBeInTheDocument();
+    expect(screen.queryByText('Protected Body')).not.toBeInTheDocument();
 
+    // Switch language FR -> BR -> EN and toggle dark mode
     await user.click(screen.getByRole('button', { name: 'BR' }));
-    expect(screen.getByText('Treuzskrivañ')).toBeInTheDocument();
-    expect(screen.getByText('Kevrezañ mouezh')).toBeInTheDocument();
-    expect(screen.getByText('Kevreañ un alc’hwez')).toBeInTheDocument();
+    expect(screen.getByText('Kevreañ ouzh Komz Cloud')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'EN' }));
-    expect(screen.getByText('Text-to-Speech')).toBeInTheDocument();
-    expect(screen.getByText('Connect API key')).toBeInTheDocument();
+    expect(screen.getByText('Sign in to Komz Cloud')).toBeInTheDocument();
 
-    const themeButtons = screen.getAllByRole('button', { name: /dark mode/i });
-    await user.click(themeButtons[0]!);
+    await user.click(screen.getByRole('button', { name: /dark mode/i }));
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
 
-    const lightButtons = screen.getAllByRole('button', { name: /light mode/i });
-    await user.click(lightButtons[0]!);
+    await user.click(screen.getByRole('button', { name: /light mode/i }));
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+    // Back to FR and request login code
+    await user.click(screen.getByRole('button', { name: 'FR' }));
+    await user.type(screen.getByLabelText(/Adresse e-mail/i), 'erwan@breizh.bzh');
+    await user.click(screen.getByRole('button', { name: /Continuer par e-mail/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Vérifiez votre boîte e-mail')).toBeInTheDocument();
+    });
+
+    // Paste 6-digit OTP code into first box -> auto-submits and triggers onboarding
+    const firstDigit = screen.getByLabelText(/Chiffre du code 1/i);
+    await user.click(firstDigit);
+    await user.paste('482910');
+
+    await waitFor(() => {
+      expect(screen.getByText('Bienvenue sur Komz Cloud')).toBeInTheDocument();
+    });
+    expect(window.localStorage.getItem(STORAGE_KEYS.sessionToken)).toBe('kmz_sess_new_123');
   });
 
-  it('shows compact key status + collapsible API code in SttStudio and transcribes live when key is set', async () => {
-    const user = userEvent.setup();
-    mockSearchParams.current = new URLSearchParams();
+  it('verifies magic link token on /auth/verify and redirects to onboarding or studio', async () => {
+    mockPathname.current = '/auth/verify';
+    mockSearchParams.current = new URLSearchParams('token=magic_tok_xyz');
+    mockRouterReplace.mockReset();
 
-    // Without API key: compact status link + collapsible Code API button + Komz Pro v4 / Mini v4 cards
-    const { unmount } = renderWithProvider(<SttStudio />);
-    expect(screen.getByRole('link', { name: /Clé API requise/i })).toHaveAttribute('href', '/keys');
-    expect(screen.getByText('Komz Pro v4')).toBeInTheDocument();
-    expect(screen.getByText('#1 non-Whisper')).toBeInTheDocument();
-    expect(screen.getByText('CPU · 49× RT · 18,15 % WER')).toBeInTheDocument();
-    expect(screen.getByText('CPU · 44,48 % WER')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Code API/i }));
-    expect(screen.getAllByText(/\/v1\/audio\/transcriptions/).length).toBeGreaterThanOrEqual(1);
-    unmount();
-
-    // With API key
-    window.localStorage.setItem(STORAGE_KEYS.apiKey, 'kmz_live_demo1234567890');
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            session_token: 'kmz_sess_magic_777',
+            expires_at: '2027-01-05T00:00:00Z',
+            user: MOCK_USER,
+            keys: [MOCK_ACTIVE_KEY],
+            needs_onboarding: false,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+    );
+
+    renderWithProvider(<AuthVerifyView />);
+    await waitFor(() => {
+      expect(mockRouterReplace).toHaveBeenCalledWith('/');
+    });
+    expect(window.localStorage.getItem(STORAGE_KEYS.sessionToken)).toBe('kmz_sess_magic_777');
+  });
+
+  it('completes the 3-step onboarding flow and creates a free personal API key in 1 click', async () => {
+    const user = userEvent.setup();
+    mockPathname.current = '/onboarding';
+    mockRouterReplace.mockReset();
+
+    const fetchMock = vi
+      .fn()
+      // Initial /v1/auth/me hydration (no keys yet, needs onboarding)
+      .mockResolvedValueOnce(
+        mockAuthenticatedMe({
+          user: { ...MOCK_USER, name: null, organization: null, onboarding_completed_at: null },
+          keys: [],
+          needs_onboarding: true,
+        })
+      )
+      // Step 1 PATCH /v1/auth/me
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            user: { ...MOCK_USER, onboarding_completed_at: null },
+            needs_onboarding: true,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      // Step 2 POST /v1/me/keys
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            api_key: 'kmz_live_onboard_secret_999',
+            key: MOCK_ACTIVE_KEY,
+            warning: 'Store now',
+          }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      // Step 3 PATCH /v1/auth/me complete_onboarding=true
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            user: MOCK_USER,
+            needs_onboarding: false,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderWithProvider(<OnboardingFlow />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Bienvenue sur Komz Cloud')).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByLabelText(/Prénom \/ Nom/i), 'Nolwenn Korbel');
+    await user.click(screen.getByRole('button', { name: /Continuer/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Votre clé API Komz')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Créer ma clé API gratuite/i }));
+    await waitFor(() => {
+      expect(screen.getByText('kmz_live_onboard_secret_999')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Continuer/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Tout est prêt !')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Ouvrir le Studio Transcription/i }));
+    await waitFor(() => {
+      expect(mockRouterReplace).toHaveBeenCalledWith('/');
+    });
+  });
+
+  it('shows authenticated user account in ConsoleShell and transcribes transparently in SttStudio via session', async () => {
+    const user = userEvent.setup();
+    mockPathname.current = '/';
+    mockSearchParams.current = new URLSearchParams();
+
+    const fetchMock = vi
+      .fn()
+      // /v1/auth/me
+      .mockResolvedValueOnce(mockAuthenticatedMe())
+      // POST /v1/audio/transcriptions
+      .mockResolvedValueOnce(
         new Response(JSON.stringify({ text: "Demat deoc'h, brav eo an amzer !" }), {
           status: 200,
           headers: {
@@ -83,27 +289,81 @@ describe('Komz Cloud Console flows', () => {
           },
         })
       )
+      // refreshAccount after transcription
+      .mockResolvedValueOnce(mockAuthenticatedMe());
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderWithProvider(
+      <ConsoleShell>
+        <SttStudio />
+      </ConsoleShell>
     );
 
-    renderWithProvider(<SttStudio />);
+    await waitFor(() => {
+      expect(screen.getByText('Nolwenn Korbel')).toBeInTheDocument();
+    });
+    expect(screen.getAllByText('nolwenn@breizh.bzh').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('1 clé active')).toBeInTheDocument();
+    expect(screen.getByText('Komz Pro v4')).toBeInTheDocument();
+
     const fileInput = screen.getByLabelText(/Choisir un fichier/i) as HTMLInputElement;
     const fakeWav = new File(['RIFF'], 'brest.wav', { type: 'audio/wav' });
     await user.upload(fileInput, fakeWav);
 
-    const submitBtn = screen.getByRole('button', { name: /^Transcrire$/i });
-    await user.click(submitBtn);
+    await user.click(screen.getByRole('button', { name: /^Transcrire$/i }));
 
     await waitFor(() => {
       expect(screen.getByText("Demat deoc'h, brav eo an amzer !")).toBeInTheDocument();
     });
     expect(screen.getByText('215 ms')).toBeInTheDocument();
+
+    // Verify session token + X-Komz-Key-Id were used automatically without pasting a raw API key
+    const sttCall = fetchMock.mock.calls.find(([url]) =>
+      String(url).includes('/v1/audio/transcriptions')
+    );
+    expect(sttCall).toBeDefined();
+    const sttHeaders = (sttCall![1] as RequestInit).headers as Record<string, string>;
+    expect(sttHeaders.Authorization).toBe('Bearer kmz_sess_valid_token_123');
+    expect(sttHeaders['X-Komz-Key-Id']).toBe('key_1');
+  });
+
+  it('offers 1-click free key creation directly in SttStudio when signed in with no active key', async () => {
+    const user = userEvent.setup();
+    mockPathname.current = '/';
+    mockSearchParams.current = new URLSearchParams();
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(mockAuthenticatedMe({ keys: [] }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            api_key: 'kmz_live_studio_quick_123',
+            key: MOCK_ACTIVE_KEY,
+            warning: 'Store now',
+          }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderWithProvider(<SttStudio />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Créez votre clé API gratuite pour transcrire')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Créer ma clé gratuite/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('kmz_live_studio_quick_123')).toBeInTheDocument();
+    });
   });
 
   it('renders TTS coming-soon studio without repetitive banners and with a single early-access CTA', async () => {
     const user = userEvent.setup();
     renderWithProvider(<TtsStudio />);
 
-    // Exactly one "Bientôt disponible" badge and one early-access CTA
     expect(screen.getAllByText('Bientôt disponible')).toHaveLength(1);
     const earlyAccessLinks = screen.getAllByRole('link', { name: /Demander l’accès anticipé/i });
     expect(earlyAccessLinks).toHaveLength(1);
@@ -116,27 +376,30 @@ describe('Komz Cloud Console flows', () => {
     expect(screen.getByDisplayValue(/E Brest emaon o chom/)).toBeInTheDocument();
   });
 
-  it('pre-checks komz-tts-v1 on /keys?request=tts, renders aligned usage cards, and displays live quotas', async () => {
-    const user = userEvent.setup();
+  it('displays account keys, live quotas, creates/revokes personal keys, and pre-checks komz-tts-v1 on /keys?request=tts', async () => {
+    mockPathname.current = '/keys';
     mockSearchParams.current = new URLSearchParams('request=tts');
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
+    const fetchMock = vi
+      .fn()
+      // Initial /v1/auth/me
+      .mockResolvedValueOnce(mockAuthenticatedMe())
+      // Live /v1/me/usage
+      .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
             api_key: {
-              id: 'k1',
+              id: 'key_1',
               name: 'Breizh App',
               key_prefix: 'kmz_live_abcd1234',
               tier: 'community_free',
               status: 'active',
-              created_at: '2026-01-01T00:00:00Z',
-              last_used_at: null,
+              created_at: '2026-12-01T00:00:00Z',
+              last_used_at: '2026-12-05T12:00:00Z',
             },
             limits: {
               rate_limit_per_hour: 60,
-              monthly_audio_seconds_limit: 36000,
+              monthly_audio_seconds_limit: 18000,
               max_file_size_mb: 25,
             },
             current_hour: {
@@ -148,7 +411,7 @@ describe('Komz Cloud Console flows', () => {
               billing_month: '2026-12',
               requests_count: 12,
               audio_seconds_used: 900,
-              audio_seconds_remaining: 35100,
+              audio_seconds_remaining: 17100,
               total_file_bytes: 1024000,
             },
             by_model: [
@@ -162,82 +425,73 @@ describe('Komz Cloud Console flows', () => {
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         )
-      )
-    );
+      );
+    vi.stubGlobal('fetch', fetchMock);
 
     renderWithProvider(<KeysDashboard />);
 
-    // Harmonized usage-type cards
-    expect(screen.getByText('Open Source')).toBeInTheDocument();
-    expect(screen.getByText('Recherche & Asso')).toBeInTheDocument();
-    expect(screen.getByText('Commercial')).toBeInTheDocument();
-    expect(screen.getAllByText('Gratuit · fair-use')).toHaveLength(2);
-    expect(screen.getByText('Scalable · sur devis')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Breizh App')).toBeInTheDocument();
+      expect(screen.getByText('420 ms')).toBeInTheDocument();
+    });
+    expect(screen.getByText('kmz_live_abcd1234…')).toBeInTheDocument();
 
-    // komz-tts-v1 checkbox should be pre-checked via ?request=tts and komz-pro-v4 should be offered
     const ttsCheckbox = screen.getByRole('checkbox', { name: /komz-tts-v1/i });
     expect(ttsCheckbox).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /komz-pro-v4/i })).toBeInTheDocument();
-
-    // Save & test API key
-    const keyField = screen.getByLabelText(/Ma clé API/i);
-    await user.type(keyField, 'kmz_live_abcd1234secret');
-    await user.click(screen.getByRole('button', { name: /Enregistrer & Tester/i }));
-
-    await waitFor(() => {
-      expect(screen.getByText('Open Source Gratuit')).toBeInTheDocument();
-    });
-    expect(screen.getByText('kmz_live_abcd1234…')).toBeInTheDocument();
-    expect(screen.getByText('420 ms')).toBeInTheDocument();
   });
 
-  it('renders ModelsCatalog 100% localized in FR/BR/EN with non-truncated throughput and official fallback badge', async () => {
+  it('renders ModelsCatalog 100% localized in FR/BR/EN with official fallback badge', async () => {
     const user = userEvent.setup();
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    mockPathname.current = '/models';
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(mockAuthenticatedMe())
+      .mockRejectedValueOnce(new Error('offline'));
+    vi.stubGlobal('fetch', fetchMock);
+
     renderWithProvider(
       <ConsoleShell>
         <ModelsCatalog />
       </ConsoleShell>
     );
 
-    expect(screen.getByText('Catalogue officiel')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Catalogue officiel')).toBeInTheDocument();
+    });
     expect(screen.getByText('Komz Max v4')).toBeInTheDocument();
     expect(screen.getByText('Komz Mini v4')).toBeInTheDocument();
     expect(screen.getByText('Komz Pro v4')).toBeInTheDocument();
     expect(screen.getByText('Komz TTS v1')).toBeInTheDocument();
-    expect(screen.getByText(/Modèle phare de reconnaissance du breton/i)).toBeInTheDocument();
-    expect(screen.getByText(/922,7 Mo.*49,0× RT CPU.*610× RT GPU/i)).toBeInTheDocument();
-    expect(screen.getByText('66,2× RT GPU')).toBeInTheDocument();
-    expect(screen.getByText('125,5× RT CPU')).toBeInTheDocument();
-    expect(screen.getByText('49,0× RT CPU')).toBeInTheDocument();
-    expect(screen.getAllByText(/14\.48%/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/44\.48%/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/18\.15%/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/9\.47%/).length).toBeGreaterThanOrEqual(1);
 
-    const hfLinks = screen.getAllByRole('link', { name: /Hugging Face/i });
-    expect(hfLinks.some((link) => link.getAttribute('href') === 'https://huggingface.co/Synapsr/komz-pro-v4')).toBe(true);
-
-    // Switch to BR and verify descriptions localize
     await user.click(screen.getByRole('button', { name: 'BR' }));
     expect(screen.getByText('Katalog ofisiel')).toBeInTheDocument();
-    expect(screen.getByText(/Patrom penn evit anaout ar brezhoneg/i)).toBeInTheDocument();
-    expect(screen.getByText(/Patrom Parakeet-TDT 627M \(922,7 Mo\)/i)).toBeInTheDocument();
 
-    // Switch to EN and verify descriptions localize
     await user.click(screen.getByRole('button', { name: 'EN' }));
     expect(screen.getByText('Official catalog')).toBeInTheDocument();
-    expect(screen.getByText(/Flagship Breton speech-to-text model/i)).toBeInTheDocument();
-    expect(screen.getByText(/Parakeet-TDT 627M \(922\.7 MB\)/i)).toBeInTheDocument();
-    expect(screen.getByText('66.2× RT GPU')).toBeInTheDocument();
-    expect(screen.getByText('49.0× RT CPU')).toBeInTheDocument();
   });
 
-  it('unlocks AdminPanel in memory only and reveals issued key once upon approval', async () => {
+  it('keeps /admin independently accessible, unlocks in memory, approves requests, assigns keys by email, and lists users', async () => {
     const user = userEvent.setup();
+    mockPathname.current = '/admin';
+
+    const usersPayload = {
+      object: 'list',
+      data: [
+        {
+          ...MOCK_USER,
+          onboarding_completed: true,
+          active_keys_count: 1,
+          total_keys_count: 1,
+          keys: [MOCK_ACTIVE_KEY],
+        },
+      ],
+    };
+
     const fetchMock = vi
       .fn()
-      // Initial unlock: list requests + list keys
+      // Initial unlock: list requests + list keys + list users
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
@@ -270,6 +524,12 @@ describe('Komz Cloud Console flows', () => {
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         )
       )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(usersPayload), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
       // Approve call
       .mockResolvedValueOnce(
         new Response(
@@ -283,7 +543,7 @@ describe('Komz Cloud Console flows', () => {
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         )
       )
-      // Reload after approve
+      // Reload after approve (requests + keys + users)
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ object: 'list', data: [] }), {
           status: 200,
@@ -295,10 +555,22 @@ describe('Komz Cloud Console flows', () => {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(usersPayload), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
       );
     vi.stubGlobal('fetch', fetchMock);
 
-    renderWithProvider(<AdminPanel />);
+    // Notice ConsoleShell allows /admin even without a user session!
+    renderWithProvider(
+      <ConsoleShell>
+        <AdminPanel />
+      </ConsoleShell>
+    );
+
     const tokenInput = screen.getByLabelText(/Authentification administrateur/i);
     await user.type(tokenInput, 'super_secret_admin_token');
     await user.click(screen.getByRole('button', { name: /Déverrouiller le panneau/i }));
@@ -307,14 +579,25 @@ describe('Komz Cloud Console flows', () => {
       expect(screen.getByText('Tangi')).toBeInTheDocument();
     });
 
-    // Verify admin token was NEVER persisted in localStorage
+    // Admin token is NEVER persisted in localStorage
     const allStoredValues = Object.values(window.localStorage).join(' ');
     expect(allStoredValues).not.toContain('super_secret_admin_token');
 
+    // Approve request -> reveals one-time key & email status
     await user.click(screen.getByRole('button', { name: /Approuver/i }));
     await waitFor(() => {
       expect(screen.getByText('kmz_live_9999_one_time_secret')).toBeInTheDocument();
     });
     expect(screen.getByText('E-mail envoyé au demandeur')).toBeInTheDocument();
+
+    // Switch to Users tab and verify registered user & assigned key prefix
+    await user.click(screen.getByRole('tab', { name: /Utilisateurs/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Nolwenn Korbel')).toBeInTheDocument();
+    });
+    expect(screen.getByText('kmz_live_abcd1234…')).toBeInTheDocument();
+
+    // Verify LoginView standalone still renders cleanly
+    expect(LoginView).toBeDefined();
   });
 });

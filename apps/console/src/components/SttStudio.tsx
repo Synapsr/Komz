@@ -6,10 +6,12 @@ import { useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
   ArrowRight,
+  CheckCircle2,
   Code2,
   Cpu,
   Download,
   FileAudio,
+  KeyRound,
   Loader2,
   Mic,
   RotateCcw,
@@ -17,6 +19,7 @@ import {
   Square,
   Trash2,
   Upload,
+  X,
   Zap,
 } from 'lucide-react';
 import { useConsole } from './ConsoleProvider';
@@ -90,7 +93,17 @@ function normalizeRequestedSttModel(value: string | null): SttModelCardDef['id']
 }
 
 export function SttStudio() {
-  const { t, apiKey } = useConsole();
+  const {
+    t,
+    apiKey,
+    sessionToken,
+    activeUserKeys,
+    selectedKeyId,
+    setSelectedKeyId,
+    selfServeEnabled,
+    createPersonalKey,
+    refreshAccount,
+  } = useConsole();
   const searchParams = useSearchParams();
   const requestedModel = searchParams.get('model');
 
@@ -118,6 +131,8 @@ export function SttStudio() {
   const [result, setResult] = useState<TranscriptionResultData | null>(null);
   const [verboseView, setVerboseView] = useState<'segments' | 'raw'>('segments');
   const [showSnippetPreview, setShowSnippetPreview] = useState(false);
+  const [creatingKey, setCreatingKey] = useState(false);
+  const [createdKeySecret, setCreatedKeySecret] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -263,21 +278,40 @@ export function SttStudio() {
     }
   };
 
+  const hasSessionKey = Boolean(sessionToken) && activeUserKeys.length > 0;
+  const hasDirectKey = apiKey.trim().length > 0;
+  const canTranscribe = hasSessionKey || hasDirectKey;
+
+  const handleQuickCreateKey = async () => {
+    setCreatingKey(true);
+    setErrorMessage(null);
+    try {
+      const created = await createPersonalKey();
+      setCreatedKeySecret(created.api_key);
+    } catch (err) {
+      setErrorMessage(err instanceof KomzApiError ? err.message : t('stt.error.generic'));
+    } finally {
+      setCreatingKey(false);
+    }
+  };
+
   const handleTranscribe = async () => {
     setErrorMessage(null);
     if (!audioBlob) {
       setErrorMessage(t('stt.error.noAudio'));
       return;
     }
-    if (!apiKey) {
-      setErrorMessage(t('stt.noKey.title'));
+    if (!canTranscribe) {
+      setErrorMessage(t('stt.accountNoKey.title'));
       return;
     }
 
     setIsSubmitting(true);
     try {
       const data = await transcribeAudio({
-        apiKey,
+        apiKey: hasSessionKey ? undefined : apiKey,
+        sessionToken: hasSessionKey ? sessionToken : undefined,
+        keyId: hasSessionKey ? selectedKeyId : undefined,
         file: audioBlob,
         filename: audioName || 'audio.wav',
         model,
@@ -286,6 +320,9 @@ export function SttStudio() {
       });
       setResult(data);
       setVerboseView('segments');
+      if (hasSessionKey) {
+        void refreshAccount();
+      }
     } catch (err) {
       if (err instanceof KomzApiError) {
         setErrorMessage(err.message);
@@ -324,7 +361,7 @@ export function SttStudio() {
     [model, language, responseFormat]
   );
 
-  const hasApiKey = apiKey.trim().length > 0;
+  const selectedKey = activeUserKeys.find((k) => k.id === selectedKeyId) ?? activeUserKeys[0] ?? null;
   const copyPayload =
     result && result.format === 'verbose_json' && verboseView === 'raw'
       ? result.rawOutput
@@ -332,7 +369,7 @@ export function SttStudio() {
 
   return (
     <div className="space-y-4">
-      {/* Compact Header — no redundant eyebrow pill, no 110px banner */}
+      {/* Compact Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-0.5">
           <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">
@@ -342,13 +379,32 @@ export function SttStudio() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {hasApiKey ? (
+          {hasSessionKey && activeUserKeys.length > 1 ? (
+            <label className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1 text-xs font-medium text-[var(--text-primary)]">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--success)]" />
+              <span className="sr-only">{t('stt.header.keySelectLabel')}</span>
+              <select
+                value={selectedKey?.id ?? ''}
+                onChange={(e) => setSelectedKeyId(e.target.value)}
+                aria-label={t('stt.header.keySelectLabel')}
+                className="bg-transparent text-xs font-medium text-[var(--text-primary)] focus:outline-none"
+              >
+                {activeUserKeys.map((keyItem) => (
+                  <option key={keyItem.id} value={keyItem.id}>
+                    {keyItem.name} ({keyItem.key_prefix}…)
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : canTranscribe ? (
             <Link
               href="/keys"
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]"
             >
               <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--success)]" />
-              <span>{t('stt.header.keyConnected')}</span>
+              <span>
+                {selectedKey ? `${selectedKey.key_prefix}…` : t('stt.header.keyConnected')}
+              </span>
             </Link>
           ) : (
             <Link
@@ -376,6 +432,74 @@ export function SttStudio() {
           </button>
         </div>
       </div>
+
+      {/* 1-click key creation banner if signed in without any active API key */}
+      {sessionToken && !canTranscribe && (
+        <div className="flex flex-col gap-3 rounded-[14px] border border-[var(--signature)]/40 bg-[var(--signature-tint)] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5">
+            <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-[var(--signature)]" />
+            <div className="space-y-0.5">
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
+                {t('stt.accountNoKey.title')}
+              </p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                {t('stt.accountNoKey.body')}
+              </p>
+            </div>
+          </div>
+          {selfServeEnabled ? (
+            <button
+              type="button"
+              disabled={creatingKey}
+              onClick={() => void handleQuickCreateKey()}
+              className="komz-pill-primary shrink-0 px-4 py-2 text-xs"
+            >
+              {creatingKey ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>{t('stt.accountNoKey.creating')}</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{t('stt.accountNoKey.createCta')}</span>
+                </>
+              )}
+            </button>
+          ) : (
+            <Link href="/keys" className="komz-pill-primary shrink-0 px-4 py-2 text-xs">
+              <span>{t('stt.noKey.cta')}</span>
+            </Link>
+          )}
+        </div>
+      )}
+
+      {/* One-time reveal strip when a key was just minted from the Studio */}
+      {createdKeySecret && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[var(--signature)] bg-[var(--signature-subtle)] px-4 py-3 text-xs text-[var(--text-on-signature-subtle)]"
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span className="font-medium">{t('stt.accountNoKey.createdBanner')}</span>
+            <code className="break-all rounded bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-primary)]">
+              {createdKeySecret}
+            </code>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <CopyButton text={createdKeySecret} size="xs" />
+            <button
+              type="button"
+              onClick={() => setCreatedKeySecret(null)}
+              aria-label={t('common.clear')}
+              className="rounded-full p-1 hover:bg-[var(--bg)]/40"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Collapsible API Code Panel */}
       {showSnippetPreview && (
@@ -688,7 +812,7 @@ export function SttStudio() {
           <button
             type="button"
             onClick={handleTranscribe}
-            disabled={isSubmitting || isRecording || !audioBlob || !hasApiKey}
+            disabled={isSubmitting || isRecording || !audioBlob || !canTranscribe}
             className="komz-pill-primary w-full px-5 py-2.5 text-sm"
           >
             {isSubmitting ? (

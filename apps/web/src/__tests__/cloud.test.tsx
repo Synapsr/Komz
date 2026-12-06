@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
+import { normalizeProjectUrl } from '../components/CloudPage';
 import { CATALOG_METRICS } from '../data/modelsData';
 import { LINKS, t } from '../i18n/translations';
 import { resolveRoute } from '../lib/router';
@@ -50,6 +51,27 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
       canonicalPath: '/en/cloud/',
       isRoot: false,
     });
+  });
+
+  it('normalizes project_url cleanly and rejects invalid schemes or malformed URLs', () => {
+    expect(normalizeProjectUrl('')).toEqual({ value: null, valid: true });
+    expect(normalizeProjectUrl('   ')).toEqual({ value: null, valid: true });
+    expect(normalizeProjectUrl('github.com/Synapsr/Komz')).toEqual({
+      value: 'https://github.com/Synapsr/Komz',
+      valid: true,
+    });
+    expect(normalizeProjectUrl('https://radios.bzh/projet')).toEqual({
+      value: 'https://radios.bzh/projet',
+      valid: true,
+    });
+    expect(normalizeProjectUrl('http://localhost.local/test')).toEqual({
+      value: 'http://localhost.local/test',
+      valid: true,
+    });
+    expect(normalizeProjectUrl('ftp://example.com/file')).toEqual({ value: null, valid: false });
+    expect(normalizeProjectUrl('javascript:alert(1)')).toEqual({ value: null, valid: false });
+    expect(normalizeProjectUrl('not a valid url')).toEqual({ value: null, valid: false });
+    expect(normalizeProjectUrl('justaword')).toEqual({ value: null, valid: false });
   });
 
   it('navigates from home, models, and open-source entry points to /cloud and updates SEO title', async () => {
@@ -103,6 +125,7 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     expect(frText).toContain('komz-pro-v4');
     expect(frText).not.toContain('komz-pro-v3');
     expect(frText).toContain('Komz TTS');
+    expect(frText).toContain('komz-tts-v1');
     expect(frText).toContain('/v1/audio/speech');
     expect(frText).toContain(CATALOG_METRICS.maxGpuFp16Speed.fr);
     expect(frText).toContain(CATALOG_METRICS.maxSelaouWer.fr);
@@ -174,9 +197,13 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     });
   });
 
-  it('submits access request via POST /v1/access-requests and shows confirmation on success', async () => {
+  it('submits the exact /v1/access-requests API contract (including komz-tts-v1, normalized project_url, expected_monthly_minutes) and shows confirmation with console link on 201', async () => {
     window.history.replaceState(null, '', '/fr/cloud/');
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 201 });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ id: 'req_123', status: 'pending' }),
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     const { container, getByLabelText, getByRole } = render(<App />);
@@ -184,10 +211,17 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     fireEvent.click(getByRole('radio', { name: /Commercial \/ Entreprise/i }));
     fireEvent.change(getByLabelText(/Nom complet/i), { target: { value: 'Yannick Morvan' } });
     fireEvent.change(getByLabelText(/Adresse e-mail/i), {
-      target: { value: 'yannick@radio.bzh' },
+      target: { value: 'Yannick@Radio.BZH' },
     });
     fireEvent.change(getByLabelText(/Organisation/i), { target: { value: 'Radio Breizh' } });
-    fireEvent.change(getByLabelText(/Volume estimé/i), {
+    fireEvent.change(getByLabelText(/URL du dépôt/i), {
+      target: { value: 'github.com/radio-breizh/transcriber' },
+    });
+    fireEvent.change(getByLabelText(/Volume mensuel estimé/i), {
+      target: { value: '1200' },
+    });
+    fireEvent.click(getByLabelText(/Futur Komz TTS/i));
+    fireEvent.change(getByLabelText(/Volume estimé & message/i), {
       target: { value: '50 h / mois pour sous-titrage' },
     });
 
@@ -201,21 +235,114 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toMatch(/\/v1\/access-requests$/);
     expect(init.method).toBe('POST');
-    const payload = JSON.parse(String(init.body)) as {
-      profile: string;
-      name: string;
-      email: string;
-      organization: string;
-      models: string[];
-    };
-    expect(payload.profile).toBe('commercial');
-    expect(payload.name).toBe('Yannick Morvan');
-    expect(payload.email).toBe('yannick@radio.bzh');
-    expect(payload.organization).toBe('Radio Breizh');
-    expect(payload.models).toContain('komz-max-v4');
+
+    const payload = JSON.parse(String(init.body)) as Record<string, unknown>;
+    expect(payload).toEqual({
+      name: 'Yannick Morvan',
+      email: 'yannick@radio.bzh',
+      organization: 'Radio Breizh',
+      project_url: 'https://github.com/radio-breizh/transcriber',
+      usage_type: 'commercial',
+      models: ['komz-max-v4', 'komz-mini-v4', 'komz-tts-v1'],
+      expected_monthly_minutes: 1200,
+      notes: '50 h / mois pour sous-titrage',
+    });
+
+    // Legacy broken keys must never be sent
+    expect(payload).not.toHaveProperty('profile');
+    expect(payload).not.toHaveProperty('projectUrl');
+    expect(payload).not.toHaveProperty('message');
+    expect(payload).not.toHaveProperty('locale');
+
+    // Confirmation card mentions acknowledgement email and links directly to console.komz.bzh
+    const successCard = container.querySelector('[data-cloud-form-status="success"]');
+    expect(successCard?.textContent).toContain('accusé de réception');
+    const consoleLink = successCard?.querySelector(`a[href="${LINKS.cloudConsole}"]`);
+    expect(consoleLink).not.toBeNull();
   });
 
-  it('shows a pre-filled mailto:contact@synapsr.io fallback if the API server is unreachable', async () => {
+  it('allows individual open-source contributors to submit without an organization', async () => {
+    window.history.replaceState(null, '', '/fr/cloud/');
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ id: 'req_oss', status: 'pending' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { container, getByLabelText, getByRole } = render(<App />);
+
+    fireEvent.change(getByLabelText(/Nom complet/i), { target: { value: 'Nolwenn Le Gall' } });
+    fireEvent.change(getByLabelText(/Adresse e-mail/i), {
+      target: { value: 'nolwenn@libre.bzh' },
+    });
+
+    fireEvent.click(getByRole('button', { name: t('fr', 'cloud.form.submit') }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(container.querySelector('[data-cloud-form-status="success"]')).not.toBeNull();
+    });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const payload = JSON.parse(String(init.body)) as Record<string, unknown>;
+    expect(payload).toEqual({
+      name: 'Nolwenn Le Gall',
+      email: 'nolwenn@libre.bzh',
+      organization: null,
+      project_url: null,
+      usage_type: 'open_source',
+      models: ['komz-max-v4', 'komz-mini-v4'],
+      expected_monthly_minutes: null,
+      notes: null,
+    });
+  });
+
+  it('displays the exact API validation error on HTTP 422 without clearing fields or falling back to mailto', async () => {
+    window.history.replaceState(null, '', '/fr/cloud/');
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      json: async () => ({
+        error: {
+          message: 'project_url: project_url must start with https:// or http://',
+          type: 'invalid_request_error',
+          code: 'validation_error',
+          param: 'project_url',
+        },
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { container, getByLabelText, getByRole } = render(<App />);
+
+    const nameInput = getByLabelText(/Nom complet/i) as HTMLInputElement;
+    const emailInput = getByLabelText(/Adresse e-mail/i) as HTMLInputElement;
+    const notesInput = getByLabelText(/Volume estimé & message/i) as HTMLTextAreaElement;
+
+    fireEvent.change(nameInput, { target: { value: 'Gwenola Riou' } });
+    fireEvent.change(emailInput, { target: { value: 'gwenola@breizh.org' } });
+    fireEvent.change(notesInput, { target: { value: 'Mon projet associatif' } });
+
+    fireEvent.click(getByRole('button', { name: t('fr', 'cloud.form.submit') }));
+
+    await waitFor(() => {
+      const errorBanner = container.querySelector('[data-cloud-form-status="error"]');
+      expect(errorBanner).not.toBeNull();
+      expect(errorBanner?.textContent).toContain(
+        'project_url: project_url must start with https:// or http://'
+      );
+    });
+
+    // Must NOT fall back to mailto on 422
+    expect(container.querySelector('[data-cloud-form-status="fallback"]')).toBeNull();
+    // Must preserve all user input values
+    expect(nameInput.value).toBe('Gwenola Riou');
+    expect(emailInput.value).toBe('gwenola@breizh.org');
+    expect(notesInput.value).toBe('Mon projet associatif');
+  });
+
+  it('shows a pre-filled mailto:contact@synapsr.io fallback on network error or HTTP 500', async () => {
     window.history.replaceState(null, '', '/fr/cloud/');
     const fetchMock = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
     vi.stubGlobal('fetch', fetchMock);

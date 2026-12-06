@@ -21,7 +21,7 @@ export function FaqSection({ locale }: FaqSectionProps) {
       aria-labelledby="faq-heading"
       className="mx-auto max-w-[1060px] scroll-mt-10 px-6 py-14 sm:py-20"
     >
-      <div className="max-w-[660px]">
+      <div data-reveal="" className="max-w-[660px]">
         <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
           {t(locale, 'faq.eyebrow')}
         </p>
@@ -33,7 +33,7 @@ export function FaqSection({ locale }: FaqSectionProps) {
         </h2>
       </div>
 
-      <div className="mt-9 space-y-3">
+      <div data-reveal="" data-reveal-delay="1" className="mt-9 space-y-3">
         {FAQ_ITEMS.map((item, index) => (
           <details
             key={item.id}

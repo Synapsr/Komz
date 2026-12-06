@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AboutSection } from './components/AboutSection';
+import { CapabilityMarquee } from './components/CapabilityMarquee';
 import { CloudPage } from './components/CloudPage';
 import { DownloadSection } from './components/DownloadSection';
+import { EditorialStatement } from './components/EditorialStatement';
 import { FaqSection } from './components/FaqSection';
 import { Footer } from './components/Footer';
 import { Hero } from './components/Hero';
+import { HomeModelComparator } from './components/HomeModelComparator';
 import { ModelsPage } from './components/ModelsPage';
+import { MomentsSection } from './components/MomentsSection';
+import { NavPill } from './components/NavPill';
 import { OpenSourceSection } from './components/OpenSourceSection';
 import { SimplicitySection } from './components/SimplicitySection';
 import type { Locale } from './i18n/translations';
@@ -24,6 +29,7 @@ import {
 } from './lib/router';
 import { applyPageSeoToDocument, getPageSeo } from './lib/seo';
 import { useTheme } from './lib/theme';
+import { useReveal } from './lib/useReveal';
 
 export interface AppProps {
   initialLocale?: Locale;
@@ -53,6 +59,7 @@ export function App({ initialLocale, initialRoute }: AppProps = {}) {
   const [route, setRouteState] = useState<AppRoute>(initialState.route);
   const [platform, setPlatform] = useState<DetectedPlatform>('unknown');
   const { theme, toggleTheme } = useTheme();
+  const rootRevealRef = useReveal<HTMLDivElement>([route, locale]);
 
   // Detect OS client-side after mount to guarantee zero SSR hydration mismatch
   useEffect(() => {
@@ -169,7 +176,15 @@ export function App({ initialLocale, initialRoute }: AppProps = {}) {
   );
 
   return (
-    <div id="top" className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
+    <div id="top" ref={rootRevealRef} className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
+      <NavPill
+        locale={locale}
+        setLocale={setLocale}
+        theme={theme}
+        toggleTheme={toggleTheme}
+        route={route}
+        onNavigate={navigate}
+      />
       <main>
         {route === 'models' ? (
           <ModelsPage
@@ -200,6 +215,10 @@ export function App({ initialLocale, initialRoute }: AppProps = {}) {
               route={route}
               onNavigate={navigate}
             />
+            <EditorialStatement locale={locale} />
+            <MomentsSection locale={locale} onNavigate={navigate} />
+            <CapabilityMarquee locale={locale} />
+            <HomeModelComparator locale={locale} onNavigate={navigate} />
             <SimplicitySection locale={locale} />
             <DownloadSection locale={locale} platform={platform} onNavigate={navigate} />
             <OpenSourceSection locale={locale} onNavigate={navigate} />

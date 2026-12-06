@@ -1,27 +1,41 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from 'react';
 import { t, type Locale } from '../i18n/translations';
+import { getLocalizedPath } from '../lib/router';
 import { getReducedMotionPreference } from '../lib/skyShader';
 import {
+  ArrowRightIcon,
   AudioFileIcon,
   CheckIcon,
   ClockHistoryIcon,
+  CloudIcon,
   CopyIcon,
   DesktopIcon,
   MicIcon,
   PhoneIcon,
   ShareIcon,
   ShieldOfflineIcon,
+  TerminalCodeIcon,
 } from './Icons';
 import { KomzMark } from './KomzLogo';
 
 export interface AppPreviewProps {
   locale: Locale;
+  onNavigate?: (target: string) => void;
 }
 
-type PreviewDevice = 'desktop' | 'phone';
+type PreviewDevice = 'desktop' | 'phone' | 'api';
 type NoticeKind = 'import' | 'share' | null;
 
-// Organic multi-bar audio VU meter profiles (desktop: 17 bars, phone: 13 bars)
+const PREVIEW_MODES: readonly PreviewDevice[] = ['desktop', 'phone', 'api'] as const;
+
 const DESKTOP_VU_BARS = [
   { height: 10, delay: '0.00s', duration: '1.15s', opacity: 0.45 },
   { height: 16, delay: '0.14s', duration: '1.35s', opacity: 0.6 },
@@ -86,30 +100,43 @@ function formatTimer(seconds: number): string {
 }
 
 /**
- * Interactive, accessible preview of Komz on both Computer and Phone.
- * - Defaults to Phone on narrow mobile screens (< 640px) and Computer on desktop.
- * - Streams everyday dictation word-by-word with natural vocal pacing, smooth CSS entry,
- *   and progressive color crystallization from provisional to committed text.
- * - Lets visitors pause/resume recording, copy the text with "Copied!" feedback, or
- *   preview the audio import/share affordances.
- * - Renders a calm static snapshot immediately when `prefers-reduced-motion: reduce` is set.
+ * Clean, effortless interactive preview of Komz across Computer, Phone, and Cloud API.
+ * Keeps UI calm and jargon-free while letting visitors try 3 everyday phrases live.
  */
-export function AppPreview({ locale }: AppPreviewProps) {
+export function AppPreview({ locale, onNavigate }: AppPreviewProps) {
   const [device, setDevice] = useState<PreviewDevice>('desktop');
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [isRecording, setIsRecording] = useState<boolean>(true);
   const [sampleIndex, setSampleIndex] = useState<number>(0);
 
-  const samples = useMemo(
-    () => [t(locale, 'preview.sample1'), t(locale, 'preview.sample2')],
+  const sampleItems = useMemo(
+    () => [
+      {
+        id: 'sample1',
+        label: t(locale, 'preview.sample1Label'),
+        file: 'brest.wav',
+        text: t(locale, 'preview.sample1'),
+      },
+      {
+        id: 'sample2',
+        label: t(locale, 'preview.sample2Label'),
+        file: 'mor.wav',
+        text: t(locale, 'preview.sample2'),
+      },
+      {
+        id: 'sample3',
+        label: t(locale, 'preview.sample3Label'),
+        file: 'radio.wav',
+        text: t(locale, 'preview.sample3'),
+      },
+    ],
     [locale]
   );
 
-  const activeSample = samples[sampleIndex] ?? samples[0];
+  const activeSampleItem = sampleItems[sampleIndex] ?? sampleItems[0];
+  const activeSample = activeSampleItem.text;
   const words = useMemo(() => activeSample.split(' '), [activeSample]);
 
-  // Start partway through sentence 1 so first paint immediately shows both committed and
-  // provisional text, then smoothly streams the remaining words. Under reduced motion, show all.
   const initialCount = Math.min(words.length, 13);
   const [visibleCount, setVisibleCount] = useState<number>(initialCount);
   const [isSettled, setIsSettled] = useState<boolean>(false);
@@ -120,7 +147,6 @@ export function AppPreview({ locale }: AppPreviewProps) {
   const copyTimerRef = useRef<number | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
 
-  // Sync initial device once on mount (never overwrite manual tab selection on sample change)
   useEffect(() => {
     const initialDev = getInitialDevice();
     if (initialDev !== 'desktop') {
@@ -128,7 +154,6 @@ export function AppPreview({ locale }: AppPreviewProps) {
     }
   }, []);
 
-  // Sync reduced-motion preference after mount so SSR and initial hydration match cleanly
   useEffect(() => {
     const reduced = getReducedMotionPreference();
     if (reduced) {
@@ -156,7 +181,6 @@ export function AppPreview({ locale }: AppPreviewProps) {
     return () => query.removeEventListener?.('change', onChange);
   }, [words.length]);
 
-  // Keep word count within bounds when switching FR <-> EN
   useEffect(() => {
     if (reducedMotion || !isRecording || isSettled) {
       setVisibleCount(words.length);
@@ -165,7 +189,6 @@ export function AppPreview({ locale }: AppPreviewProps) {
     }
   }, [locale, words.length, reducedMotion, isRecording, isSettled]);
 
-  // Cleanup feedback timers on unmount
   useEffect(() => {
     return () => {
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
@@ -173,13 +196,12 @@ export function AppPreview({ locale }: AppPreviewProps) {
     };
   }, []);
 
-  // Natural word-by-word streaming + smooth settle + gentle loop to next everyday phrase
   useEffect(() => {
     if (reducedMotion || !isRecording) return;
 
     if (isFadingOut) {
       const fadeTimer = window.setTimeout(() => {
-        setSampleIndex((prev) => (prev + 1) % samples.length);
+        setSampleIndex((prev) => (prev + 1) % sampleItems.length);
         setVisibleCount(1);
         setIsSettled(false);
         setIsFadingOut(false);
@@ -206,7 +228,23 @@ export function AppPreview({ locale }: AppPreviewProps) {
       setIsFadingOut(true);
     }, 2600);
     return () => window.clearTimeout(pauseTimer);
-  }, [reducedMotion, isRecording, isFadingOut, visibleCount, words, isSettled, samples.length]);
+  }, [reducedMotion, isRecording, isFadingOut, visibleCount, words, isSettled, sampleItems.length]);
+
+  const handleSelectSample = (index: number) => {
+    setSampleIndex(index);
+    setNotice(null);
+    setIsFadingOut(false);
+    if (reducedMotion) {
+      const nextWords = (sampleItems[index]?.text ?? '').split(' ');
+      setVisibleCount(nextWords.length);
+      setIsSettled(true);
+      setIsRecording(false);
+      return;
+    }
+    setVisibleCount(1);
+    setIsSettled(false);
+    setIsRecording(true);
+  };
 
   const handleToggleRecording = () => {
     setNotice(null);
@@ -231,14 +269,14 @@ export function AppPreview({ locale }: AppPreviewProps) {
     setIsRecording(true);
   };
 
-  const handleCopy = () => {
-    const textToCopy = activeSample;
+  const handleCopy = (overrideText?: string) => {
+    const textToCopy = overrideText ?? activeSample;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         void navigator.clipboard.writeText(textToCopy);
       }
     } catch {
-      // Clipboard may be unavailable in restricted or non-secure contexts
+      // Clipboard may be unavailable in restricted contexts
     }
     setCopied(true);
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
@@ -255,6 +293,21 @@ export function AppPreview({ locale }: AppPreviewProps) {
     }, 3400);
   };
 
+  const handleCloudLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      !onNavigate ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
+      return;
+    }
+    event.preventDefault();
+    onNavigate(getLocalizedPath(locale, 'cloud'));
+  };
+
   const isActivelyStreaming = isRecording && !isSettled && !isFadingOut;
   const committedCount =
     reducedMotion || !isActivelyStreaming
@@ -267,12 +320,24 @@ export function AppPreview({ locale }: AppPreviewProps) {
   );
   const timerDisplay = formatTimer(elapsedSeconds);
   const showReadyState = !isRecording || isSettled;
+  const activeModeIndex = PREVIEW_MODES.indexOf(device);
+  const cloudHref = getLocalizedPath(locale, 'cloud');
 
   const historyItems = [
     { title: t(locale, 'preview.history1.title'), time: t(locale, 'preview.history1.time') },
     { title: t(locale, 'preview.history2.title'), time: t(locale, 'preview.history2.time') },
     { title: t(locale, 'preview.history3.title'), time: t(locale, 'preview.history3.time') },
   ];
+
+  const apiResponseJson = JSON.stringify(
+    {
+      model: 'komz-max-v4',
+      language: 'br',
+      text: words.slice(0, visibleCount).join(' '),
+    },
+    null,
+    2
+  );
 
   const renderTranscript = (textSizeClass: string, minHeightClass: string) => (
     <p
@@ -307,11 +372,36 @@ export function AppPreview({ locale }: AppPreviewProps) {
     </p>
   );
 
-  const renderVuMeter = (bars: typeof DESKTOP_VU_BARS | typeof PHONE_VU_BARS) => (
+  const renderSampleChips = (compact = false) => (
     <div
-      aria-hidden="true"
-      className="flex h-11 items-center justify-center gap-[5px]"
+      role="group"
+      aria-label={t(locale, 'preview.samplesAria')}
+      className={`flex flex-wrap items-center gap-1.5 ${compact ? 'mt-2' : 'mt-3.5'}`}
     >
+      {sampleItems.map((item, idx) => {
+        const active = idx === sampleIndex;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            data-preview-sample={item.id}
+            aria-pressed={active}
+            onClick={() => handleSelectSample(idx)}
+            className={`cursor-pointer rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-all ${
+              active
+                ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)] ring-1 ring-[var(--signature)]/35'
+                : 'bg-[var(--surface-variant)] text-[var(--text-secondary)] hover:bg-[var(--surface-pressed)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {item.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderVuMeter = (bars: typeof DESKTOP_VU_BARS | typeof PHONE_VU_BARS) => (
+    <div aria-hidden="true" className="flex h-11 items-center justify-center gap-[5px]">
       {bars.map((bar, index) => {
         const animateBar = isActivelyStreaming && !reducedMotion;
         const style: CSSProperties = {
@@ -347,51 +437,65 @@ export function AppPreview({ locale }: AppPreviewProps) {
       data-preview-mode={device}
       data-recording={isRecording ? 'true' : 'false'}
     >
-      {/* Clear Computer / Phone switcher */}
-      <div className="mb-3.5 flex justify-center">
+      {/* Clean 3-mode switcher with sliding indicator pill */}
+      <div className="mb-4 flex justify-center">
         <div
           role="tablist"
           aria-label={t(locale, 'preview.ariaLabel')}
-          className="inline-flex items-center gap-0.5 rounded-full border border-white/25 bg-black/30 p-1 text-[13px] font-medium text-white backdrop-blur-md"
+          className="relative grid grid-cols-3 rounded-full border border-white/25 bg-black/32 p-1 text-[12.5px] font-medium text-white shadow-[var(--shadow-sm)] backdrop-blur-md sm:text-[13px]"
         >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-full bg-white shadow-xs transition-transform duration-300 ease-out"
+            style={{
+              width: 'calc((100% - 8px) / 3)',
+              transform: `translateX(${activeModeIndex * 100}%)`,
+            }}
+          />
           <button
             type="button"
             role="tab"
             aria-selected={device === 'desktop'}
             onClick={() => setDevice('desktop')}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 transition-colors ${
-              device === 'desktop'
-                ? 'bg-white text-[#0A0A0B] shadow-xs'
-                : 'text-white/90 hover:text-white'
+            className={`relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 transition-colors sm:px-4 ${
+              device === 'desktop' ? 'text-[#0A0A0B]' : 'text-white/88 hover:text-white'
             }`}
           >
-            <DesktopIcon className="h-3.5 w-3.5" />
-            <span>{t(locale, 'preview.modeDesktop')}</span>
+            <DesktopIcon className="h-3.5 w-3.5 shrink-0" />
+            <span className="whitespace-nowrap">{t(locale, 'preview.modeDesktop')}</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={device === 'phone'}
             onClick={() => setDevice('phone')}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 transition-colors ${
-              device === 'phone'
-                ? 'bg-white text-[#0A0A0B] shadow-xs'
-                : 'text-white/90 hover:text-white'
+            className={`relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 transition-colors sm:px-4 ${
+              device === 'phone' ? 'text-[#0A0A0B]' : 'text-white/88 hover:text-white'
             }`}
           >
-            <PhoneIcon className="h-3.5 w-3.5" />
-            <span>{t(locale, 'preview.modePhone')}</span>
+            <PhoneIcon className="h-3.5 w-3.5 shrink-0" />
+            <span className="whitespace-nowrap">{t(locale, 'preview.modePhone')}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={device === 'api'}
+            onClick={() => setDevice('api')}
+            className={`relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 transition-colors sm:px-4 ${
+              device === 'api' ? 'text-[#0A0A0B]' : 'text-white/88 hover:text-white'
+            }`}
+          >
+            <CloudIcon className="h-3.5 w-3.5 shrink-0" />
+            <span className="whitespace-nowrap">{t(locale, 'preview.modeApi')}</span>
           </button>
         </div>
       </div>
 
       {device === 'desktop' ? (
-        /* Genuine desktop window with title bar, realistic history sidebar, live VU meter & actions */
         <div
           data-testid="desktop-preview"
-          className="overflow-hidden rounded-[22px] border border-[var(--border)] bg-[var(--bg)] shadow-[var(--shadow-lg)] sm:rounded-[26px]"
+          className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--bg)] shadow-[var(--shadow-lg)] sm:rounded-[28px]"
         >
-          {/* Discreet desktop title bar */}
           <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">
             <div className="flex items-center gap-1.5" aria-hidden="true">
               <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F56]/80" />
@@ -404,8 +508,7 @@ export function AppPreview({ locale }: AppPreviewProps) {
             <span className="w-10" aria-hidden="true" />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-[232px_1fr]">
-            {/* Left sidebar: Record, realistic everyday history, clear offline badge */}
+          <div className="grid grid-cols-1 md:grid-cols-[224px_1fr]">
             <aside className="hidden flex-col justify-between border-r border-[var(--border)] bg-[var(--surface)] p-4 md:flex">
               <div>
                 <div className="mb-4 flex items-center gap-2.5 px-1">
@@ -427,17 +530,24 @@ export function AppPreview({ locale }: AppPreviewProps) {
                   </div>
 
                   <ul className="space-y-1">
-                    {historyItems.map((item) => (
-                      <li
-                        key={item.title}
-                        className="flex items-center justify-between gap-2 rounded-[10px] px-3 py-1.5 text-[12.5px]"
-                      >
-                        <span className="truncate font-medium text-[var(--text-primary)]">
-                          {item.title}
-                        </span>
-                        <span className="shrink-0 text-[11px] text-[var(--text-secondary)]">
-                          {item.time}
-                        </span>
+                    {historyItems.map((item, idx) => (
+                      <li key={item.title}>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectSample(idx % sampleItems.length)}
+                          className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] px-3 py-1.5 text-left text-[12.5px] transition-colors ${
+                            idx === sampleIndex
+                              ? 'bg-[var(--signature-subtle)]/65 text-[var(--text-primary)]'
+                              : 'hover:bg-[var(--surface-variant)]'
+                          }`}
+                        >
+                          <span className="truncate font-medium text-[var(--text-primary)]">
+                            {item.title}
+                          </span>
+                          <span className="shrink-0 text-[11px] text-[var(--text-secondary)]">
+                            {item.time}
+                          </span>
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -450,10 +560,8 @@ export function AppPreview({ locale }: AppPreviewProps) {
               </div>
             </aside>
 
-            {/* Main dictation canvas */}
-            <div className="flex min-h-[328px] flex-col justify-between bg-[var(--bg)] p-5 sm:p-7">
+            <div className="flex min-h-[332px] flex-col justify-between bg-[var(--bg)] p-5 sm:p-7">
               <div>
-                {/* Clear status banner */}
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
                   <div
                     role="status"
@@ -490,14 +598,14 @@ export function AppPreview({ locale }: AppPreviewProps) {
                   </span>
                 </div>
 
-                {/* Fluid word-by-word dictation text with stable reserved height */}
-                <div className="mt-5">
-                  {renderTranscript('text-[19px] sm:text-[21px]', 'min-h-[104px] sm:min-h-[98px]')}
+                {renderSampleChips(false)}
+
+                <div className="mt-4">
+                  {renderTranscript('text-[19px] sm:text-[21px]', 'min-h-[100px] sm:min-h-[92px]')}
                 </div>
               </div>
 
               <div>
-                {/* Lively organic VU meter */}
                 <div className="my-2">{renderVuMeter(DESKTOP_VU_BARS)}</div>
 
                 {noticeText && (
@@ -506,7 +614,6 @@ export function AppPreview({ locale }: AppPreviewProps) {
                   </p>
                 )}
 
-                {/* Concrete everyday action buttons */}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--border)] pt-4">
                   <button
                     type="button"
@@ -533,7 +640,7 @@ export function AppPreview({ locale }: AppPreviewProps) {
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={handleCopy}
+                      onClick={() => handleCopy()}
                       data-testid="preview-copy-button"
                       className={`inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-semibold transition-colors active:scale-[0.98] ${
                         copied
@@ -569,13 +676,11 @@ export function AppPreview({ locale }: AppPreviewProps) {
             </div>
           </div>
         </div>
-      ) : (
-        /* Authentic centered smartphone frame with clear status bar, generous text & big round mic/stop orb */
+      ) : device === 'phone' ? (
         <div
           data-testid="phone-preview"
-          className="mx-auto w-full max-w-[336px] overflow-hidden rounded-[44px] border-[6px] border-[var(--device-bezel)] bg-[var(--bg)] shadow-[var(--shadow-lg)] ring-1 ring-black/10"
+          className="mx-auto w-full max-w-[340px] overflow-hidden rounded-[44px] border-[6px] border-[var(--device-bezel)] bg-[var(--bg)] shadow-[var(--shadow-lg)] ring-1 ring-black/10"
         >
-          {/* Smartphone top status bar with speaker pill */}
           <div className="flex items-center justify-between px-5 pt-3 pb-2 text-[11.5px] font-semibold text-[var(--text-primary)]">
             <span className="tabular-nums">09:41</span>
             <span
@@ -591,7 +696,6 @@ export function AppPreview({ locale }: AppPreviewProps) {
             </span>
           </div>
 
-          {/* Mobile app header */}
           <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-2.5">
             <div className="flex items-center gap-2">
               <KomzMark size={24} />
@@ -605,14 +709,12 @@ export function AppPreview({ locale }: AppPreviewProps) {
             </span>
           </div>
 
-          {/* Mobile live dictation workspace */}
-          <div className="flex min-h-[372px] flex-col justify-between px-5 pt-4 pb-3">
+          <div className="flex min-h-[380px] flex-col justify-between px-5 pt-4 pb-3">
             <div>
-              {/* Recording / Ready status */}
               <div
                 role="status"
                 aria-live="polite"
-                className="mb-3 inline-flex items-center gap-2 text-[12.5px] font-semibold text-[var(--text-primary)]"
+                className="mb-2 inline-flex items-center gap-2 text-[12.5px] font-semibold text-[var(--text-primary)]"
               >
                 {showReadyState ? (
                   <>
@@ -638,8 +740,9 @@ export function AppPreview({ locale }: AppPreviewProps) {
                 )}
               </div>
 
-              {/* Generous, easy-to-read dictation text with stable reserved height */}
-              {renderTranscript('text-[18px]', 'min-h-[146px]')}
+              {renderSampleChips(true)}
+
+              <div className="mt-3">{renderTranscript('text-[17.5px]', 'min-h-[130px]')}</div>
             </div>
 
             <div>
@@ -649,11 +752,10 @@ export function AppPreview({ locale }: AppPreviewProps) {
                 </p>
               )}
 
-              {/* Simple 3-button action bar */}
               <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
-                  onClick={handleCopy}
+                  onClick={() => handleCopy()}
                   data-testid="preview-copy-button"
                   className={`inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-[14px] px-2.5 py-2 text-[12.5px] font-semibold transition-colors active:scale-[0.98] ${
                     copied
@@ -694,7 +796,6 @@ export function AppPreview({ locale }: AppPreviewProps) {
                 </button>
               </div>
 
-              {/* Centered wave + unmistakable big round Mic/Stop button */}
               <div className="mt-4 flex flex-col items-center gap-2.5">
                 {renderVuMeter(PHONE_VU_BARS)}
 
@@ -740,9 +841,124 @@ export function AppPreview({ locale }: AppPreviewProps) {
             </div>
           </div>
 
-          {/* Home indicator */}
           <div className="flex justify-center pt-1 pb-2.5" aria-hidden="true">
             <span className="h-1 w-28 rounded-full bg-[var(--text-secondary)]/30" />
+          </div>
+        </div>
+      ) : (
+        /* Clean, minimalist 3-line Cloud API preview */
+        <div
+          data-testid="api-preview"
+          className="overflow-hidden rounded-[24px] border border-[#272930] bg-[#111317] text-white shadow-[var(--shadow-lg)] sm:rounded-[28px]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.03] px-5 py-3">
+            <div className="flex items-center gap-2">
+              <TerminalCodeIcon className="h-4 w-4 text-[#5fd4c4]" />
+              <code className="font-mono text-[12.5px] font-semibold text-white/90">
+                api.komz.bzh/v1
+              </code>
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0e3330] px-3 py-1 text-[11.5px] font-semibold text-[#99e6d8]">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#5fd4c4]" />
+              <span>{t(locale, 'preview.apiFreeNote')}</span>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 divide-y divide-white/10 md:grid-cols-2 md:divide-x md:divide-y-0">
+            <div className="flex flex-col justify-between p-5 sm:p-6">
+              <div>
+                <p className="text-[11px] font-semibold tracking-[0.06em] text-[#5fd4c4] uppercase">
+                  {t(locale, 'preview.apiRequestLabel')}
+                </p>
+
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {sampleItems.map((item, idx) => {
+                    const active = idx === sampleIndex;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        data-preview-sample={item.id}
+                        aria-pressed={active}
+                        onClick={() => handleSelectSample(idx)}
+                        className={`cursor-pointer rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                          active
+                            ? 'bg-[#5fd4c4] text-[#06211e] font-semibold'
+                            : 'bg-white/8 text-white/75 hover:bg-white/15 hover:text-white'
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <pre className="mt-4 overflow-x-auto rounded-[16px] border border-white/10 bg-black/35 p-4 font-mono text-[12.5px] leading-[1.68] text-[#d9f2ee]">
+                  <code>{`client = OpenAI(base_url="https://api.komz.bzh/v1")
+res = client.audio.transcriptions.create(
+  model="komz-max-v4",
+  file=open("${activeSampleItem.file}", "rb"),
+)`}</code>
+                </pre>
+              </div>
+
+              <div className="mt-4 flex items-center justify-end pt-1">
+                <a
+                  href={cloudHref}
+                  onClick={handleCloudLinkClick}
+                  className="group inline-flex items-center gap-1 text-[13px] font-semibold text-[#5fd4c4] hover:underline"
+                >
+                  <span>{t(locale, 'preview.apiCta')}</span>
+                  <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                </a>
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between bg-white/[0.015] p-5 sm:p-6">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold tracking-[0.06em] text-white/60 uppercase">
+                    {t(locale, 'preview.apiResponseLabel')}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(apiResponseJson)}
+                    data-testid="preview-copy-button"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-3 py-1 text-[11.5px] font-semibold text-white transition-colors hover:bg-white/16"
+                  >
+                    {copied ? (
+                      <>
+                        <CheckIcon className="h-3.5 w-3.5 text-[#5fd4c4]" />
+                        <span>{t(locale, 'preview.actionCopied')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <CopyIcon className="h-3.5 w-3.5 text-white/75" />
+                        <span>{t(locale, 'preview.actionCopyMobile')}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <pre
+                  data-testid="preview-transcript"
+                  className="mt-4 min-h-[152px] overflow-x-auto rounded-[16px] border border-white/10 bg-black/45 p-4 font-mono text-[12.5px] leading-[1.68] whitespace-pre-wrap text-[#e8f5f3]"
+                >
+                  <code>{apiResponseJson}</code>
+                </pre>
+              </div>
+
+              <div className="mt-4 flex items-center justify-end border-t border-white/10 pt-3">
+                <button
+                  type="button"
+                  onClick={handleToggleRecording}
+                  data-testid="preview-record-toggle"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[12px] font-semibold text-white transition-colors hover:bg-white/20"
+                >
+                  {isRecording ? t(locale, 'preview.actionStop') : t(locale, 'preview.actionSpeak')}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

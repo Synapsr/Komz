@@ -43,7 +43,7 @@ export function Hero({
         <SkySurface
           theme={theme}
           maxFps={15}
-          className="rounded-[28px] shadow-[var(--shadow-lg)] sm:rounded-[35px]"
+          className="land-sky-in rounded-[28px] shadow-[var(--shadow-lg)] sm:rounded-[35px]"
         >
           <SiteHeader
             locale={locale}
@@ -54,20 +54,20 @@ export function Hero({
             onNavigate={onNavigate}
           />
 
-          {/* Hero headline, subtitle & actions */}
-          <div className="mx-auto max-w-[780px] px-5 pt-14 pb-40 text-center sm:px-8 sm:pt-20 sm:pb-52">
-            <h1 className="mx-auto max-w-[720px] text-[38px] leading-[1.08] font-semibold tracking-[-0.036em] text-white sm:text-[56px] md:text-[64px]">
+          {/* Hero headline, subtitle & actions with Sondine-style staggered cascade */}
+          <div className="mx-auto max-w-[820px] px-5 pt-14 pb-44 text-center sm:px-8 sm:pt-20 sm:pb-56">
+            <h1 className="land-rise land-delay-1 mx-auto max-w-[740px] text-[38px] leading-[1.06] font-semibold tracking-[-0.038em] text-white sm:text-[58px] md:text-[66px]">
               {t(locale, 'hero.titleBefore')}
               <SkyWord theme={theme}>{t(locale, 'hero.titleHighlight')}</SkyWord>
               {t(locale, 'hero.titleAfter')}
             </h1>
 
-            <p className="mx-auto mt-5 max-w-[600px] text-[17px] leading-[1.55] font-normal text-white/90 sm:mt-6 sm:text-[20px]">
+            <p className="land-rise land-delay-2 mx-auto mt-5 max-w-[600px] text-[17px] leading-[1.58] font-normal text-white/90 sm:mt-6 sm:text-[20px]">
               {t(locale, 'hero.subtitle')}
             </p>
 
             {/* Primary CTA with sky-glow + Secondary glass GitHub CTA with star-pop */}
-            <div className="mt-8 flex flex-col items-center justify-center gap-3.5 sm:mt-9 sm:flex-row">
+            <div className="land-rise land-delay-3 mt-8 flex flex-col items-center justify-center gap-3.5 sm:mt-10 sm:flex-row">
               <span className="sky-glow w-full sm:w-auto">
                 <span aria-hidden="true" className="sky-glow-ring" />
                 <a
@@ -93,15 +93,15 @@ export function Hero({
               </a>
             </div>
 
-            <p className="mt-6 text-[13px] font-medium tracking-[0.005em] text-white/80">
+            <p className="land-rise land-delay-4 mt-6 text-[13px] font-medium tracking-[0.005em] text-white/80">
               {t(locale, 'hero.facts')}
             </p>
           </div>
         </SkySurface>
 
-        {/* Floating Komz app window overlapping the Hero bottom edge */}
-        <div className="relative z-20 -mt-32 px-4 sm:-mt-44 sm:px-8">
-          <AppPreview locale={locale} />
+        {/* Floating interactive Komz showcase overlapping the Hero bottom edge */}
+        <div className="land-rise land-delay-4 relative z-20 -mt-36 px-3 sm:-mt-48 sm:px-8">
+          <AppPreview locale={locale} onNavigate={onNavigate} />
         </div>
       </div>
     </section>

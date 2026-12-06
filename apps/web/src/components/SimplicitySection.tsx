@@ -29,7 +29,7 @@ export function SimplicitySection({ locale }: SimplicitySectionProps) {
       aria-labelledby="simplicity-heading"
       className="mx-auto max-w-[1060px] px-6 pt-20 pb-14 sm:pt-28 sm:pb-20"
     >
-      <div className="max-w-[620px]">
+      <div data-reveal="" className="max-w-[620px]">
         <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
           {t(locale, 'simplicity.eyebrow')}
         </p>
@@ -42,12 +42,14 @@ export function SimplicitySection({ locale }: SimplicitySectionProps) {
       </div>
 
       <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-6">
-        {pillars.map((pillar) => {
+        {pillars.map((pillar, idx) => {
           const Icon = pillar.icon;
           return (
             <article
               key={pillar.title}
-              className="rounded-[24px] bg-[var(--surface-variant)] p-7 transition-colors"
+              data-reveal=""
+              data-reveal-delay={String(idx + 1)}
+              className="komz-card-hover rounded-[24px] bg-[var(--surface-variant)] p-7 transition-colors"
             >
               <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-[var(--signature)]">
                 <Icon className="h-5 w-5" />

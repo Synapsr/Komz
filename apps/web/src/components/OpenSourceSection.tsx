@@ -55,7 +55,7 @@ export function OpenSourceSection({ locale, onNavigate }: OpenSourceSectionProps
       aria-labelledby="open-source-heading"
       className="mx-auto max-w-[1060px] scroll-mt-10 px-6 py-14 sm:py-20"
     >
-      <div className="relative overflow-hidden rounded-[28px] bg-[var(--surface-variant)] p-7 sm:p-10 md:p-12">
+      <div data-reveal="" className="relative overflow-hidden rounded-[28px] bg-[var(--surface-variant)] p-7 sm:p-10 md:p-12">
         {/* Subtle Breton sea-glass ambient glow in the top-right corner */}
         <div
           aria-hidden="true"

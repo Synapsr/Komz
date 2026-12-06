@@ -1,8 +1,8 @@
 import type { MouseEvent } from 'react';
-import { SUPPORTED_LOCALES, t, type Locale } from '../i18n/translations';
+import { LINKS, SUPPORTED_LOCALES, t, type Locale } from '../i18n/translations';
 import { getLocalizedPath, type AppRoute } from '../lib/router';
 import type { ThemeMode } from '../lib/theme';
-import { MoonIcon, SunIcon } from './Icons';
+import { ArrowUpRightIcon, MoonIcon, SunIcon } from './Icons';
 import { KomzMark } from './KomzLogo';
 
 const LOCALE_TITLES: Record<Locale, string> = {
@@ -128,6 +128,16 @@ export function SiteHeader({
           className="hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white xl:inline-flex"
         >
           {t(locale, 'nav.about')}
+        </a>
+
+        <a
+          href={LINKS.cloudConsole}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group hidden whitespace-nowrap items-center gap-1 rounded-full border border-white/25 bg-white/14 px-3.5 py-1.5 text-[13.5px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/24 lg:inline-flex"
+        >
+          <span>{t(locale, 'nav.console')}</span>
+          <ArrowUpRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </a>
 
         {/* Crawlable FR · BR · EN language links with SPA navigation */}

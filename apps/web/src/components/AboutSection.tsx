@@ -47,7 +47,7 @@ export function AboutSection({ locale }: AboutSectionProps) {
       aria-labelledby="about-heading"
       className="mx-auto max-w-[1060px] scroll-mt-10 px-6 py-14 sm:py-20"
     >
-      <div className="max-w-[660px]">
+      <div data-reveal="" className="max-w-[660px]">
         <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
           {t(locale, 'about.eyebrow')}
         </p>
@@ -63,10 +63,12 @@ export function AboutSection({ locale }: AboutSectionProps) {
       </div>
 
       <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
-        {organizations.map((org) => (
+        {organizations.map((org, idx) => (
           <article
             key={org.id}
-            className="flex flex-col justify-between rounded-[24px] bg-[var(--surface-variant)] p-7 transition-colors"
+            data-reveal=""
+            data-reveal-delay={String(idx + 1)}
+            className="komz-card-hover flex flex-col justify-between rounded-[24px] bg-[var(--surface-variant)] p-7 transition-colors"
           >
             <div>
               <a

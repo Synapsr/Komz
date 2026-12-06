@@ -285,7 +285,7 @@ export function ModelsPage({
             theme={theme}
             maxFps={15}
             initialTime={3.2}
-            className="rounded-[28px] shadow-[var(--shadow-lg)] sm:rounded-[35px]"
+            className="land-sky-in rounded-[28px] shadow-[var(--shadow-lg)] sm:rounded-[35px]"
           >
             <SiteHeader
               locale={locale}
@@ -297,21 +297,21 @@ export function ModelsPage({
             />
 
             <div className="mx-auto max-w-[860px] px-5 pt-12 pb-12 text-center sm:px-8 sm:pt-18 sm:pb-16">
-              <p className="inline-flex items-center gap-2 rounded-full border border-white/22 bg-black/15 px-3.5 py-1 text-[11px] font-semibold tracking-[0.09em] text-white/90 uppercase backdrop-blur-md sm:text-[12px]">
+              <p className="land-rise inline-flex items-center gap-2 rounded-full border border-white/22 bg-black/15 px-3.5 py-1 text-[11px] font-semibold tracking-[0.09em] text-white/90 uppercase backdrop-blur-md sm:text-[12px]">
                 {t(locale, 'models.hero.eyebrow')}
               </p>
 
-              <h1 className="mx-auto mt-5 max-w-[760px] text-[36px] leading-[1.08] font-semibold tracking-[-0.036em] text-white sm:text-[54px] md:text-[62px]">
+              <h1 className="land-rise land-delay-1 mx-auto mt-5 max-w-[760px] text-[36px] leading-[1.08] font-semibold tracking-[-0.036em] text-white sm:text-[54px] md:text-[62px]">
                 {t(locale, 'models.hero.titleBefore')}
                 <SkyWord theme={theme}>{t(locale, 'models.hero.titleHighlight')}</SkyWord>
                 {t(locale, 'models.hero.titleAfter')}
               </h1>
 
-              <p className="mx-auto mt-5 max-w-[640px] text-[16px] leading-[1.58] text-white/90 sm:mt-6 sm:text-[19px]">
+              <p className="land-rise land-delay-2 mx-auto mt-5 max-w-[640px] text-[16px] leading-[1.58] text-white/90 sm:mt-6 sm:text-[19px]">
                 {t(locale, 'models.hero.subtitle')}
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+              <div className="land-rise land-delay-3 mt-7 flex flex-wrap items-center justify-center gap-3">
                 <a
                   href={HUGGINGFACE_COLLECTION_URL}
                   target="_blank"
@@ -324,7 +324,7 @@ export function ModelsPage({
               </div>
 
               {/* 3 headline proof points in a clean frosted-glass bar */}
-              <div className="mx-auto mt-8 grid max-w-[820px] grid-cols-1 divide-y divide-white/15 rounded-[22px] border border-white/20 bg-black/18 backdrop-blur-md sm:mt-10 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              <div className="land-rise land-delay-4 mx-auto mt-8 grid max-w-[820px] grid-cols-1 divide-y divide-white/15 rounded-[22px] border border-white/20 bg-black/18 backdrop-blur-md sm:mt-10 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                 {heroStats.map((stat) => (
                   <div key={stat.id} className="px-5 py-4 sm:px-6 sm:py-5">
                     <p className="text-[22px] leading-[1.15] font-semibold tracking-[-0.028em] text-white tabular-nums sm:text-[26px]">
@@ -347,7 +347,7 @@ export function ModelsPage({
         aria-labelledby="lineup-heading"
         className="mx-auto max-w-[1060px] px-5 pt-12 pb-10 sm:px-6 sm:pt-20 sm:pb-16"
       >
-        <div className="max-w-[680px]">
+        <div data-reveal="" className="max-w-[680px]">
           <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
             {t(locale, 'models.lineup.eyebrow')}
           </p>
@@ -363,14 +363,16 @@ export function ModelsPage({
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-5 sm:mt-10 lg:grid-cols-3 lg:gap-6">
-          {lineupCards.map((card) => {
+          {lineupCards.map((card, cardIdx) => {
             const Icon = card.icon;
             const { spec } = card;
             return (
               <article
                 key={spec.id}
                 data-model-card={spec.id}
-                className={`flex flex-col justify-between rounded-[26px] p-5 sm:p-7 ${
+                data-reveal=""
+                data-reveal-delay={String(cardIdx + 1)}
+                className={`komz-card-hover flex flex-col justify-between rounded-[26px] p-5 sm:p-7 ${
                   spec.featured
                     ? 'bg-[var(--surface)] shadow-[var(--shadow-md)] ring-2 ring-[var(--signature)]'
                     : 'bg-[var(--surface-variant)]'
@@ -965,7 +967,7 @@ export function ModelsPage({
         aria-labelledby="roadmap-heading"
         className="mx-auto max-w-[1060px] px-5 py-10 sm:px-6 sm:py-16"
       >
-        <div className="max-w-[680px]">
+        <div data-reveal="" className="max-w-[680px]">
           <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
             {t(locale, 'models.roadmap.eyebrow')}
           </p>

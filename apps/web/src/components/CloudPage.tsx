@@ -3,6 +3,7 @@ import { CATALOG_METRICS, LINEUP_SPECS } from '../data/modelsData';
 import { LINKS, t, type Locale } from '../i18n/translations';
 import { getLocalizedPath, scrollToTarget, type AppRoute } from '../lib/router';
 import type { ThemeMode } from '../lib/theme';
+import { useReveal } from '../lib/useReveal';
 import {
   ArrowRightIcon,
   ArrowUpRightIcon,
@@ -32,9 +33,12 @@ export interface CloudPageProps {
 }
 
 type CodeTabId = 'curl' | 'python' | 'javascript';
-type AccessProfile = 'open_source' | 'non_commercial' | 'commercial';
-type CloudModelChoice = 'komz-max-v4' | 'komz-mini-v4' | 'komz-pro-v4' | 'komz-tts';
-type SubmitState = 'idle' | 'submitting' | 'success' | 'fallback';
+type AccessUsageType = 'open_source' | 'non_commercial' | 'commercial';
+type CloudModelChoice = 'komz-max-v4' | 'komz-mini-v4' | 'komz-pro-v4' | 'komz-tts-v1';
+type SubmitState = 'idle' | 'submitting' | 'success' | 'error' | 'fallback';
+
+const CODE_TAB_IDS: readonly CodeTabId[] = ['curl', 'python', 'javascript'] as const;
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 const API_BASE_URL = (import.meta.env.VITE_KOMZ_API_URL || LINKS.cloudApi).replace(/\/+$/, '');
 
@@ -64,6 +68,76 @@ const res = await fetch("https://api.komz.bzh/v1/audio/transcriptions", {
 const { text } = await res.json();`,
 };
 
+/**
+ * Normalize and validate an optional project URL.
+ * Prefixes `https://` automatically when the user omits the scheme (e.g. `github.com/org/repo`).
+ */
+export function normalizeProjectUrl(raw: string): { value: string | null; valid: boolean } {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { value: null, valid: true };
+  }
+  if (/\s/.test(trimmed)) {
+    return { value: null, valid: false };
+  }
+
+  let candidate = trimmed;
+  if (!/^https?:\/\//i.test(candidate)) {
+    // Reject non-http(s) explicit schemes like ftp:// or javascript:
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(candidate)) {
+      return { value: null, valid: false };
+    }
+    candidate = `https://${candidate}`;
+  }
+
+  try {
+    const parsed = new URL(candidate);
+    if (
+      (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
+      !parsed.hostname ||
+      !parsed.hostname.includes('.')
+    ) {
+      return { value: null, valid: false };
+    }
+    return { value: candidate, valid: true };
+  } catch {
+    return { value: null, valid: false };
+  }
+}
+
+function parseExpectedMinutes(raw: string): { value: number | null; valid: boolean } {
+  const trimmed = raw.trim();
+  if (!trimmed) return { value: null, valid: true };
+  if (!/^\d+$/.test(trimmed)) return { value: null, valid: false };
+  const parsed = Number.parseInt(trimmed, 10);
+  if (!Number.isFinite(parsed) || parsed < 1 || parsed > 10_000_000) {
+    return { value: null, valid: false };
+  }
+  return { value: parsed, valid: true };
+}
+
+async function extractApiErrorMessage(response: Response): Promise<string | null> {
+  try {
+    const data = (await response.json()) as {
+      error?: { message?: unknown };
+      detail?: unknown;
+      message?: unknown;
+    };
+    if (typeof data?.error?.message === 'string' && data.error.message.trim()) {
+      return data.error.message.trim();
+    }
+    if (typeof data?.message === 'string' && data.message.trim()) {
+      return data.message.trim();
+    }
+    if (typeof data?.detail === 'string' && data.detail.trim()) {
+      return data.detail.trim();
+    }
+  } catch {
+    // Ignore non-JSON error bodies
+  }
+  return null;
+}
+
 function buildMailtoHref(params: {
   locale: Locale;
   profileLabel: string;
@@ -72,22 +146,26 @@ function buildMailtoHref(params: {
   organization: string;
   projectUrl: string;
   models: readonly string[];
-  message: string;
+  expectedMonthlyMinutes: string;
+  notes: string;
 }): string {
   const subject = t(params.locale, 'cloud.form.mailtoSubject', {
     profile: params.profileLabel,
     org: params.organization || params.name || 'Komz',
   });
   const bodyLines = [
-    `Profile: ${params.profileLabel}`,
+    `Usage type: ${params.profileLabel}`,
     `Name: ${params.name}`,
     `Email: ${params.email}`,
-    `Organization / Project: ${params.organization}`,
+    ...(params.organization ? [`Organization / Project: ${params.organization}`] : []),
     ...(params.projectUrl ? [`URL: ${params.projectUrl}`] : []),
     `Models: ${params.models.join(', ') || 'komz-max-v4'}`,
+    ...(params.expectedMonthlyMinutes
+      ? [`Expected monthly minutes: ${params.expectedMonthlyMinutes}`]
+      : []),
     '',
-    'Message / Estimated volume:',
-    params.message || '-',
+    'Notes:',
+    params.notes || '-',
   ];
   return `mailto:contact@synapsr.io?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
     bodyLines.join('\n')
@@ -105,22 +183,25 @@ export function CloudPage({
   const [activeCodeTab, setActiveCodeTab] = useState<CodeTabId>('curl');
   const [copiedCode, setCopiedCode] = useState(false);
 
-  const [profile, setProfile] = useState<AccessProfile>('open_source');
+  const [usageType, setUsageType] = useState<AccessUsageType>('open_source');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [organization, setOrganization] = useState('');
   const [projectUrl, setProjectUrl] = useState('');
+  const [expectedMonthlyMinutes, setExpectedMonthlyMinutes] = useState('');
   const [selectedModels, setSelectedModels] = useState<CloudModelChoice[]>([
     'komz-max-v4',
     'komz-mini-v4',
   ]);
-  const [message, setMessage] = useState('');
-  const [validationError, setValidationError] = useState(false);
+  const [notes, setNotes] = useState('');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
 
+  const pageRef = useReveal<HTMLDivElement>([locale]);
   const formIdPrefix = useId();
   const modelsHref = getLocalizedPath(locale, 'models');
   const requestHref = getLocalizedPath(locale, 'cloud', '#request-access');
+  const activeCodeTabIndex = CODE_TAB_IDS.indexOf(activeCodeTab);
 
   const handleInternalClick = (target: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (
@@ -136,10 +217,11 @@ export function CloudPage({
     onNavigate(target);
   };
 
-  const handleSelectPlanAndScroll = (nextProfile: AccessProfile) => () => {
-    setProfile(nextProfile);
-    if (submitState === 'success' || submitState === 'fallback') {
+  const handleSelectPlanAndScroll = (nextUsage: AccessUsageType) => () => {
+    setUsageType(nextUsage);
+    if (submitState === 'success' || submitState === 'fallback' || submitState === 'error') {
       setSubmitState('idle');
+      setErrorMessage(null);
     }
     scrollToTarget('#request-access');
   };
@@ -162,10 +244,19 @@ export function CloudPage({
     setSelectedModels((prev) =>
       prev.includes(modelId) ? prev.filter((item) => item !== modelId) : [...prev, modelId]
     );
+    if (errorMessage) {
+      setErrorMessage(null);
+      if (submitState === 'error') setSubmitState('idle');
+    }
+  };
+
+  const clearInlineError = () => {
+    if (errorMessage) setErrorMessage(null);
+    if (submitState === 'error') setSubmitState('idle');
   };
 
   const profileOptions: ReadonlyArray<{
-    id: AccessProfile;
+    id: AccessUsageType;
     label: string;
     hint: string;
   }> = [
@@ -187,8 +278,10 @@ export function CloudPage({
   ];
 
   const currentProfileLabel =
-    profileOptions.find((option) => option.id === profile)?.label ??
+    profileOptions.find((option) => option.id === usageType)?.label ??
     t(locale, 'cloud.form.profile.openSource');
+
+  const normalizedUrlForMailto = normalizeProjectUrl(projectUrl).value ?? projectUrl.trim();
 
   const mailtoFallbackHref = buildMailtoHref({
     locale,
@@ -196,23 +289,62 @@ export function CloudPage({
     name: name.trim(),
     email: email.trim(),
     organization: organization.trim(),
-    projectUrl: projectUrl.trim(),
+    projectUrl: normalizedUrlForMailto,
     models: selectedModels,
-    message: message.trim(),
+    expectedMonthlyMinutes: expectedMonthlyMinutes.trim(),
+    notes: notes.trim(),
   });
 
   const submitAccessRequest = async () => {
     const trimmedName = name.trim();
-    const trimmedEmail = email.trim();
+    const trimmedEmail = email.trim().toLowerCase();
     const trimmedOrg = organization.trim();
+    const trimmedNotes = notes.trim();
 
-    if (!trimmedName || !trimmedEmail || !trimmedEmail.includes('@') || !trimmedOrg) {
-      setValidationError(true);
+    if (trimmedName.length < 2 || !EMAIL_RE.test(trimmedEmail)) {
+      setErrorMessage(t(locale, 'cloud.form.validationError'));
+      setSubmitState('error');
       return;
     }
 
-    setValidationError(false);
+    const urlCheck = normalizeProjectUrl(projectUrl);
+    if (!urlCheck.valid) {
+      setErrorMessage(t(locale, 'cloud.form.urlInvalidError'));
+      setSubmitState('error');
+      return;
+    }
+
+    const minutesCheck = parseExpectedMinutes(expectedMonthlyMinutes);
+    if (!minutesCheck.valid) {
+      setErrorMessage(t(locale, 'cloud.form.minutesInvalidError'));
+      setSubmitState('error');
+      return;
+    }
+
+    if (selectedModels.length === 0) {
+      setErrorMessage(t(locale, 'cloud.form.modelsRequiredError'));
+      setSubmitState('error');
+      return;
+    }
+
+    // Reflect normalized URL in the input if scheme was auto-prefixed
+    if (urlCheck.value && urlCheck.value !== projectUrl.trim()) {
+      setProjectUrl(urlCheck.value);
+    }
+
+    setErrorMessage(null);
     setSubmitState('submitting');
+
+    const payload = {
+      name: trimmedName,
+      email: trimmedEmail,
+      organization: trimmedOrg || null,
+      project_url: urlCheck.value,
+      usage_type: usageType,
+      models: selectedModels,
+      expected_monthly_minutes: minutesCheck.value,
+      notes: trimmedNotes || null,
+    };
 
     try {
       const response = await fetch(`${API_BASE_URL}/v1/access-requests`, {
@@ -221,24 +353,35 @@ export function CloudPage({
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify({
-          profile,
-          name: trimmedName,
-          email: trimmedEmail,
-          organization: trimmedOrg,
-          projectUrl: projectUrl.trim() || undefined,
-          models: selectedModels,
-          message: message.trim() || undefined,
-          locale,
-        }),
+        body: JSON.stringify(payload),
       });
 
-      if (response.ok) {
+      if (response.status === 201 || response.ok) {
         setSubmitState('success');
-      } else {
-        setSubmitState('fallback');
+        return;
       }
+
+      if (
+        response.status === 400 ||
+        response.status === 422 ||
+        response.status === 429 ||
+        (response.status >= 400 && response.status < 500)
+      ) {
+        const apiMessage = await extractApiErrorMessage(response);
+        setErrorMessage(
+          apiMessage ??
+            (response.status === 429
+              ? t(locale, 'cloud.form.rateLimitError')
+              : t(locale, 'cloud.form.validationError'))
+        );
+        setSubmitState('error');
+        return;
+      }
+
+      // 5xx server error -> show mailto fallback
+      setSubmitState('fallback');
     } catch {
+      // Real network failure -> show mailto fallback
       setSubmitState('fallback');
     }
   };
@@ -315,7 +458,7 @@ export function CloudPage({
       ],
     },
     {
-      id: '/v1/audio/speech',
+      id: 'komz-tts-v1 · /v1/audio/speech',
       name: t(locale, 'cloud.models.tts.name'),
       icon: SpeakerWaveIcon,
       available: false,
@@ -340,11 +483,11 @@ export function CloudPage({
     { id: 'komz-max-v4', label: LINEUP_SPECS.max.name },
     { id: 'komz-mini-v4', label: LINEUP_SPECS.mini.name },
     { id: 'komz-pro-v4', label: LINEUP_SPECS.pro.name },
-    { id: 'komz-tts', label: t(locale, 'cloud.form.modelTts') },
+    { id: 'komz-tts-v1', label: t(locale, 'cloud.form.modelTts') },
   ];
 
   return (
-    <>
+    <div ref={pageRef}>
       {/* Hero panel */}
       <section className="px-3 pt-3 sm:px-5 sm:pt-5 lg:px-7 lg:pt-6">
         <div className="relative mx-auto max-w-[1280px]">
@@ -352,7 +495,7 @@ export function CloudPage({
             theme={theme}
             maxFps={15}
             initialTime={5.1}
-            className="rounded-[28px] shadow-[var(--shadow-lg)] sm:rounded-[35px]"
+            className="land-sky-in rounded-[28px] shadow-[var(--shadow-lg)] sm:rounded-[35px]"
           >
             <SiteHeader
               locale={locale}
@@ -364,22 +507,22 @@ export function CloudPage({
             />
 
             <div className="mx-auto max-w-[860px] px-5 pt-12 pb-12 text-center sm:px-8 sm:pt-18 sm:pb-16">
-              <p className="inline-flex max-w-full items-center justify-center gap-2 rounded-full border border-white/22 bg-black/15 px-3.5 py-1.5 text-[11px] leading-[1.35] font-semibold tracking-[0.04em] text-white/92 backdrop-blur-md sm:text-[12px]">
+              <p className="land-rise inline-flex max-w-full items-center justify-center gap-2 rounded-full border border-white/22 bg-black/15 px-3.5 py-1.5 text-[11px] leading-[1.35] font-semibold tracking-[0.04em] text-white/92 backdrop-blur-md sm:text-[12px]">
                 <CloudIcon className="h-3.5 w-3.5 shrink-0 text-[#99e6d8]" />
                 <span>{t(locale, 'cloud.hero.badge')}</span>
               </p>
 
-              <h1 className="mx-auto mt-5 max-w-[780px] text-[34px] leading-[1.08] font-semibold tracking-[-0.036em] text-white sm:text-[54px] md:text-[62px]">
+              <h1 className="land-rise land-delay-1 mx-auto mt-5 max-w-[780px] text-[34px] leading-[1.08] font-semibold tracking-[-0.036em] text-white sm:text-[54px] md:text-[62px]">
                 {t(locale, 'cloud.hero.titleBefore')}
                 <SkyWord theme={theme}>{t(locale, 'cloud.hero.titleHighlight')}</SkyWord>
                 {t(locale, 'cloud.hero.titleAfter')}
               </h1>
 
-              <p className="mx-auto mt-5 max-w-[660px] text-[16px] leading-[1.58] text-white/90 sm:mt-6 sm:text-[19px]">
+              <p className="land-rise land-delay-2 mx-auto mt-5 max-w-[640px] text-[16px] leading-[1.58] text-white/90 sm:mt-6 sm:text-[19px]">
                 {t(locale, 'cloud.hero.subtitle')}
               </p>
 
-              <div className="mt-8 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
+              <div className="land-rise land-delay-3 mt-8 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
                 <span className="sky-glow w-full sm:w-auto">
                   <span aria-hidden="true" className="sky-glow-ring" />
                   <a
@@ -404,7 +547,7 @@ export function CloudPage({
               </div>
 
               {/* 3 headline proof points in a frosted-glass strip */}
-              <div className="mx-auto mt-8 grid max-w-[820px] grid-cols-1 divide-y divide-white/15 rounded-[22px] border border-white/20 bg-black/18 backdrop-blur-md sm:mt-10 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              <div className="land-rise land-delay-4 mx-auto mt-8 grid max-w-[820px] grid-cols-1 divide-y divide-white/15 rounded-[22px] border border-white/20 bg-black/18 backdrop-blur-md sm:mt-10 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                 {heroStats.map((stat) => (
                   <div key={stat.id} className="px-5 py-4 sm:px-6 sm:py-5">
                     <p className="text-[22px] leading-[1.15] font-semibold tracking-[-0.028em] text-white sm:text-[25px]">
@@ -425,7 +568,7 @@ export function CloudPage({
         aria-labelledby="cloud-offers-heading"
         className="mx-auto max-w-[1060px] px-5 pt-12 pb-10 sm:px-6 sm:pt-20 sm:pb-16"
       >
-        <div className="max-w-[700px]">
+        <div data-reveal="" className="max-w-[680px]">
           <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
             {t(locale, 'cloud.offers.eyebrow')}
           </p>
@@ -444,7 +587,9 @@ export function CloudPage({
           {/* Card 1: Open Source & Non-Commercial */}
           <article
             data-cloud-plan="free"
-            className="flex flex-col justify-between rounded-[28px] bg-[var(--surface)] p-6 shadow-[var(--shadow-md)] ring-2 ring-[var(--signature)] sm:p-8"
+            data-reveal=""
+            data-reveal-delay="1"
+            className="komz-card-hover flex flex-col justify-between rounded-[28px] bg-[var(--surface)] p-6 shadow-[var(--shadow-md)] ring-2 ring-[var(--signature)] sm:p-8"
           >
             <div>
               <div className="flex items-center justify-between gap-3">
@@ -508,7 +653,9 @@ export function CloudPage({
           {/* Card 2: Commercial & Scalable */}
           <article
             data-cloud-plan="commercial"
-            className="flex flex-col justify-between rounded-[28px] bg-[var(--surface-variant)] p-6 ring-1 ring-[var(--border)] sm:p-8"
+            data-reveal=""
+            data-reveal-delay="2"
+            className="komz-card-hover flex flex-col justify-between rounded-[28px] bg-[var(--surface-variant)] p-6 ring-1 ring-[var(--border)] sm:p-8"
           >
             <div>
               <div className="flex items-center justify-between gap-3">
@@ -584,7 +731,7 @@ export function CloudPage({
         aria-labelledby="cloud-models-heading"
         className="mx-auto max-w-[1060px] px-5 py-10 sm:px-6 sm:py-16"
       >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div data-reveal="" className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-[680px]">
             <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
               {t(locale, 'cloud.models.eyebrow')}
@@ -611,13 +758,15 @@ export function CloudPage({
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-5 sm:mt-10 md:grid-cols-2">
-          {cloudModels.map((item) => {
+          {cloudModels.map((item, idx) => {
             const Icon = item.icon;
             return (
               <article
                 key={item.id}
                 data-cloud-model={item.id}
-                className={`flex flex-col justify-between rounded-[26px] p-6 sm:p-7 ${
+                data-reveal=""
+                data-reveal-delay={idx % 2 === 0 ? '1' : '2'}
+                className={`komz-card-hover flex flex-col justify-between rounded-[26px] p-6 sm:p-7 ${
                   item.featured
                     ? 'bg-[var(--surface)] shadow-[var(--shadow-sm)] ring-1 ring-[var(--signature)]/45'
                     : item.available
@@ -694,13 +843,13 @@ export function CloudPage({
         </div>
       </section>
 
-      {/* Section 3: 3-line Integration (curl / Python / JavaScript) */}
+      {/* Section 3: 3-line Integration (curl / Python / JavaScript) with sliding pill */}
       <section
         id="quickstart"
         aria-labelledby="cloud-code-heading"
         className="mx-auto max-w-[1060px] px-5 py-10 sm:px-6 sm:py-16"
       >
-        <div className="max-w-[700px]">
+        <div data-reveal="" className="max-w-[700px]">
           <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
             {t(locale, 'cloud.code.eyebrow')}
           </p>
@@ -715,14 +864,26 @@ export function CloudPage({
           </p>
         </div>
 
-        <div className="mt-8 overflow-hidden rounded-[26px] border border-[#27272b] bg-[#121316] text-white shadow-[var(--shadow-md)]">
-          {/* Code panel top bar */}
+        <div
+          data-reveal=""
+          data-reveal-delay="1"
+          className="mt-8 overflow-hidden rounded-[26px] border border-[#27272b] bg-[#111317] text-white shadow-[var(--shadow-md)]"
+        >
+          {/* Code panel top bar with sliding pill tabs */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-6">
             <div
               role="tablist"
               aria-label={t(locale, 'cloud.code.tablistLabel')}
-              className="flex flex-wrap items-center gap-1.5"
+              className="relative grid grid-cols-3 rounded-full bg-white/[0.06] p-1"
             >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-full bg-white transition-transform duration-300 ease-out"
+                style={{
+                  width: 'calc((100% - 8px) / 3)',
+                  transform: `translateX(${activeCodeTabIndex * 100}%)`,
+                }}
+              />
               {codeTabs.map((tab) => {
                 const selected = activeCodeTab === tab.id;
                 return (
@@ -737,10 +898,8 @@ export function CloudPage({
                       setActiveCodeTab(tab.id);
                       setCopiedCode(false);
                     }}
-                    className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
-                      selected
-                        ? 'bg-white text-[#0A0A0B]'
-                        : 'text-white/75 hover:bg-white/10 hover:text-white'
+                    className={`relative z-10 cursor-pointer rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors sm:text-[13px] ${
+                      selected ? 'text-[#0A0A0B]' : 'text-white/75 hover:text-white'
                     }`}
                   >
                     {tab.label}
@@ -752,11 +911,15 @@ export function CloudPage({
             <button
               type="button"
               onClick={handleCopySnippet}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-white/15"
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold transition-all ${
+                copiedCode
+                  ? 'border-[#5fd4c4]/50 bg-[#0e3330] text-[#99e6d8]'
+                  : 'border-white/15 bg-white/8 text-white hover:bg-white/15'
+              }`}
             >
               {copiedCode ? (
                 <>
-                  <CheckIcon className="h-3.5 w-3.5 text-[#5eead4]" />
+                  <CheckIcon className="h-3.5 w-3.5 text-[#5fd4c4]" />
                   <span>{t(locale, 'cloud.code.copied')}</span>
                 </>
               ) : (
@@ -781,19 +944,22 @@ export function CloudPage({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-white/10 bg-white/[0.03] px-4 py-3 text-[12.5px] text-white/75 sm:px-6">
-            <TerminalCodeIcon className="h-4 w-4 shrink-0 text-[#5eead4]" />
+            <TerminalCodeIcon className="h-4 w-4 shrink-0 text-[#5fd4c4]" />
             <span className="break-all font-mono">{t(locale, 'cloud.code.endpointNote')}</span>
           </div>
         </div>
       </section>
 
-      {/* Section 4: Access Request Form */}
+      {/* Section 4: Access Request Form (strictly matched to POST /v1/access-requests) */}
       <section
         id="request-access"
         aria-labelledby="cloud-form-heading"
-        className="mx-auto max-w-[1060px] scroll-mt-10 px-5 py-10 sm:px-6 sm:py-16"
+        className="mx-auto max-w-[1060px] scroll-mt-20 px-5 py-10 sm:px-6 sm:py-16"
       >
-        <div className="relative overflow-hidden rounded-[28px] bg-[var(--surface-variant)] p-6 sm:p-10 md:p-12">
+        <div
+          data-reveal=""
+          className="relative overflow-hidden rounded-[28px] bg-[var(--surface-variant)] p-6 sm:p-10 md:p-12"
+        >
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full opacity-25 blur-3xl"
@@ -824,28 +990,43 @@ export function CloudPage({
                 role="status"
                 aria-live="polite"
                 data-cloud-form-status="success"
-                className="mt-8 rounded-[22px] bg-[var(--bg)] p-6 shadow-[var(--shadow-sm)] ring-1 ring-[var(--signature)]/45 sm:p-8"
+                className="mt-8 rounded-[24px] bg-[var(--bg)] p-6 shadow-[var(--shadow-md)] ring-1 ring-[var(--signature)]/45 sm:p-8"
               >
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-[var(--signature)]">
-                  <CheckIcon className="h-5 w-5" />
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-[var(--signature)]">
+                  <CheckIcon className="h-6 w-6" />
                 </div>
-                <h3 className="mt-4 text-[22px] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
+                <h3 className="mt-4 text-[22px] font-semibold tracking-[-0.024em] text-[var(--text-primary)] sm:text-[25px]">
                   {t(locale, 'cloud.form.successTitle')}
                 </h3>
-                <p className="mt-2 max-w-[600px] text-[15px] leading-[1.6] text-[var(--text-secondary)]">
+                <p className="mt-2 max-w-[620px] text-[15px] leading-[1.62] text-[var(--text-secondary)]">
                   {t(locale, 'cloud.form.successBody', {
                     name: name.trim(),
                     email: email.trim(),
                   })}
                 </p>
-                <div className="mt-6">
+                <p className="mt-3 max-w-[620px] rounded-[14px] bg-[var(--signature-subtle)]/65 px-4 py-3 text-[13.5px] leading-[1.55] font-medium text-[var(--text-on-signature-subtle)]">
+                  {t(locale, 'cloud.form.successEmailNote', {
+                    email: email.trim(),
+                  })}
+                </p>
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <a
+                    href={LINKS.cloudConsole}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-2.5 text-[14.5px] font-semibold text-[var(--text-on-accent)] transition-all hover:bg-[var(--accent-hover)] active:scale-[0.98]"
+                  >
+                    <span>{t(locale, 'cloud.form.successConsoleCta')}</span>
+                    <ArrowUpRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </a>
                   <button
                     type="button"
                     onClick={() => {
                       setSubmitState('idle');
-                      setMessage('');
+                      setErrorMessage(null);
+                      setNotes('');
                     }}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[var(--surface-variant)] px-5 py-2.5 text-[14px] font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-pressed)]"
+                    className="inline-flex min-h-[46px] cursor-pointer items-center justify-center rounded-full bg-[var(--surface-variant)] px-5 py-2.5 text-[14px] font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-pressed)]"
                   >
                     {t(locale, 'cloud.form.newRequest')}
                   </button>
@@ -857,21 +1038,24 @@ export function CloudPage({
                 noValidate
                 className="mt-8 space-y-6 rounded-[24px] bg-[var(--bg)] p-5 shadow-[var(--shadow-sm)] ring-1 ring-[var(--border)] sm:p-8"
               >
-                {/* Profile selector */}
+                {/* Usage type selector */}
                 <fieldset>
                   <legend className="text-[13.5px] font-semibold text-[var(--text-primary)]">
                     {t(locale, 'cloud.form.profileLabel')}
                   </legend>
                   <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                     {profileOptions.map((option) => {
-                      const active = profile === option.id;
+                      const active = usageType === option.id;
                       return (
                         <button
                           key={option.id}
                           type="button"
                           role="radio"
                           aria-checked={active}
-                          onClick={() => setProfile(option.id)}
+                          onClick={() => {
+                            setUsageType(option.id);
+                            clearInlineError();
+                          }}
                           className={`flex cursor-pointer flex-col items-start rounded-[16px] px-4 py-3 text-left transition-all ${
                             active
                               ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)] ring-2 ring-[var(--signature)]'
@@ -908,11 +1092,12 @@ export function CloudPage({
                       name="name"
                       type="text"
                       required
+                      minLength={2}
                       autoComplete="name"
                       value={name}
                       onChange={(e) => {
                         setName(e.target.value);
-                        if (validationError) setValidationError(false);
+                        clearInlineError();
                       }}
                       placeholder={t(locale, 'cloud.form.namePlaceholder')}
                       className="mt-1.5 w-full rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-[14.5px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:border-[var(--signature)] focus:outline-none"
@@ -935,7 +1120,7 @@ export function CloudPage({
                       value={email}
                       onChange={(e) => {
                         setEmail(e.target.value);
-                        if (validationError) setValidationError(false);
+                        clearInlineError();
                       }}
                       placeholder={t(locale, 'cloud.form.emailPlaceholder')}
                       className="mt-1.5 w-full rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-[14.5px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:border-[var(--signature)] focus:outline-none"
@@ -943,25 +1128,27 @@ export function CloudPage({
                   </div>
                 </div>
 
-                {/* Organization + Optional URL */}
+                {/* Organization (optional) + Optional Project URL */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label
                       htmlFor={`${formIdPrefix}-org`}
                       className="block text-[13.5px] font-semibold text-[var(--text-primary)]"
                     >
-                      {t(locale, 'cloud.form.orgLabel')} <span aria-hidden="true">*</span>
+                      {t(locale, 'cloud.form.orgLabel')}{' '}
+                      <span className="font-normal text-[var(--text-secondary)]">
+                        ({t(locale, 'cloud.form.optional')})
+                      </span>
                     </label>
                     <input
                       id={`${formIdPrefix}-org`}
                       name="organization"
                       type="text"
-                      required
                       autoComplete="organization"
                       value={organization}
                       onChange={(e) => {
                         setOrganization(e.target.value);
-                        if (validationError) setValidationError(false);
+                        clearInlineError();
                       }}
                       placeholder={t(locale, 'cloud.form.orgPlaceholder')}
                       className="mt-1.5 w-full rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-[14.5px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:border-[var(--signature)] focus:outline-none"
@@ -977,49 +1164,81 @@ export function CloudPage({
                     </label>
                     <input
                       id={`${formIdPrefix}-url`}
-                      name="projectUrl"
+                      name="project_url"
                       type="url"
                       value={projectUrl}
-                      onChange={(e) => setProjectUrl(e.target.value)}
+                      onChange={(e) => {
+                        setProjectUrl(e.target.value);
+                        clearInlineError();
+                      }}
                       placeholder={t(locale, 'cloud.form.urlPlaceholder')}
                       className="mt-1.5 w-full rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-[14.5px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:border-[var(--signature)] focus:outline-none"
                     />
                   </div>
                 </div>
 
-                {/* Desired models checkboxes */}
-                <fieldset>
-                  <legend className="text-[13.5px] font-semibold text-[var(--text-primary)]">
-                    {t(locale, 'cloud.form.modelsLabel')}
-                  </legend>
-                  <div className="mt-2.5 flex flex-wrap gap-2.5">
-                    {modelCheckboxes.map((modelOption) => {
-                      const checked = selectedModels.includes(modelOption.id);
-                      return (
-                        <label
-                          key={modelOption.id}
-                          className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-[13.5px] font-medium transition-colors ${
-                            checked
-                              ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)] ring-1 ring-[var(--signature)]'
-                              : 'bg-[var(--surface-variant)] text-[var(--text-primary)] hover:bg-[var(--surface-pressed)]'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            name="models"
-                            value={modelOption.id}
-                            checked={checked}
-                            onChange={() => toggleModelChoice(modelOption.id)}
-                            className="h-4 w-4 accent-[var(--signature)]"
-                          />
-                          <span>{modelOption.label}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </fieldset>
+                {/* Desired models + optional monthly minutes */}
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-[1.45fr_1fr] sm:items-start">
+                  <fieldset>
+                    <legend className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                      {t(locale, 'cloud.form.modelsLabel')}
+                    </legend>
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      {modelCheckboxes.map((modelOption) => {
+                        const checked = selectedModels.includes(modelOption.id);
+                        return (
+                          <label
+                            key={modelOption.id}
+                            className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors ${
+                              checked
+                                ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)] ring-1 ring-[var(--signature)]'
+                                : 'bg-[var(--surface-variant)] text-[var(--text-primary)] hover:bg-[var(--surface-pressed)]'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              name="models"
+                              value={modelOption.id}
+                              checked={checked}
+                              onChange={() => toggleModelChoice(modelOption.id)}
+                              className="h-4 w-4 accent-[var(--signature)]"
+                            />
+                            <span>{modelOption.label}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
 
-                {/* Message */}
+                  <div>
+                    <label
+                      htmlFor={`${formIdPrefix}-minutes`}
+                      className="block text-[13.5px] font-semibold text-[var(--text-primary)]"
+                    >
+                      {t(locale, 'cloud.form.minutesLabel')}{' '}
+                      <span className="font-normal text-[var(--text-secondary)]">
+                        ({t(locale, 'cloud.form.optional')})
+                      </span>
+                    </label>
+                    <input
+                      id={`${formIdPrefix}-minutes`}
+                      name="expected_monthly_minutes"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={10000000}
+                      value={expectedMonthlyMinutes}
+                      onChange={(e) => {
+                        setExpectedMonthlyMinutes(e.target.value);
+                        clearInlineError();
+                      }}
+                      placeholder={t(locale, 'cloud.form.minutesPlaceholder')}
+                      className="mt-1.5 w-full rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-[14.5px] text-[var(--text-primary)] tabular-nums placeholder:text-[var(--text-secondary)]/70 focus:border-[var(--signature)] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Notes */}
                 <div>
                   <label
                     htmlFor={`${formIdPrefix}-message`}
@@ -1029,21 +1248,25 @@ export function CloudPage({
                   </label>
                   <textarea
                     id={`${formIdPrefix}-message`}
-                    name="message"
+                    name="notes"
                     rows={4}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
+                    value={notes}
+                    onChange={(e) => {
+                      setNotes(e.target.value);
+                      clearInlineError();
+                    }}
                     placeholder={t(locale, 'cloud.form.messagePlaceholder')}
                     className="mt-1.5 w-full resize-y rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-[14.5px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:border-[var(--signature)] focus:outline-none"
                   />
                 </div>
 
-                {validationError && (
+                {errorMessage && (
                   <p
                     role="alert"
-                    className="rounded-[14px] bg-[var(--recording-dot)]/10 px-4 py-3 text-[13.5px] font-medium text-[var(--recording-dot)]"
+                    data-cloud-form-status="error"
+                    className="rounded-[14px] bg-[var(--recording-dot)]/10 px-4 py-3 text-[13.5px] font-medium text-[var(--recording-dot)] ring-1 ring-[var(--recording-dot)]/25"
                   >
-                    {t(locale, 'cloud.form.validationError')}
+                    {errorMessage}
                   </p>
                 )}
 
@@ -1110,6 +1333,6 @@ export function CloudPage({
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

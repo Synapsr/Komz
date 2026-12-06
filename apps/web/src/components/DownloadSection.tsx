@@ -52,7 +52,7 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
       aria-labelledby="download-heading"
       className="mx-auto max-w-[1060px] scroll-mt-10 px-6 py-14 sm:py-20"
     >
-      <div className="max-w-[640px]">
+      <div data-reveal="" className="max-w-[640px]">
         <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
           {t(locale, 'download.eyebrow')}
         </p>
@@ -72,7 +72,9 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
         <article
           data-platform-card="ios"
           data-detected={detectedGroup === 'ios' ? 'true' : 'false'}
-          className={`flex flex-col justify-between rounded-[26px] p-7 transition-shadow ${
+          data-reveal=""
+          data-reveal-delay="1"
+          className={`komz-card-hover flex flex-col justify-between rounded-[26px] p-7 transition-shadow ${
             detectedGroup === 'ios'
               ? 'bg-[var(--surface)] shadow-[var(--shadow-md)] ring-2 ring-[var(--signature)]'
               : 'bg-[var(--surface-variant)]'
@@ -117,7 +119,9 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
         <article
           data-platform-card="android"
           data-detected={detectedGroup === 'android' ? 'true' : 'false'}
-          className={`flex flex-col justify-between rounded-[26px] p-7 transition-shadow ${
+          data-reveal=""
+          data-reveal-delay="2"
+          className={`komz-card-hover flex flex-col justify-between rounded-[26px] p-7 transition-shadow ${
             detectedGroup === 'android'
               ? 'bg-[var(--surface)] shadow-[var(--shadow-md)] ring-2 ring-[var(--signature)]'
               : 'bg-[var(--surface-variant)]'
@@ -168,7 +172,9 @@ export function DownloadSection({ locale, platform, onNavigate }: DownloadSectio
         <article
           data-platform-card="desktop"
           data-detected={detectedGroup === 'desktop' ? 'true' : 'false'}
-          className={`flex flex-col justify-between rounded-[26px] p-7 transition-shadow ${
+          data-reveal=""
+          data-reveal-delay="3"
+          className={`komz-card-hover flex flex-col justify-between rounded-[26px] p-7 transition-shadow ${
             detectedGroup === 'desktop'
               ? 'bg-[var(--surface)] shadow-[var(--shadow-md)] ring-2 ring-[var(--signature)]'
               : 'bg-[var(--surface-variant)]'

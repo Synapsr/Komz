@@ -1,0 +1,106 @@
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../App';
+import { AppPreview } from '../components/AppPreview';
+import { HomeModelComparator } from '../components/HomeModelComparator';
+import { MomentsSection } from '../components/MomentsSection';
+import { translations } from '../i18n/translations';
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.localStorage.setItem('komz-web-locale', 'fr');
+  window.history.replaceState(null, '', '/fr/');
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('Sondine-inspired interactive redesign', () => {
+  it('reveals the floating NavPill after scrolling past the Hero', () => {
+    const { container } = render(<App />);
+    const navPill = container.querySelector('[data-nav-pill]');
+    expect(navPill).not.toBeNull();
+    expect(navPill?.getAttribute('data-visible')).toBe('false');
+
+    Object.defineProperty(window, 'scrollY', { value: 520, configurable: true, writable: true });
+    fireEvent.scroll(window);
+
+    expect(navPill?.getAttribute('data-visible')).toBe('true');
+    expect(navPill?.querySelector('a[href="https://console.komz.bzh"]')).not.toBeNull();
+  });
+
+  it('switches AppPreview between Computer, Phone, and Cloud API and lets visitors pick Breton samples', () => {
+    const { container, getByRole, getByTestId } = render(<AppPreview locale="fr" />);
+
+    expect(getByTestId('desktop-preview')).toBeTruthy();
+
+    // Switch to the 3rd sample (Brezhoneg)
+    const sample3Btn = container.querySelector('[data-preview-sample="sample3"]');
+    expect(sample3Btn).not.toBeNull();
+    fireEvent.click(sample3Btn!);
+    expect(sample3Btn?.getAttribute('aria-pressed')).toBe('true');
+    expect(getByTestId('preview-transcript').textContent).toContain('Demat');
+
+    // Switch to Cloud API tab
+    fireEvent.click(getByRole('tab', { name: 'API Cloud' }));
+    expect(getByTestId('api-preview')).toBeTruthy();
+    expect(container.textContent).toContain('https://api.komz.bzh/v1');
+    expect(container.textContent).toContain('komz-max-v4');
+  });
+
+  it('auto-advances MomentsSection every 6s and pauses when a visitor clicks a tab', () => {
+    vi.useFakeTimers();
+    const { container } = render(<MomentsSection locale="fr" />);
+
+    expect(container.querySelector('[data-moment-panel="field"]')).not.toBeNull();
+
+    // Auto-advances after 6000ms
+    act(() => {
+      vi.advanceTimersByTime(6050);
+    });
+    expect(container.querySelector('[data-moment-panel="radio"]')).not.toBeNull();
+
+    // Click "Pour vos apps" (cloud) -> locks auto-advance
+    const cloudTab = container.querySelector('[data-moment-tab="cloud"]');
+    expect(cloudTab).not.toBeNull();
+    fireEvent.click(cloudTab!);
+    expect(container.querySelector('[data-moment-panel="cloud"]')).not.toBeNull();
+
+    // Stays on cloud even after another 12s
+    act(() => {
+      vi.advanceTimersByTime(12000);
+    });
+    expect(container.querySelector('[data-moment-panel="cloud"]')).not.toBeNull();
+  });
+
+  it('lets visitors toggle Accuracy / Speed / Lightness in HomeModelComparator and displays Komz TTS v1 teaser', () => {
+    const { container } = render(<HomeModelComparator locale="fr" />);
+
+    // Default: Accuracy -> Max v4 first
+    const defaultRows = Array.from(container.querySelectorAll('[data-comparator-row]')).map((el) =>
+      el.getAttribute('data-comparator-row')
+    );
+    expect(defaultRows).toEqual(['max', 'pro', 'mini']);
+    expect(container.textContent).toContain('Komz TTS v1');
+
+    // Switch to Speed -> Mini v4 first
+    const speedTab = container.querySelector('[data-comparator-metric="speed"]');
+    expect(speedTab).not.toBeNull();
+    fireEvent.click(speedTab!);
+    const speedRows = Array.from(container.querySelectorAll('[data-comparator-row]')).map((el) =>
+      el.getAttribute('data-comparator-row')
+    );
+    expect(speedRows).toEqual(['mini', 'pro', 'max']);
+
+    // Switch to Lightness -> Mini v4 first
+    const lightnessTab = container.querySelector('[data-comparator-metric="lightness"]');
+    expect(lightnessTab).not.toBeNull();
+    fireEvent.click(lightnessTab!);
+    expect(container.textContent).toContain(translations.fr['comparator.value.miniLightness']);
+  });
+});

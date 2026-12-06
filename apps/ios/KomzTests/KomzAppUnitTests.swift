@@ -1304,6 +1304,21 @@ final class KomzAppUnitTests: XCTestCase {
         appState.keyboardController.stopWarmSession()
         XCTAssertFalse(appState.keyboardController.isWarmSessionActive)
         XCTAssertFalse(bridgeStore.readSessionState().isWarmSessionActive())
+
+        // Persisted warm session state from a terminated process is invalidated on new controller init
+        bridgeStore.updateSessionState { state in
+            state.status = .listening
+            state.warmSessionExpiresAt = Date().addingTimeInterval(600)
+        }
+        let relaunchedAppState = AppState(
+            configuration: config,
+            userDefaults: appDefaults,
+            telemetryTransport: CountingMockTransport(statusCode: 204),
+            keyboardBridgeStore: bridgeStore
+        )
+        XCTAssertFalse(relaunchedAppState.keyboardController.isWarmSessionActive)
+        XCTAssertFalse(bridgeStore.readSessionState().isWarmSessionActive())
+        XCTAssertEqual(bridgeStore.readSessionState().status, .idle)
     }
 
     func testKeyboardURLSchemeBackgroundAudioAndLocalizationCompliance() throws {

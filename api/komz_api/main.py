@@ -56,8 +56,8 @@ def create_app(
         title="Komz Cloud API",
         version=__version__,
         description=(
-            "Official cloud inference API for Komz Breton & multilingual Speech-to-Text "
-            "(Komz Max v4, Komz Mini v4, Komz Pro v3) and upcoming Breton Text-to-Speech "
+            "Official cloud inference API for Komz Breton & French Speech-to-Text "
+            "(Komz Max v4, Komz Mini v4, Komz Pro v4) and upcoming Breton Text-to-Speech "
             "(komz-tts-v1). 100% compatible with the OpenAI Audio API."
         ),
         lifespan=lifespan,

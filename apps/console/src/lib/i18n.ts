@@ -61,7 +61,7 @@ const fr = {
   'stt.eyebrow': 'Speech-to-Text · Compatible OpenAI Audio API',
   'stt.title': 'Studio de transcription',
   'stt.subtitle':
-    'Transcrivez le breton et 25 langues européennes depuis un fichier audio ou votre micro.',
+    'Transcrivez le breton et le français depuis un fichier audio ou votre micro.',
   'stt.header.keyRequired': 'Clé API requise · Configurer',
   'stt.header.keyConnected': 'Clé API active',
   'stt.header.codeApi': 'Code API',
@@ -70,11 +70,12 @@ const fr = {
   'stt.model.max.metric': 'GPU · 14,48 % WER Selaou',
   'stt.model.max.desc': 'Whisper Large-v3-Turbo 809M — référence pour le breton parlé.',
   'stt.model.mini.badge': '125× CPU · #1 Dialectes',
-  'stt.model.mini.metric': 'CPU · 44,48 % WER Gold',
+  'stt.model.mini.metric': 'CPU · 44,48 % WER',
   'stt.model.mini.desc': 'FastConformer 115M — ultra-rapide et champion sur les dialectes.',
-  'stt.model.pro.badge': '26 langues',
-  'stt.model.pro.metric': 'CPU · 25,2× RT · Parakeet',
-  'stt.model.pro.desc': 'Breton + 25 langues européennes (français, anglais, espagnol…).',
+  'stt.model.pro.badge': '#1 non-Whisper',
+  'stt.model.pro.metric': 'CPU · 49× RT · 18,15 % WER',
+  'stt.model.pro.desc':
+    'Parakeet-TDT 627M — n° 1 non-Whisper en breton (br, fr), 0 boucle d’hallucination.',
   'stt.inputSection': 'Source audio',
   'stt.mode.upload': 'Importer',
   'stt.mode.record': 'Micro',
@@ -218,12 +219,13 @@ const fr = {
   'models.card.parameters': 'Paramètres',
   'models.card.size': 'Poids',
   'models.card.languages': 'Langues',
-  'models.card.languagesMany': '26 langues',
+  'models.card.languagesMany': 'Multilingue',
   'models.card.speed': 'Débit',
   'models.card.tryStt': 'Essayer dans le Studio',
   'models.card.previewTts': 'Ouvrir l’aperçu TTS',
   'models.card.huggingface': 'Hugging Face',
   'models.card.selaouWer': 'WER Selaou',
+  'models.card.selaouCer': 'CER Selaou',
   'models.card.cv22Wer': 'WER CV22',
   'models.card.publicGoldWer': 'WER Public Gold (#1)',
   'models.item.komz-max-v4.desc':
@@ -232,9 +234,9 @@ const fr = {
   'models.item.komz-mini-v4.desc':
     'Modèle ultra-rapide sur CPU (FastConformer 115M, 177,8 Mo). 125,5× temps réel et n° 1 sur les dialectes bretons.',
   'models.item.komz-mini-v4.speed': '125,5× RT CPU',
-  'models.item.komz-pro-v3.desc':
-    'Modèle multilingue couvrant le breton et 25 langues européennes (Parakeet-TDT 627M, 25,2× temps réel sur CPU).',
-  'models.item.komz-pro-v3.speed': '25,2× RT CPU',
+  'models.item.komz-pro-v4.desc':
+    'Modèle Parakeet-TDT 627M (922,7 Mo) breton & français (br, fr) : n° 1 non-Whisper (18,15 % WER Selaou / 9,47 % CER, 0 boucle), 49,0× RT CPU et 610× RT GPU.',
+  'models.item.komz-pro-v4.speed': '49,0× RT CPU',
   'models.item.komz-tts-v1.desc':
     'Futur modèle de synthèse vocale neuronale bretonne, servi via l’endpoint OpenAI /v1/audio/speech.',
   'models.item.komz-tts-v1.speed': 'Bientôt',
@@ -336,7 +338,7 @@ const br: Record<TranslationKey, string> = {
   'stt.eyebrow': 'Komz-da-Destenn · Kenglotus gant API Son OpenAI',
   'stt.title': 'Studio treuzskrivañ',
   'stt.subtitle':
-    'Treuzskrivit ar brezhoneg ha 25 yezh eus Europa diwar ur restr son pe ho mikro.',
+    'Treuzskrivit ar brezhoneg hag ar galleg diwar ur restr son pe ho mikro.',
   'stt.header.keyRequired': 'Alc’hwez rekis · Kefluniañ',
   'stt.header.keyConnected': 'Alc’hwez API bev',
   'stt.header.codeApi': 'Kod API',
@@ -345,11 +347,12 @@ const br: Record<TranslationKey, string> = {
   'stt.model.max.metric': 'GPU · 14,48 % WER Selaou',
   'stt.model.max.desc': 'Whisper Large-v3-Turbo 809M — dave evit ar brezhoneg komzet.',
   'stt.model.mini.badge': '125× CPU · #1 Rannyezhoù',
-  'stt.model.mini.metric': 'CPU · 44,48 % WER Gold',
+  'stt.model.mini.metric': 'CPU · 44,48 % WER',
   'stt.model.mini.desc': 'FastConformer 115M — herrek-kenañ ha kampion war ar rannyezhoù.',
-  'stt.model.pro.badge': '26 yezh',
-  'stt.model.pro.metric': 'CPU · 25,2× RT · Parakeet',
-  'stt.model.pro.desc': 'Brezhoneg + 25 yezh eus Europa (galleg, saozneg, spagnoleg…).',
+  'stt.model.pro.badge': '#1 hep Whisper',
+  'stt.model.pro.metric': 'CPU · 49× RT · 18,15 % WER',
+  'stt.model.pro.desc':
+    'Parakeet-TDT 627M — niverenn 1 hep Whisper e brezhoneg (br, fr), 0 kelc’h faltazi.',
   'stt.inputSection': 'Mammenn son',
   'stt.mode.upload': 'Enporzhiañ',
   'stt.mode.record': 'Mikro',
@@ -493,12 +496,13 @@ const br: Record<TranslationKey, string> = {
   'models.card.parameters': 'Arventennoù',
   'models.card.size': 'Pouez',
   'models.card.languages': 'Yezhoù',
-  'models.card.languagesMany': '26 yezh',
+  'models.card.languagesMany': 'Liesyezhek',
   'models.card.speed': 'Tizh',
   'models.card.tryStt': 'Amprouiñ er Studio',
   'models.card.previewTts': 'Digeriñ alberz TTS',
   'models.card.huggingface': 'Hugging Face',
   'models.card.selaouWer': 'WER Selaou',
+  'models.card.selaouCer': 'CER Selaou',
   'models.card.cv22Wer': 'WER CV22',
   'models.card.publicGoldWer': 'WER Public Gold (#1)',
   'models.item.komz-max-v4.desc':
@@ -507,9 +511,9 @@ const br: Record<TranslationKey, string> = {
   'models.item.komz-mini-v4.desc':
     'Patrom herrek-kenañ war CPU (FastConformer 115M, 177,8 Mo). 125,5× amzer wirion ha niverenn 1 war ar rannyezhoù brezhonek.',
   'models.item.komz-mini-v4.speed': '125,5× RT CPU',
-  'models.item.komz-pro-v3.desc':
-    'Patrom liesyezhek evit ar brezhoneg ha 25 yezh eus Europa (Parakeet-TDT 627M, 25,2× amzer wirion war CPU).',
-  'models.item.komz-pro-v3.speed': '25,2× RT CPU',
+  'models.item.komz-pro-v4.desc':
+    'Patrom Parakeet-TDT 627M (922,7 Mo) evit ar brezhoneg hag ar galleg (br, fr) : niverenn 1 hep Whisper (18,15 % WER Selaou / 9,47 % CER, 0 kelc’h), 49,0× RT CPU ha 610× RT GPU.',
+  'models.item.komz-pro-v4.speed': '49,0× RT CPU',
   'models.item.komz-tts-v1.desc':
     'Patrom da zont evit kevrezañ mouezhioù neuronek e brezhoneg, servijet dre ar poent OpenAI /v1/audio/speech.',
   'models.item.komz-tts-v1.speed': 'Da zont',
@@ -609,7 +613,7 @@ const en: Record<TranslationKey, string> = {
   'stt.eyebrow': 'Speech-to-Text · OpenAI Audio API Compatible',
   'stt.title': 'Transcription Studio',
   'stt.subtitle':
-    'Transcribe Breton and 25 European languages from an audio file or your microphone.',
+    'Transcribe Breton and French from an audio file or your microphone.',
   'stt.header.keyRequired': 'API key required · Configure',
   'stt.header.keyConnected': 'API key active',
   'stt.header.codeApi': 'API Code',
@@ -618,11 +622,12 @@ const en: Record<TranslationKey, string> = {
   'stt.model.max.metric': 'GPU · 14.48% Selaou WER',
   'stt.model.max.desc': 'Whisper Large-v3-Turbo 809M — flagship benchmark for spoken Breton.',
   'stt.model.mini.badge': '125× CPU · #1 Dialects',
-  'stt.model.mini.metric': 'CPU · 44.48% Gold WER',
+  'stt.model.mini.metric': 'CPU · 44.48% WER',
   'stt.model.mini.desc': 'FastConformer 115M — ultra-fast CPU speed and #1 on Breton dialects.',
-  'stt.model.pro.badge': '26 languages',
-  'stt.model.pro.metric': 'CPU · 25.2× RT · Parakeet',
-  'stt.model.pro.desc': 'Breton + 25 European languages (French, English, Spanish…).',
+  'stt.model.pro.badge': '#1 non-Whisper',
+  'stt.model.pro.metric': 'CPU · 49× RT · 18.15% WER',
+  'stt.model.pro.desc':
+    'Parakeet-TDT 627M — #1 non-Whisper Breton model (br, fr), 0 hallucination loops.',
   'stt.inputSection': 'Audio source',
   'stt.mode.upload': 'Upload',
   'stt.mode.record': 'Mic',
@@ -766,12 +771,13 @@ const en: Record<TranslationKey, string> = {
   'models.card.parameters': 'Parameters',
   'models.card.size': 'Size',
   'models.card.languages': 'Languages',
-  'models.card.languagesMany': '26 languages',
+  'models.card.languagesMany': 'Multilingual',
   'models.card.speed': 'Throughput',
   'models.card.tryStt': 'Try in Studio',
   'models.card.previewTts': 'Open TTS Preview',
   'models.card.huggingface': 'Hugging Face',
   'models.card.selaouWer': 'Selaou WER',
+  'models.card.selaouCer': 'Selaou CER',
   'models.card.cv22Wer': 'CV22 WER',
   'models.card.publicGoldWer': 'Public Gold WER (#1)',
   'models.item.komz-max-v4.desc':
@@ -780,9 +786,9 @@ const en: Record<TranslationKey, string> = {
   'models.item.komz-mini-v4.desc':
     'Ultra-fast CPU Breton speech-to-text model (FastConformer 115M, 177.8 MB). 125.5× real-time and #1 on Breton dialects.',
   'models.item.komz-mini-v4.speed': '125.5× RT CPU',
-  'models.item.komz-pro-v3.desc':
-    'Multilingual speech-to-text covering Breton and 25 European languages (Parakeet-TDT 627M, 25.2× real-time on CPU).',
-  'models.item.komz-pro-v3.speed': '25.2× RT CPU',
+  'models.item.komz-pro-v4.desc':
+    'Parakeet-TDT 627M (922.7 MB) Breton & French (br, fr) model: #1 non-Whisper (18.15% Selaou WER / 9.47% CER, 0 hallucination loops), 49.0× RT CPU and 610× RT GPU.',
+  'models.item.komz-pro-v4.speed': '49.0× RT CPU',
   'models.item.komz-tts-v1.desc':
     'Upcoming Breton neural text-to-speech model, served over the OpenAI-compatible /v1/audio/speech endpoint.',
   'models.item.komz-tts-v1.speed': 'Soon',

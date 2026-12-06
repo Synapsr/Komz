@@ -1,4 +1,4 @@
-"""sherpa-onnx inference engine for Komz Mini v4 and Komz Pro v3 (NeMo Transducer)."""
+"""sherpa-onnx inference engine for Komz Mini v4 and Komz Pro v4 (NeMo Transducer)."""
 
 from __future__ import annotations
 
@@ -16,6 +16,8 @@ from komz_api.models_registry import ModelSpec
 
 logger = logging.getLogger(__name__)
 
+# Standard sherpa-onnx transducer filenames (Komz Pro v4 packages hybrid QInt8
+# encoder + FP32 decoder/joiner under these exact filenames for drop-in loading).
 SHERPA_MODEL_FILES: tuple[str, ...] = (
     "encoder.int8.onnx",
     "decoder.int8.onnx",
@@ -94,7 +96,7 @@ def _load_float32_audio(wav_path: Path) -> tuple[Any, int]:
 
 
 class SherpaOnnxEngine:
-    """Lazy-loaded sherpa-onnx OfflineRecognizer for Komz Mini v4 & Komz Pro v3."""
+    """Lazy-loaded sherpa-onnx OfflineRecognizer for Komz Mini v4 & Komz Pro v4."""
 
     engine_name = "sherpa_onnx"
 

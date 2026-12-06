@@ -15,7 +15,7 @@ Official cloud speech inference backend for **Komz** (`https://api.komz.synapsr.
 | --- | --- | --- | --- | --- | --- |
 | `komz-max-v4` | `komz-max` | `faster_whisper` (`Synapsr/komz-max-v4`) | 809M · 819 MB INT8 / 1.62 GB FP16 | GPU FP16 66.2× RT (CPU INT8 fallback) · **14.48% Selaou WER**, **4.91% CV22 WER** | Available |
 | `komz-mini-v4` | `komz-mini` | `sherpa_onnx` (`Synapsr/komz-mini-v4`) | 115M · 177.8 MB | CPU **125.5× RT** · **#1 Public Gold (44.48% WER)** | Available |
-| `komz-pro-v3` | `komz-pro` | `sherpa_onnx` (`Synapsr/komz-pro-v3`) | 627M · 670.6 MB | CPU **25.2× RT** · **Breton + 25 European languages** | Available |
+| `komz-pro-v4` | `komz-pro`, `komz-pro-v3` | `sherpa_onnx` (`Synapsr/komz-pro-v4`) | 627M · 922.7 MB | CPU **49.0× RT** / GPU **610.2× RT** · **#1 non-Whisper (18.15% Selaou WER / 9.47% CER)** · Breton & French (`br`, `fr`) · 0 hallucination loops | Available |
 | `komz-tts-v1` | `komz-tts` | Roadmap Breton Neural TTS | — | Expressive Breton speech synthesis (`/v1/audio/speech`) | Coming soon |
 
 All ASR outputs are returned **verbatim** in UTF-8, preserving Breton orthography (`c'h`, `ñ`, `ù`, `ê`, `é`, `è`, `à`), punctuation, and capitalization untouched.
@@ -94,7 +94,7 @@ API keys can be passed either via `Authorization: Bearer <key>` or `X-API-Key: <
 | --- | --- | --- | --- |
 | `GET` | `/health` | None | Liveness/readiness check (DB status, backend mode, available ASR models) |
 | `GET` | `/v1/models` | None | OpenAI-compatible list of Komz models (including `komz-tts-v1` roadmap entry) |
-| `GET` | `/v1/models/{model_id}` | None | Single model metadata (supports aliases `komz-max`, `komz-mini`, `komz-pro`) |
+| `GET` | `/v1/models/{model_id}` | None | Single model metadata (supports aliases `komz-max`, `komz-mini`, `komz-pro`, legacy `komz-pro-v3`) |
 | `POST` | `/v1/audio/transcriptions` | API key | OpenAI-compatible audio transcription (`json`, `verbose_json`, `text`, `srt`, `vtt`) |
 | `POST` | `/v1/audio/speech` | API key | Breton TTS roadmap contract (returns clean `501 Not Implemented` JSON) |
 | `GET` | `/v1/me/usage` | API key | Current key tier, quota limits, hourly rate status, monthly consumption & per-model breakdown |
@@ -167,7 +167,7 @@ KOMZ_INFERENCE_BACKEND=auto KOMZ_API_ADMIN_TOKEN=dev-admin-token \
 
 ### Docker Compose (CPU profile)
 
-Ideal for serving `komz-mini-v4` (125.5× RT CPU), `komz-pro-v3` (25.2× RT CPU), and CPU INT8 fallback for `komz-max-v4`:
+Ideal for serving `komz-mini-v4` (125.5× RT CPU), `komz-pro-v4` (49.0× RT CPU), and CPU INT8 fallback for `komz-max-v4`:
 
 ```bash
 cd api

@@ -10,7 +10,6 @@ import {
   Cpu,
   Download,
   FileAudio,
-  Globe,
   Loader2,
   Mic,
   RotateCcw,
@@ -40,7 +39,7 @@ import type {
 type InputMode = 'upload' | 'record';
 
 interface SttModelCardDef {
-  id: 'komz-max-v4' | 'komz-mini-v4' | 'komz-pro-v3';
+  id: 'komz-max-v4' | 'komz-mini-v4' | 'komz-pro-v4';
   name: string;
   badgeKey: TranslationKey;
   metricKey: TranslationKey;
@@ -63,11 +62,11 @@ const STT_MODELS: readonly SttModelCardDef[] = [
     icon: Zap,
   },
   {
-    id: 'komz-pro-v3',
-    name: 'Komz Pro v3',
+    id: 'komz-pro-v4',
+    name: 'Komz Pro v4',
     badgeKey: 'stt.model.pro.badge',
     metricKey: 'stt.model.pro.metric',
-    icon: Globe,
+    icon: Cpu,
   },
 ];
 
@@ -81,8 +80,13 @@ const RESPONSE_FORMATS: readonly TranscriptionResponseFormat[] = [
 
 const ACCEPTED_AUDIO = '.wav,.mp3,.m4a,.flac,.ogg,.webm,audio/*';
 
-function isValidSttModel(value: string | null): value is SttModelCardDef['id'] {
-  return value === 'komz-max-v4' || value === 'komz-mini-v4' || value === 'komz-pro-v3';
+function normalizeRequestedSttModel(value: string | null): SttModelCardDef['id'] | null {
+  if (value === 'komz-max-v4' || value === 'komz-max') return 'komz-max-v4';
+  if (value === 'komz-mini-v4' || value === 'komz-mini') return 'komz-mini-v4';
+  if (value === 'komz-pro-v4' || value === 'komz-pro-v3' || value === 'komz-pro') {
+    return 'komz-pro-v4';
+  }
+  return null;
 }
 
 export function SttStudio() {
@@ -91,7 +95,7 @@ export function SttStudio() {
   const requestedModel = searchParams.get('model');
 
   const [model, setModel] = useState<SttModelCardDef['id']>(
-    isValidSttModel(requestedModel) ? requestedModel : 'komz-max-v4'
+    normalizeRequestedSttModel(requestedModel) ?? 'komz-max-v4'
   );
   const [inputMode, setInputMode] = useState<InputMode>('upload');
   const [language, setLanguage] = useState<TranscriptionLanguageOption>('br');
@@ -122,8 +126,9 @@ export function SttStudio() {
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (isValidSttModel(requestedModel)) {
-      setModel(requestedModel);
+    const normalized = normalizeRequestedSttModel(requestedModel);
+    if (normalized) {
+      setModel(normalized);
     }
   }, [requestedModel]);
 
@@ -421,9 +426,9 @@ export function SttStudio() {
                     aria-hidden="true"
                   />
                 </div>
-                <div className="mt-2 flex items-center justify-between gap-2">
+                <div className="mt-2 flex items-center justify-between gap-1.5">
                   <span
-                    className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                    className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${
                       selected
                         ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]'
                         : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)]'

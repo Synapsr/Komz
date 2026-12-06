@@ -59,9 +59,13 @@ describe('Komz Cloud Console flows', () => {
     const user = userEvent.setup();
     mockSearchParams.current = new URLSearchParams();
 
-    // Without API key: compact status link + collapsible Code API button
+    // Without API key: compact status link + collapsible Code API button + Komz Pro v4 / Mini v4 cards
     const { unmount } = renderWithProvider(<SttStudio />);
     expect(screen.getByRole('link', { name: /Clé API requise/i })).toHaveAttribute('href', '/keys');
+    expect(screen.getByText('Komz Pro v4')).toBeInTheDocument();
+    expect(screen.getByText('#1 non-Whisper')).toBeInTheDocument();
+    expect(screen.getByText('CPU · 49× RT · 18,15 % WER')).toBeInTheDocument();
+    expect(screen.getByText('CPU · 44,48 % WER')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Code API/i }));
     expect(screen.getAllByText(/\/v1\/audio\/transcriptions/).length).toBeGreaterThanOrEqual(1);
     unmount();
@@ -170,9 +174,10 @@ describe('Komz Cloud Console flows', () => {
     expect(screen.getAllByText('Gratuit · fair-use')).toHaveLength(2);
     expect(screen.getByText('Scalable · sur devis')).toBeInTheDocument();
 
-    // komz-tts-v1 checkbox should be pre-checked via ?request=tts
+    // komz-tts-v1 checkbox should be pre-checked via ?request=tts and komz-pro-v4 should be offered
     const ttsCheckbox = screen.getByRole('checkbox', { name: /komz-tts-v1/i });
     expect(ttsCheckbox).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /komz-pro-v4/i })).toBeInTheDocument();
 
     // Save & test API key
     const keyField = screen.getByLabelText(/Ma clé API/i);
@@ -198,25 +203,34 @@ describe('Komz Cloud Console flows', () => {
     expect(screen.getByText('Catalogue officiel')).toBeInTheDocument();
     expect(screen.getByText('Komz Max v4')).toBeInTheDocument();
     expect(screen.getByText('Komz Mini v4')).toBeInTheDocument();
-    expect(screen.getByText('Komz Pro v3')).toBeInTheDocument();
+    expect(screen.getByText('Komz Pro v4')).toBeInTheDocument();
     expect(screen.getByText('Komz TTS v1')).toBeInTheDocument();
     expect(screen.getByText(/Modèle phare de reconnaissance du breton/i)).toBeInTheDocument();
+    expect(screen.getByText(/922,7 Mo.*49,0× RT CPU.*610× RT GPU/i)).toBeInTheDocument();
     expect(screen.getByText('66,2× RT GPU')).toBeInTheDocument();
     expect(screen.getByText('125,5× RT CPU')).toBeInTheDocument();
-    expect(screen.getByText('25,2× RT CPU')).toBeInTheDocument();
+    expect(screen.getByText('49,0× RT CPU')).toBeInTheDocument();
     expect(screen.getAllByText(/14\.48%/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/44\.48%/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/18\.15%/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/9\.47%/).length).toBeGreaterThanOrEqual(1);
+
+    const hfLinks = screen.getAllByRole('link', { name: /Hugging Face/i });
+    expect(hfLinks.some((link) => link.getAttribute('href') === 'https://huggingface.co/Synapsr/komz-pro-v4')).toBe(true);
 
     // Switch to BR and verify descriptions localize
     await user.click(screen.getByRole('button', { name: 'BR' }));
     expect(screen.getByText('Katalog ofisiel')).toBeInTheDocument();
     expect(screen.getByText(/Patrom penn evit anaout ar brezhoneg/i)).toBeInTheDocument();
+    expect(screen.getByText(/Patrom Parakeet-TDT 627M \(922,7 Mo\)/i)).toBeInTheDocument();
 
     // Switch to EN and verify descriptions localize
     await user.click(screen.getByRole('button', { name: 'EN' }));
     expect(screen.getByText('Official catalog')).toBeInTheDocument();
     expect(screen.getByText(/Flagship Breton speech-to-text model/i)).toBeInTheDocument();
+    expect(screen.getByText(/Parakeet-TDT 627M \(922\.7 MB\)/i)).toBeInTheDocument();
     expect(screen.getByText('66.2× RT GPU')).toBeInTheDocument();
+    expect(screen.getByText('49.0× RT CPU')).toBeInTheDocument();
   });
 
   it('unlocks AdminPanel in memory only and reveals issued key once upon approval', async () => {

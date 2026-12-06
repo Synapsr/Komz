@@ -145,8 +145,9 @@ export function ModelsCatalog() {
                   </p>
                 </div>
 
-                {/* Highlighted WER benchmarks */}
+                {/* Highlighted WER/CER benchmarks */}
                 {(benchmarks.selaou_gold_wer_int8 !== undefined ||
+                  benchmarks.selaou_gold_cer_int8 !== undefined ||
                   benchmarks.cv22_wer_int8 !== undefined ||
                   benchmarks.public_gold_wer !== undefined) && (
                   <div className="flex flex-wrap gap-2">
@@ -154,6 +155,11 @@ export function ModelsCatalog() {
                       <span className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--signature-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--text-on-signature-subtle)]">
                         <Sparkles className="h-3.5 w-3.5" />
                         {t('models.card.selaouWer')}: {benchmarks.selaou_gold_wer_int8}%
+                      </span>
+                    )}
+                    {benchmarks.selaou_gold_cer_int8 !== undefined && (
+                      <span className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]">
+                        {t('models.card.selaouCer')}: {benchmarks.selaou_gold_cer_int8}%
                       </span>
                     )}
                     {benchmarks.cv22_wer_int8 !== undefined && (

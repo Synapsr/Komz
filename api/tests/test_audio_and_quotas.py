@@ -47,7 +47,7 @@ def test_transcriptions_all_models_and_formats(
     assert vbody["segments"][0]["start"] == 0.0
     assert vbody["segments"][-1]["end"] == vbody["duration"]
 
-    # 3. plain text on komz-pro-v3
+    # 3. plain text on komz-pro-v4 (via alias komz-pro)
     r_text = client.post(
         "/v1/audio/transcriptions",
         headers=auth,
@@ -55,7 +55,7 @@ def test_transcriptions_all_models_and_formats(
         files={"file": ("sample.wav", wav_2s, "audio/wav")},
     )
     assert r_text.status_code == 200
-    assert "Komz Pro" in r_text.text
+    assert "Komz Pro v4" in r_text.text
 
     # 4. SRT format
     r_srt = client.post(
@@ -86,7 +86,7 @@ def test_transcriptions_all_models_and_formats(
     assert me_body["current_month"]["requests_count"] == 5
     assert me_body["current_month"]["audio_seconds_used"] > 12.0
     model_ids = {item["model_id"] for item in me_body["by_model"]}
-    assert model_ids == {"komz-max-v4", "komz-mini-v4", "komz-pro-v3"}
+    assert model_ids == {"komz-max-v4", "komz-mini-v4", "komz-pro-v4"}
 
     admin_usage = client.get("/v1/admin/usage", headers=admin_headers)
     assert admin_usage.status_code == 200

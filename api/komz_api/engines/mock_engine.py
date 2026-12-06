@@ -9,7 +9,7 @@ from komz_api.models_registry import ModelSpec
 _MOCK_TRANSCRIPTS: dict[str, str] = {
     "komz-max-v4": "Demat deoc'h, brav eo an amzer e Brest hiziv !",
     "komz-mini-v4": "Demat deoc'h, komz a reomp brezhoneg gant Komz Mini.",
-    "komz-pro-v3": "Demat deoc'h, gellout a rit komz brezhoneg ha galleg gant Komz Pro.",
+    "komz-pro-v4": "Demat deoc'h, gellout a rit komz brezhoneg ha galleg gant Komz Pro v4.",
 }
 
 

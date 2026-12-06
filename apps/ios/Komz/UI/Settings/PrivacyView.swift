@@ -58,6 +58,12 @@ struct PrivacyView: View {
 
                     sectionBlock(
                         icon: .shieldCheck,
+                        title: KomzStrings.override("privacy.point_keyboard.title"),
+                        body: KomzStrings.override("privacy.point_keyboard.body")
+                    )
+
+                    sectionBlock(
+                        icon: .shieldCheck,
                         title: KomzStrings.override("settings.telemetry.toggle"),
                         body: KomzStrings.override("settings.telemetry.helper")
                     )

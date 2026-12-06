@@ -1,3 +1,4 @@
+import KomzCore
 import SwiftUI
 import UIKit
 
@@ -7,6 +8,7 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var bindableAppState = appState
         @Bindable var bindableFeedback = appState.feedbackService
+        @Bindable var bindableKeyboard = appState.keyboardController
 
         NavigationStack {
             VStack(spacing: KomzTheme.Spacing.space0) {
@@ -82,6 +84,122 @@ struct SettingsView: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("settings_model_manager_link")
+                        }
+
+                        // MARK: Komz iOS Keyboard
+                        sectionGroup(title: KomzStrings.override("keyboard.settings.section")) {
+                            VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
+                                NavigationLink(destination: KeyboardSetupView()) {
+                                    HStack(spacing: KomzTheme.Spacing.space3) {
+                                        VStack(alignment: .leading, spacing: KomzTheme.Spacing.space1) {
+                                            Text(KomzStrings.override("keyboard.settings.row_title"))
+                                                .font(KomzTheme.Typography.callout)
+                                                .fontWeight(.semibold)
+                                                .foregroundStyle(KomzTheme.Colors.textPrimary)
+                                                .multilineTextAlignment(.leading)
+
+                                            Text(KomzStrings.override("keyboard.settings.row_subtitle"))
+                                                .font(KomzTheme.Typography.caption)
+                                                .foregroundStyle(KomzTheme.Colors.textSecondary)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                        }
+
+                                        Spacer(minLength: KomzTheme.Spacing.space2)
+
+                                        let isReady = appState.keyboardController.isKeyboardReady
+                                        Text(
+                                            isReady
+                                                ? KomzStrings.override("keyboard.settings.status_ready")
+                                                : KomzStrings.override("keyboard.settings.status_setup")
+                                        )
+                                        .font(KomzTheme.Typography.caption)
+                                        .fontWeight(.semibold)
+                                        .lineLimit(1)
+                                        .foregroundStyle(
+                                            isReady
+                                                ? KomzTheme.Colors.textOnSuccessSubtle
+                                                : KomzTheme.Colors.textOnRecordingSubtle
+                                        )
+                                        .padding(.horizontal, KomzTheme.Spacing.space3)
+                                        .padding(.vertical, KomzTheme.Spacing.space1)
+                                        .background(
+                                            isReady
+                                                ? KomzTheme.Colors.successSubtle
+                                                : KomzTheme.Colors.recordingSubtle,
+                                            in: Capsule()
+                                        )
+                                        .fixedSize(horizontal: true, vertical: false)
+
+                                        KomzIcon(.caretRight, size: 18)
+                                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+                                    }
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("settings_keyboard_setup_link")
+
+                                Rectangle()
+                                    .fill(KomzTheme.Colors.border)
+                                    .frame(height: 1)
+
+                                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
+                                    Text(KomzStrings.override("keyboard.settings.warm_label"))
+                                        .font(KomzTheme.Typography.callout)
+                                        .fontWeight(.medium)
+                                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+
+                                    KomzSegmentedPill(
+                                        options: KeyboardWarmSessionDuration.allCases,
+                                        selection: $bindableKeyboard.warmSessionDuration,
+                                        title: { $0.localizedLabel }
+                                    )
+
+                                    Text(KomzStrings.override("keyboard.settings.warm_helper"))
+                                        .font(KomzTheme.Typography.caption)
+                                        .foregroundStyle(KomzTheme.Colors.textSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+
+                                if appState.keyboardController.isWarmSessionActive {
+                                    Rectangle()
+                                        .fill(KomzTheme.Colors.border)
+                                        .frame(height: 1)
+
+                                    HStack(spacing: KomzTheme.Spacing.space3) {
+                                        Text(
+                                            KomzStrings.overrideCount(
+                                                "keyboard.warm.active_pill",
+                                                appState.keyboardController.warmSessionRemainingMinutes
+                                            )
+                                        )
+                                        .font(KomzTheme.Typography.caption)
+                                        .fontWeight(.medium)
+                                        .foregroundStyle(KomzTheme.Colors.signature)
+                                        .monospacedDigit()
+
+                                        Spacer()
+
+                                        Button {
+                                            appState.keyboardController.stopWarmSession()
+                                        } label: {
+                                            Text(KomzStrings.override("keyboard.warm.stop"))
+                                                .font(KomzTheme.Typography.caption)
+                                                .fontWeight(.semibold)
+                                                .foregroundStyle(KomzTheme.Colors.textOnAccent)
+                                                .padding(.horizontal, KomzTheme.Spacing.space3)
+                                                .frame(minHeight: 32)
+                                                .background(KomzTheme.Colors.accent, in: Capsule())
+                                        }
+                                        .buttonStyle(KomzPressButtonStyle())
+                                    }
+                                }
+                            }
+                            .padding(KomzTheme.Spacing.space4)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(
+                                KomzTheme.Colors.surfaceVariant,
+                                in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+                            )
                         }
 
                         // MARK: Voice Feedback Sharing
@@ -295,6 +413,9 @@ struct SettingsView: View {
             }
             .background(KomzTheme.Colors.background)
             .toolbar(.hidden, for: .navigationBar)
+            .onAppear {
+                appState.keyboardController.refreshStatus()
+            }
         }
     }
 

@@ -221,8 +221,8 @@ public final class MicrophoneCaptureService {
         }
     }
 
-    public func startCapture() async throws -> AsyncStream<AudioCaptureEvent> {
-        stopCapture()
+    public func startCapture(mixWithOthers: Bool = false) async throws -> AsyncStream<AudioCaptureEvent> {
+        stopCapture(deactivateSession: false)
 
         let granted = await requestPermission()
         guard granted else {
@@ -230,10 +230,14 @@ public final class MicrophoneCaptureService {
         }
 
         let session = AVAudioSession.sharedInstance()
+        var options: AVAudioSession.CategoryOptions = [.defaultToSpeaker, .allowBluetooth]
+        if mixWithOthers {
+            options.insert(.mixWithOthers)
+        }
         try session.setCategory(
             .playAndRecord,
             mode: .measurement,
-            options: [.defaultToSpeaker, .allowBluetooth]
+            options: options
         )
         try session.setPreferredSampleRate(16_000)
         try session.setActive(true, options: [])
@@ -286,7 +290,7 @@ public final class MicrophoneCaptureService {
         return stream
     }
 
-    public func stopCapture() {
+    public func stopCapture(deactivateSession: Bool = true) {
         removeSessionObservers()
         if let engine {
             engine.inputNode.removeTap(onBus: 0)
@@ -302,7 +306,9 @@ public final class MicrophoneCaptureService {
         continuation = nil
         if isCapturing {
             isCapturing = false
-            try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+            if deactivateSession {
+                try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+            }
         }
     }
 

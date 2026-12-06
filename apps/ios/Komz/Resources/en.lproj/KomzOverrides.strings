@@ -68,3 +68,54 @@
 "feedback.correction_sheet.label" = "Corrected text";
 "feedback.correction_sheet.send" = "Send correction";
 "feedback.error.audio_too_large" = "This recording is too long to send as feedback (max ~13 min).";
+
+"keyboard.banner.title" = "Dictate in Breton in any app";
+"keyboard.banner.cta" = "Set up Komz Keyboard";
+"keyboard.banner.dismiss_a11y" = "Dismiss keyboard setup banner";
+
+"keyboard.warm.active_pill" = "Keyboard mic ready · %d min";
+"keyboard.warm.stop" = "Stop";
+
+"keyboard.settings.section" = "Komz iOS Keyboard";
+"keyboard.settings.row_title" = "Breton voice keyboard";
+"keyboard.settings.row_subtitle" = "Dictate in Breton in Messages, Notes, WhatsApp, and every app";
+"keyboard.settings.status_ready" = "Ready";
+"keyboard.settings.status_setup" = "Set up";
+"keyboard.settings.warm_label" = "Keep mic ready";
+"keyboard.settings.warm_helper" = "Avoids switching back to Komz for each dictation. Stops automatically when the timer ends.";
+"keyboard.settings.warm_off" = "Off";
+"keyboard.settings.warm_5m" = "5 min";
+"keyboard.settings.warm_15m" = "15 min";
+"keyboard.settings.warm_1h" = "1 hr";
+
+"keyboard.setup.title" = "Komz Keyboard";
+"keyboard.setup.subtitle" = "Dictate in Breton in all your apps, 100% offline.";
+"keyboard.setup.ready_title" = "Komz Keyboard is ready!";
+"keyboard.setup.ready_body" = "You can now dictate in Breton in any app by tapping the globe 🌐 key.";
+"keyboard.setup.done" = "Done";
+
+"keyboard.setup.step1.title" = "Microphone";
+"keyboard.setup.step1.body" = "Komz uses your microphone to transcribe your Breton voice on your iPhone.";
+"keyboard.setup.step1.cta" = "Continue";
+"keyboard.setup.step1.denied_cta" = "Open Settings";
+"keyboard.setup.step1.done" = "Microphone enabled";
+
+"keyboard.setup.step2.title" = "Enable Komz Keyboard & Full Access";
+"keyboard.setup.step2.guide_line1" = "Keyboards → Komz ✓";
+"keyboard.setup.step2.guide_line2" = "Full Access ✓";
+"keyboard.setup.step2.privacy_note" = "iOS requires Full Access to connect the keyboard to the Breton voice installed inside Komz. Nothing ever leaves your iPhone.";
+"keyboard.setup.step2.cta" = "Open Settings";
+"keyboard.setup.step2.done" = "Keyboard and Full Access enabled";
+"keyboard.setup.step2.missing_full_access" = "Keyboard enabled · now turn on Full Access in Settings";
+
+"keyboard.setup.step3.title" = "Try it here";
+"keyboard.setup.step3.guide" = "Tap the globe 🌐 in the bottom left to pick Komz and dictate a sentence.";
+"keyboard.setup.step3.placeholder" = "Tap here to test the Komz keyboard…";
+
+"keyboard.setup.shortcut_tip.title" = "Action Button & Siri";
+"keyboard.setup.shortcut_tip.body" = "In Settings → Action Button → Shortcut, pick “Dictate in Breton” to start Komz instantly.";
+
+"keyboard.error.no_model" = "Install the Breton voice in Komz first to use dictation.";
+
+"privacy.point_keyboard.title" = "Komz iOS Keyboard & Full Access";
+"privacy.point_keyboard.body" = "Full Access is only used to connect the Komz keyboard to the offline voice engine installed on your iPhone. No keystrokes or audio ever leave your device.";

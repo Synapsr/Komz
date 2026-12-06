@@ -81,5 +81,12 @@ struct RootTabView: View {
             reduceMotion ? .linear(duration: KomzTheme.Motion.instant) : .timingCurve(0.16, 1, 0.3, 1, duration: KomzTheme.Motion.normal),
             value: appState.toastMessage
         )
+        .sheet(isPresented: $bindableAppState.isShowingKeyboardSetup) {
+            NavigationStack {
+                KeyboardSetupView(isPresentedAsSheet: true)
+            }
+            .presentationCornerRadius(KomzTheme.Radius.lg)
+            .preferredColorScheme(appState.appearance.colorScheme)
+        }
     }
 }

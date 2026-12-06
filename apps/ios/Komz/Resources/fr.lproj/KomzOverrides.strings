@@ -68,3 +68,54 @@
 "feedback.correction_sheet.label" = "Texte corrigé";
 "feedback.correction_sheet.send" = "Envoyer la correction";
 "feedback.error.audio_too_large" = "Cet enregistrement est trop long pour être envoyé en retour (max. ~13 min).";
+
+"keyboard.banner.title" = "Dictez en breton dans toutes vos apps";
+"keyboard.banner.cta" = "Configurer le clavier Komz";
+"keyboard.banner.dismiss_a11y" = "Masquer l’invitation du clavier";
+
+"keyboard.warm.active_pill" = "Micro clavier prêt · %d min";
+"keyboard.warm.stop" = "Arrêter";
+
+"keyboard.settings.section" = "Clavier iOS Komz";
+"keyboard.settings.row_title" = "Clavier vocal breton";
+"keyboard.settings.row_subtitle" = "Dictez en breton dans Messages, Notes, WhatsApp et toutes vos apps";
+"keyboard.settings.status_ready" = "Prêt";
+"keyboard.settings.status_setup" = "À configurer";
+"keyboard.settings.warm_label" = "Garder le micro prêt";
+"keyboard.settings.warm_helper" = "Évite de revenir dans Komz à chaque dictée. S’arrête automatiquement à la fin du délai.";
+"keyboard.settings.warm_off" = "Désactivé";
+"keyboard.settings.warm_5m" = "5 min";
+"keyboard.settings.warm_15m" = "15 min";
+"keyboard.settings.warm_1h" = "1 h";
+
+"keyboard.setup.title" = "Clavier Komz";
+"keyboard.setup.subtitle" = "Dictez en breton dans toutes vos apps, 100 % hors ligne.";
+"keyboard.setup.ready_title" = "Clavier Komz prêt !";
+"keyboard.setup.ready_body" = "Vous pouvez maintenant dicter en breton dans toutes vos apps en appuyant sur le globe 🌐.";
+"keyboard.setup.done" = "Terminer";
+
+"keyboard.setup.step1.title" = "Microphone";
+"keyboard.setup.step1.body" = "Komz utilise votre micro pour transcrire votre voix en breton sur votre iPhone.";
+"keyboard.setup.step1.cta" = "Continuer";
+"keyboard.setup.step1.denied_cta" = "Ouvrir Réglages";
+"keyboard.setup.step1.done" = "Microphone activé";
+
+"keyboard.setup.step2.title" = "Activer le clavier Komz et l’accès complet";
+"keyboard.setup.step2.guide_line1" = "Claviers → Komz ✓";
+"keyboard.setup.step2.guide_line2" = "Accès complet ✓";
+"keyboard.setup.step2.privacy_note" = "iOS demande l’accès complet pour relier le clavier à la voix bretonne installée dans Komz. Rien ne quitte jamais votre iPhone.";
+"keyboard.setup.step2.cta" = "Ouvrir Réglages";
+"keyboard.setup.step2.done" = "Clavier et accès complet activés";
+"keyboard.setup.step2.missing_full_access" = "Clavier activé · activez maintenant l’accès complet dans Réglages";
+
+"keyboard.setup.step3.title" = "Essayer ici";
+"keyboard.setup.step3.guide" = "Appuyez sur le globe 🌐 en bas à gauche pour choisir Komz et dictez une phrase.";
+"keyboard.setup.step3.placeholder" = "Touchez ici pour essayer le clavier Komz…";
+
+"keyboard.setup.shortcut_tip.title" = "Bouton Action et Siri";
+"keyboard.setup.shortcut_tip.body" = "Dans Réglages → Bouton Action → Raccourci, choisissez « Dicter en breton » pour lancer Komz instantanément.";
+
+"keyboard.error.no_model" = "Installez d’abord la voix bretonne dans Komz pour utiliser la dictée.";
+
+"privacy.point_keyboard.title" = "Clavier iOS Komz et accès complet";
+"privacy.point_keyboard.body" = "L’accès complet sert uniquement à relier le clavier Komz au moteur vocal hors ligne installé sur votre iPhone. Aucune frappe ni aucun enregistrement n’est jamais envoyé sur Internet.";

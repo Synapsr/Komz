@@ -1242,4 +1242,134 @@ final class KomzAppUnitTests: XCTestCase {
         let lastURL = await transport.lastRequestURL
         XCTAssertEqual(lastURL?.absoluteString, "https://feedback.komz.bzh/v1/telemetry")
     }
+
+    @MainActor
+    func testKeyboardDeepLinkRoutingAndWarmSessionPreferences() throws {
+        let appSuite = "io.synapsr.komz.deeplink.app.\(UUID().uuidString)"
+        let bridgeSuite = "io.synapsr.komz.deeplink.bridge.\(UUID().uuidString)"
+        let appDefaults = try XCTUnwrap(UserDefaults(suiteName: appSuite))
+        let bridgeDefaults = try XCTUnwrap(UserDefaults(suiteName: bridgeSuite))
+        defer {
+            appDefaults.removePersistentDomain(forName: appSuite)
+            bridgeDefaults.removePersistentDomain(forName: bridgeSuite)
+        }
+
+        let bridgeStore = KeyboardBridgeStore(userDefaults: bridgeDefaults)
+        let config = AppConfiguration(
+            infoDictionary: [
+                "KOMZ_FEEDBACK_URL": "https://feedback.komz.bzh",
+                "KOMZ_CATALOG_URL": "https://komz.bzh/catalog.json",
+                "CFBundleShortVersionString": "0.1.0",
+            ],
+            applicationSupportDirectory: tempRoot
+        )
+        let appState = AppState(
+            configuration: config,
+            userDefaults: appDefaults,
+            telemetryTransport: CountingMockTransport(statusCode: 204),
+            keyboardBridgeStore: bridgeStore
+        )
+
+        // Default warm session duration is 15 minutes and persists changes across controller + bridge store
+        XCTAssertEqual(appState.keyboardController.warmSessionDuration, .fifteenMinutes)
+        XCTAssertEqual(bridgeStore.readWarmSessionDuration(), .fifteenMinutes)
+
+        appState.keyboardController.warmSessionDuration = .fiveMinutes
+        XCTAssertEqual(bridgeStore.readWarmSessionDuration(), .fiveMinutes)
+        XCTAssertEqual(appDefaults.string(forKey: KeyboardBridgeStore.warmDurationKey), "fiveMinutes")
+
+        appState.keyboardController.warmSessionDuration = .oneHour
+        XCTAssertEqual(bridgeStore.readWarmSessionDuration(), .oneHour)
+
+        // Unknown URL returns false
+        XCTAssertFalse(appState.handleDeepLink(try XCTUnwrap(URL(string: "https://komz.bzh"))))
+        XCTAssertNil(appState.lastHandledDeepLink)
+
+        // komz://keyboard/setup opens the guided keyboard setup sheet
+        XCTAssertTrue(appState.handleDeepLink(KeyboardBridgeConstants.setupURL))
+        XCTAssertEqual(appState.lastHandledDeepLink, .setup)
+        XCTAssertTrue(appState.isShowingKeyboardSetup)
+        XCTAssertTrue(appState.hasCompletedOnboarding)
+
+        // komz://keyboard/dictate dismisses setup, switches to transcribe tab, and activates warm session
+        appState.selectedTab = .settings
+        XCTAssertTrue(appState.handleDeepLink(KeyboardBridgeConstants.dictateURL))
+        XCTAssertEqual(appState.lastHandledDeepLink, .dictate)
+        XCTAssertFalse(appState.isShowingKeyboardSetup)
+        XCTAssertEqual(appState.selectedTab, .transcribe)
+        XCTAssertTrue(appState.keyboardController.isWarmSessionActive)
+        XCTAssertTrue(bridgeStore.readSessionState().isWarmSessionActive())
+
+        // Stopping warm session clears expiry in both controller and shared bridge store
+        appState.keyboardController.stopWarmSession()
+        XCTAssertFalse(appState.keyboardController.isWarmSessionActive)
+        XCTAssertFalse(bridgeStore.readSessionState().isWarmSessionActive())
+
+        // Persisted warm session state from a terminated process is invalidated on new controller init
+        bridgeStore.updateSessionState { state in
+            state.status = .listening
+            state.warmSessionExpiresAt = Date().addingTimeInterval(600)
+        }
+        let relaunchedAppState = AppState(
+            configuration: config,
+            userDefaults: appDefaults,
+            telemetryTransport: CountingMockTransport(statusCode: 204),
+            keyboardBridgeStore: bridgeStore
+        )
+        XCTAssertFalse(relaunchedAppState.keyboardController.isWarmSessionActive)
+        XCTAssertFalse(bridgeStore.readSessionState().isWarmSessionActive())
+        XCTAssertEqual(bridgeStore.readSessionState().status, .idle)
+    }
+
+    func testKeyboardURLSchemeBackgroundAudioAndLocalizationCompliance() throws {
+        // Verify Info.plist declares komz:// URL scheme and audio background mode
+        let urlTypes = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]])
+        let schemes = urlTypes.flatMap { ($0["CFBundleURLSchemes"] as? [String]) ?? [] }
+        XCTAssertTrue(schemes.contains("komz"), "Info.plist must register the komz:// URL scheme")
+
+        let bgModes = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String])
+        XCTAssertTrue(bgModes.contains("audio"), "Info.plist must declare UIBackgroundModes -> audio for warm mic session")
+
+        // Verify all keyboard setup & settings strings are localized in FR, BR, and EN
+        let keyboardKeys = [
+            "keyboard.banner.title",
+            "keyboard.banner.cta",
+            "keyboard.settings.section",
+            "keyboard.settings.row_title",
+            "keyboard.settings.status_ready",
+            "keyboard.settings.status_setup",
+            "keyboard.settings.warm_label",
+            "keyboard.settings.warm_off",
+            "keyboard.settings.warm_5m",
+            "keyboard.settings.warm_15m",
+            "keyboard.settings.warm_1h",
+            "keyboard.setup.title",
+            "keyboard.setup.ready_title",
+            "keyboard.setup.step1.title",
+            "keyboard.setup.step1.cta",
+            "keyboard.setup.step2.title",
+            "keyboard.setup.step2.guide_line1",
+            "keyboard.setup.step2.guide_line2",
+            "keyboard.setup.step2.privacy_note",
+            "keyboard.setup.step2.cta",
+            "keyboard.setup.step3.title",
+            "keyboard.setup.step3.guide",
+            "keyboard.setup.step3.placeholder",
+            "privacy.point_keyboard.title",
+            "privacy.point_keyboard.body",
+        ]
+        for lang in AppLanguage.allCases {
+            for key in keyboardKeys {
+                let value = KomzStrings.override(key, language: lang)
+                XCTAssertFalse(value.isEmpty, "Keyboard string '\(key)' must be non-empty for '\(lang.rawValue)'")
+                XCTAssertNotEqual(value, key, "Keyboard string '\(key)' must be translated for '\(lang.rawValue)'")
+            }
+        }
+
+        // App Review 5.1.1(iv): pre-permission mic button must say "Continuer"/"Continue", never "Autoriser"/"Allow"
+        XCTAssertEqual(KomzStrings.override("keyboard.setup.step1.cta", language: .fr), "Continuer")
+        XCTAssertEqual(KomzStrings.override("keyboard.setup.step1.cta", language: .en), "Continue")
+        XCTAssertFalse(KomzStrings.override("keyboard.setup.step1.cta", language: .fr).localizedCaseInsensitiveContains("autoriser"))
+        XCTAssertFalse(KomzStrings.override("keyboard.setup.step1.cta", language: .en).localizedCaseInsensitiveContains("allow"))
+    }
 }

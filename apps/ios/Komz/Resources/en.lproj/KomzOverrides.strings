@@ -45,6 +45,11 @@
 "settings.feedback_sharing.anonymous_id" = "Anonymous ID";
 "settings.feedback_sharing.copied_id" = "ID copied";
 "settings.feedback_retry_now" = "Send now";
+"settings.telemetry.toggle" = "Anonymous usage telemetry";
+"settings.telemetry.helper" = "Anonymously sends model downloads and transcription durations to help improve Komz. No audio, text, or device identifiers are ever sent.";
+"privacy.point_no_tracking.body" = "No ads, no user tracking, and no personal identifiers.";
+"privacy.point_network.title" = "Minimal, transparent network use";
+"privacy.point_network.body" = "The internet is only used to download voice models, send anonymous usage telemetry (which you can disable anytime in Settings), or send feedback if you opt in.";
 "settings.about.body" = "Komz is open-source software (Apache-2.0) created by Synapsr & Lumy to make Breton voice transcription accessible to everyone, 100% offline.";
 
 "feedback.thumb_good" = "Good";

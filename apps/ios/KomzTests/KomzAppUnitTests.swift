@@ -380,8 +380,8 @@ final class KomzAppUnitTests: XCTestCase {
 
     func testAppConfigurationDefaultsToOTACatalogAndFeedbackURLs() {
         let emptyConfig = AppConfiguration(infoDictionary: [:], applicationSupportDirectory: tempRoot)
-        XCTAssertEqual(emptyConfig.feedbackURL, "https://feedback.komz.synapsr.io")
-        XCTAssertEqual(emptyConfig.catalogURL, "https://komz.synapsr.io/catalog.json")
+        XCTAssertEqual(emptyConfig.feedbackURL, "https://feedback.komz.bzh")
+        XCTAssertEqual(emptyConfig.catalogURL, "https://komz.bzh/catalog.json")
         XCTAssertEqual(
             emptyConfig.fallbackCatalogURL,
             "https://raw.githubusercontent.com/Synapsr/Komz/main/models/catalog.json"
@@ -394,22 +394,22 @@ final class KomzAppUnitTests: XCTestCase {
             ],
             applicationSupportDirectory: tempRoot
         )
-        XCTAssertEqual(unexpandedConfig.feedbackURL, "https://feedback.komz.synapsr.io")
-        XCTAssertEqual(unexpandedConfig.catalogURL, "https://komz.synapsr.io/catalog.json")
+        XCTAssertEqual(unexpandedConfig.feedbackURL, "https://feedback.komz.bzh")
+        XCTAssertEqual(unexpandedConfig.catalogURL, "https://komz.bzh/catalog.json")
 
         let customConfig = AppConfiguration(
             infoDictionary: [
-                "KOMZ_FEEDBACK_URL": "https://staging-feedback.komz.synapsr.io",
-                "KOMZ_CATALOG_URL": "https://staging.komz.synapsr.io/catalog.json",
+                "KOMZ_FEEDBACK_URL": "https://staging-feedback.komz.bzh",
+                "KOMZ_CATALOG_URL": "https://staging.komz.bzh/catalog.json",
             ],
             applicationSupportDirectory: tempRoot
         )
-        XCTAssertEqual(customConfig.feedbackURL, "https://staging-feedback.komz.synapsr.io")
-        XCTAssertEqual(customConfig.catalogURL, "https://staging.komz.synapsr.io/catalog.json")
+        XCTAssertEqual(customConfig.feedbackURL, "https://staging-feedback.komz.bzh")
+        XCTAssertEqual(customConfig.catalogURL, "https://staging.komz.bzh/catalog.json")
 
         let bundleConfig = AppConfiguration(bundle: .main)
-        XCTAssertEqual(bundleConfig.feedbackURL, "https://feedback.komz.synapsr.io")
-        XCTAssertEqual(bundleConfig.catalogURL, "https://komz.synapsr.io/catalog.json")
+        XCTAssertEqual(bundleConfig.feedbackURL, "https://feedback.komz.bzh")
+        XCTAssertEqual(bundleConfig.catalogURL, "https://komz.bzh/catalog.json")
     }
 
     @MainActor
@@ -431,7 +431,7 @@ final class KomzAppUnitTests: XCTestCase {
         )
         try await history.add(record)
 
-        // Uses default FeedbackService URL ("https://feedback.komz.synapsr.io") with isolated mock transport (zero real network).
+        // Uses default FeedbackService URL ("https://feedback.komz.bzh") with isolated mock transport (zero real network).
         let service = FeedbackService(
             queueStore: queue,
             historyStore: history,
@@ -439,7 +439,7 @@ final class KomzAppUnitTests: XCTestCase {
             transport: transport,
             userDefaults: defaults
         )
-        XCTAssertEqual(service.effectiveFeedbackURL, "https://feedback.komz.synapsr.io")
+        XCTAssertEqual(service.effectiveFeedbackURL, "https://feedback.komz.bzh")
 
         let offlineResult = try await service.acceptConsentAndSubmit(
             historyItemID: record.id,
@@ -456,7 +456,7 @@ final class KomzAppUnitTests: XCTestCase {
         let pendingWhileOffline = await queue.pendingCount()
         XCTAssertEqual(pendingWhileOffline, 1)
         let attemptedURL = await transport.lastRequestURL
-        XCTAssertEqual(attemptedURL?.absoluteString, "https://feedback.komz.synapsr.io/v1/feedback")
+        XCTAssertEqual(attemptedURL?.absoluteString, "https://feedback.komz.bzh/v1/feedback")
         let historyWhileOffline = await history.allRecords()
         XCTAssertEqual(historyWhileOffline.first?.feedbackState, .queued)
 
@@ -484,11 +484,11 @@ final class KomzAppUnitTests: XCTestCase {
             buildCatalogURL: "",
             userDefaults: defaults
         )
-        XCTAssertEqual(manager.effectiveCatalogURLString, "https://komz.synapsr.io/catalog.json")
+        XCTAssertEqual(manager.effectiveCatalogURLString, "https://komz.bzh/catalog.json")
         XCTAssertEqual(
             manager.catalogCandidateURLs.map(\.absoluteString),
             [
-                "https://komz.synapsr.io/catalog.json",
+                "https://komz.bzh/catalog.json",
                 "https://raw.githubusercontent.com/Synapsr/Komz/main/models/catalog.json",
             ]
         )
@@ -594,7 +594,7 @@ final class KomzAppUnitTests: XCTestCase {
         )
         let v5Catalog = ModelCatalog(version: 1, vad: ModelCatalog.embeddedDefault.vad, packs: [v5Pack, v5ProPack])
         await manager.refreshCatalogIfConfigured(force: true) { url in
-            if url.absoluteString == "https://komz.synapsr.io/catalog.json" {
+            if url.absoluteString == "https://komz.bzh/catalog.json" {
                 throw URLError(.timedOut)
             }
             return v5Catalog
@@ -688,6 +688,11 @@ final class KomzAppUnitTests: XCTestCase {
             "settings.section.voice",
             "settings.section.feedback_sharing",
             "settings.feedback_sharing.toggle",
+            "settings.telemetry.toggle",
+            "settings.telemetry.helper",
+            "privacy.point_no_tracking.body",
+            "privacy.point_network.title",
+            "privacy.point_network.body",
             "settings.about.body",
             "feedback.thumb_good",
             "feedback.thumb_bad",
@@ -711,6 +716,9 @@ final class KomzAppUnitTests: XCTestCase {
         XCTAssertEqual(KomzStrings.override("feedback.consent.accept_and_send", language: .br), "Asantiñ ha kas")
         XCTAssertEqual(KomzStrings.override("feedback.thumb_good", language: .br), "Mat")
         XCTAssertEqual(KomzStrings.override("feedback.thumb_bad", language: .br), "Da wellaat")
+        XCTAssertEqual(KomzStrings.override("settings.telemetry.toggle", language: .fr), "Statistiques d’utilisation anonymes")
+        XCTAssertEqual(KomzStrings.override("settings.telemetry.toggle", language: .br), "Statistikoù implij dizanv")
+        XCTAssertEqual(KomzStrings.override("settings.telemetry.toggle", language: .en), "Anonymous usage telemetry")
 
         // Verify InfoPlist.strings in br.lproj
         let brBundle = KomzStrings.bundle(for: .br)
@@ -1122,5 +1130,116 @@ final class KomzAppUnitTests: XCTestCase {
         XCTAssertFalse(detected, "Pure silence should not trigger speech detection")
         let segments = await vad.popAllSegments()
         XCTAssertTrue(segments.isEmpty)
+    }
+
+    @MainActor
+    func testTelemetryPreferenceDefaultsToTrueAndRespectsImmediateOptOut() async throws {
+        let suiteName = "io.synapsr.komz.telemetry.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        XCTAssertTrue(AppState.readTelemetryEnabled(from: defaults), "Telemetry must default to enabled when unset")
+
+        let transport = CountingMockTransport(statusCode: 204)
+        let config = AppConfiguration(
+            infoDictionary: [
+                "KOMZ_FEEDBACK_URL": "https://feedback.komz.bzh",
+                "KOMZ_CATALOG_URL": "https://komz.bzh/catalog.json",
+                "CFBundleShortVersionString": "0.1.0",
+            ],
+            applicationSupportDirectory: tempRoot
+        )
+        let appState = AppState(
+            configuration: config,
+            userDefaults: defaults,
+            telemetryTransport: transport
+        )
+        XCTAssertTrue(appState.telemetryEnabled)
+
+        let event = TelemetryEvent.transcription(
+            TelemetryEvent.TranscriptionPayload(
+                modelId: "komz-mini-v4",
+                modelVersion: "4.0",
+                appVersion: "0.1.0",
+                source: .mic,
+                audioDurationMs: 4200,
+                inferenceDurationMs: 180
+            )
+        )
+
+        let sentWhileEnabled = await appState.telemetryClient.send(event)
+        XCTAssertTrue(sentWhileEnabled)
+        let countAfterFirst = await transport.requestCount
+        XCTAssertEqual(countAfterFirst, 1)
+        let url = await transport.lastRequestURL
+        XCTAssertEqual(url?.absoluteString, "https://feedback.komz.bzh/v1/telemetry")
+
+        // Opt-out immediately persists and blocks subsequent telemetry requests
+        appState.telemetryEnabled = false
+        XCTAssertFalse(AppState.readTelemetryEnabled(from: defaults))
+        XCTAssertEqual(defaults.object(forKey: "komz.telemetryEnabled") as? Bool, false)
+
+        let sentWhileDisabled = await appState.telemetryClient.send(event)
+        XCTAssertFalse(sentWhileDisabled)
+        let countAfterOptOut = await transport.requestCount
+        XCTAssertEqual(countAfterOptOut, 1, "Zero telemetry requests may be sent after opting out")
+
+        // Re-enabling immediately resumes sending
+        appState.telemetryEnabled = true
+        XCTAssertTrue(AppState.readTelemetryEnabled(from: defaults))
+        let sentAfterReenable = await appState.telemetryClient.send(event)
+        XCTAssertTrue(sentAfterReenable)
+        let countAfterReenable = await transport.requestCount
+        XCTAssertEqual(countAfterReenable, 2)
+    }
+
+    @MainActor
+    func testModelDownloadManagerEmitsTelemetryOnFailureAndIgnoresCancel() async throws {
+        let suiteName = "io.synapsr.komz.dltelemetry.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let transport = CountingMockTransport(statusCode: 204)
+        let telemetry = TelemetryClient(
+            baseURLString: "https://feedback.komz.bzh",
+            transport: transport,
+            isEnabled: { true }
+        )
+        let manager = ModelDownloadManager(
+            baseDirectory: tempRoot,
+            userDefaults: defaults,
+            telemetryClient: telemetry,
+            appVersion: "0.1.0"
+        )
+
+        // Voluntary cancel on a non-existent/active pack must never emit telemetry
+        manager.cancelDownload(for: "komz-mini-v4")
+        try? await Task.sleep(for: .milliseconds(50))
+        let countAfterCancel = await transport.requestCount
+        XCTAssertEqual(countAfterCancel, 0)
+
+        // Starting a download with an invalid descriptor fails and emits model_download (success: false)
+        let invalidPack = ModelPackDescriptor(
+            id: "komz-mini-v4",
+            name: "Komz Mini v4",
+            language: "br",
+            tier: "mini",
+            version: "4.0",
+            featureDim: 80,
+            downloadSize: 1000,
+            archive: nil,
+            files: nil
+        )
+        manager.startOrResumeDownload(for: invalidPack)
+
+        // Wait briefly for detached fire-and-forget telemetry task to hit mock transport
+        for _ in 0..<40 {
+            if await transport.requestCount > 0 { break }
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        let finalCount = await transport.requestCount
+        XCTAssertEqual(finalCount, 1)
+        let lastURL = await transport.lastRequestURL
+        XCTAssertEqual(lastURL?.absoluteString, "https://feedback.komz.bzh/v1/telemetry")
     }
 }

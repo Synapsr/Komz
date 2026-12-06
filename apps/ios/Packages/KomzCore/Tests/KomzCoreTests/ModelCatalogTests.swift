@@ -58,16 +58,17 @@ final class ModelCatalogTests: XCTestCase {
     }
 
     func testDefaultAndFallbackCatalogURLs() {
-        XCTAssertEqual(ModelCatalog.defaultCatalogURLString, "https://komz.synapsr.io/catalog.json")
+        XCTAssertEqual(ModelCatalog.defaultCatalogURLString, "https://komz.bzh/catalog.json")
         XCTAssertEqual(
             ModelCatalog.fallbackCatalogURLString,
             "https://raw.githubusercontent.com/Synapsr/Komz/main/models/catalog.json"
         )
-        XCTAssertEqual(ModelCatalog.defaultCatalogURL.absoluteString, "https://komz.synapsr.io/catalog.json")
+        XCTAssertEqual(ModelCatalog.defaultCatalogURL.absoluteString, "https://komz.bzh/catalog.json")
         XCTAssertEqual(
             ModelCatalog.fallbackCatalogURL.absoluteString,
             "https://raw.githubusercontent.com/Synapsr/Komz/main/models/catalog.json"
         )
+        XCTAssertEqual(ModelCatalog.modelsPageURL.absoluteString, "https://komz.bzh/models")
     }
 
     func testFetchRemoteWithFallbackUsesMirrorAndReturnsNilWhenOffline() async {

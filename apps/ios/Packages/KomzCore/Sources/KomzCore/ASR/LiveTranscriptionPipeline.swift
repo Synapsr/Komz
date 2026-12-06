@@ -123,6 +123,7 @@ public actor LiveTranscriptionPipeline {
     private var provisionalText: String = ""
     private var lastPublishedSnapshot: LiveTranscriptSnapshot?
     private var lastDecodeDuration: TimeInterval = 0
+    private var totalInferenceDurationSeconds: TimeInterval = 0
     private var lastPreviewCompletedAt: TimeInterval?
     private var lastPreviewSpeechSamples: Int = 0
     private var hasRunPreviewForCurrentUtterance: Bool = false
@@ -168,6 +169,10 @@ public actor LiveTranscriptionPipeline {
 
     public var provisionalTranscript: String {
         provisionalText
+    }
+
+    public var totalInferenceDurationMs: Int {
+        max(0, Int((totalInferenceDurationSeconds * 1000.0).rounded()))
     }
 
     /// Feeds incoming 16 kHz mono Float32 samples into Silero VAD immediately without ever
@@ -451,6 +456,7 @@ public actor LiveTranscriptionPipeline {
                     let rawText = try await asr.transcribe(samples: segment.samples, sampleRate: sampleRate)
                     let elapsed = max(0, now() - start)
                     lastDecodeDuration = elapsed
+                    totalInferenceDurationSeconds += elapsed
 
                     if isCancelled { return }
 
@@ -493,6 +499,7 @@ public actor LiveTranscriptionPipeline {
 
                 let elapsed = max(0, now() - start)
                 lastDecodeDuration = elapsed
+                totalInferenceDurationSeconds += elapsed
 
                 if isCancelled || isStopRequested {
                     continue

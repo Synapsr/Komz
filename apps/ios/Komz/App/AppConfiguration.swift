@@ -2,7 +2,7 @@ import Foundation
 import KomzCore
 
 public struct AppConfiguration: Sendable {
-    public static let defaultFeedbackURL = "https://feedback.komz.synapsr.io"
+    public static let defaultFeedbackURL = "https://feedback.komz.bzh"
     public static let defaultCatalogURL = ModelCatalog.defaultCatalogURLString
     public static let fallbackCatalogURL = ModelCatalog.fallbackCatalogURLString
 

@@ -269,6 +269,8 @@ const fr = {
   'admin.secretBanner.warning':
     'Copiez et transmettez cette clé immédiatement. Pour votre sécurité, elle ne pourra plus jamais être réaffichée.',
   'admin.secretBanner.dismiss': 'J’ai copié la clé',
+  'admin.secretBanner.emailSent': 'E-mail envoyé au demandeur',
+  'admin.secretBanner.emailNotSent': 'E-mail non envoyé',
   'admin.keys.createTitle': 'Créer une clé API',
   'admin.keys.createCta': 'Nouvelle clé',
   'admin.keys.createSubmit': 'Générer la clé',
@@ -546,6 +548,8 @@ const br: Record<TranslationKey, string> = {
   'admin.secretBanner.warning':
     'Eilit ha treuzkasit an alc’hwez-mañ diouzhtu. Evit ho surentez ne c’hallo ket bezañ diskouezet en-dro.',
   'admin.secretBanner.dismiss': 'Eilet am eus an alc’hwez',
+  'admin.secretBanner.emailSent': 'Postel kaset d’ar goulenner',
+  'admin.secretBanner.emailNotSent': 'Postel chomet hep bezañ kaset',
   'admin.keys.createTitle': 'Krouiñ un alc’hwez API',
   'admin.keys.createCta': 'Alc’hwez nevez',
   'admin.keys.createSubmit': 'Genel an alc’hwez',
@@ -820,6 +824,8 @@ const en: Record<TranslationKey, string> = {
   'admin.secretBanner.warning':
     'Copy and deliver this key immediately. For security, it will never be displayed again.',
   'admin.secretBanner.dismiss': 'I have copied the key',
+  'admin.secretBanner.emailSent': 'Email sent to requester',
+  'admin.secretBanner.emailNotSent': 'Email not sent',
   'admin.keys.createTitle': 'Create an API key',
   'admin.keys.createCta': 'New key',
   'admin.keys.createSubmit': 'Generate key',

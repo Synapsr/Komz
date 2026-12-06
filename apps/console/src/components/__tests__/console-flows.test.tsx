@@ -278,6 +278,7 @@ describe('Komz Cloud Console flows', () => {
             key: { id: 'k_99', name: 'Tangi (Radio Breizh)', key_prefix: 'kmz_live_9999' },
             api_key: 'kmz_live_9999_one_time_secret',
             warning: 'Store now',
+            email_sent: true,
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         )
@@ -314,5 +315,6 @@ describe('Komz Cloud Console flows', () => {
     await waitFor(() => {
       expect(screen.getByText('kmz_live_9999_one_time_secret')).toBeInTheDocument();
     });
+    expect(screen.getByText('E-mail envoyé au demandeur')).toBeInTheDocument();
   });
 });

@@ -131,6 +131,10 @@ export interface AccessRequestCreateResponse {
   models: string[];
   created_at: string;
   message: string;
+  notifications?: {
+    requester_email_sent: boolean;
+    admin_email_sent: boolean;
+  };
 }
 
 export interface AccessRequestRecord {
@@ -191,6 +195,7 @@ export interface AdminApproveRequestBody {
   unlimited_monthly_quota?: boolean;
   max_file_size_mb?: number;
   review_note?: string;
+  send_email?: boolean;
 }
 
 export interface AdminApproveResponse {
@@ -198,10 +203,14 @@ export interface AdminApproveResponse {
   key: ApiKeyPublicRecord;
   api_key: string;
   warning: string;
+  email_sent?: boolean;
+  email_error?: string | null;
 }
 
 export interface AdminRejectResponse {
   access_request: AccessRequestRecord;
+  email_sent?: boolean;
+  email_error?: string | null;
 }
 
 export interface AdminCreateKeyBody {
@@ -213,12 +222,15 @@ export interface AdminCreateKeyBody {
   monthly_audio_seconds_limit?: number | null;
   unlimited_monthly_quota?: boolean;
   max_file_size_mb?: number | null;
+  send_email?: boolean;
 }
 
 export interface AdminCreateKeyResponse {
   key: ApiKeyPublicRecord;
   api_key: string;
   warning: string;
+  email_sent?: boolean;
+  email_error?: string | null;
 }
 
 export interface AdminRevokeKeyResponse {

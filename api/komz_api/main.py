@@ -15,6 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from komz_api import __version__
 from komz_api.config import Settings
 from komz_api.db import Repository, SQLiteRepository
+from komz_api.emails import EmailService
 from komz_api.engines.router import InferenceRouter
 from komz_api.errors import APIError, format_error_payload
 from komz_api.routes import access, admin, audio, health, models, usage
@@ -26,11 +27,13 @@ def create_app(
     settings: Settings | None = None,
     *,
     repository: Repository | None = None,
+    email_service: EmailService | None = None,
 ) -> FastAPI:
     """Create and configure a Komz Cloud API FastAPI instance."""
     resolved_settings = settings or Settings.from_env()
     repo: Repository = repository or SQLiteRepository(resolved_settings.db_path)
     inference_router = InferenceRouter(resolved_settings)
+    resolved_email_service = email_service or EmailService(resolved_settings)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -40,11 +43,12 @@ def create_app(
         )
         repo.initialize()
         logger.info(
-            "Komz Cloud API v%s started (backend=%s, db=%s, max_concurrent_jobs=%d)",
+            "Komz Cloud API v%s started (backend=%s, db=%s, max_concurrent_jobs=%d, emails=%s)",
             __version__,
             resolved_settings.inference_backend,
             resolved_settings.db_path,
             resolved_settings.max_concurrent_jobs,
+            "enabled" if resolved_email_service.is_enabled else "disabled",
         )
         try:
             yield
@@ -66,6 +70,7 @@ def create_app(
     app.state.settings = resolved_settings
     app.state.repo = repo
     app.state.inference_router = inference_router
+    app.state.email_service = resolved_email_service
 
     app.add_middleware(
         CORSMiddleware,

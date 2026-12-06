@@ -7,6 +7,7 @@ import {
   KeyRound,
   Loader2,
   Lock,
+  Mail,
   Plus,
   RefreshCw,
   ShieldAlert,
@@ -54,7 +55,12 @@ export function AdminPanel() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // One-time revealed API key banner
-  const [issuedSecret, setIssuedSecret] = useState<{ apiKey: string; label: string } | null>(null);
+  const [issuedSecret, setIssuedSecret] = useState<{
+    apiKey: string;
+    label: string;
+    emailSent?: boolean;
+    emailError?: string | null;
+  } | null>(null);
 
   // Create key form
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -126,7 +132,12 @@ export function AdminPanel() {
     setErrorMessage(null);
     try {
       const res = await adminApproveAccessRequest(activeToken, req.id);
-      setIssuedSecret({ apiKey: res.api_key, label: res.key.name });
+      setIssuedSecret({
+        apiKey: res.api_key,
+        label: res.key.name,
+        emailSent: res.email_sent,
+        emailError: res.email_error,
+      });
       await loadAll(activeToken, requestFilter);
     } catch (err) {
       setErrorMessage(err instanceof KomzApiError ? err.message : String(err));
@@ -328,6 +339,27 @@ export function AdminPanel() {
                 </code>
                 <CopyButton text={issuedSecret.apiKey} size="sm" />
               </div>
+              {typeof issuedSecret.emailSent === 'boolean' && (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-medium ${
+                      issuedSecret.emailSent
+                        ? 'bg-[var(--success-subtle)] text-[var(--text-on-success-subtle)]'
+                        : 'bg-[var(--warning-subtle)] text-[var(--text-on-warning-subtle)]'
+                    }`}
+                  >
+                    <Mail className="h-3.5 w-3.5" />
+                    <span>
+                      {issuedSecret.emailSent
+                        ? t('admin.secretBanner.emailSent')
+                        : t('admin.secretBanner.emailNotSent')}
+                    </span>
+                  </span>
+                  {!issuedSecret.emailSent && issuedSecret.emailError && (
+                    <span className="opacity-80">{issuedSecret.emailError}</span>
+                  )}
+                </div>
+              )}
             </div>
           )}
 

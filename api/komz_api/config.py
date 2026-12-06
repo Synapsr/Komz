@@ -111,6 +111,13 @@ class Settings:
     commercial_monthly_seconds: int | None = 3600000  # 1000 h (or None = unlimited)
     commercial_max_file_mb: int = 100
 
+    # Transactional emails (Resend)
+    resend_api_key: str = ""
+    email_from: str = "Komz Cloud <komz@lumy.agency>"
+    email_reply_to: str = "contact@synapsr.io"
+    admin_notify_email: str = "contact@synapsr.io"
+    console_url: str = "https://console.komz.bzh"
+
     def tier_defaults(self, tier: str) -> TierQuotaDefaults:
         if tier == "community_free":
             return TierQuotaDefaults(
@@ -207,4 +214,11 @@ class Settings:
                 "KOMZ_API_COMMERCIAL_MONTHLY_SECONDS", 3600000
             ),
             commercial_max_file_mb=max(1, _env_int("KOMZ_API_COMMERCIAL_MAX_FILE_MB", 100)),
+            resend_api_key=_env_str("RESEND_API_KEY", ""),
+            email_from=_env_str("KOMZ_EMAIL_FROM", "Komz Cloud <komz@lumy.agency>")
+            or "Komz Cloud <komz@lumy.agency>",
+            email_reply_to=_env_str("KOMZ_EMAIL_REPLY_TO", "contact@synapsr.io"),
+            admin_notify_email=_env_str("KOMZ_ADMIN_NOTIFY_EMAIL", "contact@synapsr.io"),
+            console_url=_env_str("KOMZ_CONSOLE_URL", "https://console.komz.bzh")
+            or "https://console.komz.bzh",
         )

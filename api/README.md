@@ -107,12 +107,24 @@ Pass `Authorization: Bearer $KOMZ_API_ADMIN_TOKEN` or `X-Admin-Token: $KOMZ_API_
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/v1/admin/access-requests` | List access requests (optional `?status=pending\|approved\|rejected`) |
-| `POST` | `/v1/admin/access-requests/{id}/approve` | Approve request, mint API key with tier/custom quotas, return secret **once** |
-| `POST` | `/v1/admin/access-requests/{id}/reject` | Reject a pending access request with optional `review_note` |
-| `POST` | `/v1/admin/keys` | Create an API key directly (`community_free` or `commercial`) and return secret **once** |
+| `POST` | `/v1/admin/access-requests/{id}/approve` | Approve request, mint API key with tier/custom quotas, email key (optional `send_email`, default `true`), return secret **once** |
+| `POST` | `/v1/admin/access-requests/{id}/reject` | Reject a pending access request with optional `review_note` and email notification (`send_email`, default `true`) |
+| `POST` | `/v1/admin/keys` | Create an API key directly (`community_free` or `commercial`), optionally email key (`send_email`, default `false`), return secret **once** |
 | `GET` | `/v1/admin/keys` | List keys (prefixes, tiers, status, current month usage — hashes/secrets never returned) |
 | `DELETE` | `/v1/admin/keys/{id}` | Immediately revoke an API key |
 | `GET` | `/v1/admin/usage` | Platform-wide monthly usage stats (`?month=YYYY-MM`) by model, tier, and top keys |
+
+### Transactional Emails (Resend)
+
+Komz Cloud API integrates with **Resend** (`https://api.resend.com/emails`) to automate transactional emails while remaining strictly fault-tolerant (Resend failures never fail API routes):
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `RESEND_API_KEY` | `""` (disabled) | Resend API key; leave empty in dev/CI to disable email sending cleanly |
+| `KOMZ_EMAIL_FROM` | `Komz Cloud <komz@lumy.agency>` | Verified sender address (`lumy.agency`) |
+| `KOMZ_EMAIL_REPLY_TO` | `contact@synapsr.io` | Reply-To address for outgoing transactional emails |
+| `KOMZ_ADMIN_NOTIFY_EMAIL` | `contact@synapsr.io` | Team inbox notified on new `/v1/access-requests` (leave empty to disable) |
+| `KOMZ_CONSOLE_URL` | `https://console.komz.bzh` | Console base URL linked in emails (`/keys`, `/admin`) |
 
 ### Quota & Rate-Limit Headers
 

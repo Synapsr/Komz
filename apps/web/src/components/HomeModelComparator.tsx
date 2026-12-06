@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from 'react';
-import { LINEUP_SPECS } from '../data/modelsData';
+import { CATALOG_METRICS, LINEUP_SPECS } from '../data/modelsData';
 import { t, type Locale } from '../i18n/translations';
 import { getLocalizedPath } from '../lib/router';
 import { ArrowRightIcon, CloudIcon, CpuIcon, GlobeIcon, ServerIcon, SpeakerWaveIcon } from './Icons';
@@ -14,9 +14,10 @@ type MetricKey = 'accuracy' | 'speed' | 'lightness';
 const METRIC_KEYS: readonly MetricKey[] = ['accuracy', 'speed', 'lightness'] as const;
 
 /**
- * Clean, human-friendly interactive showcase of the Komz v4 lineup on the Home page.
- * Focuses on intuitive comparison (Accuracy, Speed, Lightness) without technical jargon;
- * links straight to /models for visitors who want to dive into full benchmarks.
+ * Colorful, Apple-keynote style lineup comparator on the Home page.
+ * Highlights concrete human numbers (48× faster, 9× lighter, #1 accuracy) with
+ * distinct vibrant color bars per model, plus a Sondine-inspired sunset-to-cerulean
+ * Cloud API & Komz TTS banner below.
  */
 export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorProps) {
   const [metric, setMetric] = useState<MetricKey>('accuracy');
@@ -47,6 +48,9 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
     label: string;
     barPercent: number;
     isTop: boolean;
+    barClass: string;
+    badgeBg: string;
+    statClass: string;
   }
 
   const rowsByMetric: Record<MetricKey, readonly RowEntry[]> = {
@@ -59,6 +63,9 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
         label: t(locale, 'comparator.value.maxAccuracy'),
         barPercent: 100,
         isTop: true,
+        barClass: 'komz-frame-sunset',
+        badgeBg: 'komz-frame-sunset text-white',
+        statClass: 'komz-stat-sunset',
       },
       {
         id: 'pro',
@@ -68,6 +75,9 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
         label: t(locale, 'comparator.value.proAccuracy'),
         barPercent: 90,
         isTop: false,
+        barClass: 'komz-frame-twilight',
+        badgeBg: 'bg-[#edeafd] text-[#4738b8] dark:bg-[#231e47] dark:text-[#c4b5fd]',
+        statClass: 'text-[#4738b8] dark:text-[#c4b5fd]',
       },
       {
         id: 'mini',
@@ -77,6 +87,9 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
         label: t(locale, 'comparator.value.miniAccuracy'),
         barPercent: 86,
         isTop: false,
+        barClass: 'komz-frame-ocean',
+        badgeBg: 'bg-[var(--signature-subtle)] text-[var(--signature)]',
+        statClass: 'text-[var(--signature)]',
       },
     ],
     speed: [
@@ -85,9 +98,14 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
         name: LINEUP_SPECS.mini.name,
         icon: CpuIcon,
         role: t(locale, 'comparator.role.mini'),
-        label: t(locale, 'comparator.value.miniSpeed'),
+        label: t(locale, 'comparator.value.miniSpeed', {
+          ratio: String(CATALOG_METRICS.cpuRatio),
+        }),
         barPercent: 100,
         isTop: true,
+        barClass: 'komz-frame-ocean',
+        badgeBg: 'komz-frame-ocean text-white',
+        statClass: 'komz-stat-ocean',
       },
       {
         id: 'pro',
@@ -97,6 +115,9 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
         label: t(locale, 'comparator.value.proSpeed'),
         barPercent: 72,
         isTop: false,
+        barClass: 'komz-frame-twilight',
+        badgeBg: 'bg-[#edeafd] text-[#4738b8] dark:bg-[#231e47] dark:text-[#c4b5fd]',
+        statClass: 'text-[#4738b8] dark:text-[#c4b5fd]',
       },
       {
         id: 'max',
@@ -106,6 +127,9 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
         label: t(locale, 'comparator.value.maxSpeed'),
         barPercent: 64,
         isTop: false,
+        barClass: 'komz-frame-sunset',
+        badgeBg: 'bg-[#fef0e2] text-[#9a4612] dark:bg-[#382315] dark:text-[#f5b36d]',
+        statClass: 'text-[#c25b19] dark:text-[#f5b36d]',
       },
     ],
     lightness: [
@@ -114,9 +138,14 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
         name: LINEUP_SPECS.mini.name,
         icon: CpuIcon,
         role: t(locale, 'comparator.role.mini'),
-        label: t(locale, 'comparator.value.miniLightness'),
+        label: t(locale, 'comparator.value.miniLightness', {
+          ratio: String(CATALOG_METRICS.sizeRatio),
+        }),
         barPercent: 100,
         isTop: true,
+        barClass: 'komz-frame-emerald',
+        badgeBg: 'komz-frame-emerald text-white',
+        statClass: 'komz-stat-emerald',
       },
       {
         id: 'max',
@@ -124,8 +153,11 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
         icon: ServerIcon,
         role: t(locale, 'comparator.role.max'),
         label: t(locale, 'comparator.value.maxLightness'),
-        barPercent: 48,
+        barPercent: 52,
         isTop: false,
+        barClass: 'komz-frame-sunset',
+        badgeBg: 'bg-[#fef0e2] text-[#9a4612] dark:bg-[#382315] dark:text-[#f5b36d]',
+        statClass: 'text-[#c25b19] dark:text-[#f5b36d]',
       },
       {
         id: 'pro',
@@ -133,8 +165,11 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
         icon: GlobeIcon,
         role: t(locale, 'comparator.role.pro'),
         label: t(locale, 'comparator.value.proLightness'),
-        barPercent: 42,
+        barPercent: 46,
         isTop: false,
+        barClass: 'komz-frame-twilight',
+        badgeBg: 'bg-[#edeafd] text-[#4738b8] dark:bg-[#231e47] dark:text-[#c4b5fd]',
+        statClass: 'text-[#4738b8] dark:text-[#c4b5fd]',
       },
     ],
   };
@@ -146,7 +181,7 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
       id="models-overview"
       data-home-comparator=""
       aria-labelledby="comparator-heading"
-      className="mx-auto max-w-[1040px] scroll-mt-20 px-6 py-14 sm:py-20"
+      className="mx-auto max-w-[1060px] scroll-mt-20 px-6 py-14 sm:py-20"
     >
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div data-reveal="" className="max-w-[580px]">
@@ -155,7 +190,7 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
           </p>
           <h2
             id="comparator-heading"
-            className="mt-2.5 text-[30px] leading-[1.14] font-semibold tracking-[-0.032em] text-[var(--text-primary)] sm:text-[38px]"
+            className="mt-2.5 text-[30px] leading-[1.12] font-semibold tracking-[-0.034em] text-[var(--text-primary)] sm:text-[40px]"
           >
             {t(locale, 'comparator.title')}
           </h2>
@@ -168,7 +203,7 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
           <a
             href={modelsHref}
             onClick={handleInternalClick(modelsHref)}
-            className="group inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[var(--accent)] px-5 py-2 text-[13.5px] font-semibold text-[var(--text-on-accent)] transition-all hover:bg-[var(--accent-hover)] active:scale-[0.98]"
+            className="group inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--accent)] px-5 py-2 text-[13.5px] font-semibold text-[var(--text-on-accent)] transition-all hover:bg-[var(--accent-hover)] active:scale-[0.98]"
           >
             <span>{t(locale, 'comparator.ctaModels')}</span>
             <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -176,7 +211,7 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
           <a
             href={cloudHref}
             onClick={handleInternalClick(cloudHref)}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[var(--surface-variant)] px-4 py-2 text-[13.5px] font-semibold text-[var(--text-primary)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--surface-pressed)]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--surface-variant)] px-4 py-2 text-[13.5px] font-semibold text-[var(--text-primary)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--surface-pressed)]"
           >
             <CloudIcon className="h-4 w-4 text-[var(--signature)]" />
             <span>{t(locale, 'comparator.ctaCloud')}</span>
@@ -184,11 +219,11 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
         </div>
       </div>
 
-      {/* Simple 3-pill toggle + calm animated bars */}
+      {/* Interactive 3-pill toggle + vibrant gradient bars */}
       <div
         data-reveal=""
         data-reveal-delay="1"
-        className="mt-8 rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-8"
+        className="mt-8 rounded-[30px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-8"
       >
         <div
           role="tablist"
@@ -224,25 +259,21 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
               <div
                 key={row.id}
                 data-comparator-row={row.id}
-                className={`rounded-[20px] p-4 transition-colors sm:px-5 sm:py-4.5 ${
+                className={`rounded-[22px] p-4 transition-colors sm:px-5 sm:py-4.5 ${
                   row.isTop
-                    ? 'bg-[var(--signature-subtle)]/45 ring-1 ring-[var(--signature)]/35'
-                    : 'bg-[var(--surface-variant)]/75'
+                    ? 'bg-[var(--bg)] shadow-[var(--shadow-sm)] ring-1 ring-[var(--border)]'
+                    : 'bg-[var(--surface-variant)]/70'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
                     <span
-                      className={`flex h-9 w-9 items-center justify-center rounded-full ${
-                        row.isTop
-                          ? 'bg-[var(--signature)] text-[var(--text-on-signature)]'
-                          : 'bg-[var(--bg)] text-[var(--signature)] shadow-[var(--shadow-sm)]'
-                      }`}
+                      className={`flex h-10 w-10 items-center justify-center rounded-full shadow-[var(--shadow-sm)] ${row.badgeBg}`}
                     >
-                      <Icon className="h-4 w-4" />
+                      <Icon className="h-4.5 w-4.5" />
                     </span>
                     <div>
-                      <span className="text-[15.5px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
+                      <span className="text-[16px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
                         {row.name}
                       </span>
                       <p className="text-[13px] text-[var(--text-secondary)]">{row.role}</p>
@@ -250,21 +281,15 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
                   </div>
 
                   <span
-                    className={`text-[14px] font-semibold ${
-                      row.isTop ? 'text-[var(--signature)]' : 'text-[var(--text-secondary)]'
-                    }`}
+                    className={`text-[15.5px] font-semibold tracking-[-0.015em] tabular-nums ${row.statClass}`}
                   >
                     {row.label}
                   </span>
                 </div>
 
-                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--bg)]">
+                <div className="mt-3.5 h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-variant)]">
                   <div
-                    className={`h-full rounded-full transition-all duration-500 ease-out ${
-                      row.isTop
-                        ? 'bg-gradient-to-r from-[var(--signature-deep)] via-[var(--signature-mid)] to-[var(--signature-bright)]'
-                        : 'bg-[var(--signature)]/50'
-                    }`}
+                    className={`h-full rounded-full transition-all duration-500 ease-out ${row.barClass}`}
                     style={{ width: `${row.barPercent}%` }}
                   />
                 </div>
@@ -272,40 +297,38 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
             );
           })}
         </div>
+      </div>
 
-        {/* Upcoming Breton voice synthesis teaser */}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-dashed border-[var(--signature)]/35 bg-[var(--surface-variant)]/50 px-4 py-3.5 sm:px-5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--signature)] shadow-[var(--shadow-sm)]">
-              <SpeakerWaveIcon className="h-4 w-4" />
-            </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[14px] font-semibold text-[var(--text-primary)]">
-                  Komz TTS v1
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] ring-1 ring-[var(--border)]">
-                  <span
-                    aria-hidden="true"
-                    className="komz-live-dot h-1.5 w-1.5 rounded-full bg-[var(--signature)]"
-                  />
-                  <span>{t(locale, 'cloud.models.statusComingSoon')}</span>
-                </span>
-              </div>
-              <p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
-                {t(locale, 'comparator.ttsTeaser')}
-              </p>
+      {/* Sondine-inspired vibrant Sunset-to-Cerulean Cloud & Komz TTS v1 banner */}
+      <div
+        data-reveal=""
+        data-reveal-delay="2"
+        className="komz-frame-sunset komz-grain mt-7 overflow-hidden rounded-[30px] p-7 shadow-[var(--shadow-md)] sm:p-10"
+      >
+        <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-[560px]">
+            <div className="inline-flex items-center gap-2 rounded-full bg-black/18 px-3.5 py-1 text-[12px] font-semibold text-white backdrop-blur-md">
+              <SpeakerWaveIcon className="h-3.5 w-3.5" />
+              <span>Komz Cloud &amp; Komz TTS v1 · {t(locale, 'cloud.models.statusComingSoon')}</span>
             </div>
+            <h3 className="mt-3.5 text-[26px] leading-[1.12] font-semibold tracking-[-0.032em] text-[#091c24] sm:text-[34px] dark:text-white">
+              {t(locale, 'comparator.bannerTitle')}
+            </h3>
+            <p className="mt-2.5 text-[15.5px] leading-[1.58] text-[#0b2430]/85 dark:text-white/90">
+              {t(locale, 'comparator.ttsTeaser')}
+            </p>
           </div>
 
-          <a
-            href={getLocalizedPath(locale, 'cloud', '#request-access')}
-            onClick={handleInternalClick(getLocalizedPath(locale, 'cloud', '#request-access'))}
-            className="group inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--signature)] hover:underline"
-          >
-            <span>{t(locale, 'comparator.ttsCta')}</span>
-            <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-          </a>
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href={cloudHref}
+              onClick={handleInternalClick(cloudHref)}
+              className="group inline-flex min-h-[48px] items-center gap-2 rounded-full bg-white px-6 py-3 text-[14.5px] font-semibold text-[#0A0A0B] shadow-[var(--shadow-md)] transition-transform hover:bg-[#F5F5F7] active:scale-[0.98]"
+            >
+              <span>{t(locale, 'comparator.ttsCta')}</span>
+              <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </a>
+          </div>
         </div>
       </div>
     </section>

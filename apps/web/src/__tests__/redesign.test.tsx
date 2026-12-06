@@ -2,9 +2,11 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { AppPreview } from '../components/AppPreview';
+import { EditorialStatement } from '../components/EditorialStatement';
 import { HomeModelComparator } from '../components/HomeModelComparator';
 import { MomentsSection } from '../components/MomentsSection';
-import { translations } from '../i18n/translations';
+import { CATALOG_METRICS } from '../data/modelsData';
+import { t } from '../i18n/translations';
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -101,6 +103,20 @@ describe('Sondine-inspired interactive redesign', () => {
     const lightnessTab = container.querySelector('[data-comparator-metric="lightness"]');
     expect(lightnessTab).not.toBeNull();
     fireEvent.click(lightnessTab!);
-    expect(container.textContent).toContain(translations.fr['comparator.value.miniLightness']);
+    expect(container.textContent).toContain(
+      t('fr', 'comparator.value.miniLightness', { ratio: String(CATALOG_METRICS.sizeRatio) })
+    );
+  });
+
+  it('displays Apple-style marketing proof figures (48× faster, 9× lighter, N° 1, 0 €) in EditorialStatement', () => {
+    const { container } = render(<EditorialStatement locale="fr" />);
+    const stats = container.querySelector('[data-apple-stats]');
+    expect(stats).not.toBeNull();
+    expect(stats?.textContent).toContain(`${CATALOG_METRICS.cpuRatio}×`);
+    expect(stats?.textContent).toContain('plus rapide');
+    expect(stats?.textContent).toContain(`${CATALOG_METRICS.sizeRatio}×`);
+    expect(stats?.textContent).toContain('plus léger');
+    expect(stats?.textContent).toContain('N° 1');
+    expect(stats?.textContent).toContain('0 €');
   });
 });

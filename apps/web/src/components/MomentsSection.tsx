@@ -24,10 +24,10 @@ const MOMENT_IDS: readonly MomentId[] = ['field', 'radio', 'media', 'cloud'] as 
 const AUTO_ADVANCE_MS = 6000;
 
 /**
- * Sondine-inspired "less is more" interactive Moments showcase.
+ * Sondine-inspired interactive Moments showcase.
+ * - Each tab renders inside its own vibrant grainy Breton color frame (Ocean, Sunset, Twilight, Emerald).
  * - Auto-advances every 6 seconds with a sliding pill and animated progress bar (`land-progress`).
- * - Pauses cleanly on hover, focus, or click, and respects `prefers-reduced-motion`.
- * - Speaks in plain, human language — deep specs stay on /models.
+ * - Anchored by a crisp Sondine-style 01 / 02 / 03 numbered strip below.
  */
 export function MomentsSection({ locale, onNavigate }: MomentsSectionProps) {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -75,6 +75,7 @@ export function MomentsSection({ locale, onNavigate }: MomentsSectionProps) {
     {
       id: 'field' as const,
       icon: PhoneIcon,
+      frameClass: 'komz-frame-ocean',
       tabLabel: t(locale, 'moments.field.tab'),
       title: t(locale, 'moments.field.title'),
       body: t(locale, 'moments.field.body'),
@@ -84,6 +85,7 @@ export function MomentsSection({ locale, onNavigate }: MomentsSectionProps) {
     {
       id: 'radio' as const,
       icon: RadioWaveIcon,
+      frameClass: 'komz-frame-sunset',
       tabLabel: t(locale, 'moments.radio.tab'),
       title: t(locale, 'moments.radio.title'),
       body: t(locale, 'moments.radio.body'),
@@ -93,6 +95,7 @@ export function MomentsSection({ locale, onNavigate }: MomentsSectionProps) {
     {
       id: 'media' as const,
       icon: AudioFileIcon,
+      frameClass: 'komz-frame-twilight',
       tabLabel: t(locale, 'moments.media.tab'),
       title: t(locale, 'moments.media.title'),
       body: t(locale, 'moments.media.body'),
@@ -102,6 +105,7 @@ export function MomentsSection({ locale, onNavigate }: MomentsSectionProps) {
     {
       id: 'cloud' as const,
       icon: CloudIcon,
+      frameClass: 'komz-frame-emerald',
       tabLabel: t(locale, 'moments.cloud.tab'),
       title: t(locale, 'moments.cloud.title'),
       body: t(locale, 'moments.cloud.body'),
@@ -112,10 +116,28 @@ export function MomentsSection({ locale, onNavigate }: MomentsSectionProps) {
 
   const activeMoment = moments[activeIndex] ?? moments[0];
 
-  const renderVisualStage = (id: MomentId) => {
-    if (id === 'field') {
-      return (
-        <div className="flex h-full flex-col justify-between rounded-[22px] border border-[var(--border)] bg-[var(--bg)] p-6 shadow-[var(--shadow-sm)]">
+  const numberedPillars = [
+    {
+      num: '01',
+      title: t(locale, 'moments.step1.title'),
+      body: t(locale, 'moments.step1.body'),
+    },
+    {
+      num: '02',
+      title: t(locale, 'moments.step2.title'),
+      body: t(locale, 'moments.step2.body'),
+    },
+    {
+      num: '03',
+      title: t(locale, 'moments.step3.title'),
+      body: t(locale, 'moments.step3.body'),
+    },
+  ];
+
+  const renderFramedVisual = (id: MomentId, frameClass: string) => {
+    const innerCard =
+      id === 'field' ? (
+        <div className="flex h-full flex-col justify-between rounded-tl-[22px] rounded-tr-[14px] rounded-br-[22px] rounded-bl-[14px] bg-[var(--bg)] p-6 shadow-[var(--shadow-lg)]">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)]">
               <ShieldOfflineIcon className="h-3.5 w-3.5" />
@@ -123,7 +145,7 @@ export function MomentsSection({ locale, onNavigate }: MomentsSectionProps) {
             </span>
           </div>
 
-          <div className="my-6 rounded-[18px] bg-[var(--surface-variant)] p-5">
+          <div className="my-5 rounded-[18px] bg-[var(--surface-variant)] p-5">
             <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--signature)]">
               <MicIcon className="h-3.5 w-3.5" />
               <span>Komz</span>
@@ -137,31 +159,31 @@ export function MomentsSection({ locale, onNavigate }: MomentsSectionProps) {
             {t(locale, 'moments.field.visualFooter')}
           </p>
         </div>
-      );
-    }
-
-    if (id === 'radio') {
-      return (
-        <div className="flex h-full flex-col justify-between rounded-[22px] border border-[var(--border)] bg-[var(--bg)] p-6 shadow-[var(--shadow-sm)]">
+      ) : id === 'radio' ? (
+        <div className="flex h-full flex-col justify-between rounded-tl-[22px] rounded-tr-[14px] rounded-br-[22px] rounded-bl-[14px] bg-[var(--bg)] p-6 shadow-[var(--shadow-lg)]">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-variant)] px-3 py-1 text-[12px] font-semibold text-[var(--text-primary)]">
-              <AudioFileIcon className="h-3.5 w-3.5 text-[var(--signature)]" />
+              <AudioFileIcon className="h-3.5 w-3.5 text-[#d96b27]" />
               <span>{t(locale, 'moments.radio.visualBadge')}</span>
             </span>
-            <span className="rounded-full bg-[var(--signature-subtle)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--text-on-signature-subtle)]">
+            <span className="rounded-full bg-[#fef0e2] px-2.5 py-1 text-[11.5px] font-semibold text-[#9a4612] dark:bg-[#382315] dark:text-[#f5b36d]">
               SRT · VTT · TXT
             </span>
           </div>
 
-          <div className="my-6 space-y-2.5">
+          <div className="my-5 space-y-2.5">
             <div className="rounded-[14px] bg-[var(--surface-variant)] px-4 py-3">
-              <span className="font-mono text-[11.5px] text-[var(--signature)]">00:04 → 00:09</span>
+              <span className="font-mono text-[11.5px] font-semibold text-[#d96b27] dark:text-[#f5a25d]">
+                00:04 → 00:09
+              </span>
               <p className="mt-1 text-[14px] font-medium text-[var(--text-primary)]">
                 {t(locale, 'moments.radio.visualLine1')}
               </p>
             </div>
             <div className="rounded-[14px] bg-[var(--surface-variant)] px-4 py-3">
-              <span className="font-mono text-[11.5px] text-[var(--signature)]">00:09 → 00:14</span>
+              <span className="font-mono text-[11.5px] font-semibold text-[#1787ad] dark:text-[#6fd0eb]">
+                00:09 → 00:14
+              </span>
               <p className="mt-1 text-[14px] font-medium text-[var(--text-primary)]">
                 {t(locale, 'moments.radio.visualLine2')}
               </p>
@@ -172,23 +194,26 @@ export function MomentsSection({ locale, onNavigate }: MomentsSectionProps) {
             {t(locale, 'moments.radio.visualFooter')}
           </p>
         </div>
-      );
-    }
-
-    if (id === 'media') {
-      return (
-        <div className="flex h-full flex-col justify-between rounded-[22px] border border-[var(--border)] bg-[var(--bg)] p-6 shadow-[var(--shadow-sm)]">
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)]">
+      ) : id === 'media' ? (
+        <div className="flex h-full flex-col justify-between rounded-tl-[22px] rounded-tr-[14px] rounded-br-[22px] rounded-bl-[14px] bg-[var(--bg)] p-6 shadow-[var(--shadow-lg)]">
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#edeafd] px-3 py-1 text-[12px] font-semibold text-[#4738b8] dark:bg-[#231e47] dark:text-[#c4b5fd]">
             {t(locale, 'moments.media.visualBadge')}
           </span>
 
-          <div className="my-6 flex flex-wrap gap-2">
-            {['Leon', 'Kernev', 'Treger', 'Gwened', 'Kreiz-Breizh', 'Bro-Naoned'].map((dialect) => (
+          <div className="my-5 flex flex-wrap gap-2">
+            {[
+              { name: 'Leon', tone: 'bg-[#e6f6f3] text-[#0b4f4c] dark:bg-[#0e3330] dark:text-[#99e6d8]' },
+              { name: 'Kernev', tone: 'bg-[#fef0e2] text-[#9a4612] dark:bg-[#382315] dark:text-[#fbd093]' },
+              { name: 'Treger', tone: 'bg-[#edeafd] text-[#4738b8] dark:bg-[#231e47] dark:text-[#c4b5fd]' },
+              { name: 'Gwened', tone: 'bg-[#e2f4fa] text-[#0e5a74] dark:bg-[#102d38] dark:text-[#88d8f0]' },
+              { name: 'Kreiz-Breizh', tone: 'bg-[#e6f7ee] text-[#0b5e43] dark:bg-[#0e3026] dark:text-[#86efac]' },
+              { name: 'Bro-Naoned', tone: 'bg-[#fdece8] text-[#9e3325] dark:bg-[#3a1a16] dark:text-[#fca5a5]' },
+            ].map((dialect) => (
               <span
-                key={dialect}
-                className="rounded-full bg-[var(--surface-variant)] px-3.5 py-1.5 text-[13.5px] font-semibold text-[var(--text-primary)]"
+                key={dialect.name}
+                className={`rounded-full px-3.5 py-1.5 text-[13.5px] font-semibold ${dialect.tone}`}
               >
-                {dialect}
+                {dialect.name}
               </span>
             ))}
           </div>
@@ -197,30 +222,35 @@ export function MomentsSection({ locale, onNavigate }: MomentsSectionProps) {
             {t(locale, 'moments.media.visualFooter')}
           </p>
         </div>
-      );
-    }
+      ) : (
+        <div className="flex h-full flex-col justify-between rounded-tl-[22px] rounded-tr-[14px] rounded-br-[22px] rounded-bl-[14px] border border-white/10 bg-[#111317] p-6 text-white shadow-[var(--shadow-lg)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#5fd4c4]">
+              <TerminalCodeIcon className="h-4 w-4" />
+              <span>api.komz.bzh</span>
+            </span>
+            <span className="rounded-full bg-[#0e3330] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#99e6d8]">
+              {t(locale, 'moments.cloud.visualBadge')}
+            </span>
+          </div>
 
-    return (
-      <div className="flex h-full flex-col justify-between rounded-[22px] border border-[#272930] bg-[#111317] p-6 text-white shadow-[var(--shadow-sm)]">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#5fd4c4]">
-            <TerminalCodeIcon className="h-4 w-4" />
-            <span>api.komz.bzh</span>
-          </span>
-          <span className="rounded-full bg-[#0e3330] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#99e6d8]">
-            {t(locale, 'moments.cloud.visualBadge')}
-          </span>
-        </div>
-
-        <pre className="my-5 overflow-x-auto rounded-[16px] border border-white/10 bg-black/40 p-4 font-mono text-[12.5px] leading-[1.68] text-[#dff4f0]">
-          <code>{`client = OpenAI(base_url="https://api.komz.bzh/v1")
+          <pre className="my-5 overflow-x-auto rounded-[16px] border border-white/10 bg-black/40 p-4 font-mono text-[12.5px] leading-[1.68] text-[#dff4f0]">
+            <code>{`client = OpenAI(base_url="https://api.komz.bzh/v1")
 out = client.audio.transcriptions.create(
   model="komz-max-v4",
   file=open("emgav.wav", "rb"),
 )`}</code>
-        </pre>
+          </pre>
 
-        <p className="text-[12.5px] text-white/70">{t(locale, 'moments.cloud.visualFooter')}</p>
+          <p className="text-[12.5px] text-white/75">{t(locale, 'moments.cloud.visualFooter')}</p>
+        </div>
+      );
+
+    return (
+      <div
+        className={`komz-grain overflow-hidden rounded-[26px] pt-5 pr-2 pb-2 pl-5 shadow-[var(--shadow-md)] transition-all duration-500 sm:pt-7 sm:pr-3 sm:pb-3 sm:pl-7 ${frameClass}`}
+      >
+        <div className="relative z-10 h-full">{innerCard}</div>
       </div>
     );
   };
@@ -230,19 +260,19 @@ out = client.audio.transcriptions.create(
       id="moments"
       data-moments-section=""
       aria-labelledby="moments-heading"
-      className="mx-auto max-w-[1040px] scroll-mt-20 px-6 py-12 sm:py-16"
+      className="mx-auto max-w-[1060px] scroll-mt-20 px-6 py-12 sm:py-18"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
       onBlurCapture={() => setIsPaused(false)}
     >
-      <div data-reveal="" className="max-w-[560px]">
+      <div data-reveal="" className="max-w-[580px]">
         <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
           {t(locale, 'moments.eyebrow')}
         </p>
         <h2
           id="moments-heading"
-          className="mt-2.5 text-[30px] leading-[1.14] font-semibold tracking-[-0.032em] text-[var(--text-primary)] sm:text-[38px]"
+          className="mt-2.5 text-[30px] leading-[1.12] font-semibold tracking-[-0.034em] text-[var(--text-primary)] sm:text-[40px]"
         >
           {t(locale, 'moments.title')}
         </h2>
@@ -317,7 +347,7 @@ out = client.audio.transcriptions.create(
         </div>
       </div>
 
-      {/* Active Moment panel — calm, spacious, concise */}
+      {/* Active Moment panel with Sondine color-framed stage */}
       <div
         role="tabpanel"
         id={`moment-panel-${activeMoment.id}`}
@@ -325,10 +355,10 @@ out = client.audio.transcriptions.create(
         data-moment-panel={activeMoment.id}
         data-reveal=""
         data-reveal-delay="2"
-        className="mt-6 grid grid-cols-1 gap-6 rounded-[28px] bg-[var(--surface-variant)] p-6 sm:p-9 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-10"
+        className="mt-6 grid grid-cols-1 gap-7 rounded-[30px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-sm)] sm:p-8 lg:grid-cols-[0.88fr_1.12fr] lg:items-center lg:gap-10"
       >
         <div>
-          <h3 className="text-[24px] leading-[1.18] font-semibold tracking-[-0.026em] text-[var(--text-primary)] sm:text-[28px]">
+          <h3 className="text-[24px] leading-[1.16] font-semibold tracking-[-0.028em] text-[var(--text-primary)] sm:text-[30px]">
             {activeMoment.title}
           </h3>
           <p className="mt-3.5 text-[16px] leading-[1.64] text-[var(--text-secondary)]">
@@ -357,8 +387,33 @@ out = client.audio.transcriptions.create(
           </div>
         </div>
 
-        <div>{renderVisualStage(activeId)}</div>
+        <div>{renderFramedVisual(activeId, activeMoment.frameClass)}</div>
       </div>
+
+      {/* Sondine-style 01 / 02 / 03 numbered editorial row */}
+      <ol
+        data-reveal=""
+        className="mt-9 grid grid-cols-1 gap-6 border-t border-[var(--border)] pt-7 sm:grid-cols-3 sm:gap-8"
+      >
+        {numberedPillars.map((step) => (
+          <li key={step.num}>
+            <div className="flex items-baseline gap-2.5">
+              <span
+                aria-hidden="true"
+                className="komz-step-num font-mono text-[15px] font-bold tracking-[-0.02em]"
+              >
+                {step.num}
+              </span>
+              <span className="text-[16px] font-semibold tracking-[-0.018em] text-[var(--text-primary)]">
+                {step.title}
+              </span>
+            </div>
+            <p className="mt-1.5 text-[14.5px] leading-[1.55] text-[var(--text-secondary)]">
+              {step.body}
+            </p>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

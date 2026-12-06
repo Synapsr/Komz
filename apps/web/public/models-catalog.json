@@ -2,7 +2,7 @@
   "brand": "Komz",
   "site": "https://komz.synapsr.io",
   "language": "br",
-  "updated_at": "2026-12-05",
+  "updated_at": "2026-12-06",
   "tiers": [
     {
       "id": "mini",
@@ -18,7 +18,7 @@
     {
       "id": "pro",
       "name": "Komz Pro",
-      "tagline": "Haute précision moderne sans boucle d'hallucination (670 Mo)",
+      "tagline": "Haute précision moderne #1 non-Whisper (923 Mo, 49× RT CPU / 610× RT GPU, 0 boucle)",
       "architecture": "NVIDIA Parakeet-TDT (627M)",
       "formats": [
         "sherpa-onnx",
@@ -211,12 +211,88 @@
       ]
     },
     {
+      "id": "komz-pro-v4",
+      "name": "Komz Pro v4",
+      "tier": "pro",
+      "version": "4.0",
+      "status": "available",
+      "recommended": true,
+      "params_m": 627,
+      "tokenizer": "BPE Breton (Peurunvan) + FR dédié — 2 048 tokens",
+      "training_data": "854,2 h (89,3 h Gold humain pur + 586 h radio 6 stations bi-consensus dont 134,7 h segments longs Komz Max v4 + 14,2 h FR, FOCUS warm-start, TDTLoss restauré, équilibrage 6 dialectes + Cross-Phase SWA Soup)",
+      "size_mb_int8": 922.7,
+      "speed_cpu_sherpa_x": 49.0,
+      "speed_gpu_bf16_x": 610.2,
+      "repetition_loops": 0,
+      "benchmarks": {
+        "selaou_gold_wer_int8": 18.15,
+        "selaou_gold_cer_int8": 9.47,
+        "selaou_gold_wer_bf16": 17.82,
+        "selaou_gold_cer_bf16": 9.22,
+        "public_gold_wer_int8": 46.25,
+        "public_gold_cer_int8": 24.36,
+        "public_gold_wer_bf16": 45.49,
+        "public_gold_cer_bf16": 23.79,
+        "cv22_test_wer_int8": 20.25,
+        "cv22_test_cer_int8": 8.5,
+        "cv22_test_wer_bf16": 19.67,
+        "cv22_test_cer_bf16": 8.13,
+        "french_radio_wer": 10.71
+      },
+      "huggingface_repo": "Synapsr/komz-pro-v4",
+      "huggingface_url": "https://huggingface.co/Synapsr/komz-pro-v4",
+      "download": {
+        "sha256sums_url": "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/sha256sums.txt",
+        "sherpa_files": [
+          {
+            "filename": "encoder.int8.onnx",
+            "size_bytes": 881596723,
+            "size_mb": 881.6,
+            "sha256": "f45dc8adbff33b9ed5294966f4ed54d2b815e472de18d4f9cc5871793b692123",
+            "url": "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/encoder.int8.onnx"
+          },
+          {
+            "filename": "decoder.int8.onnx",
+            "size_bytes": 31505104,
+            "size_mb": 31.51,
+            "sha256": "a2be34d76959d04fff1d4cce6fdc0f155e3c84fc13f56ddf307e12d7eae07919",
+            "url": "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/decoder.int8.onnx"
+          },
+          {
+            "filename": "joiner.int8.onnx",
+            "size_bytes": 9533113,
+            "size_mb": 9.53,
+            "sha256": "477184d07f991cfff9671d788f97822624791da3c357a58fd0572c56d34154a0",
+            "url": "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/joiner.int8.onnx"
+          },
+          {
+            "filename": "tokens.txt",
+            "size_bytes": 22710,
+            "size_mb": 0.02,
+            "sha256": "e0cbea3b0d41b976d46f94cf6e8c0dc4d454413cbea5389e7cd4e2058abe6787",
+            "url": "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/tokens.txt"
+          },
+          {
+            "filename": "config.json",
+            "size_bytes": 938,
+            "size_mb": 0.0,
+            "sha256": "3a16c093a02891f9153adc59c4cf613e87803f04acf87e3fc880a148edbfcef1",
+            "url": "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/config.json"
+          }
+        ]
+      },
+      "feature_dim": 128,
+      "recommended_for": [
+        "desktop"
+      ]
+    },
+    {
       "id": "komz-pro-v3",
       "name": "Komz Pro v3",
       "tier": "pro",
       "version": "3.0",
-      "status": "available",
-      "recommended": true,
+      "status": "legacy",
+      "recommended": false,
       "git_tag": "v3-parakeet-0.6b",
       "params_m": 627,
       "tokenizer": "Multilingue 25 langues européennes + BR — 8 192 tokens",
@@ -544,23 +620,6 @@
           }
         ]
       }
-    },
-    {
-      "id": "komz-pro-v4",
-      "name": "Komz Pro v4",
-      "tier": "pro",
-      "version": "4.0",
-      "status": "planned",
-      "recommended": false,
-      "params_m": 627,
-      "tokenizer": "BPE Breton (Peurunvan) + FR dédié — 2 048 tokens",
-      "training_data": "~800 h (76,2 h Gold humain pur + ~670 h radio 6 stations segments longs 4-24 s)",
-      "size_mb_int8": 640.0,
-      "target": "Précision serveur moderne sans aucune boucle, 25x RT CPU / 500x RT GPU",
-      "feature_dim": 128,
-      "recommended_for": [
-        "desktop"
-      ]
     }
   ],
   "huggingface_collection": "https://huggingface.co/collections/Synapsr/komz-breton-speech-to-text-6b12d00fc342c49b1d325f03",

@@ -144,7 +144,7 @@ export const translations = {
 
     'download.transparencyTitle': 'La voix bretonne est disponible dès maintenant',
     'download.transparencyBody':
-      'Komz intègre dès aujourd’hui nos modèles bretons publics (Komz Mini v4 pour téléphone et ordinateur, et Komz Pro v3 pour le multilingue sur ordinateur), qui comprennent aussi le français. La génération v4 continue avec Komz Pro v4 en préparation.',
+      'Komz intègre dès aujourd’hui toute la gamme bretonne v4 (Komz Mini v4 pour téléphone et ordinateur, et Komz Pro v4 #1 non-Whisper sur ordinateur), qui comprend naturellement le breton et le français.',
     'download.modelsCta': 'Découvrir nos modèles',
 
     'openSource.eyebrow': 'Code libre',
@@ -201,7 +201,7 @@ export const translations = {
 
     'models.meta.title': 'Nos modèles — Gamme vocale ouverte Komz (Mini, Pro, Max)',
     'models.meta.description':
-      'Découvrez les 3 modèles vocaux open source Komz (Komz Mini v4, Komz Pro v3 et Komz Max v4 désormais disponibles) : #1 sur les 3 benchmarks bretons, 9× plus léger sur mobile, 48× plus rapide sur CPU et bilingues breton-français.',
+      'Découvrez la gamme v4 complète des 3 modèles vocaux open source Komz (Komz Mini v4, Komz Pro v4 et Komz Max v4) : #1 sur les 3 benchmarks bretons, 9× plus léger sur mobile, 48× plus rapide sur CPU et bilingues breton-français.',
 
     'models.hero.eyebrow': 'MODÈLES OUVERTS · GAMME KOMZ',
     'models.hero.titleBefore': 'Trois modèles ouverts, pensés pour ',
@@ -220,7 +220,7 @@ export const translations = {
     'models.lineup.eyebrow': 'La gamme Komz',
     'models.lineup.title': 'Trois niveaux de puissance, un même standard ouvert.',
     'models.lineup.subtitle':
-      'Chaque modèle répond à un usage précis : mobile hors ligne, desktop multilingue ou serveur haute précision.',
+      'Chaque modèle répond à un usage précis : mobile hors ligne, desktop haute précision sans boucle ou serveur de référence.',
     'models.lineup.formatsLabel': 'Formats supportés',
     'models.lineup.huggingfaceCta': 'Hugging Face',
     'models.lineup.huggingfaceSoon': 'Bientôt sur Hugging Face',
@@ -238,18 +238,18 @@ export const translations = {
     'models.mini.p3': '0 boucle d’hallucination (10 s silence & 10 s musique)',
     'models.mini.p4': '#1 global sur les 6 dialectes Public Gold ({publicGold}, {delta} vs Whisper)',
 
-    'models.pro.badge': 'Multilingue · 25 langues + breton',
+    'models.pro.badge': '#1 non-Whisper · Desktop & Serveur',
     'models.pro.status': 'Disponible',
-    'models.pro.meta': '{params} paramètres · NVIDIA Parakeet-TDT',
+    'models.pro.meta': '{params} paramètres · NVIDIA Parakeet-TDT · BPE 2 048',
     'models.pro.summary':
-      'Architecture moderne haute précision pour 25 langues européennes et le breton, rapide sur CPU et ultra-rapide sur GPU.',
+      'Modèle Parakeet-TDT dédié breton + français (2 048 tokens) : #1 breton non-Whisper, 19× plus rapide que Whisper sur CPU et 11× sur GPU, sans aucune boucle.',
     'models.pro.kpi1.label': 'Poids INT8',
     'models.pro.kpi2.label': 'CPU 4 cœurs',
     'models.pro.kpi3.label': 'GPU',
-    'models.pro.p1': '25 langues européennes + breton dans un seul modèle',
-    'models.pro.p2': 'Excellent CER sur les dialectes Public Gold ({publicGoldCer})',
-    'models.pro.p3': '0 boucle d’hallucination · code-switching FR radio {radioFr} WER',
-    'models.pro.p4': 'Desktop & serveur rapide · bat le CER Whisper sur CV22 ({cv22Cer})',
+    'models.pro.p1': '#1 breton non-Whisper : {selaouWer} WER / {selaouCer} CER Selaou Gold',
+    'models.pro.p2': 'Public Gold : {delta} vs Whisper · meilleur CER BF16 ({publicGoldCerBf16})',
+    'models.pro.p3': 'Bilingue breton + français (BPE 2 048) · {radioFr} WER FR radio',
+    'models.pro.p4': '0 boucle d’hallucination (VAD PASS) · CV22 {cv22Wer} / {cv22Cer}',
 
     'models.max.badge': 'Précision serveur maximale · N° 1',
     'models.max.status': 'Disponible',
@@ -298,9 +298,9 @@ export const translations = {
     'models.table.repository': 'Dépôt',
     'models.table.tableCaption': 'Comparaison complète des modèles Komz face à la référence externe',
 
-    'models.archives.toggle': 'Voir les versions archivées (Komz Mini v3, Komz Mini v1, Komz Pro v2)',
+    'models.archives.toggle': 'Voir les versions archivées (Komz Mini v3, Komz Pro v3, Komz Mini v1, Komz Pro v2)',
     'models.archives.subtitle':
-      'Générations précédentes (v1/v2 sur le corpus initial 4 radios 208 h et Komz Mini v3 sur le corpus v3 544,7 h), conservées pour mesurer en toute transparence la progression vers v4.',
+      'Générations précédentes (v1/v2 sur le corpus initial 4 radios 208 h et v3 sur le corpus 544,7 h), conservées pour mesurer en toute transparence la progression vers la gamme v4 complète.',
 
     'models.corpus.eyebrow': 'Corpus & fiabilité',
     'models.corpus.title': 'Entraîné sur tous les bretons.',
@@ -321,10 +321,10 @@ export const translations = {
     'models.corpus.v1.tag': 'Archives',
     'models.corpus.v1.detail': '4 radios · 167 h radio + 29 h Gold humain (Komz Mini v1, Komz Pro v2)',
     'models.corpus.v3.label': 'v3',
-    'models.corpus.v3.tag': 'Pro v3 actuel · Mini v3 archivé',
+    'models.corpus.v3.tag': 'Archives (Mini v3 & Pro v3)',
     'models.corpus.v3.detail': '6 radios bi-consensus · 452 h radio + 29 h Gold humain',
     'models.corpus.v4.label': 'v4',
-    'models.corpus.v4.tag': 'Max v4 & Mini v4 disponibles',
+    'models.corpus.v4.tag': 'Gamme v4 complète disponible',
     'models.corpus.v4.detail':
       'Super-Gold v4 : 854,2 h (89,3 h Gold humain pur + 586 h radio 6 stations bi-consensus dont 134,7 h segments longs étiquetés par Komz Max v4 + 14,2 h FR, équilibrage 6 dialectes + Cross-Phase SWA Soup)',
 
@@ -334,28 +334,28 @@ export const translations = {
     'models.corpus.bilingual.badge': '{radioFr} WER FR radio',
     'models.corpus.bilingual.title': 'Bilingue breton + français naturel',
     'models.corpus.bilingual.body':
-      'Komz Mini v4 gère le code-switching breton/français sans changer de modèle ni couper la phrase — indispensable pour les conversations et radios réelles.',
+      'Komz Mini v4 et Komz Pro v4 gèrent le code-switching breton/français sans changer de modèle ni couper la phrase — indispensable pour les conversations et radios réelles.',
     'models.corpus.hallucination.badge': '0 hallucination',
     'models.corpus.hallucination.title': 'Zéro boucle sur le silence et la musique',
     'models.corpus.hallucination.body':
       'Testé sur 10 s de silence pur et 10 s de musique : 0 mot inventé et 0 répétition en boucle, là où les modèles autorégressifs dérapent fréquemment.',
 
     'models.roadmap.eyebrow': 'Feuille de route v4',
-    'models.roadmap.title': 'La génération v4 est lancée, portée par le corpus Super-Gold.',
+    'models.roadmap.title': 'La gamme v4 est 100 % complète, portée par le corpus Super-Gold.',
     'models.roadmap.subtitle':
-      'Komz Max v4 (serveur) et Komz Mini v4 (mobile & CPU) sont désormais disponibles sur Hugging Face ; Komz Pro v4 suit pour compléter la génération v4.',
+      'Komz Max v4 (serveur), Komz Mini v4 (mobile & CPU) et Komz Pro v4 (desktop & serveur non-Whisper) sont tous désormais disponibles sur Hugging Face.',
     'models.roadmap.step1.status': 'Disponible',
     'models.roadmap.step1.spec': '{params} · {sizeInt8} INT8 / {sizeFp16} FP16',
     'models.roadmap.step1.body':
-      'Bat Whisper sur les 3 benchmarks ({selaouWer} Selaou Gold, {publicGoldWer} Public Gold, {cv22Wer} CV22) et a servi de modèle professeur pour distiller Mini v4.',
+      'Bat Whisper sur les 3 benchmarks ({selaouWer} Selaou Gold, {publicGoldWer} Public Gold, {cv22Wer} CV22) et a servi de modèle professeur pour distiller Mini v4 et Pro v4.',
     'models.roadmap.step2.status': 'Disponible',
     'models.roadmap.step2.spec': '{params} · {sizeInt8} INT8 · sherpa-onnx + onnx-asr · 0 boucle',
     'models.roadmap.step2.body':
       'Entraîné sur 854,2 h (Cross-Phase SWA Soup) : {selaouWer} WER / {selaouCer} CER Selaou Gold (< 10 % CER), #1 global sur les 6 dialectes Public Gold ({publicGoldWer}), {cv22Wer} / {cv22Cer} CV22 et {cpuSpeed} sur CPU (48× Whisper).',
-    'models.roadmap.step3.status': 'Planifié',
+    'models.roadmap.step3.status': 'Disponible',
     'models.roadmap.step3.spec': '{params} · {sizeInt8} INT8 · sherpa-onnx + onnx-asr · 0 boucle',
     'models.roadmap.step3.body':
-      'Vocabulaire breton dédié (2 048 tokens). Objectif : alternative moderne serveur & desktop à Whisper, ~25× RT CPU et 500× RT GPU.',
+      'Vocabulaire breton + FR dédié (2 048 tokens) entraîné sur 854,2 h : #1 non-Whisper ({selaouWer} / {selaouCer} Selaou Gold), meilleur CER Public Gold BF16 ({publicGoldCerBf16}), {cv22Wer} CV22, {cpuSpeed} CPU et {gpuSpeed} GPU.',
 
     'models.contribute.title': 'Aidez à faire progresser le breton open source',
     'models.contribute.body':
@@ -378,11 +378,11 @@ export const translations = {
     'faq.q5': 'Sur quels appareils puis-je utiliser Komz ?',
     'faq.a5': 'Komz est conçu pour iPhone, Android, Mac, Windows et Linux. Vous pouvez dicter directement au microphone ou importer un fichier audio déjà enregistré.',
     'faq.q6': 'Quelle différence entre Komz Mini et Komz Pro ?',
-    'faq.a6': 'Komz Mini est rapide, léger et recommandé au quotidien sur téléphone comme sur ordinateur. Komz Pro offre une version multilingue (breton et 25 langues européennes) pour les ordinateurs.',
+    'faq.a6': 'Komz Mini v4 (177,8 Mo, 125,5× RT CPU) est ultra-rapide, léger et recommandé au quotidien sur téléphone comme sur ordinateur. Komz Pro v4 (627M Parakeet-TDT, 922,7 Mo, 49× RT CPU) est notre modèle breton + français #1 non-Whisper, conçu pour la haute précision hors ligne sur ordinateur sans aucune boucle d’hallucination.',
     'footer.linkFaq': 'FAQ',
     'footer.linkLlms': 'llms.txt',
     'seo.ogImageAlt.home': 'Komz — Transcription vocale bretonne 100 % hors ligne et open source, créée à Brest par Synapsr & Lumy',
-    'seo.ogImageAlt.models': 'Modèles vocaux bretons ouverts Komz Mini v4, Komz Pro v3 et Komz Max v4',
+    'seo.ogImageAlt.models': 'Modèles vocaux bretons ouverts Komz Mini v4, Komz Pro v4 et Komz Max v4',
     'seo.breadcrumbHome': 'Accueil',
     'seo.breadcrumbModels': 'Nos modèles',
 
@@ -405,7 +405,7 @@ export const translations = {
     'models.compare.paretoZone': 'Optimal : léger & précis',
     'models.compare.paretoFrontierLegend': 'Frontière de Pareto',
     'models.compare.cpuCallout': 'Komz Mini v4 : 125,5× RT · 48× plus rapide que Whisper sur CPU',
-    'models.compare.gpuCallout': 'Komz Mini v4 25× (1 377× RT) · Max v4 1,2× plus rapide que Whisper sur GPU',
+    'models.compare.gpuCallout': 'Komz Mini v4 25× (1 377× RT) · Pro v4 11× (610× RT) · Max v4 1,2× vs Whisper GPU',
     'models.compare.dialectsCallout': 'Mini v4 #1 Public Gold (44,5 %, -7,7 pts) · Max v4 #1 CV22 (4,9 % / 1,1 %)',
     'models.compare.dialectsNote': '4 modèles évalués sur Public Gold (n = 600) et Common Voice 22 (n = 1 000).',
     'models.compare.metricWer': 'WER (%)',
@@ -430,24 +430,24 @@ export const translations = {
     'openSource.cloudNote': 'Vous développez un projet open source ou non commercial ?',
     'openSource.cloudCta': 'Demander une clé Komz Cloud API gratuite',
     'models.cloudBanner.badge': 'Komz Cloud API · Compatible OpenAI SDK',
-    'models.cloudBanner.title': 'Appelez Komz Max v4, Mini v4 et Pro v3 en une requête HTTP.',
+    'models.cloudBanner.title': 'Appelez Komz Max v4, Mini v4 et Pro v4 en une requête HTTP.',
     'models.cloudBanner.body':
       'Clé API gratuite sur demande pour l’open source, la recherche, les écoles, radios et associations bretonnes — ou hébergement GPU/CPU scalable sur mesure pour la production.',
     'models.cloudBanner.primaryCta': 'Découvrir Komz Cloud API',
     'models.cloudBanner.consoleCta': 'Console API',
     'seo.ogImageAlt.cloud':
-      'Komz Cloud API — Transcription vocale bretonne hébergée (Komz Max v4, Mini v4, Pro v3) et future synthèse vocale TTS',
+      'Komz Cloud API — Transcription vocale bretonne hébergée (Komz Max v4, Mini v4, Pro v4) et future synthèse vocale TTS',
     'seo.breadcrumbCloud': 'Cloud & API',
 
     'cloud.meta.title': 'Komz Cloud API — Transcription bretonne par API (OpenAI SDK)',
     'cloud.meta.description':
-      'API compatible OpenAI SDK pour transcrire le breton avec Komz Max v4, Mini v4 et Pro v3. Gratuit sur demande pour l’open source et le non-commercial ; hébergement GPU/CPU scalable sur mesure pour les entreprises.',
+      'API compatible OpenAI SDK pour transcrire le breton avec Komz Max v4, Mini v4 et Pro v4. Gratuit sur demande pour l’open source et le non-commercial ; hébergement GPU/CPU scalable sur mesure pour les entreprises.',
     'cloud.hero.badge': 'Compatible OpenAI SDK · api.komz.synapsr.io',
     'cloud.hero.titleBefore': 'La voix bretonne en production, ',
     'cloud.hero.titleHighlight': 'via une simple API',
     'cloud.hero.titleAfter': '.',
     'cloud.hero.subtitle':
-      'Appelez Komz Max v4, Komz Mini v4 et Komz Pro v3 depuis n’importe quel langage. Gratuit sur demande pour l’open source et le non-commercial ; infrastructure GPU/CPU scalable pour les usages commerciaux.',
+      'Appelez Komz Max v4, Komz Mini v4 et Komz Pro v4 depuis n’importe quel langage. Gratuit sur demande pour l’open source et le non-commercial ; infrastructure GPU/CPU scalable pour les usages commerciaux.',
     'cloud.hero.ctaRequest': 'Demander une clé API gratuite',
     'cloud.hero.ctaConsole': 'Ouvrir la console API',
     'cloud.hero.stat1.value': '0 €',
@@ -468,7 +468,7 @@ export const translations = {
       'Clé API délivrée sur demande pour les projets open source, chercheurs, écoles, radios communautaires et associations bretonnes.',
     'cloud.offers.free.quotaTitle': 'Quota fair-use généreux inclus',
     'cloud.offers.free.quotaValue': '300 min / mois (5 h) · 60 req/h · 25 Mo / fichier',
-    'cloud.offers.free.p1': 'Accès complet à Komz Max v4, Komz Mini v4 et Komz Pro v3',
+    'cloud.offers.free.p1': 'Accès complet à Komz Max v4, Komz Mini v4 et Komz Pro v4',
     'cloud.offers.free.p2': 'Endpoint compatible OpenAI SDK (/v1/audio/transcriptions)',
     'cloud.offers.free.p3':
       'Réservé aux projets open source, recherche, enseignement, radios et associations',
@@ -482,7 +482,7 @@ export const translations = {
       'Infrastructure managée haute disponibilité pour intégrer Komz dans vos médias, produits SaaS, sous-titrage ou workflows métiers.',
     'cloud.offers.pro.quotaTitle': 'Infrastructure sur mesure',
     'cloud.offers.pro.quotaValue':
-      'GPU dédié / autoscalé (Max v4) + CPU ultra-rapide (Mini v4, Pro v3)',
+      'GPU dédié / autoscalé (Max v4) + CPU ultra-rapide (Mini v4, Pro v4)',
     'cloud.offers.pro.p1': 'Autoscaling GPU pour Komz Max v4 et toute la gamme Komz',
     'cloud.offers.pro.p2': 'Quotas sur mesure, SLA contractuel et support prioritaire',
     'cloud.offers.pro.p3': 'Déploiement souverain dédié en France (LumyCloud ou votre cloud)',
@@ -512,12 +512,12 @@ export const translations = {
     'cloud.models.mini.m2': '#1 Public Gold dialectes : {publicGoldWer} WER',
     'cloud.models.mini.m3': '0 boucle sur silence & musique',
 
-    'cloud.models.pro.tag': 'Multilingue · 25 langues + breton',
+    'cloud.models.pro.tag': 'Parakeet-TDT · #1 non-Whisper',
     'cloud.models.pro.summary':
-      'Un seul endpoint pour les contenus mêlant breton, français et 24 autres langues européennes, rapide sur GPU comme sur CPU.',
-    'cloud.models.pro.m1': '25 langues européennes + breton',
+      'Modèle Parakeet-TDT BPE-2048 dédié breton + français : #1 non-Whisper sur radio réelle, ultra-rapide sur GPU comme sur CPU et garanti 0 boucle d’hallucination.',
+    'cloud.models.pro.m1': '#1 non-Whisper Selaou Gold : {selaouWer} WER / {selaouCer} CER',
     'cloud.models.pro.m2': 'GPU : {gpuSpeed}',
-    'cloud.models.pro.m3': 'CPU 4 cœurs : {cpuSpeed}',
+    'cloud.models.pro.m3': 'CPU 4 cœurs : {cpuSpeed} · 0 boucle',
 
     'cloud.models.tts.name': 'Komz TTS — Synthèse vocale bretonne',
     'cloud.models.tts.tag': 'Voix bretonnes naturelles · Roadmap',
@@ -673,7 +673,7 @@ export const translations = {
     'download.desktop.linuxDeb': 'Linux (.deb)',
     'download.desktop.linuxAppImage': 'Linux (.AppImage)',
     'download.transparencyTitle': 'Ar vouezh vrezhonek zo hegerz bremañ',
-    'download.transparencyBody': 'Enkorfañ a ra Komz adalek hiziv hor patromoù brezhonek foran (Komz Mini v4 evit pellgomzer hag urzhiataer, ha Komz Pro v3 evit al liesyezhegezh war urzhiataer), a gompren ar galleg ivez. Kenderc’hel a ra ar rummad v4 gant Komz Pro v4 o vezañ prientet.',
+    'download.transparencyBody': 'Enkorfañ a ra Komz adalek hiziv an holl rummad brezhonek v4 (Komz Mini v4 evit pellgomzer hag urzhiataer, ha Komz Pro v4 #1 e-maez Whisper war urzhiataer), a gompren ar brezhoneg hag ar galleg ent naturel.',
     'download.modelsCta': 'Dizoleiñ hor patromoù',
     'openSource.eyebrow': 'Kod frank',
     'openSource.title': 'Digor dre natur. Aotre Apache-2.0.',
@@ -719,7 +719,7 @@ export const translations = {
     'footer.linkContributing': 'Kemer perzh',
     'footer.madeBy': 'Synapsr & Lumy — Brest',
     'models.meta.title': 'Hor patromoù — Rummad mouezh digor Komz (Mini, Pro, Max)',
-    'models.meta.description': 'Dizoloit an 3 fatrom mouezh tarzh digor Komz (Komz Mini v4, Komz Pro v3 ha Komz Max v4 hegerz bremañ) : #1 war an 3 muzul brezhonek, 9× skañvoc’h war hezoug, 48× buanoc’h war CPU ha divyezhek brezhoneg-galleg.',
+    'models.meta.description': 'Dizoloit ar rummad v4 klok eus an 3 fatrom mouezh tarzh digor Komz (Komz Mini v4, Komz Pro v4 ha Komz Max v4) : #1 war an 3 muzul brezhonek, 9× skañvoc’h war hezoug, 48× buanoc’h war CPU ha divyezhek brezhoneg-galleg.',
     'models.hero.eyebrow': 'PATROMOÙ DIGOR · RUMMAD KOMZ',
     'models.hero.titleBefore': 'Tri fatrom digor, soñjet evit ',
     'models.hero.titleHighlight': 'ar brezhoneg',
@@ -734,7 +734,7 @@ export const translations = {
     'models.hero.stat3.detail': 'Gwiriekaet war sioulder & sonerezh',
     'models.lineup.eyebrow': 'Rummad Komz',
     'models.lineup.title': 'Tri live galloud, ur standard digor heñvel.',
-    'models.lineup.subtitle': 'Pep patrom a respont d’un implij resis : hezoug ezlinenn, urzhiataer liesyezhek pe dafariad resis-tre.',
+    'models.lineup.subtitle': 'Pep patrom a respont d’un implij resis : hezoug ezlinenn, urzhiataer resis-tre hep boukl pe dafariad dave.',
     'models.lineup.formatsLabel': 'Furmadoù skoret',
     'models.lineup.huggingfaceCta': 'Hugging Face',
     'models.lineup.huggingfaceSoon': 'A-benn nebeut war Hugging Face',
@@ -749,17 +749,17 @@ export const translations = {
     'models.mini.p2': 'Divyezhek brezhoneg + galleg ({radioFr} WER FR radio)',
     'models.mini.p3': '0 boukl alusinadur (10 s sioulder & 10 s sonerezh)',
     'models.mini.p4': '#1 hollek war ar 6 rannyezh Public Gold ({publicGold}, {delta} e-keñver Whisper)',
-    'models.pro.badge': 'Liesyezhek · 25 yezh + brezhoneg',
+    'models.pro.badge': '#1 e-maez Whisper · Urzhiataer & Dafariad',
     'models.pro.status': 'Hegerz',
-    'models.pro.meta': '{params} parametroù · NVIDIA Parakeet-TDT',
-    'models.pro.summary': 'Arkitektouriezh vodern resis-tre evit 25 yezh europat hag ar brezhoneg, buan war CPU ha buan-kenañ war GPU.',
+    'models.pro.meta': '{params} parametroù · NVIDIA Parakeet-TDT · BPE 2 048',
+    'models.pro.summary': 'Patrom Parakeet-TDT gouestlet d’ar brezhoneg + galleg (2 048 token) : #1 e-maez Whisper, 19× buanoc’h eget Whisper war CPU hag 11× war GPU, hep boukl ebet.',
     'models.pro.kpi1.label': 'Pouez INT8',
     'models.pro.kpi2.label': 'CPU 4 c’halon',
     'models.pro.kpi3.label': 'GPU',
-    'models.pro.p1': '25 yezh europat + brezhoneg en ur patrom hepken',
-    'models.pro.p2': 'CER resis-tre war rannyezhoù Public Gold ({publicGoldCer})',
-    'models.pro.p3': '0 boukl alusinadur · code-switching FR radio {radioFr} WER',
-    'models.pro.p4': 'Urzhiataer & dafariad buan · trec’h war CER Whisper war CV22 ({cv22Cer})',
+    'models.pro.p1': '#1 brezhoneg e-maez Whisper : {selaouWer} WER / {selaouCer} CER Selaou Gold',
+    'models.pro.p2': 'Public Gold : {delta} e-keñver Whisper · gwellañ CER BF16 ({publicGoldCerBf16})',
+    'models.pro.p3': 'Divyezhek brezhoneg + galleg (BPE 2 048) · {radioFr} WER FR radio',
+    'models.pro.p4': '0 boukl alusinadur (VAD PASS) · CV22 {cv22Wer} / {cv22Cer}',
     'models.max.badge': 'Resisded dafariad uhelañ · N° 1',
     'models.max.status': 'Hegerz',
     'models.max.meta': '{params} parametroù · Whisper Large-v3-Turbo',
@@ -802,8 +802,8 @@ export const translations = {
     'models.table.hallucinationsZero': '0 boukl',
     'models.table.repository': 'Kavlec’h',
     'models.table.tableCaption': 'Keñveriadenn glok patromoù Komz e-keñver an dave diavaez',
-    'models.archives.toggle': 'Gwelet an handelvoù diellaouet (Komz Mini v3, Komz Mini v1, Komz Pro v2)',
-    'models.archives.subtitle': 'Rummadoù kent (v1/v2 war ar c’horpus orin 4 radio 208 h ha Komz Mini v3 war ar c’horpus v3 544,7 h), miret evit heuliañ ent treuzwelus an araokadennoù war-du v4.',
+    'models.archives.toggle': 'Gwelet an handelvoù diellaouet (Komz Mini v3, Komz Pro v3, Komz Mini v1, Komz Pro v2)',
+    'models.archives.subtitle': 'Rummadoù kent (v1/v2 war ar c’horpus orin 4 radio 208 h ha v3 war ar c’horpus 544,7 h), miret evit heuliañ ent treuzwelus an araokadennoù war-du ar rummad v4 klok.',
     'models.corpus.eyebrow': 'Korpus & fiziañs',
     'models.corpus.title': 'Stummet war an holl vrezhonegoù.',
     'models.corpus.subtitle': 'Roadennoù deuet eus ar radioioù kevredigezhel e Breizh hag eus an notenniñ denel, soñjet evit diskouez ar yezh komzet pemdeziek.',
@@ -820,31 +820,31 @@ export const translations = {
     'models.corpus.v1.tag': 'Dielloù',
     'models.corpus.v1.detail': '4 radio · 167 h radio + 29 h Gold denel (Komz Mini v1, Komz Pro v2)',
     'models.corpus.v3.label': 'v3',
-    'models.corpus.v3.tag': 'Pro v3 bremañ · Mini v3 diellaouet',
+    'models.corpus.v3.tag': 'Dielloù (Mini v3 & Pro v3)',
     'models.corpus.v3.detail': '6 radio div-emglev · 452 h radio + 29 h Gold denel',
     'models.corpus.v4.label': 'v4',
-    'models.corpus.v4.tag': 'Max v4 & Mini v4 hegerz',
+    'models.corpus.v4.tag': 'Rummad v4 klok hegerz',
     'models.corpus.v4.detail': 'Super-Gold v4 : 854,2 h (89,3 h Gold denel glan + 586 h radio 6 skingomz div-emglev en o zouez 134,7 h rannoù hir tikedennet gant Komz Max v4 + 14,2 h FR, kempouezañ 6 rannyezh + Cross-Phase SWA Soup)',
     'models.corpus.reallife.title': 'Soñjet evit ar vuhez wirion',
     'models.corpus.reallife.body': 'Ar gomz wirion a vesk sioulderioù, sonerezh a-dreñv, jingleoù radio ha gerioù gallek e-kreiz ur frazenn vrezhonek.',
     'models.corpus.bilingual.badge': '{radioFr} WER FR radio',
     'models.corpus.bilingual.title': 'Divyezhek brezhoneg + galleg naturel',
-    'models.corpus.bilingual.body': 'Merañ a ra Komz Mini v4 ar c’hode-switching brezhoneg/galleg hep cheñch patrom na troc’hañ ar frazenn — ret-holl evit ar c’haozeadennoù hag ar radioioù gwirion.',
+    'models.corpus.bilingual.body': 'Merañ a ra Komz Mini v4 ha Komz Pro v4 ar c’hode-switching brezhoneg/galleg hep cheñch patrom na troc’hañ ar frazenn — ret-holl evit ar c’haozeadennoù hag ar radioioù gwirion.',
     'models.corpus.hallucination.badge': '0 alusinadur',
     'models.corpus.hallucination.title': 'Boukl ebet war ar sioulder hag ar sonerezh',
     'models.corpus.hallucination.body': 'Testeniekaet war 10 s sioulder glan ha 10 s sonerezh : 0 ger ijinet ha 0 adlavar e boukl, pa ya alies ar patromoù emregresivel e-maez an hent.',
     'models.roadmap.eyebrow': 'Kartenn-hent v4',
-    'models.roadmap.title': 'Lañset eo ar rummad v4, douget gant ar c’horpus Super-Gold.',
-    'models.roadmap.subtitle': 'Embannet eo bremañ Komz Max v4 (dafariad) ha Komz Mini v4 (hezoug & CPU) war Hugging Face ; dont a ra Komz Pro v4 da heul evit klozañ ar rummad v4.',
+    'models.roadmap.title': '100 % klok eo ar rummad v4, douget gant ar c’horpus Super-Gold.',
+    'models.roadmap.subtitle': 'Embannet eo bremañ Komz Max v4 (dafariad), Komz Mini v4 (hezoug & CPU) ha Komz Pro v4 (urzhiataer & dafariad e-maez Whisper) war Hugging Face.',
     'models.roadmap.step1.status': 'Hegerz',
     'models.roadmap.step1.spec': '{params} · {sizeInt8} INT8 / {sizeFp16} FP16',
-    'models.roadmap.step1.body': 'Trec’h war Whisper war an 3 muzul ({selaouWer} Selaou Gold, {publicGoldWer} Public Gold, {cv22Wer} CV22) ha servijet en deus da batrom kelenner evit distilhañ Mini v4.',
+    'models.roadmap.step1.body': 'Trec’h war Whisper war an 3 muzul ({selaouWer} Selaou Gold, {publicGoldWer} Public Gold, {cv22Wer} CV22) ha servijet en deus da batrom kelenner evit distilhañ Mini v4 ha Pro v4.',
     'models.roadmap.step2.status': 'Hegerz',
     'models.roadmap.step2.spec': '{params} · {sizeInt8} INT8 · sherpa-onnx + onnx-asr · 0 boukl',
     'models.roadmap.step2.body': 'Stummet war 854,2 h (Cross-Phase SWA Soup) : {selaouWer} WER / {selaouCer} CER Selaou Gold (< 10 % CER), #1 hollek war ar 6 rannyezh Public Gold ({publicGoldWer}), {cv22Wer} / {cv22Cer} CV22 ha {cpuSpeed} war CPU (48× Whisper).',
-    'models.roadmap.step3.status': 'Raktreset',
+    'models.roadmap.step3.status': 'Hegerz',
     'models.roadmap.step3.spec': '{params} · {sizeInt8} INT8 · sherpa-onnx + onnx-asr · 0 boukl',
-    'models.roadmap.step3.body': 'Geriaoueg vrezhonek gouestlet (2 048 token). Pal : un dibab modern evit dafariad hag urzhiataer e-lec’h Whisper, ~25× RT CPU ha 500× RT GPU.',
+    'models.roadmap.step3.body': 'Geriaoueg vrezhonek + FR gouestlet (2 048 token) stummet war 854,2 h : #1 e-maez Whisper ({selaouWer} / {selaouCer} Selaou Gold), gwellañ CER Public Gold BF16 ({publicGoldCerBf16}), {cv22Wer} CV22, {cpuSpeed} CPU ha {gpuSpeed} GPU.',
     'models.contribute.title': 'Sikourit da gas ar brezhoneg tarzh digor war-raok',
     'models.contribute.body': 'Pep frazenn notennet war Selaou a binvidika war-eeun korpus Gold denel patromoù Komz da zont. Embannet eo ar patromoù war Hugging Face, hag ar c’hod hag ar gevrat teknikel zo foran war GitHub.',
     'models.contribute.selaouCta': 'Notenniñ war Selaou',
@@ -865,11 +865,11 @@ export const translations = {
     'faq.q5': 'War peseurt trevnadoù e c’hallan implijout Komz ?',
     'faq.a5': 'Savet eo Komz evit iPhone, Android, Mac, Windows ha Linux. Gallout a rit diktañ war-eeun er mikro pe enporzhiañ ur restr son enrollet dija.',
     'faq.q6': 'Petra eo an diforc’h etre Komz Mini ha Komz Pro ?',
-    'faq.a6': 'Buan, skañv hag erbedet evit bemdez eo Komz Mini, war bellgomzer koulz ha war urzhiataer. Kinnig a ra Komz Pro un handelv liesyezhek (brezhoneg ha 25 yezh europat) evit an urzhiataerioù.',
+    'faq.a6': 'Buan-kenañ (125,5× RT CPU), skañv (177,8 Mo) hag erbedet evit bemdez eo Komz Mini v4, war bellgomzer koulz ha war urzhiataer. Komz Pro v4 (627M Parakeet-TDT, 922,7 Mo, 49× RT CPU) eo hor patrom brezhoneg + galleg #1 e-maez Whisper, soñjet evit ar resisded uhel ezlinenn war urzhiataer hep boukl alusinadur ebet.',
     'footer.linkFaq': 'Goulennoù',
     'footer.linkLlms': 'llms.txt',
     'seo.ogImageAlt.home': 'Komz — Treuzskrivadur dre gomz e brezhoneg 100 % ezlinenn ha tarzh digor, krouet e Brest gant Synapsr & Lumy',
-    'seo.ogImageAlt.models': 'Patromoù mouezh brezhonek digor Komz Mini v4, Komz Pro v3 ha Komz Max v4',
+    'seo.ogImageAlt.models': 'Patromoù mouezh brezhonek digor Komz Mini v4, Komz Pro v4 ha Komz Max v4',
     'seo.breadcrumbHome': 'Degemer',
     'seo.breadcrumbModels': 'Hor patromoù',
 
@@ -892,7 +892,7 @@ export const translations = {
     'models.compare.paretoZone': 'Gwellañ : skañv & resis',
     'models.compare.paretoFrontierLegend': 'Harz Pareto',
     'models.compare.cpuCallout': 'Komz Mini v4 : 125,5× RT · 48× buanoc’h eget Whisper war CPU',
-    'models.compare.gpuCallout': 'Komz Mini v4 25× (1 377× RT) · Max v4 1,2× buanoc’h eget Whisper war GPU',
+    'models.compare.gpuCallout': 'Komz Mini v4 25× (1 377× RT) · Pro v4 11× (610× RT) · Max v4 1,2× e-keñver Whisper GPU',
     'models.compare.dialectsCallout': 'Mini v4 #1 Public Gold (44,5 %, -7,7 pts) · Max v4 #1 CV22 (4,9 % / 1,1 %)',
     'models.compare.dialectsNote': '4 fatrom priziet war Public Gold (n = 600) ha Common Voice 22 (n = 1 000).',
     'models.compare.metricWer': 'WER (%)',
@@ -917,24 +917,24 @@ export const translations = {
     'openSource.cloudNote': 'O sevel ur raktres tarzh digor pe nann-kenwerzhel oc’h ?',
     'openSource.cloudCta': 'Goulenn un alc’hwez Komz Cloud API digoust',
     'models.cloudBanner.badge': 'Komz Cloud API · Kenglotus gant OpenAI SDK',
-    'models.cloudBanner.title': 'Galvit Komz Max v4, Mini v4 ha Pro v3 gant ur reked HTTP hepken.',
+    'models.cloudBanner.title': 'Galvit Komz Max v4, Mini v4 ha Pro v4 gant ur reked HTTP hepken.',
     'models.cloudBanner.body':
       'Alc’hwez API digoust war c’houlenn evit an tarzh digor, an enklask, ar skolioù, ar radioioù ha kevredigezhioù Breizh — pe herberc’hiañ GPU/CPU skeuliadus diouzh ho ezhommoù evit ar produiñ.',
     'models.cloudBanner.primaryCta': 'Dizoleiñ Komz Cloud API',
     'models.cloudBanner.consoleCta': 'Konsolenn API',
     'seo.ogImageAlt.cloud':
-      'Komz Cloud API — Treuzskrivadur dre gomz e brezhoneg herberc’hiet (Komz Max v4, Mini v4, Pro v3) ha kevanaozadur mouezh TTS da zont',
+      'Komz Cloud API — Treuzskrivadur dre gomz e brezhoneg herberc’hiet (Komz Max v4, Mini v4, Pro v4) ha kevanaozadur mouezh TTS da zont',
     'seo.breadcrumbCloud': 'Kload & API',
 
     'cloud.meta.title': 'Komz Cloud API — Treuzskrivadur brezhonek dre API (OpenAI SDK)',
     'cloud.meta.description':
-      'API kenglotus gant OpenAI SDK evit treuzskrivañ ar brezhoneg gant Komz Max v4, Mini v4 ha Pro v3. Digoust war c’houlenn evit an tarzh digor hag an implij nann-kenwerzhel ; herberc’hiañ GPU/CPU skeuliadus evit an embregerezhioù.',
+      'API kenglotus gant OpenAI SDK evit treuzskrivañ ar brezhoneg gant Komz Max v4, Mini v4 ha Pro v4. Digoust war c’houlenn evit an tarzh digor hag an implij nann-kenwerzhel ; herberc’hiañ GPU/CPU skeuliadus evit an embregerezhioù.',
     'cloud.hero.badge': 'Kenglotus gant OpenAI SDK · api.komz.synapsr.io',
     'cloud.hero.titleBefore': 'Ar vouezh vrezhonek er produiñ, ',
     'cloud.hero.titleHighlight': 'dre un API eeun',
     'cloud.hero.titleAfter': '.',
     'cloud.hero.subtitle':
-      'Galvit Komz Max v4, Komz Mini v4 ha Komz Pro v3 diouzh forzh peseurt yezh programmiñ. Digoust war c’houlenn evit an tarzh digor hag an implij nann-kenwerzhel ; framm-diazez GPU/CPU skeuliadus evit an implijoù kenwerzhel.',
+      'Galvit Komz Max v4, Komz Mini v4 ha Komz Pro v4 diouzh forzh peseurt yezh programmiñ. Digoust war c’houlenn evit an tarzh digor hag an implij nann-kenwerzhel ; framm-diazez GPU/CPU skeuliadus evit an implijoù kenwerzhel.',
     'cloud.hero.ctaRequest': 'Goulenn un alc’hwez API digoust',
     'cloud.hero.ctaConsole': 'Digeriñ ar gonsolenn API',
     'cloud.hero.stat1.value': '0 €',
@@ -955,7 +955,7 @@ export const translations = {
       'Alc’hwez API roet war c’houlenn evit ar raktresoù tarzh digor, ar glaskerien, ar skolioù, ar radioioù kevredigezhel ha kevredigezhioù Breizh.',
     'cloud.offers.free.quotaTitle': 'Kementad fair-use brokus enkorfet',
     'cloud.offers.free.quotaValue': '300 mn / miz (5 e) · 60 rek/e · 25 Mo / restr',
-    'cloud.offers.free.p1': 'Moned klok da Komz Max v4, Komz Mini v4 ha Komz Pro v3',
+    'cloud.offers.free.p1': 'Moned klok da Komz Max v4, Komz Mini v4 ha Komz Pro v4',
     'cloud.offers.free.p2': 'Poent-moned kenglotus gant OpenAI SDK (/v1/audio/transcriptions)',
     'cloud.offers.free.p3':
       'Miret evit ar raktresoù tarzh digor, an enklask, ar c’helenn, ar radioioù hag ar c’hevredigezhioù',
@@ -969,7 +969,7 @@ export const translations = {
       'Framm-diazez meret gant hegerzted uhel evit enframmañ Komz en ho mediaoù, produioù SaaS, istitlañ pe redioù labour.',
     'cloud.offers.pro.quotaTitle': 'Framm-diazez diouzh ho ezhommoù',
     'cloud.offers.pro.quotaValue':
-      'GPU gouestlet / emskeuliadus (Max v4) + CPU buan-kenañ (Mini v4, Pro v3)',
+      'GPU gouestlet / emskeuliadus (Max v4) + CPU buan-kenañ (Mini v4, Pro v4)',
     'cloud.offers.pro.p1': 'Emskeuliadur GPU evit Komz Max v4 hag an holl rummad Komz',
     'cloud.offers.pro.p2': 'Kementadoù diouzh muzul, SLA kevratel ha skoazell dreist-gwir',
     'cloud.offers.pro.p3': 'Diorren emren gouestlet e Frañs (LumyCloud pe ho kload-c’hwi)',
@@ -999,12 +999,12 @@ export const translations = {
     'cloud.models.mini.m2': '#1 Public Gold rannyezhoù : {publicGoldWer} WER',
     'cloud.models.mini.m3': '0 boukl war sioulder & sonerezh',
 
-    'cloud.models.pro.tag': 'Liesyezhek · 25 yezh + brezhoneg',
+    'cloud.models.pro.tag': 'Parakeet-TDT · #1 e-maez Whisper',
     'cloud.models.pro.summary':
-      'Ur poent-moned hepken evit an danvezioù a vesk brezhoneg, galleg ha 24 yezh europat all, buan war GPU koulz ha war CPU.',
-    'cloud.models.pro.m1': '25 yezh europat + brezhoneg',
+      'Patrom Parakeet-TDT BPE-2048 gouestlet d’ar brezhoneg + galleg : #1 e-maez Whisper war radio wirion, buan-kenañ war GPU koulz ha war CPU ha gwarantet 0 boukl alusinadur.',
+    'cloud.models.pro.m1': '#1 e-maez Whisper Selaou Gold : {selaouWer} WER / {selaouCer} CER',
     'cloud.models.pro.m2': 'GPU : {gpuSpeed}',
-    'cloud.models.pro.m3': 'CPU 4 c’halon : {cpuSpeed}',
+    'cloud.models.pro.m3': 'CPU 4 c’halon : {cpuSpeed} · 0 boukl',
 
     'cloud.models.tts.name': 'Komz TTS — Kevanaozadur mouezh e brezhoneg',
     'cloud.models.tts.tag': 'Mouezhioù brezhonek naturel · Hentenn',
@@ -1184,7 +1184,7 @@ export const translations = {
 
     'download.transparencyTitle': 'The Breton voice is available now',
     'download.transparencyBody':
-      'Komz now includes our public Breton voice models (Komz Mini v4 for phones and computers, and Komz Pro v3 for multilingual precision on computers), which also understand French. The v4 generation continues with Komz Pro v4 in preparation.',
+      'Komz now includes the complete Breton v4 voice lineup (Komz Mini v4 for phones and computers, and Komz Pro v4 #1 non-Whisper on computers), which naturally understands both Breton and French.',
     'download.modelsCta': 'Explore our models',
 
     'openSource.eyebrow': 'Open source',
@@ -1241,7 +1241,7 @@ export const translations = {
 
     'models.meta.title': 'Models — Komz open voice model family (Mini, Pro, Max)',
     'models.meta.description':
-      'Explore the 3 open-source Komz speech models (Komz Mini v4, Komz Pro v3, and Komz Max v4 now available): #1 across all 3 Breton benchmarks, 9× lighter on mobile, 48× faster on CPU, and bilingual Breton-French.',
+      'Explore the complete v4 lineup of 3 open-source Komz speech models (Komz Mini v4, Komz Pro v4, and Komz Max v4): #1 across all 3 Breton benchmarks, 9× lighter on mobile, 48× faster on CPU, and bilingual Breton-French.',
 
     'models.hero.eyebrow': 'OPEN MODELS · KOMZ FAMILY',
     'models.hero.titleBefore': 'Three open models, built for ',
@@ -1260,7 +1260,7 @@ export const translations = {
     'models.lineup.eyebrow': 'The Komz family',
     'models.lineup.title': 'Three tiers of power, one open standard.',
     'models.lineup.subtitle':
-      'Each model targets a distinct workload: offline mobile devices, multilingual desktops, or maximum-precision servers.',
+      'Each model targets a distinct workload: offline mobile devices, high-accuracy loop-free desktops, or flagship servers.',
     'models.lineup.formatsLabel': 'Supported formats',
     'models.lineup.huggingfaceCta': 'Hugging Face',
     'models.lineup.huggingfaceSoon': 'Coming soon on Hugging Face',
@@ -1278,18 +1278,18 @@ export const translations = {
     'models.mini.p3': '0 hallucination loops (10 s silence & 10 s music)',
     'models.mini.p4': '#1 overall on 6-dialect Public Gold ({publicGold}, {delta} vs Whisper)',
 
-    'models.pro.badge': 'Multilingual · 25 languages + Breton',
+    'models.pro.badge': '#1 non-Whisper · Desktop & Server',
     'models.pro.status': 'Available',
-    'models.pro.meta': '{params} parameters · NVIDIA Parakeet-TDT',
+    'models.pro.meta': '{params} parameters · NVIDIA Parakeet-TDT · BPE 2,048',
     'models.pro.summary':
-      'Modern high-precision architecture covering 25 European languages plus Breton — fast on CPU and blazingly fast on GPU.',
+      'Dedicated Breton + French Parakeet-TDT model (2,048 tokens): #1 non-Whisper Breton ASR, 19× faster than Whisper on CPU and 11× on GPU, with zero loops.',
     'models.pro.kpi1.label': 'INT8 size',
     'models.pro.kpi2.label': 'CPU 4 cores',
     'models.pro.kpi3.label': 'GPU',
-    'models.pro.p1': '25 European languages + Breton in a single model',
-    'models.pro.p2': 'Strong CER on Public Gold dialects ({publicGoldCer})',
-    'models.pro.p3': '0 hallucination loops · {radioFr} radio FR code-switching WER',
-    'models.pro.p4': 'Fast desktop & server · beats Whisper CER on CV22 ({cv22Cer})',
+    'models.pro.p1': '#1 non-Whisper Breton: {selaouWer} WER / {selaouCer} CER Selaou Gold',
+    'models.pro.p2': 'Public Gold: {delta} vs Whisper · best BF16 CER ({publicGoldCerBf16})',
+    'models.pro.p3': 'Bilingual Breton + French (BPE 2,048) · {radioFr} radio FR WER',
+    'models.pro.p4': '0 hallucination loops (VAD PASS) · CV22 {cv22Wer} / {cv22Cer}',
 
     'models.max.badge': 'Maximum server accuracy · #1',
     'models.max.status': 'Available',
@@ -1338,9 +1338,9 @@ export const translations = {
     'models.table.repository': 'Repository',
     'models.table.tableCaption': 'Complete benchmark comparison of Komz models against the external reference',
 
-    'models.archives.toggle': 'View archived versions (Komz Mini v3, Komz Mini v1, Komz Pro v2)',
+    'models.archives.toggle': 'View archived versions (Komz Mini v3, Komz Pro v3, Komz Mini v1, Komz Pro v2)',
     'models.archives.subtitle':
-      'Earlier generations (v1/v2 on the initial 4-radio 208 h corpus and Komz Mini v3 on the 544.7 h v3 corpus), kept for transparent v1 → v4 progress tracking.',
+      'Earlier generations (v1/v2 on the initial 4-radio 208 h corpus and v3 on the 544.7 h corpus), kept for transparent progress tracking toward the complete v4 lineup.',
 
     'models.corpus.eyebrow': 'Corpus & reliability',
     'models.corpus.title': 'Trained on every dialect of Breton.',
@@ -1361,10 +1361,10 @@ export const translations = {
     'models.corpus.v1.tag': 'Archives',
     'models.corpus.v1.detail': '4 radios · 167 h radio + 29 h human Gold (Komz Mini v1, Komz Pro v2)',
     'models.corpus.v3.label': 'v3',
-    'models.corpus.v3.tag': 'Active Pro v3 · Archived Mini v3',
+    'models.corpus.v3.tag': 'Archives (Mini v3 & Pro v3)',
     'models.corpus.v3.detail': '6 bi-consensus radios · 452 h radio + 29 h human Gold',
     'models.corpus.v4.label': 'v4',
-    'models.corpus.v4.tag': 'Max v4 & Mini v4 available',
+    'models.corpus.v4.tag': 'Complete v4 lineup available',
     'models.corpus.v4.detail':
       'Super-Gold v4: 854.2 h (89.3 h pure human Gold + 586 h bi-consensus 6-station radio including 134.7 h long segments labeled by Komz Max v4 + 14.2 h FR, 6-dialect balancing + Cross-Phase SWA Soup)',
 
@@ -1374,28 +1374,28 @@ export const translations = {
     'models.corpus.bilingual.badge': '{radioFr} radio FR WER',
     'models.corpus.bilingual.title': 'Natural Breton + French bilingualism',
     'models.corpus.bilingual.body':
-      'Komz Mini v4 handles Breton/French code-switching seamlessly without switching models or cutting sentences — essential for real conversations and broadcasts.',
+      'Komz Mini v4 and Komz Pro v4 handle Breton/French code-switching seamlessly without switching models or cutting sentences — essential for real conversations and broadcasts.',
     'models.corpus.hallucination.badge': '0 hallucinations',
     'models.corpus.hallucination.title': 'Zero loops on silence and music',
     'models.corpus.hallucination.body':
       'Verified on 10 s of pure silence and 10 s of music: 0 invented words and 0 repetition loops, where autoregressive models frequently drift.',
 
     'models.roadmap.eyebrow': 'v4 roadmap',
-    'models.roadmap.title': 'The v4 generation is live, powered by Super-Gold.',
+    'models.roadmap.title': 'The v4 lineup is 100% complete, powered by Super-Gold.',
     'models.roadmap.subtitle':
-      'Both Komz Max v4 (server) and Komz Mini v4 (mobile & CPU) are now live on Hugging Face, with Komz Pro v4 next to complete the v4 lineup.',
+      'Komz Max v4 (server), Komz Mini v4 (mobile & CPU), and Komz Pro v4 (desktop & non-Whisper server) are all live on Hugging Face.',
     'models.roadmap.step1.status': 'Available',
     'models.roadmap.step1.spec': '{params} · {sizeInt8} INT8 / {sizeFp16} FP16',
     'models.roadmap.step1.body':
-      'Beats Whisper on all 3 benchmarks ({selaouWer} Selaou Gold, {publicGoldWer} Public Gold, {cv22Wer} CV22) and served as super-teacher to distill Mini v4.',
+      'Beats Whisper on all 3 benchmarks ({selaouWer} Selaou Gold, {publicGoldWer} Public Gold, {cv22Wer} CV22) and served as super-teacher to distill Mini v4 and Pro v4.',
     'models.roadmap.step2.status': 'Available',
     'models.roadmap.step2.spec': '{params} · {sizeInt8} INT8 · sherpa-onnx + onnx-asr · 0 loops',
     'models.roadmap.step2.body':
       'Trained on 854.2 h (Cross-Phase SWA Soup): {selaouWer} WER / {selaouCer} CER Selaou Gold (< 10% CER), #1 overall on 6-dialect Public Gold ({publicGoldWer}), {cv22Wer} / {cv22Cer} CV22, and {cpuSpeed} on CPU (48× Whisper).',
-    'models.roadmap.step3.status': 'Planned',
+    'models.roadmap.step3.status': 'Available',
     'models.roadmap.step3.spec': '{params} · {sizeInt8} INT8 · sherpa-onnx + onnx-asr · 0 loops',
     'models.roadmap.step3.body':
-      'Dedicated Breton vocabulary (2,048 tokens). Goal: modern server & desktop alternative to Whisper at ~25× CPU RT and 500× GPU RT.',
+      'Dedicated Breton + FR vocabulary (2,048 tokens) trained on 854.2 h: #1 non-Whisper ({selaouWer} / {selaouCer} Selaou Gold), best BF16 Public Gold CER ({publicGoldCerBf16}), {cv22Wer} CV22, {cpuSpeed} CPU and {gpuSpeed} GPU.',
 
     'models.contribute.title': 'Help advance open-source Breton speech AI',
     'models.contribute.body':
@@ -1418,11 +1418,11 @@ export const translations = {
     'faq.q5': 'Which devices are supported?',
     'faq.a5': 'Komz is built for iPhone, Android, Mac, Windows, and Linux. You can dictate live with your microphone or import an existing audio file.',
     'faq.q6': 'What is the difference between Komz Mini and Komz Pro?',
-    'faq.a6': 'Komz Mini is fast, lightweight, and recommended for everyday use on both phones and computers. Komz Pro adds multilingual support (Breton plus 25 European languages) for computers.',
+    'faq.a6': 'Komz Mini v4 (177.8 MB, 125.5× CPU RT) is ultra-fast, lightweight, and recommended for everyday use on both phones and computers. Komz Pro v4 (627M Parakeet-TDT, 922.7 MB, 49× CPU RT) is our #1 non-Whisper Breton + French model, built for high-accuracy offline desktop transcription with zero hallucination loops.',
     'footer.linkFaq': 'FAQ',
     'footer.linkLlms': 'llms.txt',
     'seo.ogImageAlt.home': 'Komz — 100% offline, open-source Breton speech-to-text, built in Brest by Synapsr & Lumy',
-    'seo.ogImageAlt.models': 'Komz open Breton speech models: Komz Mini v4, Komz Pro v3, and Komz Max v4',
+    'seo.ogImageAlt.models': 'Komz open Breton speech models: Komz Mini v4, Komz Pro v4, and Komz Max v4',
     'seo.breadcrumbHome': 'Home',
     'seo.breadcrumbModels': 'Models',
 
@@ -1445,7 +1445,7 @@ export const translations = {
     'models.compare.paretoZone': 'Optimal: light & accurate',
     'models.compare.paretoFrontierLegend': 'Pareto frontier',
     'models.compare.cpuCallout': 'Komz Mini v4: 125.5× RT · 48× faster than Whisper on CPU',
-    'models.compare.gpuCallout': 'Komz Mini v4 25× (1,377× RT) · Max v4 1.2× faster than Whisper on GPU',
+    'models.compare.gpuCallout': 'Komz Mini v4 25× (1,377× RT) · Pro v4 11× (610× RT) · Max v4 1.2× vs Whisper GPU',
     'models.compare.dialectsCallout': 'Mini v4 #1 Public Gold (44.5%, -7.7 pts) · Max v4 #1 CV22 (4.9% / 1.1%)',
     'models.compare.dialectsNote': '4 models evaluated on Public Gold (n = 600) and Common Voice 22 (n = 1,000).',
     'models.compare.metricWer': 'WER (%)',
@@ -1470,24 +1470,24 @@ export const translations = {
     'openSource.cloudNote': 'Building an open-source or non-commercial project?',
     'openSource.cloudCta': 'Request a free Komz Cloud API key',
     'models.cloudBanner.badge': 'Komz Cloud API · OpenAI SDK Compatible',
-    'models.cloudBanner.title': 'Call Komz Max v4, Mini v4, and Pro v3 in a single HTTP request.',
+    'models.cloudBanner.title': 'Call Komz Max v4, Mini v4, and Pro v4 in a single HTTP request.',
     'models.cloudBanner.body':
       'Free API key on request for open-source projects, researchers, schools, community radios, and Breton non-profits — or custom scalable GPU/CPU hosting for production.',
     'models.cloudBanner.primaryCta': 'Explore Komz Cloud API',
     'models.cloudBanner.consoleCta': 'API Console',
     'seo.ogImageAlt.cloud':
-      'Komz Cloud API — Managed Breton speech-to-text API (Komz Max v4, Mini v4, Pro v3) and upcoming Breton TTS',
+      'Komz Cloud API — Managed Breton speech-to-text API (Komz Max v4, Mini v4, Pro v4) and upcoming Breton TTS',
     'seo.breadcrumbCloud': 'Cloud & API',
 
     'cloud.meta.title': 'Komz Cloud API — Managed Breton Speech-to-Text API (OpenAI SDK)',
     'cloud.meta.description':
-      'OpenAI SDK-compatible API to transcribe Breton with Komz Max v4, Mini v4, and Pro v3. Free on request for open-source and non-commercial work; custom scalable GPU/CPU hosting for commercial teams.',
+      'OpenAI SDK-compatible API to transcribe Breton with Komz Max v4, Mini v4, and Pro v4. Free on request for open-source and non-commercial work; custom scalable GPU/CPU hosting for commercial teams.',
     'cloud.hero.badge': 'OpenAI SDK Compatible · api.komz.synapsr.io',
     'cloud.hero.titleBefore': 'Breton speech AI in production, ',
     'cloud.hero.titleHighlight': 'through one clean API',
     'cloud.hero.titleAfter': '.',
     'cloud.hero.subtitle':
-      'Call Komz Max v4, Komz Mini v4, and Komz Pro v3 from any stack. Free on request for open-source and non-commercial projects; scalable managed GPU/CPU infrastructure for commercial teams.',
+      'Call Komz Max v4, Komz Mini v4, and Komz Pro v4 from any stack. Free on request for open-source and non-commercial projects; scalable managed GPU/CPU infrastructure for commercial teams.',
     'cloud.hero.ctaRequest': 'Request a free API key',
     'cloud.hero.ctaConsole': 'Open API console',
     'cloud.hero.stat1.value': '€0',
@@ -1508,7 +1508,7 @@ export const translations = {
       'API key issued on request for open-source projects, researchers, schools, community radios, and Breton non-profits.',
     'cloud.offers.free.quotaTitle': 'Generous fair-use quota included',
     'cloud.offers.free.quotaValue': '300 min / month (5 hrs) · 60 req/h · 25 MB / file',
-    'cloud.offers.free.p1': 'Full access to Komz Max v4, Komz Mini v4, and Komz Pro v3',
+    'cloud.offers.free.p1': 'Full access to Komz Max v4, Komz Mini v4, and Komz Pro v4',
     'cloud.offers.free.p2': 'Drop-in OpenAI SDK endpoint (/v1/audio/transcriptions)',
     'cloud.offers.free.p3':
       'Reserved for open-source, research, education, community radio, and non-profit projects',
@@ -1522,7 +1522,7 @@ export const translations = {
       'High-availability managed infrastructure to power media pipelines, SaaS products, captioning workflows, or enterprise apps.',
     'cloud.offers.pro.quotaTitle': 'Tailored infrastructure',
     'cloud.offers.pro.quotaValue':
-      'Dedicated / autoscaled GPU (Max v4) + ultra-fast CPU (Mini v4, Pro v3)',
+      'Dedicated / autoscaled GPU (Max v4) + ultra-fast CPU (Mini v4, Pro v4)',
     'cloud.offers.pro.p1': 'GPU autoscaling for Komz Max v4 and the entire Komz lineup',
     'cloud.offers.pro.p2': 'Custom quotas, contractual SLA, and priority support',
     'cloud.offers.pro.p3': 'Dedicated sovereign deployment in France (LumyCloud or your cloud)',
@@ -1552,12 +1552,12 @@ export const translations = {
     'cloud.models.mini.m2': '#1 Public Gold dialects: {publicGoldWer} WER',
     'cloud.models.mini.m3': '0 loops on silence & music',
 
-    'cloud.models.pro.tag': 'Multilingual · 25 languages + Breton',
+    'cloud.models.pro.tag': 'Parakeet-TDT · #1 non-Whisper',
     'cloud.models.pro.summary':
-      'One endpoint for audio mixing Breton, French, and 24 other European languages, fast on both GPU and CPU.',
-    'cloud.models.pro.m1': '25 European languages + Breton',
+      'Dedicated Breton + French Parakeet-TDT BPE-2048 model: #1 non-Whisper on real radio, blazingly fast on both GPU and CPU, and guaranteed 0 hallucination loops.',
+    'cloud.models.pro.m1': '#1 non-Whisper Selaou Gold: {selaouWer} WER / {selaouCer} CER',
     'cloud.models.pro.m2': 'GPU: {gpuSpeed}',
-    'cloud.models.pro.m3': '4-core CPU: {cpuSpeed}',
+    'cloud.models.pro.m3': '4-core CPU: {cpuSpeed} · 0 loops',
 
     'cloud.models.tts.name': 'Komz TTS — Breton Speech Synthesis',
     'cloud.models.tts.tag': 'Natural Breton voices · Roadmap',

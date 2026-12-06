@@ -243,9 +243,9 @@ interface ParetoLabelPlacement {
 const PARETO_LABEL_PLACEMENTS: Record<string, ParetoLabelPlacement> = {
   'vosk-br': { dx: 12, dy: 4, anchor: 'start' },
   'komz-mini-v4': { dx: 14, dy: 22, anchor: 'start' },
-  'komz-pro-v3': { dx: 12, dy: 28, anchor: 'start' },
-  'komz-max-v4': { dx: -12, dy: -22, anchor: 'end' },
-  'bretagne-whisper-ct2': { dx: 6, dy: 24, anchor: 'end' },
+  'komz-pro-v4': { dx: -12, dy: 26, anchor: 'end' },
+  'komz-max-v4': { dx: -14, dy: -16, anchor: 'end' },
+  'bretagne-whisper-ct2': { dx: 20, dy: 28, anchor: 'end' },
   'whisper-small-br': { dx: -12, dy: -8, anchor: 'end' },
   'w2v-bert-br': { dx: -12, dy: -10, anchor: 'end' },
   'wav2vec2-xlsr-br': { dx: -12, dy: 4, anchor: 'end' },
@@ -568,7 +568,10 @@ function DialectsGroupedChart({ locale, selectedId, onSelect }: DialectsGroupedC
               <div className="mt-4 flex h-[170px] items-end justify-around gap-3 border-b border-[var(--border)] pb-1">
                 {values.map(({ model, value }) => {
                   const isKomz = model.family === 'komz';
-                  const isFlagship = model.id === 'komz-max-v4' || model.id === 'komz-mini-v4';
+                  const isFlagship =
+                    model.id === 'komz-max-v4' ||
+                    model.id === 'komz-mini-v4' ||
+                    model.id === 'komz-pro-v4';
                   const isBest = value === bestVal;
                   const isSelected = model.id === selectedId;
                   const heightPct = Math.max(8, Math.min(100, (value / group.max) * 100));
@@ -629,8 +632,8 @@ function DialectsGroupedChart({ locale, selectedId, onSelect }: DialectsGroupedC
                       ? 'Max v4'
                       : model.id === 'komz-mini-v4'
                         ? 'Mini v4'
-                        : model.id === 'komz-pro-v3'
-                          ? 'Pro v3'
+                        : model.id === 'komz-pro-v4'
+                          ? 'Pro v4'
                           : 'Whisper'}
                   </span>
                 ))}

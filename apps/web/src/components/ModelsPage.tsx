@@ -125,10 +125,19 @@ export function ModelsPage({
         t(locale, 'models.pro.kpi3.label'),
       ],
       points: [
-        t(locale, 'models.pro.p1'),
-        t(locale, 'models.pro.p2', { publicGoldCer: CATALOG_METRICS.proPublicGoldCer[locale] }),
+        t(locale, 'models.pro.p1', {
+          selaouWer: CATALOG_METRICS.proSelaouWer[locale],
+          selaouCer: CATALOG_METRICS.proSelaouCer[locale],
+        }),
+        t(locale, 'models.pro.p2', {
+          delta: CATALOG_METRICS.proDialectDelta[locale],
+          publicGoldCerBf16: CATALOG_METRICS.proPublicGoldCerBf16[locale],
+        }),
         t(locale, 'models.pro.p3', { radioFr: CATALOG_METRICS.proRadioFr[locale] }),
-        t(locale, 'models.pro.p4', { cv22Cer: CATALOG_METRICS.proCv22Cer[locale] }),
+        t(locale, 'models.pro.p4', {
+          cv22Wer: CATALOG_METRICS.proCv22Wer[locale],
+          cv22Cer: CATALOG_METRICS.proCv22Cer[locale],
+        }),
       ],
     },
     {
@@ -255,7 +264,14 @@ export function ModelsPage({
         params: CATALOG_METRICS.proV4Params,
         sizeInt8: CATALOG_METRICS.proV4Size[locale],
       }),
-      body: t(locale, 'models.roadmap.step3.body'),
+      body: t(locale, 'models.roadmap.step3.body', {
+        selaouWer: CATALOG_METRICS.proSelaouWer[locale],
+        selaouCer: CATALOG_METRICS.proSelaouCer[locale],
+        publicGoldCerBf16: CATALOG_METRICS.proPublicGoldCerBf16[locale],
+        cv22Wer: CATALOG_METRICS.proCv22Wer[locale],
+        cpuSpeed: CATALOG_METRICS.proCpuSpeed[locale],
+        gpuSpeed: CATALOG_METRICS.proGpuSpeed[locale],
+      }),
       huggingfaceUrl: ROADMAP_CATALOG_MODELS.proV4.huggingface_url,
     },
   ];

@@ -33,7 +33,7 @@ export interface CloudPageProps {
 
 type CodeTabId = 'curl' | 'python' | 'javascript';
 type AccessProfile = 'open_source' | 'non_commercial' | 'commercial';
-type CloudModelChoice = 'komz-max-v4' | 'komz-mini-v4' | 'komz-pro-v3' | 'komz-tts';
+type CloudModelChoice = 'komz-max-v4' | 'komz-mini-v4' | 'komz-pro-v4' | 'komz-tts';
 type SubmitState = 'idle' | 'submitting' | 'success' | 'fallback';
 
 const API_BASE_URL = (import.meta.env.VITE_KOMZ_API_URL || LINKS.cloudApi).replace(/\/+$/, '');
@@ -306,7 +306,10 @@ export function CloudPage({
       tag: t(locale, 'cloud.models.pro.tag'),
       summary: t(locale, 'cloud.models.pro.summary'),
       metrics: [
-        t(locale, 'cloud.models.pro.m1'),
+        t(locale, 'cloud.models.pro.m1', {
+          selaouWer: CATALOG_METRICS.proSelaouWer[locale],
+          selaouCer: CATALOG_METRICS.proSelaouCer[locale],
+        }),
         t(locale, 'cloud.models.pro.m2', { gpuSpeed: CATALOG_METRICS.proGpuSpeed[locale] }),
         t(locale, 'cloud.models.pro.m3', { cpuSpeed: CATALOG_METRICS.proCpuSpeed[locale] }),
       ],
@@ -336,7 +339,7 @@ export function CloudPage({
   const modelCheckboxes: ReadonlyArray<{ id: CloudModelChoice; label: string }> = [
     { id: 'komz-max-v4', label: LINEUP_SPECS.max.name },
     { id: 'komz-mini-v4', label: LINEUP_SPECS.mini.name },
-    { id: 'komz-pro-v3', label: LINEUP_SPECS.pro.name },
+    { id: 'komz-pro-v4', label: LINEUP_SPECS.pro.name },
     { id: 'komz-tts', label: t(locale, 'cloud.form.modelTts') },
   ];
 

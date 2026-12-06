@@ -54,7 +54,7 @@ const FAQ_KEYS: ReadonlyArray<{ q: TranslationKey; a: TranslationKey }> = [
 const FEATURE_LIST: Record<Locale, readonly string[]> = {
   fr: [
     'Transcription vocale bretonne 100 % hors ligne sur l’appareil',
-    'Modèles bretons ouverts Komz Mini v4 (177,8 Mo, 125,5× RT CPU, #1 dialectes) et Komz Pro v3 (25 langues + breton)',
+    'Modèles bretons ouverts Komz Mini v4 (177,8 Mo, 125,5× RT CPU, #1 dialectes) et Komz Pro v4 (922,7 Mo, 49× RT CPU, #1 non-Whisper)',
     'Gratuit, open source Apache-2.0, sans compte ni cloud',
     'Compatible iPhone, Android, macOS, Windows et Linux',
     'Dictée en direct au microphone et import de fichiers audio',
@@ -62,7 +62,7 @@ const FEATURE_LIST: Record<Locale, readonly string[]> = {
   ],
   br: [
     'Treuzskrivadur dre gomz e brezhoneg 100 % ezlinenn war ho trevnad',
-    'Patromoù brezhonek digor Komz Mini v4 (177,8 Mo, 125,5× RT CPU, #1 rannyezhoù) ha Komz Pro v3 (25 yezh + brezhoneg)',
+    'Patromoù brezhonek digor Komz Mini v4 (177,8 Mo, 125,5× RT CPU, #1 rannyezhoù) ha Komz Pro v4 (922,7 Mo, 49× RT CPU, #1 e-maez Whisper)',
     'Digoust, tarzh digor Apache-2.0, hep kont na kload',
     'Hegerz war iPhone, Android, macOS, Windows ha Linux',
     'Diktañ war-eeun er mikro hag enporzhiañ restroù son',
@@ -70,7 +70,7 @@ const FEATURE_LIST: Record<Locale, readonly string[]> = {
   ],
   en: [
     '100% offline on-device Breton speech-to-text',
-    'Open Breton models Komz Mini v4 (177.8 MB, 125.5× CPU RT, #1 dialects) and Komz Pro v3 (25 languages + Breton)',
+    'Open Breton models Komz Mini v4 (177.8 MB, 125.5× CPU RT, #1 dialects) and Komz Pro v4 (922.7 MB, 49× CPU RT, #1 non-Whisper)',
     'Free, Apache-2.0 open source, no account and no cloud',
     'Available for iPhone, Android, macOS, Windows, and Linux',
     'Live microphone dictation and audio file import',
@@ -172,7 +172,7 @@ function buildModelsJsonLd(
 ) {
   const homeUrl = `${SITE_ORIGIN}${getLocalizedPath(locale, 'home')}`;
   const miniV4 = MODELS_CATALOG.models.find((m) => m.id === 'komz-mini-v4');
-  const proV3 = MODELS_CATALOG.models.find((m) => m.id === 'komz-pro-v3');
+  const proV4 = MODELS_CATALOG.models.find((m) => m.id === 'komz-pro-v4');
   const maxV4 = MODELS_CATALOG.models.find((m) => m.id === 'komz-max-v4');
 
   return {
@@ -221,7 +221,7 @@ function buildModelsJsonLd(
         publisher: { '@id': `${SITE_ORIGIN}/#organization` },
         about: [
           miniV4?.name ?? 'Komz Mini v4',
-          proV3?.name ?? 'Komz Pro v3',
+          proV4?.name ?? 'Komz Pro v4',
           maxV4?.name ?? 'Komz Max v4',
           'Breton speech recognition (ASR)',
           'Offline speech-to-text',
@@ -230,7 +230,7 @@ function buildModelsJsonLd(
       {
         '@type': 'SoftwareSourceCode',
         '@id': `${canonicalUrl}#source`,
-        name: 'Komz Open Breton Speech Models (Mini v4, Pro v3, Max v4)',
+        name: 'Komz Open Breton Speech Models (Mini v4, Pro v4, Max v4)',
         description,
         codeRepository: LINKS.github,
         license: 'https://www.apache.org/licenses/LICENSE-2.0',
@@ -238,7 +238,7 @@ function buildModelsJsonLd(
         sameAs: [
           HUGGINGFACE_COLLECTION_URL,
           ...(miniV4?.huggingface_url ? [miniV4.huggingface_url] : []),
-          ...(proV3?.huggingface_url ? [proV3.huggingface_url] : []),
+          ...(proV4?.huggingface_url ? [proV4.huggingface_url] : []),
           ...(maxV4?.huggingface_url ? [maxV4.huggingface_url] : []),
         ],
         author: { '@id': `${SITE_ORIGIN}/#organization` },
@@ -247,7 +247,7 @@ function buildModelsJsonLd(
         '@type': 'Dataset',
         '@id': `${canonicalUrl}#benchmarks`,
         name: 'Komz Breton Speech-to-Text Benchmarks Catalog',
-        description: `Verified WER/CER, CPU/GPU speed, and size benchmarks for Komz Mini v4 (${miniV4?.size_mb_int8 ?? 177.8} MB INT8, ${miniV4?.speed_cpu_sherpa_x ?? 125.5}x CPU RT, 18.26% Selaou Gold WER / 9.84% CER, 44.48% Public Gold WER #1 overall, 18.47% WER / 7.79% CER CV22, 0 hallucination loops), Komz Pro v3 (${proV3?.size_mb_int8 ?? 670.6} MB INT8, ${proV3?.speed_cpu_sherpa_x ?? 25.2}x CPU RT), and Komz Max v4 (${maxV4?.size_mb_int8 ?? 819.1} MB INT8, ${maxV4?.speed_gpu_fp16_x ?? 66.2}x GPU RT, 14.48% Selaou Gold WER, 45.53% Public Gold WER, 4.91% CV22 WER) across 6 Breton community radios and dialects (Leon, Kernev, Treger, Gwened, Kreiz-Breizh, Bro-Naoned).`,
+        description: `Verified WER/CER, CPU/GPU speed, and size benchmarks for Komz Mini v4 (${miniV4?.size_mb_int8 ?? 177.8} MB INT8, ${miniV4?.speed_cpu_sherpa_x ?? 125.5}x CPU RT, 18.26% Selaou Gold WER / 9.84% CER, 44.48% Public Gold WER #1 overall, 18.47% WER / 7.79% CER CV22, 0 hallucination loops), Komz Pro v4 (${proV4?.size_mb_int8 ?? 922.7} MB INT8, ${proV4?.speed_cpu_sherpa_x ?? 49.0}x CPU RT, ${proV4?.speed_gpu_bf16_x ?? 610.2}x GPU RT, 18.15% Selaou Gold WER / 9.47% CER #1 non-Whisper, 46.25% Public Gold WER INT8 / 23.79% CER BF16 best in family, 20.25% WER / 8.50% CER CV22, 10.71% Radio FR, 0 hallucination loops), and Komz Max v4 (${maxV4?.size_mb_int8 ?? 819.1} MB INT8, ${maxV4?.speed_gpu_fp16_x ?? 66.2}x GPU RT, 14.48% Selaou Gold WER, 45.53% Public Gold WER, 4.91% CV22 WER) across 6 Breton community radios and dialects (Leon, Kernev, Treger, Gwened, Kreiz-Breizh, Bro-Naoned).`,
         url: canonicalUrl,
         inLanguage: ['br', 'fr', 'en'],
         license: 'https://www.apache.org/licenses/LICENSE-2.0',

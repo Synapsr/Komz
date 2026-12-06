@@ -195,11 +195,11 @@ public struct ModelPackDescriptor: Codable, Sendable, Equatable, Identifiable {
 }
 
 public struct ModelCatalog: Codable, Sendable, Equatable {
-    public static let defaultCatalogURLString = "https://komz.synapsr.io/catalog.json"
+    public static let defaultCatalogURLString = "https://komz.bzh/catalog.json"
     public static let fallbackCatalogURLString = "https://raw.githubusercontent.com/Synapsr/Komz/main/models/catalog.json"
     public static let defaultCatalogURL = URL(string: defaultCatalogURLString)!
     public static let fallbackCatalogURL = URL(string: fallbackCatalogURLString)!
-    public static let modelsPageURL = URL(string: "https://komz.synapsr.io/models")!
+    public static let modelsPageURL = URL(string: "https://komz.bzh/models")!
 
     public let version: Int
     public let vad: VADCatalogEntry

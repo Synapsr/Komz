@@ -22,20 +22,60 @@ public enum TranscriptionPhase: Equatable, Sendable {
     }
 }
 
+private final class AtomicTelemetryFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _value: Bool
+
+    init(_ initialValue: Bool) {
+        self._value = initialValue
+    }
+
+    var value: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return _value
+    }
+
+    func set(_ newValue: Bool) {
+        lock.lock()
+        _value = newValue
+        lock.unlock()
+    }
+}
+
 @MainActor
 @Observable
 public final class AppState {
     private static let onboardingCompletedKey = "komz.onboardingCompleted"
     private static let appearanceKey = "komz.appAppearance"
     private static let languageKey = "komz.appLanguage"
+    public static let telemetryEnabledKey = TelemetryClient.preferenceKey
 
     public let configuration: AppConfiguration
+    public let telemetryClient: TelemetryClient
     public let modelManager: ModelDownloadManager
     public let historyStore: TranscriptionHistoryStore
     public let feedbackService: FeedbackService
     public let asrEngine: SherpaOnnxASREngine
     public let micService: MicrophoneCaptureService
     public let fileImporter: AudioFileImporter
+
+    private let userDefaults: UserDefaults
+    private let telemetryEnabledFlag: AtomicTelemetryFlag
+
+    public var telemetryEnabled: Bool {
+        didSet {
+            userDefaults.set(telemetryEnabled, forKey: Self.telemetryEnabledKey)
+            telemetryEnabledFlag.set(telemetryEnabled)
+        }
+    }
+
+    public static func readTelemetryEnabled(from userDefaults: UserDefaults = .standard) -> Bool {
+        guard userDefaults.object(forKey: telemetryEnabledKey) != nil else {
+            return true
+        }
+        return userDefaults.bool(forKey: telemetryEnabledKey)
+    }
 
     public var hasCompletedOnboarding: Bool {
         didSet {
@@ -87,17 +127,13 @@ public final class AppState {
     private var recordingStartDate: Date?
     private var loadedPackIDForUI: String?
 
-    public init(configuration: AppConfiguration = AppConfiguration()) {
+    public init(
+        configuration: AppConfiguration = AppConfiguration(),
+        userDefaults: UserDefaults = .standard,
+        telemetryTransport: any HTTPTransportProtocol = URLSessionHTTPTransport()
+    ) {
         self.configuration = configuration
-        self.modelManager = ModelDownloadManager(
-            baseDirectory: configuration.applicationSupportDirectory,
-            buildCatalogURL: configuration.catalogURL,
-            fallbackCatalogURL: configuration.fallbackCatalogURL
-        )
-
-        let history = (try? TranscriptionHistoryStore(baseDirectory: configuration.applicationSupportDirectory))
-            ?? (try! TranscriptionHistoryStore(baseDirectory: FileManager.default.temporaryDirectory))
-        self.historyStore = history
+        self.userDefaults = userDefaults
 
         let args = ProcessInfo.processInfo.arguments
         let isUITest = args.contains("-UITestOnboarding")
@@ -105,13 +141,39 @@ public final class AppState {
             || args.contains("-UITestRecording")
             || args.contains("-UITestSeedDemo")
 
+        let initialTelemetryEnabled = Self.readTelemetryEnabled(from: userDefaults)
+        let flag = AtomicTelemetryFlag(initialTelemetryEnabled)
+        self.telemetryEnabledFlag = flag
+        self.telemetryEnabled = initialTelemetryEnabled
+
+        let telemetry = TelemetryClient(
+            baseURLString: isUITest ? "" : configuration.feedbackURL,
+            transport: telemetryTransport,
+            isEnabled: { flag.value }
+        )
+        self.telemetryClient = telemetry
+
+        self.modelManager = ModelDownloadManager(
+            baseDirectory: configuration.applicationSupportDirectory,
+            buildCatalogURL: configuration.catalogURL,
+            fallbackCatalogURL: configuration.fallbackCatalogURL,
+            userDefaults: userDefaults,
+            telemetryClient: telemetry,
+            appVersion: configuration.appVersion
+        )
+
+        let history = (try? TranscriptionHistoryStore(baseDirectory: configuration.applicationSupportDirectory))
+            ?? (try! TranscriptionHistoryStore(baseDirectory: FileManager.default.temporaryDirectory))
+        self.historyStore = history
+
         let queueStore = (try? FeedbackQueueStore(baseDirectory: configuration.applicationSupportDirectory))
             ?? (try! FeedbackQueueStore(baseDirectory: FileManager.default.temporaryDirectory))
         self.feedbackService = FeedbackService(
             queueStore: queueStore,
             historyStore: history,
             buildFeedbackURL: isUITest ? "" : configuration.feedbackURL,
-            appVersion: configuration.appVersion
+            appVersion: configuration.appVersion,
+            userDefaults: userDefaults
         )
 
         self.asrEngine = SherpaOnnxASREngine()
@@ -300,7 +362,11 @@ public final class AppState {
                 vadContinuation.finish()
                 await ingestTask.value
 
+                let finishStart = ProcessInfo.processInfo.systemUptime
                 let finalText = try await pipeline.finish()
+                let pipelineInferenceMs = await pipeline.totalInferenceDurationMs
+                let fallbackInferenceMs = max(0, Int(((ProcessInfo.processInfo.systemUptime - finishStart) * 1000.0).rounded()))
+                let inferenceDurationMs = pipelineInferenceMs > 0 ? pipelineInferenceMs : fallbackInferenceMs
 
                 uiContinuation.finish()
                 await updateTask.value
@@ -323,6 +389,7 @@ public final class AppState {
                     samples: samplesSnapshot,
                     source: .mic,
                     durationMs: durationMs,
+                    inferenceDurationMs: inferenceDurationMs,
                     config: config
                 )
             } catch is CancellationError {
@@ -399,6 +466,7 @@ public final class AppState {
                     }
                 }
 
+                let inferenceStart = ProcessInfo.processInfo.systemUptime
                 let finalText = try await pipeline.transcribeBatch(
                     samples: samples,
                     onProgress: { @Sendable batchProgress in
@@ -415,6 +483,7 @@ public final class AppState {
                         }
                     }
                 )
+                let inferenceDurationMs = max(0, Int(((ProcessInfo.processInfo.systemUptime - inferenceStart) * 1000.0).rounded()))
 
                 self.committedTranscript = finalText
                 self.provisionalTranscript = ""
@@ -429,6 +498,7 @@ public final class AppState {
                     samples: samples,
                     source: .import,
                     durationMs: durationMs,
+                    inferenceDurationMs: inferenceDurationMs,
                     config: config
                 )
             } catch is CancellationError {
@@ -555,6 +625,7 @@ public final class AppState {
         samples: [Float],
         source: TranscriptionSource,
         durationMs: Int,
+        inferenceDurationMs: Int,
         config: ModelPackConfig
     ) async {
         let record = TranscriptionRecord(
@@ -568,6 +639,19 @@ public final class AppState {
             try? await historyStore.add(record)
             await reloadHistory()
         }
+        telemetryClient.track(
+            .transcription(
+                TelemetryEvent.TranscriptionPayload(
+                    modelId: config.id,
+                    modelVersion: config.version,
+                    platform: TelemetryEvent.iosPlatform,
+                    appVersion: configuration.appVersion,
+                    source: source,
+                    audioDurationMs: durationMs,
+                    inferenceDurationMs: inferenceDurationMs
+                )
+            )
+        )
         lastCompletedRecord = record
         lastSessionAudioSamples = samples
         phase = .result

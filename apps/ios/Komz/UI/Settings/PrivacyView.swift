@@ -55,6 +55,12 @@ struct PrivacyView: View {
                         title: KomzStrings.text("privacy.point_dataset.title"),
                         body: KomzStrings.text("privacy.point_dataset.body")
                     )
+
+                    sectionBlock(
+                        icon: .shieldCheck,
+                        title: KomzStrings.override("settings.telemetry.toggle"),
+                        body: KomzStrings.override("settings.telemetry.helper")
+                    )
                 }
                 .padding(.horizontal, KomzTheme.Spacing.space5)
                 .padding(.top, KomzTheme.Spacing.space2)

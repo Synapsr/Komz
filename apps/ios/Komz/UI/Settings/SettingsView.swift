@@ -216,6 +216,31 @@ struct SettingsView: View {
                             )
                         }
 
+                        // MARK: Anonymous Usage Telemetry
+                        VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
+                            Toggle(isOn: $bindableAppState.telemetryEnabled) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(KomzStrings.override("settings.telemetry.toggle"))
+                                        .font(KomzTheme.Typography.callout)
+                                        .fontWeight(.semibold)
+                                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+
+                                    Text(KomzStrings.override("settings.telemetry.helper"))
+                                        .font(KomzTheme.Typography.caption)
+                                        .foregroundStyle(KomzTheme.Colors.textSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                            .tint(KomzTheme.Colors.signature)
+                            .accessibilityIdentifier("settings_telemetry_toggle")
+                        }
+                        .padding(KomzTheme.Spacing.space4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            KomzTheme.Colors.surfaceVariant,
+                            in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+                        )
+
                         // MARK: Privacy & About
                         VStack(spacing: KomzTheme.Spacing.space0) {
                             NavigationLink(destination: PrivacyView()) {

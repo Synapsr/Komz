@@ -150,6 +150,9 @@ public final class ModelDownloadManager {
     private let buildCatalogURL: String
     private let fallbackCatalogURL: String
     private let userDefaults: UserDefaults
+    private let telemetryClient: TelemetryClient?
+    private let appVersion: String
+    private let nowProvider: () -> TimeInterval
 
     private let pathMonitor = NWPathMonitor()
     private let pathQueue = DispatchQueue(label: "io.synapsr.komz.modelnetwork")
@@ -165,11 +168,13 @@ public final class ModelDownloadManager {
         var completedBytesBeforeCurrentFile: Int64
         var downloadedFiles: [String: URL]
         var task: URLSessionDownloadTask?
+        var startedAt: TimeInterval
+        var accumulatedDuration: TimeInterval
     }
 
     private var activeContexts: [String: ActiveDownloadContext] = [:]
     private var taskIDToPackID: [Int: String] = [:]
-    private var resumeDataByPack: [String: (fileIndex: Int, resumeData: Data, completedBytes: Int64, downloadedFiles: [String: URL], activateOnCompletion: Bool)] = [:]
+    private var resumeDataByPack: [String: (fileIndex: Int, resumeData: Data, completedBytes: Int64, downloadedFiles: [String: URL], activateOnCompletion: Bool, accumulatedDuration: TimeInterval)] = [:]
 
     /// Builds a fast, non-discretionary default `URLSessionConfiguration` for foreground model
     /// downloads (avoids `nsurlsessiond` background throttling and per-launch session leaks).
@@ -192,11 +197,17 @@ public final class ModelDownloadManager {
         baseDirectory: URL,
         buildCatalogURL: String = ModelCatalog.defaultCatalogURLString,
         fallbackCatalogURL: String = ModelCatalog.fallbackCatalogURLString,
-        userDefaults: UserDefaults = .standard
+        userDefaults: UserDefaults = .standard,
+        telemetryClient: TelemetryClient? = nil,
+        appVersion: String = "0.1.0",
+        nowProvider: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     ) {
         self.buildCatalogURL = buildCatalogURL
         self.fallbackCatalogURL = fallbackCatalogURL
         self.userDefaults = userDefaults
+        self.telemetryClient = telemetryClient
+        self.appVersion = appVersion
+        self.nowProvider = nowProvider
         self.modelsRoot = (try? installer.ensureModelsRoot(at: baseDirectory))
             ?? baseDirectory.appendingPathComponent("Models", isDirectory: true)
 
@@ -360,6 +371,7 @@ public final class ModelDownloadManager {
             try diskChecker.ensureSufficientSpace(requiredBytes: pack.requiredDiskSpaceBytes, at: modelsRoot)
         } catch {
             downloadStates[pack.id] = .failed(error.localizedDescription)
+            reportDownloadTelemetry(pack: pack, success: false, durationMs: 0)
             return
         }
 
@@ -370,8 +382,11 @@ public final class ModelDownloadManager {
             fileQueue = files.map { (name: $0.name, url: $0.url, expectedBytes: $0.size ?? 0) }
         } else {
             downloadStates[pack.id] = .failed(ModelPackError.invalidPackDescriptor("No download source").localizedDescription)
+            reportDownloadTelemetry(pack: pack, success: false, durationMs: 0)
             return
         }
+
+        let startTime = nowProvider()
 
         if let saved = resumeDataByPack.removeValue(forKey: pack.id) {
             var context = ActiveDownloadContext(
@@ -381,7 +396,9 @@ public final class ModelDownloadManager {
                 currentFileIndex: saved.fileIndex,
                 completedBytesBeforeCurrentFile: saved.completedBytes,
                 downloadedFiles: saved.downloadedFiles,
-                task: nil
+                task: nil,
+                startedAt: startTime,
+                accumulatedDuration: saved.accumulatedDuration
             )
             let task = urlSession.downloadTask(withResumeData: saved.resumeData)
             context.task = task
@@ -404,7 +421,9 @@ public final class ModelDownloadManager {
             currentFileIndex: 0,
             completedBytesBeforeCurrentFile: 0,
             downloadedFiles: [:],
-            task: nil
+            task: nil,
+            startedAt: startTime,
+            accumulatedDuration: 0
         )
         activeContexts[pack.id] = context
         downloadStates[pack.id] = .downloading(progress: 0, downloadedBytes: 0, totalBytes: pack.downloadSize)
@@ -428,6 +447,7 @@ public final class ModelDownloadManager {
         let completedBytesBeforeCurrentFile = context.completedBytesBeforeCurrentFile
         let downloadedFiles = context.downloadedFiles
         let activateOnCompletion = context.activateOnCompletion
+        let accumulatedDuration = context.accumulatedDuration + max(0, nowProvider() - context.startedAt)
 
         Self.cancelDownloadTask(task) { [weak self] resumeData in
             Task { @MainActor [weak self] in
@@ -438,7 +458,8 @@ public final class ModelDownloadManager {
                         resumeData: resumeData,
                         completedBytes: completedBytesBeforeCurrentFile,
                         downloadedFiles: downloadedFiles,
-                        activateOnCompletion: activateOnCompletion
+                        activateOnCompletion: activateOnCompletion,
+                        accumulatedDuration: accumulatedDuration
                     )
                     self.downloadStates[packID] = .paused(progress: currentProgress, canResume: true)
                 } else {
@@ -562,10 +583,12 @@ public final class ModelDownloadManager {
             launchCurrentFileTask(for: packID)
         } else {
             activeContexts.removeValue(forKey: packID)
+            let downloadDuration = context.accumulatedDuration + max(0, nowProvider() - context.startedAt)
             installDownloadedPack(
                 context.pack,
                 downloadedFiles: context.downloadedFiles,
-                activateOnCompletion: context.activateOnCompletion
+                activateOnCompletion: context.activateOnCompletion,
+                downloadDuration: downloadDuration
             )
         }
     }
@@ -581,28 +604,35 @@ public final class ModelDownloadManager {
             return
         }
 
+        let elapsed = context.accumulatedDuration + max(0, nowProvider() - context.startedAt)
+        let durationMs = max(0, Int((elapsed * 1000.0).rounded()))
+
         if let resumeData {
             resumeDataByPack[packID] = (
                 fileIndex: context.currentFileIndex,
                 resumeData: resumeData,
                 completedBytes: context.completedBytesBeforeCurrentFile,
                 downloadedFiles: context.downloadedFiles,
-                activateOnCompletion: context.activateOnCompletion
+                activateOnCompletion: context.activateOnCompletion,
+                accumulatedDuration: elapsed
             )
         } else {
             cleanupDownloadedTempFiles(context.downloadedFiles)
         }
         downloadStates[packID] = .failed(error.localizedDescription)
+        reportDownloadTelemetry(pack: context.pack, success: false, durationMs: durationMs)
     }
 
     private func installDownloadedPack(
         _ pack: ModelPackDescriptor,
         downloadedFiles: [String: URL],
-        activateOnCompletion: Bool
+        activateOnCompletion: Bool,
+        downloadDuration: TimeInterval
     ) {
         downloadStates[pack.id] = .installing
         let root = modelsRoot
         let packInstaller = installer
+        let installStart = nowProvider()
 
         Task {
             do {
@@ -633,11 +663,32 @@ public final class ModelDownloadManager {
                 }
                 onPackInstalled?(installed)
                 downloadStates[pack.id] = .idle
+                let totalSeconds = downloadDuration + max(0, nowProvider() - installStart)
+                let durationMs = max(0, Int((totalSeconds * 1000.0).rounded()))
+                reportDownloadTelemetry(pack: pack, success: true, durationMs: durationMs)
             } catch {
                 cleanupDownloadedTempFiles(downloadedFiles)
                 downloadStates[pack.id] = .failed(error.localizedDescription)
+                let totalSeconds = downloadDuration + max(0, nowProvider() - installStart)
+                let durationMs = max(0, Int((totalSeconds * 1000.0).rounded()))
+                reportDownloadTelemetry(pack: pack, success: false, durationMs: durationMs)
             }
         }
+    }
+
+    internal func reportDownloadTelemetry(pack: ModelPackDescriptor, success: Bool, durationMs: Int) {
+        telemetryClient?.track(
+            .modelDownload(
+                TelemetryEvent.ModelDownloadPayload(
+                    modelId: pack.id,
+                    modelVersion: pack.version,
+                    platform: TelemetryEvent.iosPlatform,
+                    appVersion: appVersion,
+                    success: success,
+                    durationMs: max(0, durationMs)
+                )
+            )
+        )
     }
 
     private func cleanupDownloadedTempFiles(_ files: [String: URL]) {

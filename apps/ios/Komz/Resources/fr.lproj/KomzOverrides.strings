@@ -45,6 +45,8 @@
 "settings.feedback_sharing.anonymous_id" = "Identifiant anonyme";
 "settings.feedback_sharing.copied_id" = "Identifiant copié";
 "settings.feedback_retry_now" = "Envoyer maintenant";
+"settings.telemetry.toggle" = "Statistiques d’utilisation anonymes";
+"settings.telemetry.helper" = "Envoie anonymement les téléchargements de modèles et la durée des transcriptions pour améliorer Komz. Aucun audio, texte ni identifiant n’est transmis.";
 "settings.about.body" = "Komz est un logiciel libre (Apache-2.0) créé par Synapsr & Lumy pour rendre la transcription vocale en breton accessible à toutes et tous, 100 % hors ligne.";
 
 "feedback.thumb_good" = "Bien";

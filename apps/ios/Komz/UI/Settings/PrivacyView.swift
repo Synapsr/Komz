@@ -41,13 +41,13 @@ struct PrivacyView: View {
                     sectionBlock(
                         icon: .shieldCheck,
                         title: KomzStrings.text("privacy.point_no_tracking.title"),
-                        body: KomzStrings.text("privacy.point_no_tracking.body")
+                        body: KomzStrings.override("privacy.point_no_tracking.body")
                     )
 
                     sectionBlock(
                         icon: .wifiHigh,
-                        title: KomzStrings.text("privacy.point_network.title"),
-                        body: KomzStrings.text("privacy.point_network.body")
+                        title: KomzStrings.override("privacy.point_network.title"),
+                        body: KomzStrings.override("privacy.point_network.body")
                     )
 
                     sectionBlock(

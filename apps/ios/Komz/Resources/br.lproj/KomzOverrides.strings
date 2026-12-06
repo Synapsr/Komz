@@ -47,6 +47,9 @@
 "settings.feedback_retry_now" = "Kas bremañ";
 "settings.telemetry.toggle" = "Statistikoù implij dizanv";
 "settings.telemetry.helper" = "Kas a ra en un doare dizanv pellgargadurioù ar patromoù ha padelezh an treuzskrivadurioù evit gwellaat Komz. Son, testenn na heñvelder ebet ne vez kaset.";
+"privacy.point_no_tracking.body" = "Bruderezh ebet, heuliañ ebet, anavezer personel ebet.";
+"privacy.point_network.title" = "Implij rouedad izelañ ha splann";
+"privacy.point_network.body" = "Implijet e vez Internet evit pellgargañ ur patrom mouezh, kas statistikoù implij dizanv (da ziweredekaat en Arventennoù), pe kas un ali ma asantit.";
 "settings.about.body" = "Komz zo ur meziant frank (Apache-2.0) krouet gant Synapsr & Lumy evit lakaat an treuzskrivadur dre gomz e brezhoneg da vezañ hegerz d’an holl, 100 % ezlinenn.";
 
 "feedback.thumb_good" = "Mat";

@@ -182,9 +182,8 @@ function requireTier(id: CatalogTier['id']): CatalogTier {
 
 const baseline = MODELS_CATALOG.reference_baseline;
 const miniV4 = requireModel('komz-mini-v4');
-const proV3 = requireModel('komz-pro-v3');
-const maxV4 = requireModel('komz-max-v4');
 const proV4 = requireModel('komz-pro-v4');
+const maxV4 = requireModel('komz-max-v4');
 
 const miniTier = requireTier('mini');
 const proTier = requireTier('pro');
@@ -192,8 +191,8 @@ const maxTier = requireTier('max');
 
 const miniCpuSpeed = miniV4.speed_cpu_sherpa_x ?? 0;
 const miniGpuSpeed = miniV4.speed_gpu_bf16_x ?? 0;
-const proCpuSpeed = proV3.speed_cpu_sherpa_x ?? 0;
-const proGpuSpeed = proV3.speed_gpu_bf16_x ?? 0;
+const proCpuSpeed = proV4.speed_cpu_sherpa_x ?? 0;
+const proGpuSpeed = proV4.speed_gpu_bf16_x ?? 0;
 const maxGpuFp16Speed = maxV4.speed_gpu_fp16_x ?? 0;
 const maxGpuInt8Speed = maxV4.speed_gpu_int8_x ?? 0;
 
@@ -201,7 +200,7 @@ const sizeRatio = Math.round(baseline.size_mb / miniV4.size_mb_int8);
 const cpuRatio = Math.round(miniCpuSpeed / baseline.speed_cpu_x);
 
 const miniBench = miniV4.benchmarks!;
-const proBench = proV3.benchmarks!;
+const proBench = proV4.benchmarks!;
 const maxBench = maxV4.benchmarks!;
 
 const miniSelaouWer = miniBench.selaou_gold_wer_int8!;
@@ -209,8 +208,14 @@ const miniSelaouCer = miniBench.selaou_gold_cer_int8!;
 const miniPublicGoldWer = miniBench.public_gold_wer_int8!;
 const miniCv22Wer = miniBench.cv22_test_wer_int8!;
 const miniCv22Cer = miniBench.cv22_test_cer_int8!;
-const proPublicGoldWer = proBench.public_gold_wer_bf16 ?? proBench.public_gold_wer_int8!;
-const proPublicGoldCer = proBench.public_gold_cer_bf16 ?? proBench.public_gold_cer_int8!;
+const proSelaouWer = proBench.selaou_gold_wer_int8!;
+const proSelaouCer = proBench.selaou_gold_cer_int8!;
+const proSelaouWerBf16 = proBench.selaou_gold_wer_bf16!;
+const proPublicGoldWer = proBench.public_gold_wer_int8!;
+const proPublicGoldCer = proBench.public_gold_cer_int8!;
+const proPublicGoldCerBf16 = proBench.public_gold_cer_bf16!;
+const proCv22Wer = proBench.cv22_test_wer_int8!;
+const proCv22Cer = proBench.cv22_test_cer_int8!;
 const maxSelaouWerInt8 = maxBench.selaou_gold_wer_int8!;
 const maxSelaouCerInt8 = maxBench.selaou_gold_cer_int8!;
 const maxSelaouWerFp16 = maxBench.selaou_gold_wer_fp16!;
@@ -219,6 +224,7 @@ const maxPublicGoldCer = maxBench.public_gold_cer_int8!;
 const maxCv22Wer = maxBench.cv22_test_wer_int8!;
 const maxCv22Cer = maxBench.cv22_test_cer_int8!;
 const miniDialectDelta = miniPublicGoldWer - baseline.benchmarks.public_gold_wer;
+const proDialectDelta = proPublicGoldWer - baseline.benchmarks.public_gold_wer;
 const maxDialectDelta = maxPublicGoldWer - baseline.benchmarks.public_gold_wer;
 const maxCv22Delta = maxCv22Wer - baseline.benchmarks.cv22_test_wer;
 
@@ -240,8 +246,14 @@ export interface CatalogMetricsSummary {
   proSize: Record<Locale, string>;
   proCpuSpeed: Record<Locale, string>;
   proGpuSpeed: Record<Locale, string>;
+  proSelaouWer: Record<Locale, string>;
+  proSelaouCer: Record<Locale, string>;
+  proPublicGoldWer: Record<Locale, string>;
   proPublicGoldCer: Record<Locale, string>;
+  proPublicGoldCerBf16: Record<Locale, string>;
+  proDialectDelta: Record<Locale, string>;
   proRadioFr: Record<Locale, string>;
+  proCv22Wer: Record<Locale, string>;
   proCv22Cer: Record<Locale, string>;
   maxSizeInt8: Record<Locale, string>;
   maxSizeFp16Gb: Record<Locale, string>;
@@ -288,21 +300,33 @@ export const CATALOG_METRICS: CatalogMetricsSummary = {
     formatDeltaPts(miniDialectDelta, 'fr'),
     formatDeltaPts(miniDialectDelta, 'en')
   ),
-  proSize: localized(formatSizeMb(proV3.size_mb_int8, 'fr'), formatSizeMb(proV3.size_mb_int8, 'en')),
+  proSize: localized(formatSizeMb(proV4.size_mb_int8, 'fr'), formatSizeMb(proV4.size_mb_int8, 'en')),
   proCpuSpeed: localized(formatSpeed(proCpuSpeed, 'fr'), formatSpeed(proCpuSpeed, 'en')),
   proGpuSpeed: localized(formatSpeed(proGpuSpeed, 'fr'), formatSpeed(proGpuSpeed, 'en')),
+  proSelaouWer: localized(formatPercent(proSelaouWer, 'fr'), formatPercent(proSelaouWer, 'en')),
+  proSelaouCer: localized(formatPercent(proSelaouCer, 'fr'), formatPercent(proSelaouCer, 'en')),
+  proPublicGoldWer: localized(
+    formatPercent(proPublicGoldWer, 'fr'),
+    formatPercent(proPublicGoldWer, 'en')
+  ),
   proPublicGoldCer: localized(
     formatPercent(proPublicGoldCer, 'fr'),
     formatPercent(proPublicGoldCer, 'en')
+  ),
+  proPublicGoldCerBf16: localized(
+    formatPercent(proPublicGoldCerBf16, 'fr'),
+    formatPercent(proPublicGoldCerBf16, 'en')
+  ),
+  proDialectDelta: localized(
+    formatDeltaPts(proDialectDelta, 'fr', 2),
+    formatDeltaPts(proDialectDelta, 'en', 2)
   ),
   proRadioFr: localized(
     formatRadioFrPercent(proBench.french_radio_wer!, 'fr'),
     formatRadioFrPercent(proBench.french_radio_wer!, 'en')
   ),
-  proCv22Cer: localized(
-    formatPercent(proBench.cv22_test_cer_bf16!, 'fr'),
-    formatPercent(proBench.cv22_test_cer_bf16!, 'en')
-  ),
+  proCv22Wer: localized(formatPercent(proCv22Wer, 'fr'), formatPercent(proCv22Wer, 'en')),
+  proCv22Cer: localized(formatPercent(proCv22Cer, 'fr'), formatPercent(proCv22Cer, 'en')),
   maxSizeInt8: localized(
     formatSizeMb(Math.round(maxV4.size_mb_int8), 'fr'),
     formatSizeMb(Math.round(maxV4.size_mb_int8), 'en')
@@ -354,8 +378,8 @@ export const CATALOG_METRICS: CatalogMetricsSummary = {
   ),
   miniV4Params: `${miniV4.params_m}M`,
   proV4Size: localized(
-    formatSizeMb(proV4.size_mb_int8, 'fr', '~'),
-    formatSizeMb(proV4.size_mb_int8, 'en', '~')
+    formatSizeMb(proV4.size_mb_int8, 'fr'),
+    formatSizeMb(proV4.size_mb_int8, 'en')
   ),
   proV4Params: `${proV4.params_m}M`,
 };
@@ -393,13 +417,13 @@ export const LINEUP_SPECS: Record<'mini' | 'pro' | 'max', LineupModelSpec> = {
   },
   pro: {
     id: 'pro',
-    catalogId: proV3.id,
-    name: proV3.name,
-    params: `${proV3.params_m}M`,
-    status: proV3.status,
+    catalogId: proV4.id,
+    name: proV4.name,
+    params: `${proV4.params_m}M`,
+    status: proV4.status,
     featured: false,
     formats: proTier.formats,
-    huggingfaceUrl: proV3.huggingface_url,
+    huggingfaceUrl: proV4.huggingface_url,
     kpis: [
       { id: 'size', value: CATALOG_METRICS.proSize },
       { id: 'cpu', value: CATALOG_METRICS.proCpuSpeed },
@@ -424,7 +448,7 @@ export const LINEUP_SPECS: Record<'mini' | 'pro' | 'max', LineupModelSpec> = {
 };
 
 export interface BenchmarkRow {
-  id: 'mini-v4' | 'pro-v3' | 'max-v4' | 'whisper-baseline';
+  id: 'mini-v4' | 'pro-v4' | 'max-v4' | 'whisper-baseline';
   name: string;
   isFeatured?: boolean;
   isBaseline?: boolean;
@@ -510,27 +534,38 @@ export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
     hallucinations: miniV4.repetition_loops === 0 ? 'zero' : 'none',
   },
   {
-    id: 'pro-v3',
-    name: proV3.name,
-    huggingfaceRepo: proV3.huggingface_repo,
-    huggingfaceUrl: proV3.huggingface_url,
-    params: `${proV3.params_m}M`,
-    size: localizedBy((locale) => `${formatSizeMb(proV3.size_mb_int8, locale)} (INT8)`),
+    id: 'pro-v4',
+    name: proV4.name,
+    huggingfaceRepo: proV4.huggingface_repo,
+    huggingfaceUrl: proV4.huggingface_url,
+    params: `${proV4.params_m}M`,
+    size: localizedBy((locale) => `${formatSizeMb(proV4.size_mb_int8, locale)} (INT8)`),
     cpu: CATALOG_METRICS.proCpuSpeed,
     cpuDetail: localized('4 cœurs', '4 cores', '4 c’halon'),
     gpu: CATALOG_METRICS.proGpuSpeed,
-    selaouGold: localizedBy((locale) => formatPercent(proBench.selaou_gold_wer_bf16!, locale)),
-    selaouGoldNote:
-      proBench.selaou_gold_cer_bf16 !== undefined
-        ? localizedBy((locale) => `BF16 · CER ${formatPercent(proBench.selaou_gold_cer_bf16!, locale)}`)
-        : undefined,
-    publicGold: localizedBy((locale) => formatPercent(proPublicGoldWer, locale)),
-    publicGoldNote: localizedBy((locale) => `CER ${formatPercent(proPublicGoldCer, locale)}`),
-    cv22: localizedBy((locale) =>
-      formatWerCer(proBench.cv22_test_wer_bf16!, proBench.cv22_test_cer_bf16, locale)
+    selaouGold: CATALOG_METRICS.proSelaouWer,
+    selaouGoldNote: localized(
+      `CER ${CATALOG_METRICS.proSelaouCer.fr} · BF16 : ${formatPercent(proSelaouWerBf16, 'fr')} · #1 non-Whisper`,
+      `CER ${CATALOG_METRICS.proSelaouCer.en} · BF16: ${formatPercent(proSelaouWerBf16, 'en')} · #1 non-Whisper`,
+      `CER ${CATALOG_METRICS.proSelaouCer.br} · BF16 : ${formatPercent(proSelaouWerBf16, 'br')} · #1 e-maez Whisper`
     ),
+    publicGold: CATALOG_METRICS.proPublicGoldWer,
+    publicGoldNote: localized(
+      `${CATALOG_METRICS.proDialectDelta.fr} vs Whisper · BF16 CER ${CATALOG_METRICS.proPublicGoldCerBf16.fr} (meilleur)`,
+      `${CATALOG_METRICS.proDialectDelta.en} vs Whisper · BF16 CER ${CATALOG_METRICS.proPublicGoldCerBf16.en} (best)`,
+      `${CATALOG_METRICS.proDialectDelta.br} e-keñver Whisper · BF16 CER ${CATALOG_METRICS.proPublicGoldCerBf16.br} (gwellañ)`
+    ),
+    cv22: localizedBy((locale) => formatWerCer(proCv22Wer, proCv22Cer, locale)),
+    cv22Note:
+      proBench.cv22_test_wer_bf16 !== undefined
+        ? localized(
+            `BF16 : ${formatWerCer(proBench.cv22_test_wer_bf16, proBench.cv22_test_cer_bf16, 'fr')}`,
+            `BF16: ${formatWerCer(proBench.cv22_test_wer_bf16, proBench.cv22_test_cer_bf16, 'en')}`,
+            `BF16 : ${formatWerCer(proBench.cv22_test_wer_bf16, proBench.cv22_test_cer_bf16, 'br')}`
+          )
+        : undefined,
     radioFr: CATALOG_METRICS.proRadioFr,
-    hallucinations: proV3.repetition_loops === 0 ? 'zero' : 'none',
+    hallucinations: proV4.repetition_loops === 0 ? 'zero' : 'none',
   },
   {
     id: 'max-v4',
@@ -551,9 +586,9 @@ export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
     ),
     publicGold: CATALOG_METRICS.maxPublicGoldWer,
     publicGoldNote: localized(
-      `${CATALOG_METRICS.maxDialectDelta.fr} vs Whisper · CER ${CATALOG_METRICS.maxPublicGoldCer.fr} (meilleur)`,
-      `${CATALOG_METRICS.maxDialectDelta.en} vs Whisper · CER ${CATALOG_METRICS.maxPublicGoldCer.en} (best)`,
-      `${CATALOG_METRICS.maxDialectDelta.br} e-keñver Whisper · CER ${CATALOG_METRICS.maxPublicGoldCer.br} (gwellañ)`
+      `${CATALOG_METRICS.maxDialectDelta.fr} vs Whisper · CER ${CATALOG_METRICS.maxPublicGoldCer.fr}`,
+      `${CATALOG_METRICS.maxDialectDelta.en} vs Whisper · CER ${CATALOG_METRICS.maxPublicGoldCer.en}`,
+      `${CATALOG_METRICS.maxDialectDelta.br} e-keñver Whisper · CER ${CATALOG_METRICS.maxPublicGoldCer.br}`
     ),
     cv22: localizedBy((locale) => formatWerCer(maxCv22Wer, maxCv22Cer, locale)),
     cv22Note: localized(
@@ -650,8 +685,8 @@ export const CPU_SPEED_CHART: readonly ChartBarEntry[] = [
     tone: 'primary',
   },
   {
-    id: 'pro-v3',
-    label: proV3.name,
+    id: 'pro-v4',
+    label: proV4.name,
     valueLabel: CATALOG_METRICS.proCpuSpeed,
     subLabel: localized('4 cœurs', '4 cores', '4 c’halon'),
     percent: Number(((proCpuSpeed / maxCpuSpeed) * 100).toFixed(1)),
@@ -677,11 +712,11 @@ export const MODEL_SIZE_CHART: readonly ChartBarEntry[] = [
     tone: 'primary',
   },
   {
-    id: 'pro-v3',
-    label: proV3.name,
+    id: 'pro-v4',
+    label: proV4.name,
     valueLabel: CATALOG_METRICS.proSize,
     subLabel: localized('INT8', 'INT8'),
-    percent: Number(((proV3.size_mb_int8 / baseline.size_mb) * 100).toFixed(1)),
+    percent: Number(((proV4.size_mb_int8 / baseline.size_mb) * 100).toFixed(1)),
     tone: 'secondary',
   },
   {
@@ -708,8 +743,8 @@ export const DIALECT_WER_CHART: readonly ChartBarEntry[] = [
     tone: 'primary',
   },
   {
-    id: 'pro-v3',
-    label: proV3.name,
+    id: 'pro-v4',
+    label: proV4.name,
     valueLabel: localized(
       formatPercent(proPublicGoldWer, 'fr'),
       formatPercent(proPublicGoldWer, 'en')

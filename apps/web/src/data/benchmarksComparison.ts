@@ -36,7 +36,7 @@ export interface ComparisonModel {
   cv22CerFp16?: number;
   hallucinationLoops?: number;
   silenceMusicVad?: string;
-  /** When true, BF16 metrics are used as the primary comparison score (e.g. Komz Pro v3). */
+  /** When true, BF16 metrics are used as the primary comparison score. */
   preferBf16?: boolean;
 }
 
@@ -103,31 +103,31 @@ export const COMPARISON_MODELS: readonly ComparisonModel[] = [
     silenceMusicVad: 'PASS',
   },
   {
-    id: 'komz-pro-v3',
-    name: 'Komz Pro v3',
-    shortName: 'Komz Pro v3',
+    id: 'komz-pro-v4',
+    name: 'Komz Pro v4',
+    shortName: 'Komz Pro v4',
     family: 'komz',
     paramsM: 627,
-    architecture: 'Parakeet-TDT INT8',
-    repo: 'Synapsr/komz-pro-v3',
-    huggingfaceUrl: 'https://huggingface.co/Synapsr/komz-pro-v3',
-    sizeMb: 670.6,
-    speedCpuX: 25.2,
-    speedGpuX: 539.8,
-    selaouWer: 23.69,
-    selaouCer: 12.02,
-    selaouWerBf16: 21.11,
-    selaouCerBf16: 10.47,
-    publicGoldWer: 54.26,
-    publicGoldCer: 29.78,
-    publicGoldWerBf16: 47.14,
-    publicGoldCerBf16: 24.14,
-    cv22Wer: 35.97,
-    cv22Cer: 17.11,
-    cv22WerBf16: 26.33,
-    cv22CerBf16: 10.74,
+    architecture: 'Parakeet-TDT INT8 (BPE-2048)',
+    repo: 'Synapsr/komz-pro-v4',
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/komz-pro-v4',
+    sizeMb: 922.7,
+    speedCpuX: 49.0,
+    speedGpuX: 610.2,
+    selaouWer: 18.15,
+    selaouCer: 9.47,
+    selaouWerBf16: 17.82,
+    selaouCerBf16: 9.22,
+    publicGoldWer: 46.25,
+    publicGoldCer: 24.36,
+    publicGoldWerBf16: 45.49,
+    publicGoldCerBf16: 23.79,
+    cv22Wer: 20.25,
+    cv22Cer: 8.5,
+    cv22WerBf16: 19.67,
+    cv22CerBf16: 8.13,
     hallucinationLoops: 0,
-    preferBf16: true,
+    silenceMusicVad: 'PASS',
   },
   {
     id: 'bretagne-whisper-ct2',
@@ -226,7 +226,7 @@ export const COMPARISON_MODELS: readonly ComparisonModel[] = [
   },
 ] as const;
 
-/** Primary Selaou WER (uses BF16 only when preferBf16 is set, e.g. Komz Pro v3, consistent with the main benchmark table). */
+/** Primary Selaou WER (uses BF16 only when preferBf16 is set, consistent with the main benchmark table). */
 export function getEffectiveSelaouWer(model: ComparisonModel): number {
   return model.preferBf16 && model.selaouWerBf16 !== undefined
     ? model.selaouWerBf16

@@ -97,7 +97,9 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     expect(frText).toContain('api.komz.synapsr.io');
     expect(frText).toContain('Komz Max v4');
     expect(frText).toContain('Komz Mini v4');
-    expect(frText).toContain('Komz Pro v3');
+    expect(frText).toContain('Komz Pro v4');
+    expect(frText).toContain('komz-pro-v4');
+    expect(frText).not.toContain('komz-pro-v3');
     expect(frText).toContain('Komz TTS');
     expect(frText).toContain('/v1/audio/speech');
     expect(frText).toContain(CATALOG_METRICS.maxGpuFp16Speed.fr);
@@ -105,6 +107,7 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     expect(frText).toContain(CATALOG_METRICS.maxCv22Wer.fr);
     expect(frText).toContain(CATALOG_METRICS.miniCpuSpeed.fr);
     expect(frText).toContain(CATALOG_METRICS.miniPublicGoldWer.fr);
+    expect(frText).toContain(CATALOG_METRICS.proSelaouWer.fr);
     expect(frText).toContain(CATALOG_METRICS.proGpuSpeed.fr);
     expect(frText).toContain(CATALOG_METRICS.proCpuSpeed.fr);
 

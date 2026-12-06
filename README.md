@@ -16,7 +16,7 @@ Komz ships with two open, bilingual Breton–French (`br`) offline speech recogn
 | Model | Pack ID | Architecture | Download Size | Recommended For | Hugging Face |
 | --- | --- | --- | --- | --- | --- |
 | **Komz Mini v4** *(Recommended)* | `komz-mini-v4` | NeMo FastConformer Transducer (int8, 80-dim) | ~178 MB | Mobile & Desktop | [Synapsr/komz-mini-v4](https://huggingface.co/Synapsr/komz-mini-v4) |
-| **Komz Pro v3** | `komz-pro-v3` | NeMo Parakeet-TDT (int8, 128-dim) | ~640 MB | Desktop & high-accuracy offline | [Synapsr/komz-pro-v3](https://huggingface.co/Synapsr/komz-pro-v3) |
+| **Komz Pro v4** *(#1 non-Whisper)* | `komz-pro-v4` | NeMo Parakeet-TDT (int8, 128-dim, BPE-2048) | ~923 MB | Desktop & high-accuracy offline | [Synapsr/komz-pro-v4](https://huggingface.co/Synapsr/komz-pro-v4) |
 
 ## Platforms
 
@@ -37,7 +37,7 @@ Komz/
 │   └── web/              # Public website (komz.synapsr.io) & OTA catalog host
 ├── server/               # Self-hostable feedback intake service & HF dataset exporter
 ├── models/
-│   └── catalog.json      # Canonical model pack catalog (VAD + Komz Mini v4 & Komz Pro v3)
+│   └── catalog.json      # Canonical model pack catalog (VAD + Komz Mini v4 & Komz Pro v4)
 ├── docs/
 │   ├── model-contract.md # ASR contract, catalog format, model updates & CLI testing
 │   ├── feedback-api.md   # HTTP Feedback API specification & curl examples

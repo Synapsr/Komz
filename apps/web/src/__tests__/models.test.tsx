@@ -88,7 +88,7 @@ describe('routing and ModelsPage', () => {
 
     expect(document.title).toBe(t('fr', 'models.meta.title'));
     expect(container.textContent).toContain('Komz Mini v4');
-    expect(container.textContent).toContain('Komz Pro v3');
+    expect(container.textContent).toContain('Komz Pro v4');
     expect(container.textContent).toContain('Komz Max v4');
   });
 
@@ -130,11 +130,11 @@ describe('routing and ModelsPage', () => {
     expect(text).toContain('125,5× RT');
     expect(text).toContain('1 377× RT');
 
-    expect(text).toContain('Komz Pro v3');
-    expect(text).toContain('670,6 Mo');
-    expect(text).toContain('25,2× RT');
-    expect(text).toContain('540× RT');
-    expect(text).toContain('13,0 %');
+    expect(text).toContain('Komz Pro v4');
+    expect(text).toContain('922,7 Mo');
+    expect(text).toContain('49× RT');
+    expect(text).toContain('610× RT');
+    expect(text).toContain('10,71 %');
 
     expect(text).toContain('Komz Max v4');
     expect(text).toContain('819 Mo');
@@ -146,6 +146,7 @@ describe('routing and ModelsPage', () => {
     expect(text).toContain('45,53 %');
     expect(text).toContain('4,91 % / 1,10 %');
     expect(text).not.toContain('En entraînement GPU');
+    expect(text).not.toContain('Planifié');
 
     // Transparent benchmarks & external baseline
     expect(text).toContain('bretagne-whisper-ct2');
@@ -156,19 +157,27 @@ describe('routing and ModelsPage', () => {
     expect(text).toContain('18,47 % / 7,79 %');
     expect(text).toContain('18,51 % / 7,82 %');
     expect(text).toContain('10,33 %');
-    expect(text).toContain('21,11 %');
-    expect(text).toContain('47,14 %');
-    expect(text).toContain('24,14 %');
-    expect(text).toContain('26,33 % / 10,74 %');
+    expect(text).toContain('18,15 %');
+    expect(text).toContain('9,47 %');
+    expect(text).toContain('17,82 %');
+    expect(text).toContain('46,25 %');
+    expect(text).toContain('23,79 %');
+    expect(text).toContain('20,25 % / 8,50 %');
+    expect(text).toContain('19,67 % / 8,13 %');
     expect(text).toContain('15,10 %');
     expect(text).toContain('52,21 %');
     expect(text).toContain('17,14 % / 11,79 %');
 
-    // Archives (now includes Komz Mini v3 alongside Komz Mini v1 and Komz Pro v2)
+    // Archives (includes Komz Mini v3, Komz Pro v3, Komz Mini v1, and Komz Pro v2)
     expect(text).toContain('Komz Mini v3');
     expect(text).toContain('136,5 Mo');
     expect(text).toContain('86,3× RT');
     expect(text).toContain('46,00 %');
+    expect(text).toContain('Komz Pro v3');
+    expect(text).toContain('670,6 Mo');
+    expect(text).toContain('25,2× RT');
+    expect(text).toContain('21,11 %');
+    expect(text).toContain('13,0 %');
     expect(text).toContain('Komz Mini v1');
     expect(text).toContain('75× RT');
     expect(text).toContain('21,70 %');
@@ -196,9 +205,10 @@ describe('routing and ModelsPage', () => {
     const hrefs = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toContain(HUGGINGFACE_COLLECTION_URL);
     expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v4');
-    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v3');
+    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v4');
     expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-max-v4');
     expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v3');
+    expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v3');
     expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v1');
     expect(hrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v2');
     expect(hrefs).toContain(LINKS.selaou);
@@ -221,8 +231,9 @@ describe('routing and ModelsPage', () => {
     expect(container.textContent).toContain('Three open models, built for Breton.');
     expect(container.textContent).toContain('177.8 MB');
     expect(container.textContent).toContain('125.5× RT');
-    expect(container.textContent).toContain('25.2× RT');
-    expect(container.textContent).toContain('13.0%');
+    expect(container.textContent).toContain('922.7 MB');
+    expect(container.textContent).toContain('49× RT');
+    expect(container.textContent).toContain('10.71%');
     expect(container.textContent).toContain('44.48%');
   });
 
@@ -279,16 +290,16 @@ describe('routing and ModelsPage', () => {
     }
   });
 
-  it('reflects available Breton v4/v3 models on the home page without outdated temporary-French copy', () => {
+  it('reflects available Breton v4 models on the home page without outdated temporary-French copy', () => {
     const { container } = render(<App />);
     const text = container.textContent ?? '';
 
     expect(text).toContain('Komz Mini v4');
-    expect(text).toContain('Komz Pro v3');
+    expect(text).toContain('Komz Pro v4');
     expect(text).not.toContain('en cours d’apprentissage');
   });
 
-  it('renders the interactive 8-model LLM comparison module across all 5 tabs with Komz Max v4 & Mini v4 leading and zero invented scores', () => {
+  it('renders the interactive 8-model LLM comparison module across all 5 tabs with Komz Max v4, Pro v4 & Mini v4 leading and zero invented scores', () => {
     window.history.replaceState(null, '', '/fr/models/');
     const { container, getByRole } = render(<App />);
 
@@ -299,14 +310,14 @@ describe('routing and ModelsPage', () => {
     expect(COMPARISON_MODELS).toHaveLength(8);
     expect(getCpuSpeedModels().map((m) => m.id)).toEqual([
       'komz-mini-v4',
-      'komz-pro-v3',
+      'komz-pro-v4',
       'vosk-br',
       'bretagne-whisper-ct2',
     ]);
     expect(getGpuSpeedModels().map((m) => m.id)).toEqual([
       'komz-mini-v4',
+      'komz-pro-v4',
       'wav2vec2-xlsr-br',
-      'komz-pro-v3',
       'w2v-bert-br',
       'komz-max-v4',
       'bretagne-whisper-ct2',
@@ -315,7 +326,7 @@ describe('routing and ModelsPage', () => {
     expect(getDialectModels().map((m) => m.id)).toEqual([
       'komz-max-v4',
       'komz-mini-v4',
-      'komz-pro-v3',
+      'komz-pro-v4',
       'bretagne-whisper-ct2',
     ]);
     expect(getParetoFrontierModels().map((m) => m.id)).toEqual([
@@ -324,13 +335,15 @@ describe('routing and ModelsPage', () => {
       'komz-max-v4',
     ]);
 
-    // Default tab: Selaou Gold shows all 8 models with Komz Max v4 #1
+    // Default tab: Selaou Gold shows all 8 models with Komz Max v4 #1 and Komz Pro v4 #1 non-Whisper
     const selaouBars = Array.from(moduleEl?.querySelectorAll('[data-comparison-bar]') ?? []).map(
       (el) => el.getAttribute('data-comparison-bar')
     );
     expect(selaouBars).toHaveLength(8);
     expect(selaouBars[0]).toBe('komz-max-v4');
+    expect(selaouBars[2]).toBe('komz-pro-v4');
     expect(moduleEl?.textContent).toContain('Komz Max v4');
+    expect(moduleEl?.textContent).toContain('Komz Pro v4');
     expect(moduleEl?.textContent).toContain('Komz Mini v4');
     expect(moduleEl?.textContent).toContain('Vosk BR');
     expect(moduleEl?.textContent).toContain('Whisper Small');
@@ -350,6 +363,7 @@ describe('routing and ModelsPage', () => {
     // Switch WER -> CER on Selaou Gold
     fireEvent.click(getByRole('button', { name: 'CER (%)' }));
     expect(moduleEl?.textContent).toContain('7,7 %');
+    expect(moduleEl?.textContent).toContain('9,5 %');
     expect(moduleEl?.textContent).toContain('9,8 %');
 
     // Click Vosk BR bar and verify inspector displays exact HF repo and "Non mesuré" for GPU
@@ -373,19 +387,20 @@ describe('routing and ModelsPage', () => {
     const cpuBars = Array.from(moduleEl?.querySelectorAll('[data-comparison-bar]') ?? []).map(
       (el) => el.getAttribute('data-comparison-bar')
     );
-    expect(cpuBars).toEqual(['komz-mini-v4', 'komz-pro-v3', 'vosk-br', 'bretagne-whisper-ct2']);
+    expect(cpuBars).toEqual(['komz-mini-v4', 'komz-pro-v4', 'vosk-br', 'bretagne-whisper-ct2']);
     expect(cpuBars).not.toContain('komz-max-v4');
     expect(moduleEl?.textContent).toContain('125,5×');
+    expect(moduleEl?.textContent).toContain('49×');
 
-    // Tab 4: GPU speed (7 GPU-measured models including Komz Max v4 ahead of Whisper, Vosk omitted)
+    // Tab 4: GPU speed (7 GPU-measured models including Komz Pro v4 #2 and Komz Max v4 ahead of Whisper, Vosk omitted)
     fireEvent.click(getByRole('tab', { name: 'Vitesse GPU' }));
     const gpuBars = Array.from(moduleEl?.querySelectorAll('[data-comparison-bar]') ?? []).map(
       (el) => el.getAttribute('data-comparison-bar')
     );
     expect(gpuBars).toEqual([
       'komz-mini-v4',
+      'komz-pro-v4',
       'wav2vec2-xlsr-br',
-      'komz-pro-v3',
       'w2v-bert-br',
       'komz-max-v4',
       'bretagne-whisper-ct2',
@@ -399,10 +414,12 @@ describe('routing and ModelsPage', () => {
     expect(moduleEl?.querySelectorAll('[data-dialect-bar]')).toHaveLength(16); // 4 groups × 4 models
     expect(moduleEl?.textContent).toContain('44,5 %');
     expect(moduleEl?.textContent).toContain('45,5 %');
+    expect(moduleEl?.textContent).toContain('46,3 %');
     expect(moduleEl?.textContent).toContain('52,2 %');
     expect(moduleEl?.textContent).toContain('4,9 %');
     expect(moduleEl?.textContent).toContain('1,1 %');
     expect(moduleEl?.textContent).toContain('7,8 %');
+    expect(moduleEl?.textContent).toContain('8,5 %');
     expect(moduleEl?.textContent).toContain('11,8 %');
   });
 

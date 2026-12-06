@@ -11,23 +11,29 @@ export function SimplicitySection({ locale }: SimplicitySectionProps) {
       icon: MicIcon,
       title: t(locale, 'simplicity.p1.title'),
       body: t(locale, 'simplicity.p1.body'),
+      iconTone: 'komz-frame-ocean text-white',
+      glow: 'radial-gradient(circle at 90% 10%, rgba(45, 212, 191, 0.16), transparent 60%)',
     },
     {
       icon: ShieldOfflineIcon,
       title: t(locale, 'simplicity.p2.title'),
       body: t(locale, 'simplicity.p2.body'),
+      iconTone: 'komz-frame-sunset text-white',
+      glow: 'radial-gradient(circle at 90% 10%, rgba(235, 134, 48, 0.16), transparent 60%)',
     },
     {
       icon: HeartCommunityIcon,
       title: t(locale, 'simplicity.p3.title'),
       body: t(locale, 'simplicity.p3.body'),
+      iconTone: 'komz-frame-twilight text-white',
+      glow: 'radial-gradient(circle at 90% 10%, rgba(109, 92, 224, 0.16), transparent 60%)',
     },
   ];
 
   return (
     <section
       aria-labelledby="simplicity-heading"
-      className="mx-auto max-w-[1060px] px-6 pt-20 pb-14 sm:pt-28 sm:pb-20"
+      className="mx-auto max-w-[1060px] px-6 pt-14 pb-14 sm:pt-20 sm:pb-20"
     >
       <div data-reveal="" className="max-w-[620px]">
         <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
@@ -35,7 +41,7 @@ export function SimplicitySection({ locale }: SimplicitySectionProps) {
         </p>
         <h2
           id="simplicity-heading"
-          className="mt-2.5 text-[30px] leading-[1.14] font-semibold tracking-[-0.032em] text-[var(--text-primary)] sm:text-[38px]"
+          className="mt-2.5 text-[30px] leading-[1.12] font-semibold tracking-[-0.034em] text-[var(--text-primary)] sm:text-[40px]"
         >
           {t(locale, 'simplicity.title')}
         </h2>
@@ -49,9 +55,12 @@ export function SimplicitySection({ locale }: SimplicitySectionProps) {
               key={pillar.title}
               data-reveal=""
               data-reveal-delay={String(idx + 1)}
-              className="komz-card-hover rounded-[24px] bg-[var(--surface-variant)] p-7 transition-colors"
+              className="komz-card-hover relative overflow-hidden rounded-[26px] border border-[var(--border)] bg-[var(--surface)] p-7 shadow-[var(--shadow-sm)]"
+              style={{ backgroundImage: pillar.glow }}
             >
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-[var(--signature)]">
+              <div
+                className={`flex h-11 w-11 items-center justify-center rounded-full shadow-[var(--shadow-sm)] ${pillar.iconTone}`}
+              >
                 <Icon className="h-5 w-5" />
               </div>
               <h3 className="mt-5 text-[19px] leading-[1.3] font-semibold tracking-[-0.018em] text-[var(--text-primary)]">

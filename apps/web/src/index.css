@@ -458,6 +458,125 @@ body {
   transform: translateY(-2px);
 }
 
+/* ── Sondine-inspired vibrant Breton coastal color frames & tactile grain ── */
+
+.komz-frame-ocean {
+  background:
+    radial-gradient(ellipse 80% 70% at 88% 18%, rgba(125, 240, 224, 0.65) 0%, transparent 58%),
+    radial-gradient(ellipse 72% 72% at 12% 88%, rgba(9, 79, 76, 0.85) 0%, transparent 64%),
+    linear-gradient(135deg, #0b4f4c 0%, #118a80 50%, #3ec7ba 100%);
+}
+
+.komz-frame-sunset {
+  background:
+    radial-gradient(ellipse 68% 82% at 8% 52%, rgba(235, 134, 48, 0.96) 0%, rgba(238, 174, 114, 0.62) 44%, transparent 72%),
+    radial-gradient(ellipse 72% 84% at 92% 48%, rgba(18, 132, 168, 0.96) 0%, rgba(78, 176, 204, 0.6) 46%, transparent 74%),
+    linear-gradient(112deg, #e28336 0%, #ecc5a4 46%, #88cde0 72%, #1787ad 100%);
+}
+
+.komz-frame-twilight {
+  background:
+    radial-gradient(ellipse 74% 72% at 14% 20%, rgba(98, 76, 214, 0.9) 0%, transparent 62%),
+    radial-gradient(ellipse 74% 74% at 88% 84%, rgba(62, 199, 186, 0.78) 0%, transparent 62%),
+    linear-gradient(132deg, #3b37a6 0%, #6d5ce0 48%, #36b5b0 100%);
+}
+
+.komz-frame-emerald {
+  background:
+    radial-gradient(ellipse 70% 70% at 86% 16%, rgba(114, 232, 192, 0.6) 0%, transparent 58%),
+    radial-gradient(ellipse 72% 74% at 14% 86%, rgba(8, 68, 58, 0.92) 0%, transparent 66%),
+    linear-gradient(135deg, #09453c 0%, #12856d 52%, #3dc49f 100%);
+}
+
+.komz-frame-coral {
+  background:
+    radial-gradient(ellipse 70% 70% at 85% 20%, rgba(249, 205, 128, 0.75) 0%, transparent 58%),
+    radial-gradient(ellipse 72% 72% at 12% 84%, rgba(184, 70, 56, 0.85) 0%, transparent 62%),
+    linear-gradient(135deg, #c24b3a 0%, #e68646 52%, #f4c67a 100%);
+}
+
+[data-theme="dark"] .komz-frame-sunset {
+  background:
+    radial-gradient(ellipse 68% 82% at 8% 52%, rgba(214, 114, 38, 0.92) 0%, rgba(214, 152, 92, 0.45) 44%, transparent 72%),
+    radial-gradient(ellipse 72% 84% at 92% 48%, rgba(16, 122, 156, 0.92) 0%, rgba(56, 148, 176, 0.45) 46%, transparent 74%),
+    linear-gradient(112deg, #b86224 0%, #7d685c 46%, #2f6c82 74%, #0f6b8c 100%);
+}
+
+/* Tactile fine grain overlay for colored gradient backdrops */
+.komz-grain {
+  position: relative;
+  isolation: isolate;
+}
+
+.komz-grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.14;
+  mix-blend-mode: overlay;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.7) 0.65px, transparent 0.65px);
+  background-size: 6px 6px;
+}
+
+/* Apple-keynote gradient display numbers */
+.komz-stat-ocean {
+  background-image: linear-gradient(125deg, #0b4f4c 0%, #118a80 48%, #2dc9b8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.komz-stat-sunset {
+  background-image: linear-gradient(125deg, #d96b27 0%, #ea933c 52%, #1889ad 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.komz-stat-twilight {
+  background-image: linear-gradient(125deg, #4338ca 0%, #7c5ce6 52%, #14a89d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.komz-stat-emerald {
+  background-image: linear-gradient(125deg, #0b6e56 0%, #14a37f 52%, #39c79f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-theme="dark"] .komz-stat-ocean {
+  background-image: linear-gradient(125deg, #5fd4c4 0%, #8bf0e2 55%, #f2cb8d 100%);
+}
+
+[data-theme="dark"] .komz-stat-sunset {
+  background-image: linear-gradient(125deg, #f5a25d 0%, #fbd093 52%, #6fd0eb 100%);
+}
+
+[data-theme="dark"] .komz-stat-twilight {
+  background-image: linear-gradient(125deg, #a599ff 0%, #c4b5fd 52%, #5fd4c4 100%);
+}
+
+[data-theme="dark"] .komz-stat-emerald {
+  background-image: linear-gradient(125deg, #5eead4 0%, #86efac 55%, #bef264 100%);
+}
+
+/* Sondine-style amber-to-teal numbered index */
+.komz-step-num {
+  background-image: linear-gradient(120deg, #df8535 0%, #15938d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-theme="dark"] .komz-step-num {
+  background-image: linear-gradient(120deg, #f5b36d 0%, #5fd4c4 100%);
+}
+
 /* Focus ring accessibility */
 :focus-visible {
   outline: 2px solid var(--signature);

@@ -56,13 +56,21 @@ export function OpenSourceSection({ locale, onNavigate }: OpenSourceSectionProps
       className="mx-auto max-w-[1060px] scroll-mt-10 px-6 py-14 sm:py-20"
     >
       <div data-reveal="" className="relative overflow-hidden rounded-[28px] bg-[var(--surface-variant)] p-7 sm:p-10 md:p-12">
-        {/* Subtle Breton sea-glass ambient glow in the top-right corner */}
+        {/* Subtle multi-tone Breton sunset + sea-glass ambient glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full opacity-25 blur-3xl"
+          className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full opacity-35 blur-3xl"
           style={{
             background:
-              'radial-gradient(circle, var(--signature-mid) 0%, var(--signature-sand) 58%, transparent 78%)',
+              'radial-gradient(circle, rgba(235, 134, 48, 0.72) 0%, rgba(17, 138, 128, 0.55) 52%, transparent 78%)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full opacity-25 blur-3xl"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(109, 92, 224, 0.55) 0%, rgba(95, 212, 196, 0.45) 55%, transparent 78%)',
           }}
         />
 

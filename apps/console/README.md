@@ -4,7 +4,7 @@ Next.js (App Router) developer console & voice studio for **Komz Cloud** (`https
 
 ## Features
 
-- **Transcription Studio (`/`)** — Live Breton & European speech-to-text over `POST /v1/audio/transcriptions` (`komz-max-v4`, `komz-mini-v4`, `komz-pro-v3`), supporting drag-and-drop audio upload, browser microphone recording (`MediaRecorder`), multiple output formats (`json`, `verbose_json`, `text`, `srt`, `vtt`), latency telemetry (`X-Komz-Latency-Ms`), and one-click copy/download.
+- **Transcription Studio (`/`)** — Live Breton & French speech-to-text over `POST /v1/audio/transcriptions` (`komz-max-v4`, `komz-mini-v4`, `komz-pro-v4`), supporting drag-and-drop audio upload, browser microphone recording (`MediaRecorder`), multiple output formats (`json`, `verbose_json`, `text`, `srt`, `vtt`), latency telemetry (`X-Komz-Latency-Ms`), and one-click copy/download.
 - **Voice Synthesis Studio (`/tts`)** — ElevenLabs-inspired Breton TTS studio prepared for `komz-tts-v1` (`POST /v1/audio/speech`) with interactive contract snippets and early-access routing (no fake audio generated).
 - **API Keys, Quotas & Access (`/keys`)** — Browser-local API key storage, real-time quota dashboard (`GET /v1/me/usage`), OpenAI SDK code examples (`curl`, Python, Node/TS), and public API access request intake (`POST /v1/access-requests` with `mailto:contact@synapsr.io` fallback).
 - **Cloud Model Catalog (`/models`)** — Live `/v1/models` sync with embedded benchmark fallback and direct links to the Studio & `komz.synapsr.io` benchmarks.

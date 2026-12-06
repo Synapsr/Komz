@@ -79,12 +79,13 @@ describe('snippet and formatting helpers', () => {
     expect(pyAuto).not.toContain('language=');
 
     const js = buildSttSnippet('javascript', {
-      model: 'komz-pro-v3',
+      model: 'komz-pro-v4',
       language: 'fr',
       responseFormat: 'srt',
       apiUrl: 'https://api.komz.synapsr.io',
     });
     expect(js).toContain("baseURL: 'https://api.komz.synapsr.io/v1'");
+    expect(js).toContain("model: 'komz-pro-v4'");
     expect(js).toContain("response_format: 'srt'");
   });
 

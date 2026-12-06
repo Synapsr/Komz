@@ -1,13 +1,13 @@
 import { translate } from './i18n';
 import type { Locale, ModelObject } from './types';
 
-type KnownModelId = 'komz-max-v4' | 'komz-mini-v4' | 'komz-pro-v3' | 'komz-tts-v1';
+type KnownModelId = 'komz-max-v4' | 'komz-mini-v4' | 'komz-pro-v4' | 'komz-tts-v1';
 
 function isKnownModelId(id: string): id is KnownModelId {
   return (
     id === 'komz-max-v4' ||
     id === 'komz-mini-v4' ||
-    id === 'komz-pro-v3' ||
+    id === 'komz-pro-v4' ||
     id === 'komz-tts-v1'
   );
 }
@@ -97,57 +97,41 @@ export const FALLBACK_MODELS: readonly ModelObject[] = [
     },
   },
   {
-    id: 'komz-pro-v3',
+    id: 'komz-pro-v4',
     object: 'model',
-    created: 1740500000,
+    created: 1741100000,
     owned_by: 'synapsr',
     komz: {
-      name: 'Komz Pro v3',
+      name: 'Komz Pro v4',
       tier: 'pro',
-      version: '3.0',
+      version: '4.0',
       capability: 'asr',
       status: 'available',
       engine: 'sherpa_onnx',
-      huggingface_repo: 'Synapsr/komz-pro-v3',
-      huggingface_url: 'https://huggingface.co/Synapsr/komz-pro-v3',
+      huggingface_repo: 'Synapsr/komz-pro-v4',
+      huggingface_url: 'https://huggingface.co/Synapsr/komz-pro-v4',
       parameters_m: 627,
-      size_mb: 670.6,
+      size_mb: 922.7,
       feature_dim: 128,
-      languages: [
-        'br',
-        'fr',
-        'en',
-        'es',
-        'de',
-        'it',
-        'pt',
-        'nl',
-        'pl',
-        'ru',
-        'uk',
-        'cs',
-        'sk',
-        'bg',
-        'hr',
-        'da',
-        'et',
-        'fi',
-        'el',
-        'hu',
-        'lv',
-        'lt',
-        'mt',
-        'ro',
-        'sl',
-        'sv',
-      ],
+      languages: ['br', 'fr'],
       default_language: 'br',
       priority_gpu: false,
-      speed_note: '25.2× RT CPU',
-      benchmarks: {},
-      aliases: ['komz-pro'],
+      speed_note: '49.0× RT CPU · 610× RT GPU',
+      benchmarks: {
+        selaou_gold_wer_int8: 18.15,
+        selaou_gold_cer_int8: 9.47,
+        selaou_gold_wer_bf16: 17.82,
+        selaou_gold_cer_bf16: 9.22,
+        public_gold_wer_int8: 46.25,
+        public_gold_cer_int8: 24.36,
+        cv22_wer_int8: 20.25,
+        cv22_cer_int8: 8.5,
+        radio_fr_wer: 10.71,
+        hallucination_loops: 0,
+      },
+      aliases: ['komz-pro', 'komz-pro-v3'],
       description:
-        'Multilingual speech-to-text covering Breton and 25 European languages (Parakeet-TDT 627M, 25.2× real-time on CPU).',
+        'Parakeet-TDT 627M (922.7 MB) Breton & French (br, fr) model: #1 non-Whisper (18.15% Selaou WER / 9.47% CER, 0 hallucination loops), 49.0× RT CPU and 610× RT GPU.',
     },
   },
   {
@@ -178,12 +162,12 @@ export const FALLBACK_MODELS: readonly ModelObject[] = [
   },
 ];
 
-export const ASR_MODEL_IDS = ['komz-max-v4', 'komz-mini-v4', 'komz-pro-v3'] as const;
+export const ASR_MODEL_IDS = ['komz-max-v4', 'komz-mini-v4', 'komz-pro-v4'] as const;
 export type AsrModelId = (typeof ASR_MODEL_IDS)[number];
 
 export const ALL_REQUESTABLE_MODEL_IDS = [
   'komz-max-v4',
   'komz-mini-v4',
-  'komz-pro-v3',
+  'komz-pro-v4',
   'komz-tts-v1',
 ] as const;

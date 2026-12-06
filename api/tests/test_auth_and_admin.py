@@ -128,7 +128,7 @@ def test_access_request_approval_and_rejection_flow(
             "email": "claire@media-corp.fr",
             "organization": "Media Corp",
             "usage_type": "commercial",
-            "models": ["komz-max-v4", "komz-pro-v3"],
+            "models": ["komz-max-v4", "komz-pro-v4"],
             "expected_monthly_minutes": 50000,
         },
         headers={"X-Forwarded-For": "203.0.113.11"},
@@ -136,6 +136,7 @@ def test_access_request_approval_and_rejection_flow(
     assert req_comm.status_code == 201
     comm_id = req_comm.json()["id"]
     assert req_comm.json()["suggested_tier"] == "commercial"
+    assert req_comm.json()["models"] == ["komz-max-v4", "komz-pro-v4"]
 
     # Filter pending
     pending = client.get("/v1/admin/access-requests?status=pending", headers=admin_headers)

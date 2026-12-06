@@ -1,12 +1,12 @@
 import { isLocale, type Locale } from '../i18n/translations';
 
-export type AppRoute = 'home' | 'models' | 'cloud';
+export type AppRoute = 'home' | 'models' | 'cloud' | 'about';
 
 export interface ResolvedRoute {
   route: AppRoute;
-  /** Explicit locale prefix found in pathname, or null for unprefixed paths (`/`, `/models`, `/modeles`, `/cloud`, `/api`). */
+  /** Explicit locale prefix found in pathname, or null for unprefixed paths (`/`, `/models`, `/modeles`, `/cloud`, `/api`, `/about`). */
   locale: Locale | null;
-  /** Canonical path with locale prefix and trailing slash (e.g. `/fr/`, `/br/models/`, `/en/cloud/`). */
+  /** Canonical path with locale prefix and trailing slash (e.g. `/fr/`, `/br/models/`, `/en/cloud/`, `/fr/about/`). */
   canonicalPath: string;
   /** True when the pathname is the bare root `/`. */
   isRoot: boolean;
@@ -18,7 +18,9 @@ export function getLocalizedPath(locale: Locale, route: AppRoute, hash = ''): st
       ? `/${locale}/models/`
       : route === 'cloud'
         ? `/${locale}/cloud/`
-        : `/${locale}/`;
+        : route === 'about'
+          ? `/${locale}/about/`
+          : `/${locale}/`;
   if (!hash) return base;
   const normalizedHash = hash.startsWith('#') ? hash : `#${hash}`;
   return `${base}${normalizedHash}`;
@@ -30,6 +32,15 @@ function isModelsSegment(segment: string): boolean {
 
 function isCloudSegment(segment: string): boolean {
   return segment === 'cloud' || segment === 'api';
+}
+
+function isAboutSegment(segment: string): boolean {
+  return (
+    segment === 'about' ||
+    segment === 'qui-sommes-nous' ||
+    segment === 'a-propos' ||
+    segment === 'diwar-benn'
+  );
 }
 
 export function resolveRoute(pathname: string, fallbackLocale: Locale = 'fr'): ResolvedRoute {
@@ -66,6 +77,14 @@ export function resolveRoute(pathname: string, fallbackLocale: Locale = 'fr'): R
         isRoot: false,
       };
     }
+    if (isAboutSegment(rest)) {
+      return {
+        route: 'about',
+        locale: first,
+        canonicalPath: getLocalizedPath(first, 'about'),
+        isRoot: false,
+      };
+    }
     return {
       route: 'home',
       locale: first,
@@ -88,6 +107,15 @@ export function resolveRoute(pathname: string, fallbackLocale: Locale = 'fr'): R
       route: 'cloud',
       locale: null,
       canonicalPath: getLocalizedPath(fallbackLocale, 'cloud'),
+      isRoot: false,
+    };
+  }
+
+  if (isAboutSegment(first)) {
+    return {
+      route: 'about',
+      locale: null,
+      canonicalPath: getLocalizedPath(fallbackLocale, 'about'),
       isRoot: false,
     };
   }

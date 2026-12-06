@@ -122,7 +122,7 @@ function VerticalBarChart({
                       {displayValue}
                     </span>
                     <div
-                      className={`w-full max-w-[68px] rounded-t-[12px] transition-all duration-200 ${
+                      className={`komz-bar-rise w-full max-w-[68px] rounded-t-[12px] transition-all duration-200 ${
                         isKomz
                           ? 'bg-gradient-to-t from-[var(--signature)] to-[var(--signature-mid)] shadow-[0_8px_22px_-8px_rgba(30,136,128,0.45)]'
                           : 'bg-[var(--text-secondary)]/26 group-hover:bg-[var(--text-secondary)]/40'
@@ -1098,7 +1098,7 @@ function TroerVerticalBarChart({
                       {displayValue}
                     </span>
                     <div
-                      className={`w-full max-w-[64px] rounded-t-[12px] transition-all duration-200 ${
+                      className={`komz-bar-rise w-full max-w-[64px] rounded-t-[12px] transition-all duration-200 ${
                         isSynapsr
                           ? 'bg-gradient-to-t from-[var(--signature)] to-[var(--signature-mid)] shadow-[0_8px_22px_-8px_rgba(30,136,128,0.45)]'
                           : value <= 0

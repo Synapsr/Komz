@@ -1,11 +1,31 @@
+import type { MouseEvent } from 'react';
 import { LINKS, t, type Locale } from '../i18n/translations';
-import { ArrowUpRightIcon } from './Icons';
+import { getLocalizedPath } from '../lib/router';
+import { ArrowRightIcon, ArrowUpRightIcon } from './Icons';
 
 export interface AboutSectionProps {
   locale: Locale;
+  onNavigate?: (target: string) => void;
 }
 
-export function AboutSection({ locale }: AboutSectionProps) {
+export function AboutSection({ locale, onNavigate }: AboutSectionProps) {
+  const aboutPageHref = getLocalizedPath(locale, 'about');
+
+  const handleInternalClick = (target: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      !onNavigate ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
+      return;
+    }
+    event.preventDefault();
+    onNavigate(target);
+  };
+
   const organizations = [
     {
       id: 'synapsr' as const,
@@ -47,19 +67,31 @@ export function AboutSection({ locale }: AboutSectionProps) {
       aria-labelledby="about-heading"
       className="mx-auto max-w-[1060px] scroll-mt-10 px-6 py-14 sm:py-20"
     >
-      <div data-reveal="" className="max-w-[660px]">
-        <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
-          {t(locale, 'about.eyebrow')}
-        </p>
-        <h2
-          id="about-heading"
-          className="mt-2.5 text-[30px] leading-[1.14] font-semibold tracking-[-0.032em] text-[var(--text-primary)] sm:text-[38px]"
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div data-reveal="" className="max-w-[660px]">
+          <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
+            {t(locale, 'about.eyebrow')}
+          </p>
+          <h2
+            id="about-heading"
+            className="mt-2.5 text-[30px] leading-[1.14] font-semibold tracking-[-0.032em] text-[var(--text-primary)] sm:text-[38px]"
+          >
+            {t(locale, 'about.title')}
+          </h2>
+          <p className="mt-3 text-[16px] leading-[1.6] text-[var(--text-secondary)] sm:text-[17px]">
+            {t(locale, 'about.subtitle')}
+          </p>
+        </div>
+
+        <a
+          href={aboutPageHref}
+          onClick={handleInternalClick(aboutPageHref)}
+          data-about-page-cta=""
+          className="group inline-flex min-h-[44px] shrink-0 items-center gap-2 self-start rounded-full bg-[var(--accent)] px-5 py-2.5 text-[14px] font-semibold text-[var(--text-on-accent)] transition-all hover:bg-[var(--accent-hover)] active:scale-[0.98] sm:self-end"
         >
-          {t(locale, 'about.title')}
-        </h2>
-        <p className="mt-3 text-[16px] leading-[1.6] text-[var(--text-secondary)] sm:text-[17px]">
-          {t(locale, 'about.subtitle')}
-        </p>
+          <span>{t(locale, 'about.learnMoreCta')}</span>
+          <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+        </a>
       </div>
 
       <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">

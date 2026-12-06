@@ -230,12 +230,12 @@ export const translations = {
     'models.meta.description':
       'Découvrez toute la suite open-weights Synapsr pour la Bretagne : reconnaissance vocale Komz STT v4, synthèse vocale 24 kHz Komz-TTS v1 (86,3/100, clonage 3 s) et traduction Troer #1 sur BrezhBench v1 (61,91 chrF++ breton & gallo).',
 
-    'models.hero.eyebrow': 'SUITE IA BRETONNE · OPEN-WEIGHTS SYNAPSR',
-    'models.hero.titleBefore': 'Trois familles ouvertes, pensées pour ',
-    'models.hero.titleHighlight': 'le breton',
+    'models.hero.eyebrow': 'IA BRETONNE · CONÇUE À BREST',
+    'models.hero.titleBefore': 'L’IA bretonne, ',
+    'models.hero.titleHighlight': 'simple, rapide et libre',
     'models.hero.titleAfter': '.',
     'models.hero.subtitle':
-      'Reconnaissance vocale (Komz STT v4), synthèse vocale 24 kHz & clonage 3 s (Komz-TTS v1) et traduction breton & gallo N° 1 (Troer v3) — tous publiés en open-weights sur Hugging Face.',
+      'Trois savoir-faire complémentaires, conçus à Brest et ouverts à tous.',
     'models.hero.orgCta': 'Synapsr sur Hugging Face',
     'models.hero.collectionCta': 'Collection Komz STT',
     'models.hero.stat1.value': '{ratio}× plus rapide',
@@ -856,6 +856,189 @@ export const translations = {
     'comparator.ttsTeaser':
       'Utilisez notre API Cloud STT gratuite pour l’open source dès aujourd’hui — et téléchargez Komz-TTS v1 et Troer v3 sur Hugging Face (activation Cloud API TTS imminente).',
     'comparator.ttsCta': 'Découvrir Komz Cloud',
+
+    'seo.ogImageAlt.about': 'L’équipe Synapsr et Lumy à Brest — IA ouverte pour la langue bretonne',
+    'seo.breadcrumbAbout': 'Qui sommes-nous',
+    'about.learnMoreCta': 'Découvrir l’équipe et notre démarche',
+
+    'aboutPage.meta.title': 'Qui sommes-nous ? — Synapsr et Lumy à Brest · Komz',
+    'aboutPage.meta.description':
+      'Basés à Brest, nous développons Synapsr, Lumy et Komz : des outils numériques simples, souverains et open source, complémentaires au travail formidable du terrain pour faire vivre le breton.',
+    'aboutPage.hero.eyebrow': 'Brest, Bretagne · Synapsr & Lumy',
+    'aboutPage.hero.titleBefore': 'Des passionnés de tech, ',
+    'aboutPage.hero.titleHighlight': 'attachés à leur langue',
+    'aboutPage.hero.titleAfter': '.',
+    'aboutPage.hero.subtitle':
+      'Basés à Brest, nous développons des projets comme Lumy et Synapsr — et avant tout, nous sommes des humains convaincus que la langue bretonne mérite les meilleurs outils d’aujourd’hui.',
+    'aboutPage.photo.sectionLabel': 'Photo de l’équipe à Brest',
+    'aboutPage.photo.alt': 'L’équipe Synapsr et Lumy réunie à Brest',
+    'aboutPage.photo.caption': 'L’équipe à Brest — Synapsr & Lumy',
+    'aboutPage.photo.location': 'Finistère · Bretagne',
+    'aboutPage.story.eyebrow': 'Notre démarche',
+    'aboutPage.story.title': 'Pourquoi nous construisons Komz.',
+    'aboutPage.story.subtitle':
+      'Pas de grand discours : un constat simple, une ambition pragmatique et un profond respect pour toutes celles et ceux qui font vivre le breton au quotidien.',
+    'aboutPage.story.step1.eyebrow': 'Le constat',
+    'aboutPage.story.step1.title': 'Une tech bretonne encore trop éparpillée.',
+    'aboutPage.story.step1.body':
+      'La technologie autour du breton est malheureusement mal représentée ou dispersée entre des projets isolés et peu performants. Résultat : utiliser le breton au quotidien sur son téléphone ou son ordinateur reste souvent un parcours d’obstacles.',
+    'aboutPage.story.step2.eyebrow': 'Notre optique',
+    'aboutPage.story.step2.title': 'Une plateforme tech centralisée pour tout le monde.',
+    'aboutPage.story.step2.body':
+      'Nous voulons proposer des usages concrets et simples, autant pour quelqu’un qui souhaite juste envoyer ses SMS plus facilement en breton que pour des professionnels (radios, médias, enseignants, développeurs) qui veulent optimiser leur workflow en gardant le breton.',
+    'aboutPage.story.step3.eyebrow': 'Notre conviction',
+    'aboutPage.story.step3.title': 'Complémentaires, jamais à la place du terrain.',
+    'aboutPage.story.step3.body':
+      'Nous ne comptons absolument pas remplacer tout ce qui fait vivre le breton chaque jour — comme les écoles Diwan, les associations ou les radios associatives : leur travail est formidable et irremplaçable. Mais nous sommes profondément convaincus que la technologie est totalement complémentaire et nécessaire au développement et à la survie de la langue.',
+    'aboutPage.commitments.eyebrow': 'Nos engagements',
+    'aboutPage.commitments.title': 'Trois principes qui ne changeront pas.',
+    'aboutPage.commitments.c1.title': 'Ouvert & libre',
+    'aboutPage.commitments.c1.body':
+      'Code source public (Apache-2.0 / MIT) et modèles ouverts sur Hugging Face. Chacun peut auditer, réutiliser et améliorer nos briques librement.',
+    'aboutPage.commitments.c1.tag': 'Open source',
+    'aboutPage.commitments.c2.title': 'Souverain & hors ligne',
+    'aboutPage.commitments.c2.body':
+      'Nos applications tournent 100 % sur votre appareil, sans compte ni suivi publicitaire. Pour les pros, notre Cloud tourne sur infrastructure souveraine française (LumyCloud).',
+    'aboutPage.commitments.c2.tag': 'Local-first',
+    'aboutPage.commitments.c3.title': 'Collectif breton',
+    'aboutPage.commitments.c3.body':
+      'Construit main dans la main avec plus de 20 radios associatives bretonnes (LumyRadio), ~27 000 heures d’archives et la communauté d’annotateurs Selaou.',
+    'aboutPage.commitments.c3.tag': '20+ radios',
+    'aboutPage.eco.eyebrow': 'L’écosystème',
+    'aboutPage.eco.title': 'Quatre projets qui avancent ensemble.',
+    'aboutPage.eco.subtitle':
+      'De la recherche ouverte jusqu’aux outils du quotidien pour les radios, les écoles et le grand public.',
+    'aboutPage.eco.synapse.name': 'synapse.radios.bzh',
+    'aboutPage.eco.synapse.badge': 'Initiative IA bretonne ouverte',
+    'aboutPage.eco.synapse.description':
+      'Le portail du projet collectif d’IA bretonne open source : recherche, démonstrateurs, corpus radiophoniques et documentation partagée.',
+    'aboutPage.eco.selaou.name': 'Selaou',
+    'aboutPage.eco.selaou.badge': 'Plateforme collaborative d’annotation',
+    'aboutPage.eco.selaou.description':
+      'L’outil ouvert où locuteurs, radios et bénévoles valident et enrichissent des phrases en breton de tous les dialectes pour améliorer les modèles.',
+    'aboutPage.cta.title': 'Envie d’essayer ou de contribuer ?',
+    'aboutPage.cta.body':
+      'Téléchargez Komz gratuitement, explorez nos modèles ouverts ou prêtez main-forte sur Selaou et GitHub.',
+    'aboutPage.cta.download': 'Télécharger Komz',
+    'aboutPage.cta.models': 'Explorer nos modèles',
+    'aboutPage.cta.selaou': 'Contribuer sur Selaou',
+
+    'models.pillars.selectedLabel': 'Affiché',
+    'models.pillars.exploreLabel': 'Explorer',
+    'models.pillars.switchHint': 'Changez de savoir-faire en un clic',
+    'models.pillars.stt.title': 'Parler → Écrire',
+    'models.pillars.stt.tag': 'Reconnaissance vocale · Komz STT v4',
+    'models.pillars.stt.desc':
+      'Vous parlez en breton, le texte s’écrit tout seul — sans Internet.',
+    'models.pillars.stt.stagePill': '100 % hors ligne',
+    'models.pillars.stt.pill1': 'N° 1 en breton',
+    'models.pillars.stt.pill2': '{ratio}× plus rapide',
+    'models.pillars.stt.pill3': '{ratio}× plus léger',
+    'models.pillars.tts.title': 'Écrire → Faire parler',
+    'models.pillars.tts.tag': 'Synthèse vocale · Komz-TTS v1',
+    'models.pillars.tts.desc':
+      'Tapez un texte en breton, écoutez une vraie voix naturelle — ou clonez la vôtre en 3 secondes.',
+    'models.pillars.tts.pill1': 'Voix studio 24 kHz',
+    'models.pillars.tts.pill2': 'Clonage 3 s',
+    'models.pillars.tts.pill3': 'Temps réel CPU',
+    'models.pillars.troer.title': 'Traduire',
+    'models.pillars.troer.tag': 'Breton, vannetais & gallo ↔ français · Troer',
+    'models.pillars.troer.desc':
+      'Traduisez du breton, du vannetais ou du gallo avec la meilleure précision mesurée.',
+    'models.pillars.troer.stagePill': '#1 Tous benchmarks',
+    'models.pillars.troer.pill1': 'N° 1 devant OPAB & Google',
+    'models.pillars.troer.pill2': 'Seul à parler gallo',
+    'models.pillars.troer.pill3': '0,04 s local',
+
+    'models.workspace.stt.eyebrow': '01 · Parler → Écrire · Komz STT v4',
+    'models.workspace.stt.title': 'Plus léger. Plus rapide. N° 1 en breton.',
+    'models.workspace.stt.subtitle':
+      'Conçu pour transcrire le breton naturel, les 6 dialectes et le français sur téléphone, ordinateur ou serveur — sans jamais inventer de texte.',
+    'models.workspace.tts.eyebrow': '02 · Écrire → Faire parler · Komz-TTS v1',
+    'models.workspace.tts.title': 'Une vraie voix bretonne, claire et naturelle.',
+    'models.workspace.tts.subtitle':
+      'Qualité studio 24 kHz, clonage vocal instantané en 3 secondes (même depuis le français) et version légère temps réel sur simple CPU.',
+    'models.workspace.troer.eyebrow': '03 · Traduire · Troer v3 & Mini v2',
+    'models.workspace.troer.title': 'Le traducteur breton & gallo N° 1 mesuré.',
+    'models.workspace.troer.subtitle':
+      'Devant le Portail OPAB et Google Translate sur BrezhBench v1, respectueux des mutations et seul modèle ouvert à maîtriser le gallo et le vannetais.',
+
+    'models.layerA.stt.s1.label': 'plus léger',
+    'models.layerA.stt.s1.detail': '{miniSize} (Komz Mini v4) contre {whisperSize} pour Whisper.',
+    'models.layerA.stt.s2.label': 'plus rapide sur CPU',
+    'models.layerA.stt.s2.detail': '{miniCpu} sans carte graphique contre {whisperCpu}.',
+    'models.layerA.stt.s3.value': 'N° 1',
+    'models.layerA.stt.s3.label': 'en précision radio réelle',
+    'models.layerA.stt.s3.detail': '{maxWer} WER sur Selaou Gold, 0 boucle d’hallucination.',
+
+    'models.layerA.tts.s1.label': 'qualité studio 24 kHz',
+    'models.layerA.tts.s1.detail': '+17,1 pts par rapport au modèle de base (69,2 / 100).',
+    'models.layerA.tts.s2.value': '3 s',
+    'models.layerA.tts.s2.label': 'pour cloner une voix',
+    'models.layerA.tts.s2.detail': 'Même FR → BR avec une fidélité vocale SECS de 0,826.',
+    'models.layerA.tts.s3.label': 'temps réel sur simple CPU',
+    'models.layerA.tts.s3.detail': '2,15× temps réel sans GPU (et 96× sur GPU) avec Komz-TTS Mini.',
+
+    'models.layerA.troer.s1.value': 'N° 1',
+    'models.layerA.troer.s1.label': 'mondial sur BrezhBench v1',
+    'models.layerA.troer.s1.detail': '61,91 chrF++ devant Portail OPAB (54,29) et Google (50,09).',
+    'models.layerA.troer.s2.label': 'de fidélité grammaticale',
+    'models.layerA.troer.s2.detail': '81,52 sur les mutations et 65,68 en breton toutes pistes.',
+    'models.layerA.troer.s3.label': 'sur CPU local (100 % MIT)',
+    'models.layerA.troer.s3.detail': 'Seul à traduire le gallo (41,38) et le vannetais (42,54).',
+
+    'models.quadrant.eyebrow': 'Positionnement visuel 2D',
+    'models.quadrant.legendOurs': 'Modèles Komz / Synapsr',
+    'models.quadrant.legendOthers': 'Autres modèles publics',
+    'models.quadrant.zoneDefault': 'État de l’art · Léger & Rapide',
+    'models.quadrant.zoneTroer': 'État de l’art · Local & Multidialecte',
+    'models.quadrant.stt.title': 'Plus rapide & léger × Plus précis (voix → texte)',
+    'models.quadrant.stt.subtitle':
+      'Tout en haut à droite, nos modèles réunissent légèreté et précision — cliquez ou survolez un point pour voir ses vrais chiffres.',
+    'models.quadrant.stt.axisX': 'Plus léger & rapide sur votre appareil →',
+    'models.quadrant.stt.axisY': 'Plus précis (moins d’erreurs) →',
+    'models.quadrant.tts.title': 'Légèreté / Temps réel × Qualité vocale 24 kHz',
+    'models.quadrant.tts.subtitle':
+      'Comparez Komz-TTS Max (studio 24 kHz & clonage 3 s) et Komz-TTS Mini (418 Mo CPU temps réel) face à la base sans entraînement breton.',
+    'models.quadrant.tts.axisX': 'Plus léger & rapide (temps réel CPU) →',
+    'models.quadrant.tts.axisY': 'Meilleure qualité vocale (/ 100) →',
+    'models.quadrant.troer.title': 'Ouverture locale & dialectes × Précision BrezhBench v1',
+    'models.quadrant.troer.subtitle':
+      'Troer domine tout en haut à droite : N° 1 en précision tout en restant 100 % local et seul à couvrir le breton, le vannetais et le gallo.',
+    'models.quadrant.troer.axisX': 'Plus ouvert, local & multidialecte (BR + Gwenedeg + Gallo) →',
+    'models.quadrant.troer.axisY': 'Meilleure précision (chrF++ global) →',
+
+    'models.tts.compare.title': 'Comparatif audité Komz-TTS v1 (Breton Gold Suite)',
+    'models.tts.compare.subtitle':
+      'Évaluation complète sur 28 phrases de référence : score composite, intelligibilité (WER / CER), clonage vocal et qualité audio 24 kHz.',
+    'models.tts.compare.tablistLabel': 'Axes de comparaison Komz-TTS',
+    'models.tts.compare.tab.composite': 'Qualité globale (/ 100)',
+    'models.tts.compare.tab.wer': 'Précision parole (WER)',
+    'models.tts.compare.tab.cloning': 'Clonage & Studio',
+    'models.tts.compare.callout.composite': 'Komz-TTS Max v1 : 86,3 / 100 (+17,1 pts vs base)',
+    'models.tts.compare.callout.wer': 'Komz-TTS Max x-vector : 10,29 % WER / 3,85 % CER',
+    'models.tts.compare.callout.cloning': 'Clonage vocal 3 s (SECS 0,826) & temps réel CPU 2,15× RT',
+    'models.tts.compare.cloning.secsMax': 'Fidélité de clonage (SECS)',
+    'models.tts.compare.cloning.dnsmosMax': 'Clarté studio 24 kHz (DNSMOS)',
+    'models.tts.compare.cloning.secsMini': 'Clonage CPU léger (Mini v1)',
+    'models.tts.compare.cloning.speedMini': 'Vitesse Komz-TTS Mini',
+
+    'models.cards.eyebrow': 'Choisir selon votre appareil',
+    'models.cards.stt.title': 'Les modèles Komz STT v4 prêts à télécharger',
+    'models.cards.tts.title': 'Les modèles Komz-TTS v1 prêts à télécharger',
+    'models.cards.troer.title': 'Les modèles Troer prêts à télécharger',
+    'models.device.phone': 'Pour téléphone',
+    'models.device.computer': 'Pour ordinateur',
+    'models.device.server': 'Pour serveur / studio',
+
+    'models.details.eyebrow': 'Pour les curieux & chercheurs',
+    'models.details.toggleTitle': 'Voir tous les chiffres détaillés et la méthodologie',
+    'models.details.stt.toggleSub':
+      'Tableaux audités complets, versions archivées (v1/v2/v3), 6 dialectes, évolution du corpus et licences.',
+    'models.details.tts.toggleSub':
+      'Tableau complet Komz Voice Breton Gold Suite v1, métriques WER/CER, SECS, DNSMOS et licences.',
+    'models.details.troer.toggleSub':
+      'Classement complet BrezhBench v1 (9 systèmes), protocoles 0 % fuite, licences et dépôts Hugging Face.',
   },
   br: {
     'meta.title': 'Komz — Treuzskrivadur dre gomz e brezhoneg, ezlinenn ha digor',
@@ -1021,11 +1204,11 @@ export const translations = {
     'footer.madeBy': 'Synapsr & Lumy — Brest',
     'models.meta.title': 'Hor patromoù — Heuliad IA brezhonek Synapsr (Komz STT v4, Komz-TTS v1, Troer #1)',
     'models.meta.description': 'Dizoloit holl heuliad open-weights Synapsr evit Breizh : anavezout mouezh Komz STT v4, kevanaozadur mouezh 24 kHz Komz-TTS v1 (86,3/100, klonañ 3 s) ha troidigezh Troer #1 war BrezhBench v1 (61,91 chrF++ brezhoneg ha gallaoueg).',
-    'models.hero.eyebrow': 'HEULIAD IA BREZHONEK · OPEN-WEIGHTS SYNAPSR',
-    'models.hero.titleBefore': 'Teir familh digor, soñjet evit ',
-    'models.hero.titleHighlight': 'ar brezhoneg',
+    'models.hero.eyebrow': 'IA BREZHONEK · KROUET E BREST',
+    'models.hero.titleBefore': 'An IA vrezhonek, ',
+    'models.hero.titleHighlight': 'eeun, buan ha frank',
     'models.hero.titleAfter': '.',
-    'models.hero.subtitle': 'Anavezout mouezh (Komz STT v4), kevanaozadur mouezh 24 kHz & klonañ 3 s (Komz-TTS v1) ha troidigezh brezhoneg & gallaoueg N° 1 (Troer v3) — holl embannet en open-weights war Hugging Face.',
+    'models.hero.subtitle': 'Tri gouiziegezh klokaat, soñjet e Brest ha digor d’an holl.',
     'models.hero.orgCta': 'Synapsr war Hugging Face',
     'models.hero.collectionCta': 'Dastumad Komz STT',
     'models.hero.stat1.value': '{ratio}× buanoc’h',
@@ -1607,6 +1790,189 @@ export const translations = {
     'comparator.ttsTeaser':
       'Implijit hon API Kload STT digoust evit an tarzh digor adalek hiziv — ha pellgargit Komz-TTS v1 ha Troer v3 war Hugging Face (gweredekaat API Kload TTS a-benn nebeut).',
     'comparator.ttsCta': 'Dizoleiñ Komz Cloud',
+
+    'seo.ogImageAlt.about': 'Skipailh Synapsr ha Lumy e Brest — IA digor evit ar brezhoneg',
+    'seo.breadcrumbAbout': 'Piv omp',
+    'about.learnMoreCta': 'Dizoleiñ ar skipailh hag hor c’herzh',
+
+    'aboutPage.meta.title': 'Piv omp ? — Synapsr ha Lumy e Brest · Komz',
+    'aboutPage.meta.description':
+      'Diazezet e Brest e tiorroomp Synapsr, Lumy ha Komz : binvioù niverel eeun, emren ha digor, klokaüs d’al labour brav war an dachenn evit lakaat ar brezhoneg da vevañ.',
+    'aboutPage.hero.eyebrow': 'Brest, Breizh · Synapsr & Lumy',
+    'aboutPage.hero.titleBefore': 'Tud tomm ouzh an deknologiezh, ',
+    'aboutPage.hero.titleHighlight': 'stag ouzh o yezh',
+    'aboutPage.hero.titleAfter': '.',
+    'aboutPage.hero.subtitle':
+      'Diazezet e Brest e tiorroomp raktresoù evel Lumy ha Synapsr — hag a-raok pep tra omp tud kendrec’het e tellez ar brezhoneg ar binvioù gwellañ a hiziv.',
+    'aboutPage.photo.sectionLabel': 'Luc’hskeudenn ar skipailh e Brest',
+    'aboutPage.photo.alt': 'Skipailh Synapsr ha Lumy bodet e Brest',
+    'aboutPage.photo.caption': 'Ar skipailh e Brest — Synapsr & Lumy',
+    'aboutPage.photo.location': 'Penn-ar-Bed · Breizh',
+    'aboutPage.story.eyebrow': 'Hor c’herzh',
+    'aboutPage.story.title': 'Perak e savomp Komz.',
+    'aboutPage.story.subtitle':
+      'Hep prezegennoù hir : un arselladenn eeun, ur pal pleustrek ha doujañs vras evit an holl re a laka ar brezhoneg da vevañ bemdez.',
+    'aboutPage.story.step1.eyebrow': 'An arselladenn',
+    'aboutPage.story.step1.title': 'Ur bed teknikel brezhonek re strewet c’hoazh.',
+    'aboutPage.story.step1.body':
+      'Gwashañ pezh zo, n’eo ket skeudennet mat an deknologiezh tro-dro d’ar brezhoneg, pe strewet eo etre raktresoù digenvez ha nebeut-efedus. Diwar-se eo diaes c’hoazh ober gant ar brezhoneg bemdez war e bellgomz pe e urzhiataer.',
+    'aboutPage.story.step2.eyebrow': 'Hor sell',
+    'aboutPage.story.step2.title': 'Ur savenn deknikel greizennet evit an holl.',
+    'aboutPage.story.step2.body':
+      'Kinnig implijoù fetis hag eeun, kenkoulz evit unan bennak a fell dezhañ kas e SMSoù aesoc’h e brezhoneg hag evit tud a-vicher (radioioù, mediaoù, kelennerien, diorroerien) a fell dezho gwellaat o doare-labour en ur virout ar brezhoneg.',
+    'aboutPage.story.step3.eyebrow': 'Hor c’hendrec’h',
+    'aboutPage.story.step3.title': 'Klokaüs, biken e plas an dachenn.',
+    'aboutPage.story.step3.body':
+      'N’hon eus ket c’hoant tamm ebet da erlec’hiañ kement tra a laka ar brezhoneg da vevañ bemdez — evel skolioù Diwan, ar c’hevredigezhioù pe ar radioioù kevredigezhel : o labour zo dispar ha dibar. Met kendrec’het-don omp eo an deknologiezh klokaüs-mik ha ret-holl evit diorren ha dreistbevañ ar yezh.',
+    'aboutPage.commitments.eyebrow': 'Hor c’hengoustloù',
+    'aboutPage.commitments.title': 'Teir bennaenn na cheñchint ket.',
+    'aboutPage.commitments.c1.title': 'Digor & frank',
+    'aboutPage.commitments.c1.body':
+      'Kod tarzh foran (Apache-2.0 / MIT) ha patromoù digor war Hugging Face. Pep hini a c’hall gwiriañ, adimplijout ha gwellaat hor brikou en un doare frank.',
+    'aboutPage.commitments.c1.tag': 'Tarzh digor',
+    'aboutPage.commitments.c2.title': 'Emren & ezlinenn',
+    'aboutPage.commitments.c2.body':
+      'Hon arloadoù a ya en-dro 100 % war ho trevnad, hep kont na heuliañ bruderezh. Evit ar vicherourien e ya hor C’hload en-dro war un isframm emren e Frañs (LumyCloud).',
+    'aboutPage.commitments.c2.tag': 'Lec’hel da gentañ',
+    'aboutPage.commitments.c3.title': 'Strollad breizhat',
+    'aboutPage.commitments.c3.body':
+      'Savet dorn-ha-dorn gant ouzhpenn 20 radio kevredigezhel eus Breizh (LumyRadio), ~27 000 eurvezh dielloù ha kumuniezh notennerien Selaou.',
+    'aboutPage.commitments.c3.tag': '20+ radio',
+    'aboutPage.eco.eyebrow': 'An ekoreizhiad',
+    'aboutPage.eco.title': 'Pevar raktres o vont war-raok a-gevret.',
+    'aboutPage.eco.subtitle':
+      'Eus an enklask digor betek binvioù ar pemdez evit ar radioioù, ar skolioù hag an holl.',
+    'aboutPage.eco.synapse.name': 'synapse.radios.bzh',
+    'aboutPage.eco.synapse.badge': 'Raktres IA brezhonek digor',
+    'aboutPage.eco.synapse.description':
+      'Porched raktres stroll an IA vrezhonek tarzh digor : enklask, diskouezadurioù, korpusoù radio ha teuliadur rannet.',
+    'aboutPage.eco.selaou.name': 'Selaou',
+    'aboutPage.eco.selaou.badge': 'Savenn genlabourus da notenniñ',
+    'aboutPage.eco.selaou.description':
+      'Ar benveg digor ma kadarna ha ma pinvidika brezhonegerien, radioioù hag a-youl-vat frazennoù eus an holl rannyezhoù evit gwellaat ar patromoù.',
+    'aboutPage.cta.title': 'C’hoant da esaeañ pe da gemer perzh ?',
+    'aboutPage.cta.body':
+      'Pellgargit Komz digoust, dizoloit hor patromoù digor pe roit ur skoazell war Selaou ha GitHub.',
+    'aboutPage.cta.download': 'Pellgargañ Komz',
+    'aboutPage.cta.models': 'Dizoleiñ hor patromoù',
+    'aboutPage.cta.selaou': 'Kemer perzh war Selaou',
+
+    'models.pillars.selectedLabel': 'Diskouezet',
+    'models.pillars.exploreLabel': 'Dizoleiñ',
+    'models.pillars.switchHint': 'Cheñchit gouiziegezh en ur c’hlik',
+    'models.pillars.stt.title': 'Komz → Skrivañ',
+    'models.pillars.stt.tag': 'Anavezout mouezh · Komz STT v4',
+    'models.pillars.stt.desc':
+      'Komz a rit e brezhoneg, an destenn a vez skrivet hec’h-unan — hep Kenrouedad.',
+    'models.pillars.stt.stagePill': '100 % ezlinenn',
+    'models.pillars.stt.pill1': 'N° 1 e brezhoneg',
+    'models.pillars.stt.pill2': '{ratio}× buanoc’h',
+    'models.pillars.stt.pill3': '{ratio}× skañvoc’h',
+    'models.pillars.tts.title': 'Skrivañ → Lakaat da gomz',
+    'models.pillars.tts.tag': 'Kevanaozadur mouezh · Komz-TTS v1',
+    'models.pillars.tts.desc':
+      'Bizskrivit un destenn e brezhoneg, selaouit ur gwir vouezh naturel — pe klonit hoc’h hini e 3 eilenn.',
+    'models.pillars.tts.pill1': 'Mouezh studio 24 kHz',
+    'models.pillars.tts.pill2': 'Klonañ 3 s',
+    'models.pillars.tts.pill3': 'Amzer wirion CPU',
+    'models.pillars.troer.title': 'Treiñ',
+    'models.pillars.troer.tag': 'Brezhoneg, gwenedeg & gallaoueg ↔ galleg · Troer',
+    'models.pillars.troer.desc':
+      'Troit brezhoneg, gwenedeg pe gallaoueg gant ar resisted gwellañ muzuliet.',
+    'models.pillars.troer.stagePill': '#1 An holl venchmarkoù',
+    'models.pillars.troer.pill1': 'N° 1 dirak OPAB & Google',
+    'models.pillars.troer.pill2': 'An hini nemetañ e gallaoueg',
+    'models.pillars.troer.pill3': '0,04 s lec’hel',
+
+    'models.workspace.stt.eyebrow': '01 · Komz → Skrivañ · Komz STT v4',
+    'models.workspace.stt.title': 'Skañvoc’h. Buanoc’h. N° 1 e brezhoneg.',
+    'models.workspace.stt.subtitle':
+      'Soñjet evit treuzskrivañ ar brezhoneg naturel, ar 6 rannyezh hag ar galleg war bellgomz, urzhiataer pe dafariad — hep ijinañ testenn ebet.',
+    'models.workspace.tts.eyebrow': '02 · Skrivañ → Lakaat da gomz · Komz-TTS v1',
+    'models.workspace.tts.title': 'Ur gwir vouezh vrezhonek, sklaer ha naturel.',
+    'models.workspace.tts.subtitle':
+      'Perzhded studio 24 kHz, klonañ mouezh diouzhtu e 3 eilenn (zoken diwar ar galleg) ha stumm skañv amzer wirion war ur CPU eeun.',
+    'models.workspace.troer.eyebrow': '03 · Treiñ · Troer v3 & Mini v2',
+    'models.workspace.troer.title': 'An troer brezhoneg & gallaoueg N° 1 muzuliet.',
+    'models.workspace.troer.subtitle':
+      'Dirak Porched OPAB ha Google Translate war BrezhBench v1, doujus d’ar c’hemmadurioù hag an hini digor nemetañ a vestroni ar gallaoueg hag ar gwenedeg.',
+
+    'models.layerA.stt.s1.label': 'skañvoc’h',
+    'models.layerA.stt.s1.detail': '{miniSize} (Komz Mini v4) a-enep {whisperSize} evit Whisper.',
+    'models.layerA.stt.s2.label': 'buanoc’h war CPU',
+    'models.layerA.stt.s2.detail': '{miniCpu} hep kartenn grafek a-enep {whisperCpu}.',
+    'models.layerA.stt.s3.value': 'N° 1',
+    'models.layerA.stt.s3.label': 'e resisted radio gwirion',
+    'models.layerA.stt.s3.detail': '{maxWer} WER war Selaou Gold, 0 dolenn alusinadur.',
+
+    'models.layerA.tts.s1.label': 'perzhded studio 24 kHz',
+    'models.layerA.tts.s1.detail': '+17,1 poent e-keñver ar patrom dave (69,2 / 100).',
+    'models.layerA.tts.s2.value': '3 s',
+    'models.layerA.tts.s2.label': 'evit klonañ ur vouezh',
+    'models.layerA.tts.s2.detail': 'Zoken FR → BR gant ur fealded mouezh SECS a 0,826.',
+    'models.layerA.tts.s3.label': 'amzer wirion war ur CPU eeun',
+    'models.layerA.tts.s3.detail': '2,15× amzer wirion hep GPU (ha 96× war GPU) gant Komz-TTS Mini.',
+
+    'models.layerA.troer.s1.value': 'N° 1',
+    'models.layerA.troer.s1.label': 'er bed war BrezhBench v1',
+    'models.layerA.troer.s1.detail': '61,91 chrF++ dirak Porched OPAB (54,29) ha Google (50,09).',
+    'models.layerA.troer.s2.label': 'a fealded yezhadurel',
+    'models.layerA.troer.s2.detail': '81,52 war ar c’hemmadurioù ha 65,68 e brezhoneg a-bezh.',
+    'models.layerA.troer.s3.label': 'war CPU lec’hel (100 % MIT)',
+    'models.layerA.troer.s3.detail': 'An hini nemetañ evit treiñ gallaoueg (41,38) ha gwenedeg (42,54).',
+
+    'models.quadrant.eyebrow': 'Lec’hiadur gwelet 2D',
+    'models.quadrant.legendOurs': 'Patromoù Komz / Synapsr',
+    'models.quadrant.legendOthers': 'Patromoù foran all',
+    'models.quadrant.zoneDefault': 'Stad an arz · Skañv & Buan',
+    'models.quadrant.zoneTroer': 'Stad an arz · Lec’hel & Liesrannyezh',
+    'models.quadrant.stt.title': 'Buanoc’h & skañvoc’h × Resisoc’h (mouezh → testenn)',
+    'models.quadrant.stt.subtitle':
+      'E krec’h a-zehou e vod hor patromoù skañvder ha resisted — klikit pe dremenit war ur poent evit gwelet e sifroù gwirion.',
+    'models.quadrant.stt.axisX': 'Skañvoc’h & buanoc’h war ho trevnad →',
+    'models.quadrant.stt.axisY': 'Resisoc’h (nebeutoc’h a fazioù) →',
+    'models.quadrant.tts.title': 'Skañvder / Amzer wirion × Perzhded mouezh 24 kHz',
+    'models.quadrant.tts.subtitle':
+      'Keñveriit Komz-TTS Max (studio 24 kHz & klonañ 3 s) ha Komz-TTS Mini (418 Mo CPU amzer wirion) ouzh an diazez hep gourdonadur brezhoneg.',
+    'models.quadrant.tts.axisX': 'Skañvoc’h & buanoc’h (amzer wirion CPU) →',
+    'models.quadrant.tts.axisY': 'Perzhded mouezh gwelloc’h (/ 100) →',
+    'models.quadrant.troer.title': 'Digoradur lec’hel & rannyezhoù × Resisted BrezhBench v1',
+    'models.quadrant.troer.subtitle':
+      'Troer a ren e krec’h a-zehou : N° 1 e resisted en ur chom 100 % lec’hel hag an hini nemetañ evit ar brezhoneg, ar gwenedeg hag ar gallaoueg.',
+    'models.quadrant.troer.axisX': 'Digoroc’h, lec’hel & liesrannyezh (BR + Gwenedeg + Gallaoueg) →',
+    'models.quadrant.troer.axisY': 'Resisted gwelloc’h (chrF++ hollek) →',
+
+    'models.tts.compare.title': 'Keñveriadenn wiriet Komz-TTS v1 (Breton Gold Suite)',
+    'models.tts.compare.subtitle':
+      'Priziañ klok war 28 frazenn dave : skor komposit, intentusted (WER / CER), klonañ mouezh ha perzhded son 24 kHz.',
+    'models.tts.compare.tablistLabel': 'Ahelioù keñveriañ Komz-TTS',
+    'models.tts.compare.tab.composite': 'Perzhded hollek (/ 100)',
+    'models.tts.compare.tab.wer': 'Resisted komz (WER)',
+    'models.tts.compare.tab.cloning': 'Klonañ & Studio',
+    'models.tts.compare.callout.composite': 'Komz-TTS Max v1 : 86,3 / 100 (+17,1 poent vs dave)',
+    'models.tts.compare.callout.wer': 'Komz-TTS Max x-vector : 10,29 % WER / 3,85 % CER',
+    'models.tts.compare.callout.cloning': 'Klonañ mouezh 3 s (SECS 0,826) & amzer wirion CPU 2,15× RT',
+    'models.tts.compare.cloning.secsMax': 'Fealded klonañ (SECS)',
+    'models.tts.compare.cloning.dnsmosMax': 'Sklaerder studio 24 kHz (DNSMOS)',
+    'models.tts.compare.cloning.secsMini': 'Klonañ CPU skañv (Mini v1)',
+    'models.tts.compare.cloning.speedMini': 'Tizh Komz-TTS Mini',
+
+    'models.cards.eyebrow': 'Dibab hervez ho trevnad',
+    'models.cards.stt.title': 'Patromoù Komz STT v4 prest da bellgargañ',
+    'models.cards.tts.title': 'Patromoù Komz-TTS v1 prest da bellgargañ',
+    'models.cards.troer.title': 'Patromoù Troer prest da bellgargañ',
+    'models.device.phone': 'Evit pellgomz',
+    'models.device.computer': 'Evit urzhiataer',
+    'models.device.server': 'Evit dafariad / studio',
+
+    'models.details.eyebrow': 'Evit ar re guriozus & an enklaskerien',
+    'models.details.toggleTitle': 'Gwelet an holl sifroù resis hag an hentenn',
+    'models.details.stt.toggleSub':
+      'Taolennoù gwiriet klok, stummoù diellaouet (v1/v2/v3), 6 rannyezh, emdroadur ar c’horpus ha lañvazioù.',
+    'models.details.tts.toggleSub':
+      'Taolenn glok Komz Voice Breton Gold Suite v1, muzulioù WER/CER, SECS, DNSMOS ha lañvazioù.',
+    'models.details.troer.toggleSub':
+      'Renkadur klok BrezhBench v1 (9 reizhiad), protokol 0 % koll, lañvazioù ha mirlec’hioù Hugging Face.',
   },
   en: {
     'meta.title': 'Komz — Offline, open-source Breton speech-to-text',
@@ -1810,12 +2176,12 @@ export const translations = {
     'models.meta.description':
       'Explore the full Synapsr open-weights Breton AI suite: Komz STT v4 speech-to-text, Komz-TTS v1 24 kHz voice synthesis (86.3/100, 3 s cloning), and Troer #1 translation on BrezhBench v1 (61.91 chrF++ Breton & Gallo).',
 
-    'models.hero.eyebrow': 'BRETON AI SUITE · SYNAPSR OPEN WEIGHTS',
-    'models.hero.titleBefore': 'Three open model families, built for ',
-    'models.hero.titleHighlight': 'Breton',
+    'models.hero.eyebrow': 'BRETON AI · BUILT IN BREST',
+    'models.hero.titleBefore': 'Breton AI, ',
+    'models.hero.titleHighlight': 'simple, fast and open',
     'models.hero.titleAfter': '.',
     'models.hero.subtitle':
-      'Speech-to-text (Komz STT v4), 24 kHz voice synthesis & 3 s cloning (Komz-TTS v1), and #1 Breton & Gallo translation (Troer v3) — all published as open weights on Hugging Face.',
+      'Three complementary capabilities, crafted in Brest and open to everyone.',
     'models.hero.orgCta': 'Synapsr on Hugging Face',
     'models.hero.collectionCta': 'Komz STT Collection',
     'models.hero.stat1.value': '{ratio}× faster',
@@ -2436,6 +2802,189 @@ export const translations = {
     'comparator.ttsTeaser':
       'Use our free open-source STT Cloud API today — and download Komz-TTS v1 and Troer v3 on Hugging Face (managed TTS Cloud API activation imminent).',
     'comparator.ttsCta': 'Explore Komz Cloud',
+
+    'seo.ogImageAlt.about': 'The Synapsr and Lumy team in Brest — open AI for the Breton language',
+    'seo.breadcrumbAbout': 'About us',
+    'about.learnMoreCta': 'Meet the team & our mission',
+
+    'aboutPage.meta.title': 'About us — Synapsr and Lumy in Brest · Komz',
+    'aboutPage.meta.description':
+      'Based in Brest, we build Synapsr, Lumy, and Komz: simple, sovereign, open-source digital tools that complement grassroots initiatives keeping Breton alive.',
+    'aboutPage.hero.eyebrow': 'Brest, Brittany · Synapsr & Lumy',
+    'aboutPage.hero.titleBefore': 'Tech builders who ',
+    'aboutPage.hero.titleHighlight': 'care about their language',
+    'aboutPage.hero.titleAfter': '.',
+    'aboutPage.hero.subtitle':
+      'Based in Brest, we build projects like Lumy and Synapsr — and above all, we are humans convinced that the Breton language deserves today’s very best tools.',
+    'aboutPage.photo.sectionLabel': 'Team photo in Brest',
+    'aboutPage.photo.alt': 'The Synapsr and Lumy team gathered in Brest',
+    'aboutPage.photo.caption': 'The team in Brest — Synapsr & Lumy',
+    'aboutPage.photo.location': 'Finistère · Brittany',
+    'aboutPage.story.eyebrow': 'Our approach',
+    'aboutPage.story.title': 'Why we are building Komz.',
+    'aboutPage.story.subtitle':
+      'No corporate slogans: a straightforward observation, a practical vision, and deep respect for everyone keeping Breton alive every day.',
+    'aboutPage.story.step1.eyebrow': 'The observation',
+    'aboutPage.story.step1.title': 'Breton tech is still too scattered.',
+    'aboutPage.story.step1.body':
+      'Technology around the Breton language is unfortunately underrepresented or fragmented across isolated, underperforming tools. As a result, using Breton effortlessly on a phone or computer still feels harder than it should.',
+    'aboutPage.story.step2.eyebrow': 'Our vision',
+    'aboutPage.story.step2.title': 'One centralized tech platform for everyone.',
+    'aboutPage.story.step2.body':
+      'We build concrete, approachable tools — just as helpful for someone who simply wants to text friends in Breton as for professionals (radio stations, media, teachers, developers) who want to streamline their workflow while keeping Breton front and center.',
+    'aboutPage.story.step3.eyebrow': 'Our conviction',
+    'aboutPage.story.step3.title': 'Complementary, never replacing the grassroots.',
+    'aboutPage.story.step3.body':
+      'We have zero intention of replacing everything that keeps Breton alive on the ground — like Diwan immersion schools, associations, or community radio stations. Their work is extraordinary and irreplaceable. Yet we are deeply convinced that modern technology is completely complementary and necessary for the language to thrive and endure.',
+    'aboutPage.commitments.eyebrow': 'Our commitments',
+    'aboutPage.commitments.title': 'Three principles we will never compromise on.',
+    'aboutPage.commitments.c1.title': 'Open & free',
+    'aboutPage.commitments.c1.body':
+      'Public source code (Apache-2.0 / MIT) and open-weights models on Hugging Face. Anyone can inspect, reuse, and improve our building blocks freely.',
+    'aboutPage.commitments.c1.tag': 'Open source',
+    'aboutPage.commitments.c2.title': 'Sovereign & offline',
+    'aboutPage.commitments.c2.body':
+      'Our apps run 100% on your device with no account or ad tracking. For professionals, our Cloud API runs on sovereign French infrastructure (LumyCloud).',
+    'aboutPage.commitments.c2.tag': 'Local-first',
+    'aboutPage.commitments.c3.title': 'Breton collective',
+    'aboutPage.commitments.c3.body':
+      'Built hand in hand with 20+ Breton community radio stations (LumyRadio), ~27,000 hours of broadcast audio, and the Selaou annotation community.',
+    'aboutPage.commitments.c3.tag': '20+ radios',
+    'aboutPage.eco.eyebrow': 'The ecosystem',
+    'aboutPage.eco.title': 'Four projects moving forward together.',
+    'aboutPage.eco.subtitle':
+      'From open research to everyday tools for radio studios, classrooms, and everyday speakers.',
+    'aboutPage.eco.synapse.name': 'synapse.radios.bzh',
+    'aboutPage.eco.synapse.badge': 'Open Breton AI initiative',
+    'aboutPage.eco.synapse.description':
+      'The hub for the collective open-source Breton AI initiative: research, interactive demos, radio corpora, and shared documentation.',
+    'aboutPage.eco.selaou.name': 'Selaou',
+    'aboutPage.eco.selaou.badge': 'Collaborative annotation platform',
+    'aboutPage.eco.selaou.description':
+      'The open platform where speakers, radio journalists, and volunteers validate and enrich Breton sentences across all dialects to improve the models.',
+    'aboutPage.cta.title': 'Want to try Komz or lend a hand?',
+    'aboutPage.cta.body':
+      'Download Komz for free, explore our open models, or contribute directly on Selaou and GitHub.',
+    'aboutPage.cta.download': 'Download Komz',
+    'aboutPage.cta.models': 'Explore our models',
+    'aboutPage.cta.selaou': 'Contribute on Selaou',
+
+    'models.pillars.selectedLabel': 'Selected',
+    'models.pillars.exploreLabel': 'Explore',
+    'models.pillars.switchHint': 'Switch capabilities in one click',
+    'models.pillars.stt.title': 'Speak → Write',
+    'models.pillars.stt.tag': 'Speech-to-Text · Komz STT v4',
+    'models.pillars.stt.desc':
+      'Speak in Breton and your text appears automatically — even without Internet.',
+    'models.pillars.stt.stagePill': '100% offline',
+    'models.pillars.stt.pill1': '#1 for Breton',
+    'models.pillars.stt.pill2': '{ratio}× faster',
+    'models.pillars.stt.pill3': '{ratio}× lighter',
+    'models.pillars.tts.title': 'Write → Speak',
+    'models.pillars.tts.tag': 'Voice Synthesis · Komz-TTS v1',
+    'models.pillars.tts.desc':
+      'Type any Breton text and hear a natural studio voice — or clone yours in 3 seconds.',
+    'models.pillars.tts.pill1': '24 kHz studio voice',
+    'models.pillars.tts.pill2': '3 s voice cloning',
+    'models.pillars.tts.pill3': 'Real-time CPU',
+    'models.pillars.troer.title': 'Translate',
+    'models.pillars.troer.tag': 'Breton, Gwenedeg & Gallo ↔ French · Troer',
+    'models.pillars.troer.desc':
+      'Translate Breton, Gwenedeg, or Gallo with the highest measured accuracy.',
+    'models.pillars.troer.stagePill': '#1 All benchmarks',
+    'models.pillars.troer.pill1': '#1 ahead of OPAB & Google',
+    'models.pillars.troer.pill2': 'Only model for Gallo',
+    'models.pillars.troer.pill3': '0.04 s local',
+
+    'models.workspace.stt.eyebrow': '01 · Speak → Write · Komz STT v4',
+    'models.workspace.stt.title': 'Lighter. Faster. #1 for Breton.',
+    'models.workspace.stt.subtitle':
+      'Built to transcribe natural Breton, all 6 dialects, and French on phones, computers, or servers — with zero hallucination loops.',
+    'models.workspace.tts.eyebrow': '02 · Write → Speak · Komz-TTS v1',
+    'models.workspace.tts.title': 'A genuine Breton voice, clear and natural.',
+    'models.workspace.tts.subtitle':
+      '24 kHz studio quality, instant 3-second voice cloning (even from French), and a compact real-time model that runs on any CPU.',
+    'models.workspace.troer.eyebrow': '03 · Translate · Troer v3 & Mini v2',
+    'models.workspace.troer.title': 'The #1 measured Breton & Gallo translator.',
+    'models.workspace.troer.subtitle':
+      'Ahead of Portail OPAB and Google Translate on BrezhBench v1, mutation-aware, and the only open model mastering Gallo and Gwenedeg.',
+
+    'models.layerA.stt.s1.label': 'lighter',
+    'models.layerA.stt.s1.detail': '{miniSize} (Komz Mini v4) vs {whisperSize} for Whisper.',
+    'models.layerA.stt.s2.label': 'faster on CPU',
+    'models.layerA.stt.s2.detail': '{miniCpu} with no GPU vs {whisperCpu}.',
+    'models.layerA.stt.s3.value': '#1',
+    'models.layerA.stt.s3.label': 'real-radio accuracy',
+    'models.layerA.stt.s3.detail': '{maxWer} WER on Selaou Gold, 0 hallucination loops.',
+
+    'models.layerA.tts.s1.label': '24 kHz studio quality',
+    'models.layerA.tts.s1.detail': '+17.1 pts above the zero-shot baseline (69.2 / 100).',
+    'models.layerA.tts.s2.value': '3 s',
+    'models.layerA.tts.s2.label': 'to clone a voice',
+    'models.layerA.tts.s2.detail': 'Even FR → BR with 0.826 WeSpeaker SECS fidelity.',
+    'models.layerA.tts.s3.label': 'real-time on plain CPU',
+    'models.layerA.tts.s3.detail': '2.15× real-time without GPU (96× on GPU) with Komz-TTS Mini.',
+
+    'models.layerA.troer.s1.value': '#1',
+    'models.layerA.troer.s1.label': 'worldwide on BrezhBench v1',
+    'models.layerA.troer.s1.detail': '61.91 chrF++ ahead of Portail OPAB (54.29) and Google (50.09).',
+    'models.layerA.troer.s2.label': 'grammatical accuracy',
+    'models.layerA.troer.s2.detail': '81.52 on Breton mutations and 65.68 across all Breton tracks.',
+    'models.layerA.troer.s3.label': 'local CPU latency (100% MIT)',
+    'models.layerA.troer.s3.detail': 'Only system handling Gallo (41.38) and Gwenedeg (42.54).',
+
+    'models.quadrant.eyebrow': '2D Visual Positioning',
+    'models.quadrant.legendOurs': 'Komz / Synapsr models',
+    'models.quadrant.legendOthers': 'Other public models',
+    'models.quadrant.zoneDefault': 'State of the art · Light & Fast',
+    'models.quadrant.zoneTroer': 'State of the art · Local & Multi-dialect',
+    'models.quadrant.stt.title': 'Faster & lighter × More accurate (speech → text)',
+    'models.quadrant.stt.subtitle':
+      'At the top right, our models unite speed, compact size, and precision — hover or click any point to inspect verified scores.',
+    'models.quadrant.stt.axisX': 'Lighter & faster on your device →',
+    'models.quadrant.stt.axisY': 'More accurate (fewer errors) →',
+    'models.quadrant.tts.title': 'Lightweight / Real-time × 24 kHz Voice Quality',
+    'models.quadrant.tts.subtitle':
+      'Compare Komz-TTS Max (24 kHz studio & 3 s cloning) and Komz-TTS Mini (418 MB real-time CPU) against the untrained baseline.',
+    'models.quadrant.tts.axisX': 'Lighter & faster (real-time CPU) →',
+    'models.quadrant.tts.axisY': 'Higher voice quality (/ 100) →',
+    'models.quadrant.troer.title': 'Local openness & dialects × BrezhBench v1 Accuracy',
+    'models.quadrant.troer.subtitle':
+      'Troer leads in the top right: #1 accuracy while running 100% locally and uniquely supporting Breton, Gwenedeg, and Gallo.',
+    'models.quadrant.troer.axisX': 'More open, local & multi-dialect (BR + Gwenedeg + Gallo) →',
+    'models.quadrant.troer.axisY': 'Higher precision (Global chrF++) →',
+
+    'models.tts.compare.title': 'Audited Komz-TTS v1 Benchmark (Breton Gold Suite)',
+    'models.tts.compare.subtitle':
+      'Full evaluation across 28 reference sentences: composite score, intelligibility (WER / CER), voice cloning, and 24 kHz audio clarity.',
+    'models.tts.compare.tablistLabel': 'Komz-TTS comparison axes',
+    'models.tts.compare.tab.composite': 'Overall quality (/ 100)',
+    'models.tts.compare.tab.wer': 'Speech accuracy (WER)',
+    'models.tts.compare.tab.cloning': 'Cloning & Studio',
+    'models.tts.compare.callout.composite': 'Komz-TTS Max v1: 86.3 / 100 (+17.1 pts vs baseline)',
+    'models.tts.compare.callout.wer': 'Komz-TTS Max x-vector: 10.29% WER / 3.85% CER',
+    'models.tts.compare.callout.cloning': '3 s voice cloning (SECS 0.826) & 2.15× RT CPU',
+    'models.tts.compare.cloning.secsMax': 'Voice cloning fidelity (SECS)',
+    'models.tts.compare.cloning.dnsmosMax': '24 kHz studio clarity (DNSMOS)',
+    'models.tts.compare.cloning.secsMini': 'Lightweight CPU cloning (Mini v1)',
+    'models.tts.compare.cloning.speedMini': 'Komz-TTS Mini speed',
+
+    'models.cards.eyebrow': 'Pick by device',
+    'models.cards.stt.title': 'Komz STT v4 models ready to download',
+    'models.cards.tts.title': 'Komz-TTS v1 models ready to download',
+    'models.cards.troer.title': 'Troer models ready to download',
+    'models.device.phone': 'For phone',
+    'models.device.computer': 'For computer',
+    'models.device.server': 'For server / studio',
+
+    'models.details.eyebrow': 'For the curious & researchers',
+    'models.details.toggleTitle': 'View all detailed figures and methodology',
+    'models.details.stt.toggleSub':
+      'Full audited tables, archived versions (v1/v2/v3), 6 dialects, corpus progression, and licenses.',
+    'models.details.tts.toggleSub':
+      'Full Komz Voice Breton Gold Suite v1 table, WER/CER, SECS, DNSMOS metrics, and licenses.',
+    'models.details.troer.toggleSub':
+      'Complete BrezhBench v1 leaderboard (9 systems), 0% leakage protocol, licenses, and Hugging Face repos.',
   },
 } as const;
 

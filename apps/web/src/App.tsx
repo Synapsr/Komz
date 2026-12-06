@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AboutPage } from './components/AboutPage';
 import { AboutSection } from './components/AboutSection';
 import { CapabilityMarquee } from './components/CapabilityMarquee';
 import { CloudPage } from './components/CloudPage';
@@ -151,6 +152,9 @@ export function App({ initialLocale, initialRoute }: AppProps = {}) {
 
       if (currentUrl !== nextUrl) {
         window.history.pushState(null, '', nextUrl);
+        if (hash) {
+          window.dispatchEvent(new Event('hashchange'));
+        }
       }
 
       if (nextLocale !== locale) {
@@ -204,6 +208,15 @@ export function App({ initialLocale, initialRoute }: AppProps = {}) {
             route={route}
             onNavigate={navigate}
           />
+        ) : route === 'about' ? (
+          <AboutPage
+            locale={locale}
+            setLocale={setLocale}
+            theme={theme}
+            toggleTheme={toggleTheme}
+            route={route}
+            onNavigate={navigate}
+          />
         ) : (
           <>
             <Hero
@@ -222,7 +235,7 @@ export function App({ initialLocale, initialRoute }: AppProps = {}) {
             <SimplicitySection locale={locale} />
             <DownloadSection locale={locale} platform={platform} onNavigate={navigate} />
             <OpenSourceSection locale={locale} onNavigate={navigate} />
-            <AboutSection locale={locale} />
+            <AboutSection locale={locale} onNavigate={navigate} />
             <FaqSection locale={locale} />
           </>
         )}

@@ -82,9 +82,11 @@ export function NavPill({
 
   const isModels = route === 'models';
   const isCloud = route === 'cloud';
+  const isAbout = route === 'about';
   const homeHref = getLocalizedPath(locale, 'home');
   const modelsHref = getLocalizedPath(locale, 'models');
   const cloudHref = getLocalizedPath(locale, 'cloud');
+  const aboutHref = getLocalizedPath(locale, 'about');
   const downloadHref = getLocalizedPath(locale, 'home', '#download');
 
   return (
@@ -147,6 +149,20 @@ export function NavPill({
         >
           <span className="sm:hidden">{t(locale, 'nav.cloudShort')}</span>
           <span className="hidden sm:inline">{t(locale, 'nav.cloud')}</span>
+        </a>
+
+        <a
+          href={aboutHref}
+          tabIndex={visible ? 0 : -1}
+          onClick={handleLinkClick(aboutHref)}
+          aria-current={isAbout ? 'page' : undefined}
+          className={`hidden whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors lg:inline-flex ${
+            isAbout
+              ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)] font-semibold'
+              : 'text-[var(--text-secondary)] hover:bg-[var(--surface-variant)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          {t(locale, 'nav.about')}
         </a>
 
         <a

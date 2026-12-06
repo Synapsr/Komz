@@ -143,6 +143,86 @@
     {
       "source": "/api/",
       "destination": "/cloud/index.html"
+    },
+    {
+      "source": "/fr/about",
+      "destination": "/fr/about/index.html"
+    },
+    {
+      "source": "/fr/about/",
+      "destination": "/fr/about/index.html"
+    },
+    {
+      "source": "/fr/qui-sommes-nous",
+      "destination": "/fr/about/index.html"
+    },
+    {
+      "source": "/fr/qui-sommes-nous/",
+      "destination": "/fr/about/index.html"
+    },
+    {
+      "source": "/fr/a-propos",
+      "destination": "/fr/about/index.html"
+    },
+    {
+      "source": "/fr/a-propos/",
+      "destination": "/fr/about/index.html"
+    },
+    {
+      "source": "/br/about",
+      "destination": "/br/about/index.html"
+    },
+    {
+      "source": "/br/about/",
+      "destination": "/br/about/index.html"
+    },
+    {
+      "source": "/br/diwar-benn",
+      "destination": "/br/about/index.html"
+    },
+    {
+      "source": "/br/diwar-benn/",
+      "destination": "/br/about/index.html"
+    },
+    {
+      "source": "/en/about",
+      "destination": "/en/about/index.html"
+    },
+    {
+      "source": "/en/about/",
+      "destination": "/en/about/index.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/about/index.html"
+    },
+    {
+      "source": "/about/",
+      "destination": "/about/index.html"
+    },
+    {
+      "source": "/qui-sommes-nous",
+      "destination": "/about/index.html"
+    },
+    {
+      "source": "/qui-sommes-nous/",
+      "destination": "/about/index.html"
+    },
+    {
+      "source": "/a-propos",
+      "destination": "/about/index.html"
+    },
+    {
+      "source": "/a-propos/",
+      "destination": "/about/index.html"
+    },
+    {
+      "source": "/diwar-benn",
+      "destination": "/br/about/index.html"
+    },
+    {
+      "source": "/diwar-benn/",
+      "destination": "/br/about/index.html"
     }
   ],
   "headers": [

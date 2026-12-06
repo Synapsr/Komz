@@ -363,6 +363,58 @@ function buildCloudJsonLd(
   };
 }
 
+function buildAboutJsonLd(
+  locale: Locale,
+  canonicalUrl: string,
+  title: string,
+  description: string
+) {
+  const homeUrl = `${SITE_ORIGIN}${getLocalizedPath(locale, 'home')}`;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      buildWebsiteNode(),
+      buildOrganizationNode(),
+      {
+        '@type': 'AboutPage',
+        '@id': `${canonicalUrl}#webpage`,
+        url: canonicalUrl,
+        name: title,
+        description,
+        inLanguage: locale,
+        isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+        mainEntity: { '@id': `${SITE_ORIGIN}/#organization` },
+        primaryImageOfPage: {
+          '@type': 'ImageObject',
+          url: `${SITE_ORIGIN}/images/team.jpg`,
+          width: 1200,
+          height: 798,
+        },
+        breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${canonicalUrl}#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: t(locale, 'seo.breadcrumbHome'),
+            item: homeUrl,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: t(locale, 'seo.breadcrumbAbout'),
+            item: canonicalUrl,
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export function getPageSeo(locale: Locale, route: AppRoute): PageSeo {
   const canonicalUrl = `${SITE_ORIGIN}${getLocalizedPath(locale, route)}`;
   const title =
@@ -370,19 +422,25 @@ export function getPageSeo(locale: Locale, route: AppRoute): PageSeo {
       ? t(locale, 'models.meta.title')
       : route === 'cloud'
         ? t(locale, 'cloud.meta.title')
-        : t(locale, 'meta.title');
+        : route === 'about'
+          ? t(locale, 'aboutPage.meta.title')
+          : t(locale, 'meta.title');
   const description =
     route === 'models'
       ? t(locale, 'models.meta.description')
       : route === 'cloud'
         ? t(locale, 'cloud.meta.description')
-        : t(locale, 'meta.description');
+        : route === 'about'
+          ? t(locale, 'aboutPage.meta.description')
+          : t(locale, 'meta.description');
   const ogImageAlt =
     route === 'models'
       ? t(locale, 'seo.ogImageAlt.models')
       : route === 'cloud'
         ? t(locale, 'seo.ogImageAlt.cloud')
-        : t(locale, 'seo.ogImageAlt.home');
+        : route === 'about'
+          ? t(locale, 'seo.ogImageAlt.about')
+          : t(locale, 'seo.ogImageAlt.home');
 
   const alternates: HreflangAlternate[] = [
     ...SUPPORTED_LOCALES.map((code) => ({
@@ -405,7 +463,9 @@ export function getPageSeo(locale: Locale, route: AppRoute): PageSeo {
       ? buildModelsJsonLd(locale, canonicalUrl, title, description)
       : route === 'cloud'
         ? buildCloudJsonLd(locale, canonicalUrl, title, description)
-        : buildHomeJsonLd(locale, canonicalUrl, description);
+        : route === 'about'
+          ? buildAboutJsonLd(locale, canonicalUrl, title, description)
+          : buildHomeJsonLd(locale, canonicalUrl, description);
 
   return {
     locale,

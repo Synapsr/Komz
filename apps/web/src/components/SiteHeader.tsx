@@ -58,12 +58,13 @@ export function SiteHeader({
 
   const isModels = route === 'models';
   const isCloud = route === 'cloud';
+  const isAbout = route === 'about';
   const homeHref = getLocalizedPath(locale, 'home');
   const modelsHref = getLocalizedPath(locale, 'models');
   const cloudHref = getLocalizedPath(locale, 'cloud');
   const downloadHref = getLocalizedPath(locale, 'home', '#download');
   const openSourceHref = getLocalizedPath(locale, 'home', '#open-source');
-  const aboutHref = getLocalizedPath(locale, 'home', '#about');
+  const aboutHref = getLocalizedPath(locale, 'about');
 
   return (
     <header className="mx-auto flex max-w-[1100px] items-center justify-between gap-1 px-3 pt-4 sm:gap-3 sm:px-8 sm:pt-6">
@@ -118,14 +119,19 @@ export function SiteHeader({
         <a
           href={openSourceHref}
           onClick={handleLinkClick(openSourceHref)}
-          className="hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white lg:inline-flex"
+          className="hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white xl:inline-flex"
         >
           {t(locale, 'nav.openSource')}
         </a>
         <a
           href={aboutHref}
           onClick={handleLinkClick(aboutHref)}
-          className="hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium text-white/88 transition-colors hover:bg-white/12 hover:text-white xl:inline-flex"
+          aria-current={isAbout ? 'page' : undefined}
+          className={`hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium transition-colors lg:inline-flex ${
+            isAbout
+              ? 'bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-md'
+              : 'text-white/88 hover:bg-white/12 hover:text-white'
+          }`}
         >
           {t(locale, 'nav.about')}
         </a>

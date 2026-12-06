@@ -179,7 +179,7 @@ export function AppPreview({ locale }: AppPreviewProps) {
   const [scene, setScene] = useState<ShowcaseScene>('keyboard');
   const [sceneRunKey, setSceneRunKey] = useState<number>(0);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
-  const [autoPlay, setAutoPlay] = useState<boolean>(true);
+  const [autoPlay, setAutoPlay] = useState<boolean>(false);
   const [sampleIndex, setSampleIndex] = useState<number>(0);
 
   const sampleItems = useMemo(
@@ -307,13 +307,17 @@ export function AppPreview({ locale }: AppPreviewProps) {
     [reducedMotion, words.length, kbWords.length]
   );
 
-  // Auto-cycle between the 3 scenes every SCENE_CYCLE_MS unless paused or reduced-motion
+  // Single-pass auto-cycle when explicitly enabled via autoPlay toggle (never loops endlessly)
   useEffect(() => {
     if (!autoPlay || reducedMotion) return;
 
     const timer = window.setTimeout(() => {
-      const nextIndex = (SHOWCASE_SCENES.indexOf(scene) + 1) % SHOWCASE_SCENES.length;
-      const nextScene = SHOWCASE_SCENES[nextIndex] ?? 'keyboard';
+      const currentIdx = SHOWCASE_SCENES.indexOf(scene);
+      if (currentIdx >= SHOWCASE_SCENES.length - 1) {
+        setAutoPlay(false);
+        return;
+      }
+      const nextScene = SHOWCASE_SCENES[currentIdx + 1] ?? 'keyboard';
       setScene(nextScene);
       setSceneRunKey((k) => k + 1);
       const nextSample = nextScene === 'app' ? 2 : nextScene === 'desktop' ? 0 : undefined;
@@ -804,10 +808,12 @@ export function AppPreview({ locale }: AppPreviewProps) {
         )}
       </div>
 
-      {/* Constant-height stage container (zero CLS across keyboard, app, and desktop scenes on desktop & mobile) */}
+      {/* Adaptive height on mobile (no vertical void on desktop tab) + constant zero-CLS height on sm+ */}
       <div
         data-testid="preview-stage"
-        className="komz-preview-stage flex h-[616px] items-center justify-center sm:h-[600px]"
+        className={`komz-preview-stage flex items-center justify-center sm:h-[600px] ${
+          scene === 'desktop' ? 'min-h-[420px]' : 'h-[596px]'
+        }`}
       >
         <div
           key={scene}

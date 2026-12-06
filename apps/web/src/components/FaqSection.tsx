@@ -19,7 +19,7 @@ export function FaqSection({ locale }: FaqSectionProps) {
     <section
       id="faq"
       aria-labelledby="faq-heading"
-      className="mx-auto max-w-[1060px] scroll-mt-10 px-6 py-14 sm:py-20"
+      className="mx-auto max-w-[1060px] scroll-mt-24 px-6 py-14 sm:py-18"
     >
       <div data-reveal="" className="max-w-[660px]">
         <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">

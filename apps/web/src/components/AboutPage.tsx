@@ -1,11 +1,8 @@
-import type { MouseEvent } from 'react';
 import { LINKS, t, type Locale } from '../i18n/translations';
-import { getLocalizedPath, type AppRoute } from '../lib/router';
+import type { AppRoute } from '../lib/router';
 import type { ThemeMode } from '../lib/theme';
 import {
-  ArrowRightIcon,
   ArrowUpRightIcon,
-  DownloadIcon,
   GitHubIcon,
   HeartCommunityIcon,
   RadioWaveIcon,
@@ -32,23 +29,6 @@ export function AboutPage({
   route,
   onNavigate,
 }: AboutPageProps) {
-  const downloadHref = getLocalizedPath(locale, 'home', '#download');
-  const modelsHref = getLocalizedPath(locale, 'models');
-
-  const handleInternalClick = (target: string) => (event: MouseEvent<HTMLAnchorElement>) => {
-    if (
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey ||
-      event.button !== 0
-    ) {
-      return;
-    }
-    event.preventDefault();
-    onNavigate(target);
-  };
-
   const storySteps = [
     {
       id: 'observation',
@@ -56,7 +36,6 @@ export function AboutPage({
       eyebrow: t(locale, 'aboutPage.story.step1.eyebrow'),
       title: t(locale, 'aboutPage.story.step1.title'),
       body: t(locale, 'aboutPage.story.step1.body'),
-      accentClass: 'komz-frame-sunset',
     },
     {
       id: 'vision',
@@ -64,7 +43,6 @@ export function AboutPage({
       eyebrow: t(locale, 'aboutPage.story.step2.eyebrow'),
       title: t(locale, 'aboutPage.story.step2.title'),
       body: t(locale, 'aboutPage.story.step2.body'),
-      accentClass: 'komz-frame-ocean',
     },
     {
       id: 'complement',
@@ -72,7 +50,6 @@ export function AboutPage({
       eyebrow: t(locale, 'aboutPage.story.step3.eyebrow'),
       title: t(locale, 'aboutPage.story.step3.title'),
       body: t(locale, 'aboutPage.story.step3.body'),
-      accentClass: 'komz-frame-twilight',
     },
   ];
 
@@ -81,7 +58,7 @@ export function AboutPage({
       id: 'open',
       icon: GitHubIcon,
       badgeBg: 'komz-frame-ocean text-white',
-      glow: 'radial-gradient(circle at 84% 14%, rgba(45, 212, 191, 0.2), transparent 64%)',
+      glow: 'radial-gradient(circle at 84% 14%, rgba(45, 212, 191, 0.18), transparent 64%)',
       title: t(locale, 'aboutPage.commitments.c1.title'),
       body: t(locale, 'aboutPage.commitments.c1.body'),
       tag: t(locale, 'aboutPage.commitments.c1.tag'),
@@ -90,7 +67,7 @@ export function AboutPage({
       id: 'sovereign',
       icon: ShieldOfflineIcon,
       badgeBg: 'komz-frame-sunset text-white',
-      glow: 'radial-gradient(circle at 84% 14%, rgba(235, 134, 48, 0.18), transparent 64%)',
+      glow: 'radial-gradient(circle at 84% 14%, rgba(180, 76, 18, 0.14), transparent 64%)',
       title: t(locale, 'aboutPage.commitments.c2.title'),
       body: t(locale, 'aboutPage.commitments.c2.body'),
       tag: t(locale, 'aboutPage.commitments.c2.tag'),
@@ -99,7 +76,7 @@ export function AboutPage({
       id: 'collective',
       icon: RadioWaveIcon,
       badgeBg: 'komz-frame-twilight text-white',
-      glow: 'radial-gradient(circle at 84% 14%, rgba(109, 92, 224, 0.18), transparent 64%)',
+      glow: 'radial-gradient(circle at 84% 14%, rgba(109, 92, 224, 0.16), transparent 64%)',
       title: t(locale, 'aboutPage.commitments.c3.title'),
       body: t(locale, 'aboutPage.commitments.c3.body'),
       tag: t(locale, 'aboutPage.commitments.c3.tag'),
@@ -150,7 +127,7 @@ export function AboutPage({
 
   return (
     <div data-about-page="">
-      {/* Hero panel */}
+      {/* Hero panel with generous bottom bleed for the overlapping team portrait */}
       <section className="px-3 pt-3 sm:px-5 sm:pt-5 lg:px-7 lg:pt-6">
         <div className="relative mx-auto max-w-[1280px]">
           <SkySurface
@@ -168,19 +145,19 @@ export function AboutPage({
               onNavigate={onNavigate}
             />
 
-            <div className="mx-auto max-w-[820px] px-5 pt-12 pb-14 text-center sm:px-8 sm:pt-18 sm:pb-20">
-              <p className="land-rise inline-flex items-center gap-2 rounded-full border border-white/22 bg-black/15 px-3.5 py-1 text-[11px] font-semibold tracking-[0.09em] text-white/90 uppercase backdrop-blur-md sm:text-[12px]">
+            <div className="mx-auto max-w-[820px] px-5 pt-10 pb-24 text-center sm:px-8 sm:pt-14 sm:pb-34">
+              <p className="land-rise inline-flex items-center gap-2 rounded-full border border-white/22 bg-black/20 px-3.5 py-1 text-[11px] font-semibold tracking-[0.09em] text-white/95 uppercase backdrop-blur-md sm:text-[12px]">
                 <HeartCommunityIcon className="h-3.5 w-3.5 text-[#99e6d8]" />
                 <span>{t(locale, 'aboutPage.hero.eyebrow')}</span>
               </p>
 
-              <h1 className="land-rise land-delay-1 mx-auto mt-5 max-w-[760px] text-[34px] leading-[1.08] font-semibold tracking-[-0.036em] text-white sm:text-[52px] md:text-[60px]">
+              <h1 className="land-rise land-delay-1 mx-auto mt-5 max-w-[760px] text-[34px] leading-[1.08] font-semibold tracking-[-0.036em] text-white sm:text-[52px] md:text-[58px]">
                 {t(locale, 'aboutPage.hero.titleBefore')}
                 <SkyWord theme={theme}>{t(locale, 'aboutPage.hero.titleHighlight')}</SkyWord>
                 {t(locale, 'aboutPage.hero.titleAfter')}
               </h1>
 
-              <p className="land-rise land-delay-2 mx-auto mt-5 max-w-[650px] text-[16px] leading-[1.62] text-white/90 sm:mt-6 sm:text-[19px]">
+              <p className="land-rise land-delay-2 mx-auto mt-4 max-w-[600px] text-[16px] leading-[1.6] text-white/90 sm:mt-5 sm:text-[18.5px]">
                 {t(locale, 'aboutPage.hero.subtitle')}
               </p>
             </div>
@@ -188,14 +165,14 @@ export function AboutPage({
         </div>
       </section>
 
-      {/* Official Team Photo in a Sondine-style editorial frame */}
+      {/* Official Team Photo overlapping the bottom of the Hero */}
       <section
         aria-label={t(locale, 'aboutPage.photo.sectionLabel')}
-        className="mx-auto max-w-[1060px] px-5 pt-10 pb-8 sm:px-6 sm:pt-14 sm:pb-12"
+        className="relative z-20 mx-auto -mt-16 max-w-[980px] px-5 pb-8 sm:-mt-24 sm:px-6 sm:pb-12"
       >
         <figure
           data-reveal=""
-          className="overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-2.5 shadow-[var(--shadow-md)] sm:p-3.5"
+          className="overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-2.5 shadow-[var(--shadow-lg)] sm:p-3.5"
         >
           <div className="overflow-hidden rounded-[22px] bg-[var(--surface-variant)]">
             <img
@@ -223,68 +200,78 @@ export function AboutPage({
         </figure>
       </section>
 
-      {/* Our approach in 3 clear human chapters */}
+      {/* Editorial Founder's Letter Column (max-w-[660px]) */}
       <section
         aria-labelledby="about-story-heading"
+        data-editorial-letter=""
         className="mx-auto max-w-[1060px] px-5 py-10 sm:px-6 sm:py-16"
       >
-        <div data-reveal="" className="max-w-[700px]">
-          <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
-            {t(locale, 'aboutPage.story.eyebrow')}
-          </p>
-          <h2
-            id="about-story-heading"
-            className="mt-2.5 text-[30px] leading-[1.12] font-semibold tracking-[-0.034em] text-[var(--text-primary)] sm:text-[42px]"
-          >
-            {t(locale, 'aboutPage.story.title')}
-          </h2>
-          <p className="mt-3 text-[16px] leading-[1.62] text-[var(--text-secondary)] sm:text-[17.5px]">
-            {t(locale, 'aboutPage.story.subtitle')}
-          </p>
-        </div>
-
-        <ol className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-3 lg:gap-6">
-          {storySteps.map((step, idx) => (
-            <li
-              key={step.id}
-              data-story-step={step.id}
-              data-reveal=""
-              data-reveal-delay={String(idx + 1)}
-              className="komz-card-hover flex flex-col justify-between rounded-[26px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-sm)] sm:p-7"
+        <div className="mx-auto max-w-[660px]">
+          <div data-reveal="">
+            <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
+              {t(locale, 'aboutPage.story.eyebrow')}
+            </p>
+            <h2
+              id="about-story-heading"
+              className="mt-2.5 text-[30px] leading-[1.12] font-semibold tracking-[-0.034em] text-[var(--text-primary)] sm:text-[42px]"
             >
-              <div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="komz-step-num font-mono text-[26px] leading-none font-bold tracking-[-0.03em]">
+              {t(locale, 'aboutPage.story.title')}
+            </h2>
+            <p className="mt-3 text-[16.5px] leading-[1.6] text-[var(--text-secondary)] sm:text-[18px]">
+              {t(locale, 'aboutPage.story.subtitle')}
+            </p>
+          </div>
+
+          <ol className="mt-10 divide-y divide-[var(--border)] border-y border-[var(--border)]">
+            {storySteps.map((step, idx) => (
+              <li
+                key={step.id}
+                data-story-step={step.id}
+                data-reveal=""
+                data-reveal-delay={String(idx + 1)}
+                className="grid grid-cols-1 gap-3 py-8 sm:grid-cols-[56px_minmax(0,1fr)] sm:gap-6 sm:py-9"
+              >
+                <div className="flex items-baseline gap-3 sm:block">
+                  <span className="komz-step-num font-mono text-[22px] leading-none font-bold tracking-[-0.03em] sm:text-[26px]">
                     {step.number}
                   </span>
-                  <span className="rounded-full bg-[var(--surface-variant)] px-3 py-1 text-[11.5px] font-semibold text-[var(--text-secondary)]">
+                  <span className="text-[11.5px] font-semibold tracking-[0.04em] text-[var(--text-secondary)] uppercase sm:hidden">
                     {step.eyebrow}
                   </span>
                 </div>
 
-                <div
-                  aria-hidden="true"
-                  className={`mt-4 h-1 w-10 rounded-full ${step.accentClass}`}
-                />
+                <div>
+                  <p className="hidden text-[11.5px] font-semibold tracking-[0.04em] text-[var(--signature)] uppercase sm:block">
+                    {step.eyebrow}
+                  </p>
+                  <h3 className="text-[21px] leading-[1.24] font-semibold tracking-[-0.024em] text-[var(--text-primary)] sm:mt-1.5 sm:text-[24px]">
+                    {step.title}
+                  </h3>
+                  <p className="mt-3 text-[17.5px] leading-[1.72] text-[var(--text-secondary)] sm:text-[19px]">
+                    {step.body}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
 
-                <h3 className="mt-5 text-[21px] leading-[1.24] font-semibold tracking-[-0.024em] text-[var(--text-primary)]">
-                  {step.title}
-                </h3>
-                <p className="mt-3 text-[15px] leading-[1.65] text-[var(--text-secondary)]">
-                  {step.body}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ol>
+          {/* Manifesto pull-quote */}
+          <blockquote
+            data-reveal=""
+            data-manifesto=""
+            className="mt-10 border-l-3 border-[var(--signature)] pl-5 text-[20px] leading-[1.45] font-semibold tracking-[-0.022em] text-[var(--text-primary)] sm:pl-7 sm:text-[24px]"
+          >
+            {t(locale, 'aboutPage.manifesto')}
+          </blockquote>
+        </div>
       </section>
 
       {/* 3 Concrete commitments */}
       <section
         aria-labelledby="about-commitments-heading"
-        className="mx-auto max-w-[1060px] px-5 py-10 sm:px-6 sm:py-16"
+        className="mx-auto max-w-[1060px] px-5 py-10 sm:px-6 sm:py-14"
       >
-        <div data-reveal="" className="max-w-[680px]">
+        <div data-reveal="" className="max-w-[660px]">
           <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
             {t(locale, 'aboutPage.commitments.eyebrow')}
           </p>
@@ -334,9 +321,9 @@ export function AboutPage({
       {/* 4 Ecosystem cards */}
       <section
         aria-labelledby="about-ecosystem-heading"
-        className="mx-auto max-w-[1060px] px-5 py-10 sm:px-6 sm:py-16"
+        className="mx-auto max-w-[1060px] px-5 pt-10 pb-14 sm:px-6 sm:pt-14 sm:pb-16"
       >
-        <div data-reveal="" className="max-w-[680px]">
+        <div data-reveal="" className="max-w-[660px]">
           <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
             {t(locale, 'aboutPage.eco.eyebrow')}
           </p>
@@ -401,62 +388,6 @@ export function AboutPage({
               </div>
             </article>
           ))}
-        </div>
-      </section>
-
-      {/* Soft closing call-to-action */}
-      <section className="mx-auto max-w-[1060px] px-5 pt-4 pb-12 sm:px-6 sm:pb-16">
-        <div
-          data-reveal=""
-          className="komz-frame-ocean komz-grain overflow-hidden rounded-[30px] p-7 text-white shadow-[var(--shadow-md)] sm:p-10"
-        >
-          <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-[560px]">
-              <h2 className="text-[26px] leading-[1.15] font-semibold tracking-[-0.03em] text-white sm:text-[34px]">
-                {t(locale, 'aboutPage.cta.title')}
-              </h2>
-              <p className="mt-2.5 text-[15.5px] leading-[1.6] text-white/88">
-                {t(locale, 'aboutPage.cta.body')}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <a
-                href={downloadHref}
-                onClick={handleInternalClick(downloadHref)}
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[14px] font-semibold text-[#0A0A0B] shadow-[var(--shadow-sm)] transition-transform hover:bg-[#F5F5F7] active:scale-[0.98]"
-              >
-                <DownloadIcon className="h-4 w-4" />
-                <span>{t(locale, 'aboutPage.cta.download')}</span>
-              </a>
-              <a
-                href={modelsHref}
-                onClick={handleInternalClick(modelsHref)}
-                className="glass-btn inline-flex min-h-[46px] items-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-semibold"
-              >
-                <span>{t(locale, 'aboutPage.cta.models')}</span>
-                <ArrowRightIcon className="h-4 w-4" />
-              </a>
-              <a
-                href={LINKS.selaou}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="glass-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-full px-4 py-2.5 text-[14px] font-medium"
-              >
-                <span>{t(locale, 'aboutPage.cta.selaou')}</span>
-                <ArrowUpRightIcon className="h-3.5 w-3.5" />
-              </a>
-              <a
-                href={LINKS.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="glass-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-full px-4 py-2.5 text-[14px] font-medium"
-              >
-                <GitHubIcon className="h-4 w-4" />
-                <span>GitHub</span>
-              </a>
-            </div>
-          </div>
         </div>
       </section>
     </div>

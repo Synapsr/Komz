@@ -289,22 +289,10 @@ function requireModel(id: string): CatalogModel {
   return found;
 }
 
-function requireTier(id: CatalogTier['id']): CatalogTier {
-  const found = MODELS_CATALOG.tiers.find((tier) => tier.id === id);
-  if (!found) {
-    throw new Error(`Missing tier "${id}" in models-catalog.json`);
-  }
-  return found;
-}
-
 const baseline = MODELS_CATALOG.reference_baseline;
 const miniV4 = requireModel('komz-mini-v4');
 const proV4 = requireModel('komz-pro-v4');
 const maxV4 = requireModel('komz-max-v4');
-
-const miniTier = requireTier('mini');
-const proTier = requireTier('pro');
-const maxTier = requireTier('max');
 
 const miniCpuSpeed = miniV4.speed_cpu_sherpa_x ?? 0;
 const miniGpuSpeed = miniV4.speed_gpu_bf16_x ?? 0;
@@ -508,7 +496,7 @@ export interface LineupModelSpec {
   params: string;
   status: CatalogModel['status'];
   featured: boolean;
-  formats: readonly string[];
+  formats: Record<Locale, readonly string[]>;
   huggingfaceUrl?: string;
   kpis: readonly {
     id: string;
@@ -524,7 +512,11 @@ export const LINEUP_SPECS: Record<'mini' | 'pro' | 'max', LineupModelSpec> = {
     params: `${miniV4.params_m}M`,
     status: miniV4.status,
     featured: miniV4.recommended,
-    formats: miniTier.formats,
+    formats: {
+      fr: ['Mobile & ordinateur', '100 % local', 'Apache-2.0'],
+      br: ['Hezoug & urzhiataer', '100 % lec’hel', 'Apache-2.0'],
+      en: ['Mobile & desktop', '100% local', 'Apache-2.0'],
+    },
     huggingfaceUrl: miniV4.huggingface_url,
     kpis: [
       { id: 'size', value: CATALOG_METRICS.miniSize },
@@ -539,7 +531,11 @@ export const LINEUP_SPECS: Record<'mini' | 'pro' | 'max', LineupModelSpec> = {
     params: `${proV4.params_m}M`,
     status: proV4.status,
     featured: false,
-    formats: proTier.formats,
+    formats: {
+      fr: ['Ordinateur & studio', '100 % local', 'Apache-2.0'],
+      br: ['Urzhiataer & studio', '100 % lec’hel', 'Apache-2.0'],
+      en: ['Desktop & studio', '100% local', 'Apache-2.0'],
+    },
     huggingfaceUrl: proV4.huggingface_url,
     kpis: [
       { id: 'size', value: CATALOG_METRICS.proSize },
@@ -554,7 +550,11 @@ export const LINEUP_SPECS: Record<'mini' | 'pro' | 'max', LineupModelSpec> = {
     params: `${maxV4.params_m}M`,
     status: maxV4.status,
     featured: false,
-    formats: maxTier.formats,
+    formats: {
+      fr: ['Serveur GPU', 'faster-whisper', 'Apache-2.0'],
+      br: ['Dafariad GPU', 'faster-whisper', 'Apache-2.0'],
+      en: ['GPU server', 'faster-whisper', 'Apache-2.0'],
+    },
     huggingfaceUrl: maxV4.huggingface_url,
     kpis: [
       { id: 'int8', value: CATALOG_METRICS.maxSizeInt8 },
@@ -941,9 +941,9 @@ export const TTS_LINEUP_SPECS: Record<'max' | 'mini', TtsCardSpec> = {
     huggingfaceRepo: TTS_MAX_V1.huggingface_repo,
     huggingfaceUrl: TTS_MAX_V1.huggingface_url,
     formats: {
-      fr: ['24 kHz · 12 Hz codec', 'Full SFT + Diamond Polish', 'Apache-2.0'],
-      br: ['24 kHz · 12 Hz codec', 'Full SFT + Diamond Polish', 'Apache-2.0'],
-      en: ['24 kHz · 12 Hz codec', 'Full SFT + Diamond Polish', 'Apache-2.0'],
+      fr: ['24 kHz studio', 'Clonage 3 s', '5 dialectes', 'Apache-2.0'],
+      br: ['24 kHz studio', 'Klonañ 3 s', '5 rannyezh', 'Apache-2.0'],
+      en: ['24 kHz studio', '3 s cloning', '5 dialects', 'Apache-2.0'],
     },
     kpis: [
       {
@@ -970,9 +970,9 @@ export const TTS_LINEUP_SPECS: Record<'max' | 'mini', TtsCardSpec> = {
     huggingfaceRepo: TTS_MINI_V1.huggingface_repo,
     huggingfaceUrl: TTS_MINI_V1.huggingface_url,
     formats: {
-      fr: ['FlowLM 6 couches', 'Mimi 24 kHz VAE', '418 Mo', 'CC-BY-4.0'],
-      br: ['FlowLM 6 gwiskad', 'Mimi 24 kHz VAE', '418 Mo', 'CC-BY-4.0'],
-      en: ['6-Layer FlowLM', 'Mimi 24 kHz VAE', '418 MB', 'CC-BY-4.0'],
+      fr: ['24 kHz', '418 Mo', 'Temps réel CPU', 'CC-BY-4.0'],
+      br: ['24 kHz', '418 Mo', 'Amzer wirion CPU', 'CC-BY-4.0'],
+      en: ['24 kHz', '418 MB', 'Real-time CPU', 'CC-BY-4.0'],
     },
     kpis: [
       {
@@ -1099,9 +1099,9 @@ export const TROER_LINEUP_SPECS: Record<'max' | 'mini', TroerCardSpec> = {
     huggingfaceRepo: TROER_MAX_V3.huggingface_repo,
     huggingfaceUrl: TROER_MAX_V3.huggingface_url,
     formats: {
-      fr: ['PEFT LoRA (588 Mo)', 'transformers', 'vLLM', '100 % local', 'gemma'],
-      br: ['PEFT LoRA (588 Mo)', 'transformers', 'vLLM', '100 % lec’hel', 'gemma'],
-      en: ['PEFT LoRA (588 MB)', 'transformers', 'vLLM', '100% local', 'gemma'],
+      fr: ['588 Mo', '100 % local', 'Breton & Gallo', 'Gemma'],
+      br: ['588 Mo', '100 % lec’hel', 'Brezhoneg & Gallo', 'Gemma'],
+      en: ['588 MB', '100% local', 'Breton & Gallo', 'Gemma'],
     },
     kpis: [
       {
@@ -1128,9 +1128,9 @@ export const TROER_LINEUP_SPECS: Record<'max' | 'mini', TroerCardSpec> = {
     huggingfaceRepo: TROER_MINI_V2.huggingface_repo,
     huggingfaceUrl: TROER_MINI_V2.huggingface_url,
     formats: {
-      fr: ['M2M-100 484M', '975 Mo', '0,04 s CPU', 'MIT'],
-      br: ['M2M-100 484M', '975 Mo', '0,04 s CPU', 'MIT'],
-      en: ['M2M-100 484M', '975 MB', '0.04 s CPU', 'MIT'],
+      fr: ['975 Mo', '0,04 s local', 'Breton & Gallo', 'MIT'],
+      br: ['975 Mo', '0,04 s lec’hel', 'Brezhoneg & Gallo', 'MIT'],
+      en: ['975 MB', '0.04 s local', 'Breton & Gallo', 'MIT'],
     },
     kpis: [
       {

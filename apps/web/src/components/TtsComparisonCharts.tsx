@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatChartNumber, formatChartPercent } from '../data/benchmarksComparison';
+import { formatChartNumber } from '../data/benchmarksComparison';
 import { MODELS_CATALOG, TTS_MAX_V1, TTS_MINI_V1 } from '../data/modelsData';
 import { t, type Locale, type TranslationKey } from '../i18n/translations';
 import { ArrowUpRightIcon } from './Icons';
@@ -8,15 +8,16 @@ export interface TtsComparisonChartsProps {
   locale: Locale;
 }
 
-type TtsChartTab = 'composite' | 'wer' | 'cloning';
+type TtsChartTab = 'composite' | 'speed';
 
 interface TtsBarEntry {
   id: string;
   name: string;
-  shortName: string;
   isOurs: boolean;
   value: number;
+  widthPct: number;
   displayValue: string;
+  badge?: string;
   detail: string;
   huggingfaceUrl?: string;
 }
@@ -27,37 +28,59 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
 
   const tabs: ReadonlyArray<{ id: TtsChartTab; labelKey: TranslationKey }> = [
     { id: 'composite', labelKey: 'models.tts.compare.tab.composite' },
-    { id: 'wer', labelKey: 'models.tts.compare.tab.wer' },
-    { id: 'cloning', labelKey: 'models.tts.compare.tab.cloning' },
+    { id: 'speed', labelKey: 'models.tts.compare.tab.speed' },
   ];
 
+  const baselineComposite = MODELS_CATALOG.tts_benchmark_suite.baseline.composite_score;
+  const maxIcl = TTS_MAX_V1.benchmarks.composite_icl!;
+  const maxXvec = TTS_MAX_V1.benchmarks.composite_xvector!;
+  const miniComp = TTS_MINI_V1.benchmarks.composite!;
+
+  const formatDelta = (val: number) =>
+    `+${formatChartNumber(val - baselineComposite, locale, 1)} pts`;
+
+  // 100% proportional bars on the 0–100 composite quality scale
   const compositeEntries: readonly TtsBarEntry[] = [
     {
       id: 'komz-tts-max-v1-icl',
-      name: 'Komz-TTS Max v1 (ICL 3–8 s)',
-      shortName: 'Max v1 (ICL)',
+      name:
+        locale === 'en'
+          ? 'Komz-TTS Max v1 (3 s voice cloning)'
+          : locale === 'br'
+            ? 'Komz-TTS Max v1 (klonañ 3 s)'
+            : 'Komz-TTS Max v1 (clonage 3 s)',
       isOurs: true,
-      value: TTS_MAX_V1.benchmarks.composite_icl!,
-      displayValue: `${formatChartNumber(TTS_MAX_V1.benchmarks.composite_icl!, locale, 1)} / 100`,
+      value: maxIcl,
+      widthPct: maxIcl,
+      displayValue: `${formatChartNumber(maxIcl, locale, 1)} / 100`,
+      badge: formatDelta(maxIcl),
       detail:
         locale === 'en'
-          ? 'Studio 24 kHz · +17.1 pts vs baseline · Apache-2.0'
+          ? 'Studio 24 kHz · 5 dialects · Apache-2.0'
           : locale === 'br'
-            ? 'Studio 24 kHz · +17,1 poent vs dave · Apache-2.0'
-            : 'Studio 24 kHz · +17,1 pts vs base · Apache-2.0',
+            ? 'Studio 24 kHz · 5 rannyezh · Apache-2.0'
+            : 'Studio 24 kHz · 5 dialectes · Apache-2.0',
       huggingfaceUrl: TTS_MAX_V1.huggingface_url,
     },
     {
       id: 'komz-tts-max-v1-xvec',
-      name: 'Komz-TTS Max v1 (x-vector)',
-      shortName: 'Max v1 (x-vec)',
+      name:
+        locale === 'en'
+          ? 'Komz-TTS Max v1 (direct voice)'
+          : locale === 'br'
+            ? 'Komz-TTS Max v1 (mouezh eeun)'
+            : 'Komz-TTS Max v1 (voix directe)',
       isOurs: true,
-      value: TTS_MAX_V1.benchmarks.composite_xvector!,
-      displayValue: `${formatChartNumber(TTS_MAX_V1.benchmarks.composite_xvector!, locale, 1)} / 100`,
+      value: maxXvec,
+      widthPct: maxXvec,
+      displayValue: `${formatChartNumber(maxXvec, locale, 1)} / 100`,
+      badge: formatDelta(maxXvec),
       detail:
         locale === 'en'
-          ? `Studio 24 kHz · ${formatChartPercent(TTS_MAX_V1.benchmarks.wer_xvector!, locale, 2)} WER / ${formatChartPercent(TTS_MAX_V1.benchmarks.cer_xvector!, locale, 2)} CER`
-          : `Studio 24 kHz · ${formatChartPercent(TTS_MAX_V1.benchmarks.wer_xvector!, locale, 2)} WER / ${formatChartPercent(TTS_MAX_V1.benchmarks.cer_xvector!, locale, 2)} CER`,
+          ? 'Studio 24 kHz · high pronunciation fidelity'
+          : locale === 'br'
+            ? 'Studio 24 kHz · distagadur feal'
+            : 'Studio 24 kHz · prononciation haute fidélité',
       huggingfaceUrl: TTS_MAX_V1.huggingface_url,
     },
     {
@@ -66,133 +89,91 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
         locale === 'en'
           ? 'Komz-TTS Mini v1 (418 MB CPU)'
           : 'Komz-TTS Mini v1 (418 Mo CPU)',
-      shortName: 'Mini v1 (CPU)',
       isOurs: true,
-      value: TTS_MINI_V1.benchmarks.composite!,
-      displayValue: `${formatChartNumber(TTS_MINI_V1.benchmarks.composite!, locale, 1)} / 100`,
+      value: miniComp,
+      widthPct: miniComp,
+      displayValue: `${formatChartNumber(miniComp, locale, 1)} / 100`,
+      badge: formatDelta(miniComp),
       detail:
         locale === 'en'
-          ? '418 MB · 2.15× RT CPU · 96× RT GPU · CC-BY-4.0'
-          : '418 Mo · 2,15× RT CPU · 96× RT GPU · CC-BY-4.0',
+          ? '418 MB · 2.15× real-time without GPU · CC-BY-4.0'
+          : locale === 'br'
+            ? '418 Mo · 2,15× amzer wirion hep GPU · CC-BY-4.0'
+            : '418 Mo · 2,15× temps réel sans GPU · CC-BY-4.0',
       huggingfaceUrl: TTS_MINI_V1.huggingface_url,
     },
     {
       id: 'tts-baseline',
-      name: MODELS_CATALOG.tts_benchmark_suite.baseline.name,
-      shortName: 'Base sans SFT',
-      isOurs: false,
-      value: MODELS_CATALOG.tts_benchmark_suite.baseline.composite_score,
-      displayValue: `${formatChartNumber(MODELS_CATALOG.tts_benchmark_suite.baseline.composite_score, locale, 1)} / 100`,
-      detail:
+      name:
         locale === 'en'
-          ? 'Qwen3-TTS 1.7B Base without Breton fine-tuning'
+          ? 'Base model without Breton training'
           : locale === 'br'
-            ? 'Qwen3-TTS 1.7B Base hep gourdonadur brezhoneg'
-            : 'Qwen3-TTS 1.7B Base sans entraînement breton',
+            ? 'Patrom diazez hep brezhoneg'
+            : 'Modèle de base sans entraînement breton',
+      isOurs: false,
+      value: baselineComposite,
+      widthPct: baselineComposite,
+      displayValue: `${formatChartNumber(baselineComposite, locale, 1)} / 100`,
+      detail: MODELS_CATALOG.tts_benchmark_suite.baseline.name,
     },
   ];
 
-  const werEntries: readonly TtsBarEntry[] = [
+  // Transparent proportional real-time CPU speed comparison (exact ratio to 2.15x RT)
+  const miniCpuRt = TTS_MINI_V1.speed_cpu_4c_x!;
+  const speedEntries: readonly TtsBarEntry[] = [
     {
-      id: 'komz-tts-max-v1-xvec',
-      name: 'Komz-TTS Max v1 (x-vector)',
-      shortName: 'Max v1 (x-vec)',
+      id: 'komz-tts-mini-cpu',
+      name:
+        locale === 'en'
+          ? 'Komz-TTS Mini v1 (4-core CPU, 418 MB)'
+          : locale === 'br'
+            ? 'Komz-TTS Mini v1 (CPU 4 c’halon, 418 Mo)'
+            : 'Komz-TTS Mini v1 (CPU 4 cœurs, 418 Mo)',
       isOurs: true,
-      value: TTS_MAX_V1.benchmarks.wer_xvector!,
-      displayValue: `${formatChartPercent(TTS_MAX_V1.benchmarks.wer_xvector!, locale, 2)} WER`,
+      value: miniCpuRt,
+      widthPct: 100,
+      displayValue: `${formatChartNumber(miniCpuRt, locale, 2)}× RT`,
+      badge:
+        locale === 'en'
+          ? '2.15× faster than real-time'
+          : locale === 'br'
+            ? '2,15× buanoc’h eget an amzer wirion'
+            : '2,15× plus rapide que le temps réel',
       detail:
         locale === 'en'
-          ? `CER ${formatChartPercent(TTS_MAX_V1.benchmarks.cer_xvector!, locale, 2)} · 5 KLTG dialects`
+          ? 'Generates 10 s of 24 kHz Breton audio in 4.6 s without GPU.'
           : locale === 'br'
-            ? `CER ${formatChartPercent(TTS_MAX_V1.benchmarks.cer_xvector!, locale, 2)} · 5 rannyezh KLTG`
-            : `CER ${formatChartPercent(TTS_MAX_V1.benchmarks.cer_xvector!, locale, 2)} · 5 dialectes KLTG`,
-      huggingfaceUrl: TTS_MAX_V1.huggingface_url,
-    },
-    {
-      id: 'komz-tts-max-v1-icl',
-      name: 'Komz-TTS Max v1 (ICL 3–8 s)',
-      shortName: 'Max v1 (ICL)',
-      isOurs: true,
-      value: TTS_MAX_V1.benchmarks.wer_icl!,
-      displayValue: `${formatChartPercent(TTS_MAX_V1.benchmarks.wer_icl!, locale, 2)} WER`,
-      detail:
-        locale === 'en'
-          ? `CER ${formatChartPercent(TTS_MAX_V1.benchmarks.cer_icl!, locale, 2)} · 3–8 s cloning`
-          : locale === 'br'
-            ? `CER ${formatChartPercent(TTS_MAX_V1.benchmarks.cer_icl!, locale, 2)} · Klonañ 3–8 s`
-            : `CER ${formatChartPercent(TTS_MAX_V1.benchmarks.cer_icl!, locale, 2)} · Clonage 3–8 s`,
-      huggingfaceUrl: TTS_MAX_V1.huggingface_url,
-    },
-    {
-      id: 'komz-tts-mini-v1',
-      name: 'Komz-TTS Mini v1 (CPU)',
-      shortName: 'Mini v1 (CPU)',
-      isOurs: true,
-      value: TTS_MINI_V1.benchmarks.wer!,
-      displayValue: `${formatChartPercent(TTS_MINI_V1.benchmarks.wer!, locale, 2)} WER`,
-      detail: `CER ${formatChartPercent(TTS_MINI_V1.benchmarks.cer!, locale, 2)} · Standard news ${formatChartPercent(TTS_MINI_V1.benchmarks.wer_standard_news!, locale, 2)}`,
+            ? 'Krouiñ a ra 10 s a glevet 24 kHz e 4,6 s hep GPU.'
+            : 'Génère 10 s de voix bretonne 24 kHz en 4,6 s sans carte graphique.',
       huggingfaceUrl: TTS_MINI_V1.huggingface_url,
     },
-  ];
-
-  const cloningCards = [
     {
-      id: 'secs-max',
-      label: t(locale, 'models.tts.compare.cloning.secsMax'),
-      value: formatChartNumber(TTS_MAX_V1.benchmarks.secs_wespeaker, locale, 3),
-      pct: Math.round(TTS_MAX_V1.benchmarks.secs_wespeaker * 100),
-      sub: 'Komz-TTS Max v1 · WeSpeaker SECS (3 s FR → BR)',
-    },
-    {
-      id: 'dnsmos-max',
-      label: t(locale, 'models.tts.compare.cloning.dnsmosMax'),
-      value: `${formatChartNumber(TTS_MAX_V1.benchmarks.dnsmos_ovrl, locale, 2)} / ${formatChartNumber(TTS_MAX_V1.benchmarks.dnsmos_bak, locale, 2)}`,
-      pct: Math.round((TTS_MAX_V1.benchmarks.dnsmos_ovrl / 5) * 100),
-      sub: 'Komz-TTS Max v1 · DNSMOS OVRL / BAK (24 kHz)',
-    },
-    {
-      id: 'secs-mini',
-      label: t(locale, 'models.tts.compare.cloning.secsMini'),
-      value: formatChartNumber(TTS_MINI_V1.benchmarks.secs_wespeaker, locale, 3),
-      pct: Math.round(TTS_MINI_V1.benchmarks.secs_wespeaker * 100),
-      sub:
+      id: 'realtime-threshold',
+      name: t(locale, 'models.tts.compare.realtimeThreshold'),
+      isOurs: false,
+      value: 1,
+      widthPct: Number(((1 / miniCpuRt) * 100).toFixed(1)),
+      displayValue: locale === 'en' ? '1.00× RT' : '1,00× RT',
+      detail:
         locale === 'en'
-          ? 'Komz-TTS Mini v1 · 418 MB · 98% stable rhythm'
+          ? 'Minimum pace required to stream voice live without pauses.'
           : locale === 'br'
-            ? 'Komz-TTS Mini v1 · 418 Mo · 98 % lusk stabil'
-            : 'Komz-TTS Mini v1 · 418 Mo · 98 % rythme stable',
-    },
-    {
-      id: 'speed-mini',
-      label: t(locale, 'models.tts.compare.cloning.speedMini'),
-      value: `${formatChartNumber(TTS_MINI_V1.speed_cpu_4c_x!, locale, 2)}× CPU · ${formatChartNumber(TTS_MINI_V1.speed_gpu_rtx5080_x!, locale, 0)}× GPU`,
-      pct: 92,
-      sub:
-        locale === 'en'
-          ? 'Real-time without GPU on 4-core CPU (RTF 0.46)'
-          : locale === 'br'
-            ? 'Amzer wirion hep GPU war ur CPU 4 c’halon (RTF 0,46)'
-            : 'Temps réel sans GPU sur CPU 4 cœurs (RTF 0,46)',
+            ? 'Tizh bihanañ ret evit skignañ ar vouezh war-eeun hep paouez.'
+            : 'Rythme minimal pour lire une voix en direct sans coupure.',
     },
   ];
 
-  const activeEntries = activeTab === 'wer' ? werEntries : compositeEntries;
-  const maxVal = activeTab === 'wer' ? 25 : 100;
+  const activeEntries = activeTab === 'speed' ? speedEntries : compositeEntries;
   const selectedEntry =
     activeEntries.find((entry) => entry.id === selectedId) ?? activeEntries[0];
-
-  const directionLabel =
-    activeTab === 'wer'
-      ? t(locale, 'models.compare.lowerBetter')
-      : t(locale, 'models.compare.higherBetter');
 
   return (
     <div
       data-tts-comparison-module=""
-      className="mt-6 rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-8"
+      className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-8"
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-[620px]">
+        <div className="max-w-[600px]">
           <h3 className="text-[20px] leading-[1.2] font-semibold tracking-[-0.024em] text-[var(--text-primary)] sm:text-[24px]">
             {t(locale, 'models.tts.compare.title')}
           </h3>
@@ -213,7 +194,7 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
         </div>
       </div>
 
-      {/* Tab bar */}
+      {/* 2 clean tabs */}
       <div className="mt-6 flex flex-col gap-3 border-b border-[var(--border)] pb-4">
         <div
           role="tablist"
@@ -242,98 +223,113 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center rounded-full bg-[#fef0e2] px-3 py-1 text-[11.5px] font-semibold text-[#9a4612] dark:bg-[#382315] dark:text-[#fbd093]">
+          <span className="inline-flex items-center rounded-full bg-[#fef0e2] px-3 py-1 text-[11.5px] font-semibold text-[#8a3c0c] dark:bg-[#382315] dark:text-[#fbd093]">
             {t(locale, `models.tts.compare.callout.${activeTab}`)}
           </span>
           <span className="text-[11.5px] font-medium text-[var(--text-secondary)]">
-            {directionLabel}
+            {t(locale, 'models.compare.higherBetter')}
           </span>
         </div>
       </div>
 
-      {/* Chart body */}
-      <div className="mt-6">
-        {activeTab === 'cloning' ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {cloningCards.map((card) => (
-              <div
-                key={card.id}
-                className="rounded-[20px] bg-[var(--surface-variant)] p-4 sm:p-5"
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[13.5px] font-semibold text-[var(--text-primary)]">
-                    {card.label}
-                  </span>
-                  <span className="komz-stat-sunset text-[16px] font-semibold tabular-nums">
-                    {card.value}
-                  </span>
-                </div>
-                <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg)]">
-                  <div
-                    className="komz-bar-expand komz-frame-sunset h-full rounded-full"
-                    style={{ width: `${card.pct}%` }}
-                  />
-                </div>
-                <p className="mt-2 text-[12px] text-[var(--text-secondary)]">{card.sub}</p>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {activeEntries.map((entry) => {
-              const isSelected = entry.id === selectedEntry.id;
-              const widthPct = Math.max(8, Math.min(100, (entry.value / maxVal) * 100));
+      {/* Proportional horizontal bars */}
+      <div className="mt-5 space-y-2.5">
+        {activeEntries.map((entry) => {
+          const isSelected = entry.id === selectedEntry.id;
+          const widthPct = Math.max(0, Math.min(100, entry.widthPct));
 
-              return (
-                <button
-                  key={entry.id}
-                  type="button"
-                  data-tts-bar={entry.id}
-                  onMouseEnter={() => setSelectedId(entry.id)}
-                  onClick={() => setSelectedId(entry.id)}
-                  aria-pressed={isSelected}
-                  className={`block w-full cursor-pointer rounded-[18px] p-4 text-left transition-all ${
-                    isSelected
-                      ? 'bg-[var(--surface-variant)] ring-1 ring-[#e28336]/70'
-                      : 'bg-[var(--surface-variant)]/55 hover:bg-[var(--surface-variant)]'
+          return (
+            <button
+              key={entry.id}
+              type="button"
+              data-tts-bar={entry.id}
+              data-bar-pct={widthPct.toFixed(1)}
+              onMouseEnter={() => setSelectedId(entry.id)}
+              onClick={() => setSelectedId(entry.id)}
+              aria-pressed={isSelected}
+              className={`block w-full cursor-pointer rounded-[18px] p-4 text-left transition-all ${
+                isSelected
+                  ? 'bg-[var(--surface-variant)] ring-1 ring-[#b44c12]/60 dark:ring-[#fb923c]/60'
+                  : 'bg-[var(--surface-variant)]/50 hover:bg-[var(--surface-variant)]'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`text-[14px] ${
+                      entry.isOurs
+                        ? 'font-semibold text-[var(--text-primary)]'
+                        : 'font-medium text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {entry.name}
+                  </span>
+                  {entry.badge && (
+                    <span className="rounded-full bg-[var(--bg)] px-2 py-0.5 text-[10.5px] font-semibold text-[#9a3e0d] ring-1 ring-[#9a3e0d]/25 dark:text-[#fdba74] dark:ring-[#fdba74]/30">
+                      {entry.badge}
+                    </span>
+                  )}
+                </div>
+                <span
+                  className={`text-[14px] font-semibold tabular-nums ${
+                    entry.isOurs ? 'komz-stat-sunset' : 'text-[var(--text-secondary)]'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span
-                      className={`text-[14px] ${
-                        entry.isOurs
-                          ? 'font-semibold text-[var(--text-primary)]'
-                          : 'font-medium text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      {entry.name}
-                    </span>
-                    <span
-                      className={`text-[14.5px] font-semibold tabular-nums ${
-                        entry.isOurs ? 'komz-stat-sunset' : 'text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      {entry.displayValue}
-                    </span>
-                  </div>
-                  <div className="mt-2.5 h-3 w-full overflow-hidden rounded-full bg-[var(--bg)]">
-                    <div
-                      className={`komz-bar-expand h-full rounded-full ${
-                        entry.isOurs ? 'komz-frame-sunset' : 'bg-[var(--text-secondary)]/35'
-                      }`}
-                      style={{ width: `${widthPct}%` }}
-                    />
-                  </div>
-                  <p className="mt-1.5 text-[12px] text-[var(--text-secondary)]">{entry.detail}</p>
-                </button>
-              );
-            })}
-          </div>
-        )}
+                  {entry.displayValue}
+                </span>
+              </div>
+              <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg)]">
+                <div
+                  className={`komz-bar-expand h-full rounded-full ${
+                    entry.isOurs ? 'komz-frame-sunset' : 'bg-[var(--text-secondary)]/35'
+                  }`}
+                  style={{ width: `${widthPct.toFixed(1)}%` }}
+                />
+              </div>
+              <p className="mt-1.5 text-[12px] text-[var(--text-secondary)]">{entry.detail}</p>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Selected variant quick link */}
-      {selectedEntry.huggingfaceUrl && activeTab !== 'cloning' && (
+      {/* Verified GPU & Studio callouts on speed tab (no fake bars) */}
+      {activeTab === 'speed' && (
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="rounded-[18px] bg-[var(--surface-variant)] p-4">
+            <p className="text-[11.5px] font-semibold text-[var(--text-secondary)] uppercase">
+              Komz-TTS Mini v1 · GPU
+            </p>
+            <p className="komz-stat-sunset mt-1 text-[24px] leading-none font-semibold tabular-nums">
+              {formatChartNumber(TTS_MINI_V1.speed_gpu_rtx5080_x!, locale, 0)}× RT
+            </p>
+            <p className="mt-1.5 text-[12px] text-[var(--text-secondary)]">
+              {locale === 'en'
+                ? 'Measured on RTX 5080 · 418 MB · 24 kHz audio.'
+                : locale === 'br'
+                  ? 'Muzuliet war RTX 5080 · 418 Mo · klevet 24 kHz.'
+                  : 'Mesuré sur RTX 5080 · 418 Mo · audio 24 kHz.'}
+            </p>
+          </div>
+          <div className="rounded-[18px] bg-[var(--surface-variant)] p-4">
+            <p className="text-[11.5px] font-semibold text-[var(--text-secondary)] uppercase">
+              Komz-TTS Max v1 · Studio
+            </p>
+            <p className="komz-stat-sunset mt-1 text-[24px] leading-none font-semibold tabular-nums">
+              24 kHz
+            </p>
+            <p className="mt-1.5 text-[12px] text-[var(--text-secondary)]">
+              {locale === 'en'
+                ? '3 s voice cloning (even from French) · 5 KLTG dialects · Apache-2.0.'
+                : locale === 'br'
+                  ? 'Klonañ mouezh e 3 s (zoken eus ar galleg) · 5 rannyezh KLTG · Apache-2.0.'
+                  : 'Clonage vocal en 3 s (même depuis le français) · 5 dialectes · Apache-2.0.'}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Quick HF link */}
+      {selectedEntry.huggingfaceUrl && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-[var(--surface-variant)] px-4 py-3 text-[13px]">
           <span className="font-medium text-[var(--text-secondary)]">
             <strong className="font-semibold text-[var(--text-primary)]">{selectedEntry.name}</strong>{' '}

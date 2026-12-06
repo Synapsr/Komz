@@ -10,22 +10,17 @@ import {
 import { LINKS, t, type Locale } from '../i18n/translations';
 import { getLocalizedPath, scrollToTarget, type AppRoute } from '../lib/router';
 import type { ThemeMode } from '../lib/theme';
-import { useReveal } from '../lib/useReveal';
 import {
   ArrowRightIcon,
   ArrowUpRightIcon,
   CheckIcon,
   CloudIcon,
   CopyIcon,
-  CpuIcon,
-  GlobeIcon,
   HeartCommunityIcon,
   KeyIcon,
   MailIcon,
   ServerIcon,
-  SpeakerWaveIcon,
   TerminalCodeIcon,
-  TranslateIcon,
 } from './Icons';
 import { SiteHeader } from './SiteHeader';
 import { SkySurface } from './SkySurface';
@@ -42,7 +37,12 @@ export interface CloudPageProps {
 
 type CodeTabId = 'curl' | 'python' | 'javascript';
 type AccessUsageType = 'open_source' | 'non_commercial' | 'commercial';
-type CloudModelChoice = 'komz-max-v4' | 'komz-mini-v4' | 'komz-pro-v4' | 'komz-tts-v1';
+type CloudModelChoice =
+  | 'komz-max-v4'
+  | 'komz-mini-v4'
+  | 'komz-pro-v4'
+  | 'komz-tts-v1'
+  | 'troer-v3';
 type SubmitState = 'idle' | 'submitting' | 'success' | 'error' | 'fallback';
 
 const CODE_TAB_IDS: readonly CodeTabId[] = ['curl', 'python', 'javascript'] as const;
@@ -205,8 +205,8 @@ export function CloudPage({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
 
-  const pageRef = useReveal<HTMLDivElement>([locale]);
   const formIdPrefix = useId();
+  const profileLegendId = `${formIdPrefix}-profile-legend`;
   const modelsHref = getLocalizedPath(locale, 'models');
   const requestHref = getLocalizedPath(locale, 'cloud', '#request-access');
   const activeCodeTabIndex = CODE_TAB_IDS.indexOf(activeCodeTab);
@@ -417,66 +417,51 @@ export function CloudPage({
     },
   ];
 
-  const sttCloudModels = [
+  const cloudModelRows = [
     {
       id: LINEUP_SPECS.max.catalogId,
       name: LINEUP_SPECS.max.name,
-      icon: ServerIcon,
-      featured: true,
-      tag: t(locale, 'cloud.models.max.tag'),
-      summary: t(locale, 'cloud.models.max.summary'),
-      metrics: [
-        t(locale, 'cloud.models.max.m1', { gpuSpeed: CATALOG_METRICS.maxGpuFp16Speed[locale] }),
-        t(locale, 'cloud.models.max.m2', { selaouWer: CATALOG_METRICS.maxSelaouWer[locale] }),
-        t(locale, 'cloud.models.max.m3', { cv22Wer: CATALOG_METRICS.maxCv22Wer[locale] }),
-      ],
+      role: t(locale, 'cloud.models.max.tag'),
+      metric: `${CATALOG_METRICS.maxSelaouWer[locale]} · ${CATALOG_METRICS.maxGpuFp16Speed[locale]} GPU`,
+      status: t(locale, 'cloud.models.statusAvailable'),
+      isLive: true,
+      endpoint: LINEUP_SPECS.max.catalogId,
+      hfLinks: LINEUP_SPECS.max.huggingfaceUrl
+        ? [{ label: 'HF', href: LINEUP_SPECS.max.huggingfaceUrl }]
+        : [],
     },
     {
       id: LINEUP_SPECS.mini.catalogId,
       name: LINEUP_SPECS.mini.name,
-      icon: CpuIcon,
-      featured: false,
-      tag: t(locale, 'cloud.models.mini.tag'),
-      summary: t(locale, 'cloud.models.mini.summary'),
-      metrics: [
-        t(locale, 'cloud.models.mini.m1', { cpuSpeed: CATALOG_METRICS.miniCpuSpeed[locale] }),
-        t(locale, 'cloud.models.mini.m2', {
-          publicGoldWer: CATALOG_METRICS.miniPublicGoldWer[locale],
-        }),
-        t(locale, 'cloud.models.mini.m3'),
-      ],
+      role: t(locale, 'cloud.models.mini.tag'),
+      metric: `${CATALOG_METRICS.miniPublicGoldWer[locale]} · ${CATALOG_METRICS.miniCpuSpeed[locale]} CPU`,
+      status: t(locale, 'cloud.models.statusAvailable'),
+      isLive: true,
+      endpoint: LINEUP_SPECS.mini.catalogId,
+      hfLinks: LINEUP_SPECS.mini.huggingfaceUrl
+        ? [{ label: 'HF', href: LINEUP_SPECS.mini.huggingfaceUrl }]
+        : [],
     },
     {
       id: LINEUP_SPECS.pro.catalogId,
       name: LINEUP_SPECS.pro.name,
-      icon: GlobeIcon,
-      featured: false,
-      tag: t(locale, 'cloud.models.pro.tag'),
-      summary: t(locale, 'cloud.models.pro.summary'),
-      metrics: [
-        t(locale, 'cloud.models.pro.m1', {
-          selaouWer: CATALOG_METRICS.proSelaouWer[locale],
-          selaouCer: CATALOG_METRICS.proSelaouCer[locale],
-        }),
-        t(locale, 'cloud.models.pro.m2', { gpuSpeed: CATALOG_METRICS.proGpuSpeed[locale] }),
-        t(locale, 'cloud.models.pro.m3', { cpuSpeed: CATALOG_METRICS.proCpuSpeed[locale] }),
-      ],
+      role: t(locale, 'cloud.models.pro.tag'),
+      metric: `${CATALOG_METRICS.proSelaouWer[locale]} · ${CATALOG_METRICS.proGpuSpeed[locale]} GPU`,
+      status: t(locale, 'cloud.models.statusAvailable'),
+      isLive: true,
+      endpoint: LINEUP_SPECS.pro.catalogId,
+      hfLinks: LINEUP_SPECS.pro.huggingfaceUrl
+        ? [{ label: 'HF', href: LINEUP_SPECS.pro.huggingfaceUrl }]
+        : [],
     },
-  ];
-
-  const openWeightsSuiteCards = [
     {
       id: 'komz-tts-v1 · /v1/audio/speech',
       name: t(locale, 'cloud.models.tts.name'),
-      icon: SpeakerWaveIcon,
+      role: t(locale, 'cloud.models.tts.tag'),
+      metric: t(locale, 'cloud.models.tts.m1'),
       status: t(locale, 'cloud.models.statusOpenWeightsApiImminent'),
-      tag: t(locale, 'cloud.models.tts.tag'),
-      summary: t(locale, 'cloud.models.tts.summary'),
-      metrics: [
-        t(locale, 'cloud.models.tts.m1'),
-        t(locale, 'cloud.models.tts.m2'),
-        t(locale, 'cloud.models.tts.m3'),
-      ],
+      isLive: false,
+      endpoint: 'komz-tts-v1 · /v1/audio/speech',
       hfLinks: [
         { label: TTS_MAX_V1.name, href: TTS_MAX_V1.huggingface_url },
         { label: TTS_MINI_V1.name, href: TTS_MINI_V1.huggingface_url },
@@ -485,15 +470,11 @@ export function CloudPage({
     {
       id: 'troer-max-v3 · troer-mini-v2',
       name: t(locale, 'cloud.models.troer.name'),
-      icon: TranslateIcon,
+      role: t(locale, 'cloud.models.troer.tag'),
+      metric: t(locale, 'cloud.models.troer.m1'),
       status: t(locale, 'cloud.models.statusOpenWeights'),
-      tag: t(locale, 'cloud.models.troer.tag'),
-      summary: t(locale, 'cloud.models.troer.summary'),
-      metrics: [
-        t(locale, 'cloud.models.troer.m1'),
-        t(locale, 'cloud.models.troer.m2'),
-        t(locale, 'cloud.models.troer.m3'),
-      ],
+      isLive: false,
+      endpoint: 'troer-max-v3 · troer-mini-v2',
       hfLinks: [
         { label: TROER_MAX_V3.name, href: TROER_MAX_V3.huggingface_url },
         { label: TROER_MINI_V2.name, href: TROER_MINI_V2.huggingface_url },
@@ -512,10 +493,11 @@ export function CloudPage({
     { id: 'komz-mini-v4', label: LINEUP_SPECS.mini.name },
     { id: 'komz-pro-v4', label: LINEUP_SPECS.pro.name },
     { id: 'komz-tts-v1', label: t(locale, 'cloud.form.modelTts') },
+    { id: 'troer-v3', label: t(locale, 'cloud.form.modelTroer') },
   ];
 
   return (
-    <div ref={pageRef}>
+    <div data-cloud-page="">
       {/* Hero panel */}
       <section className="px-3 pt-3 sm:px-5 sm:pt-5 lg:px-7 lg:pt-6">
         <div className="relative mx-auto max-w-[1280px]">
@@ -594,7 +576,7 @@ export function CloudPage({
       <section
         id="offers"
         aria-labelledby="cloud-offers-heading"
-        className="mx-auto max-w-[1060px] px-5 pt-12 pb-10 sm:px-6 sm:pt-20 sm:pb-16"
+        className="mx-auto max-w-[1060px] scroll-mt-24 px-5 pt-12 pb-10 sm:px-6 sm:pt-20 sm:pb-16"
       >
         <div data-reveal="" className="max-w-[680px]">
           <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
@@ -753,14 +735,14 @@ export function CloudPage({
         </div>
       </section>
 
-      {/* Section 2: Models served on Cloud + Upcoming Breton TTS */}
+      {/* Section 2: Compact 5-row synthetic table of Cloud & Open-Weights models */}
       <section
         id="cloud-models"
         aria-labelledby="cloud-models-heading"
-        className="mx-auto max-w-[1060px] px-5 py-10 sm:px-6 sm:py-16"
+        className="mx-auto max-w-[1060px] scroll-mt-24 px-5 py-10 sm:px-6 sm:py-16"
       >
         <div data-reveal="" className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-[680px]">
+          <div className="max-w-[660px]">
             <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
               {t(locale, 'cloud.models.eyebrow')}
             </p>
@@ -785,142 +767,61 @@ export function CloudPage({
           </a>
         </div>
 
-        {/* Row 1: Live STT API models (3 columns on desktop) */}
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:mt-10 lg:grid-cols-3">
-          {sttCloudModels.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <article
-                key={item.id}
-                data-cloud-model={item.id}
-                data-reveal=""
-                data-reveal-delay={String(idx + 1)}
-                className={`komz-card-hover flex flex-col justify-between rounded-[26px] p-6 sm:p-7 ${
-                  item.featured
-                    ? 'bg-[var(--surface)] shadow-[var(--shadow-sm)] ring-1 ring-[var(--signature)]/45'
-                    : 'bg-[var(--surface-variant)]'
-                }`}
+        <div
+          data-reveal=""
+          data-cloud-models-table=""
+          className="mt-8 overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)]"
+        >
+          <ul className="divide-y divide-[var(--border)]">
+            {cloudModelRows.map((row) => (
+              <li
+                key={row.id}
+                data-cloud-model={row.id}
+                className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[var(--surface-variant)]/50 sm:px-6 md:flex-row md:items-center md:justify-between md:gap-4"
               >
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-[var(--signature)] shadow-[var(--shadow-sm)]">
-                      <Icon className="h-5 w-5" />
-                    </div>
-
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)]">
-                      <CheckIcon className="h-3 w-3 shrink-0 text-[var(--signature)]" />
-                      <span>{t(locale, 'cloud.models.statusAvailable')}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-[16px] font-semibold tracking-[-0.018em] text-[var(--text-primary)]">
+                      {row.name}
+                    </h3>
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        row.isLive
+                          ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]'
+                          : 'bg-[var(--surface-variant)] text-[var(--text-secondary)] ring-1 ring-[var(--border)]'
+                      }`}
+                    >
+                      {row.isLive && <CheckIcon className="h-3 w-3 shrink-0 text-[var(--signature)]" />}
+                      <span>{row.status}</span>
                     </span>
                   </div>
-
-                  <p className="mt-4 text-[12px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
-                    {item.tag}
+                  <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
+                    <span className="font-medium text-[var(--text-primary)]">{row.role}</span>
+                    {' · '}
+                    <span className="tabular-nums">{row.metric}</span>
                   </p>
-                  <h3 className="mt-1 text-[21px] leading-[1.24] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
-                    {item.name}
-                  </h3>
-                  <p className="mt-2.5 text-[14.5px] leading-[1.6] text-[var(--text-secondary)]">
-                    {item.summary}
-                  </p>
-
-                  <ul className="mt-4 space-y-2 text-[13.5px] leading-[1.5] text-[var(--text-primary)] tabular-nums">
-                    {item.metrics.map((metric) => (
-                      <li key={metric} className="flex items-start gap-2">
-                        <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--signature)]" />
-                        <span>{metric}</span>
-                      </li>
-                    ))}
-                  </ul>
                 </div>
 
-                <div className="mt-5 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-4">
-                  <span className="text-[11.5px] font-semibold tracking-[0.04em] text-[var(--text-secondary)] uppercase">
-                    {t(locale, 'cloud.models.modelIdLabel')}
-                  </span>
-                  <code className="rounded-full bg-[var(--bg)] px-3 py-1 font-mono text-[12px] font-semibold text-[var(--text-primary)] ring-1 ring-[var(--border)]">
-                    {item.id}
+                <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                  <code className="rounded-full bg-[var(--bg)] px-3 py-1 font-mono text-[11.5px] font-semibold text-[var(--text-primary)] ring-1 ring-[var(--border)]">
+                    {row.endpoint}
                   </code>
+                  {row.hfLinks.map((hf) => (
+                    <a
+                      key={hf.href}
+                      href={hf.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group inline-flex items-center gap-1 rounded-full bg-[var(--surface-variant)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--text-primary)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--surface-pressed)]"
+                    >
+                      <span>{hf.label}</span>
+                      <ArrowUpRightIcon className="h-3 w-3 text-[var(--signature)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </a>
+                  ))}
                 </div>
-              </article>
-            );
-          })}
-        </div>
-
-        {/* Row 2: Newly released open-weights families (Komz-TTS v1 + Troer #1) */}
-        <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
-          {openWeightsSuiteCards.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <article
-                key={item.id}
-                data-cloud-model={item.id}
-                data-reveal=""
-                data-reveal-delay={idx % 2 === 0 ? '1' : '2'}
-                className="komz-card-hover flex flex-col justify-between rounded-[26px] bg-[var(--surface)] p-6 shadow-[var(--shadow-sm)] ring-1 ring-[var(--signature)]/35 sm:p-7"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-[var(--signature)] shadow-[var(--shadow-sm)]">
-                      <Icon className="h-5 w-5" />
-                    </div>
-
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)]">
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 rounded-full bg-[var(--signature)]"
-                      />
-                      <span>{item.status}</span>
-                    </span>
-                  </div>
-
-                  <p className="mt-4 text-[12px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
-                    {item.tag}
-                  </p>
-                  <h3 className="mt-1 text-[21px] leading-[1.24] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
-                    {item.name}
-                  </h3>
-                  <p className="mt-2.5 text-[14.5px] leading-[1.6] text-[var(--text-secondary)]">
-                    {item.summary}
-                  </p>
-
-                  <ul className="mt-4 space-y-2 text-[13.5px] leading-[1.5] text-[var(--text-primary)] tabular-nums">
-                    {item.metrics.map((metric) => (
-                      <li key={metric} className="flex items-start gap-2">
-                        <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--signature)]" />
-                        <span>{metric}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="mt-5 space-y-3 border-t border-[var(--border)] pt-4">
-                  <div className="flex flex-wrap gap-2">
-                    {item.hfLinks.map((hf) => (
-                      <a
-                        key={hf.href}
-                        href={hf.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group inline-flex items-center gap-1 rounded-full bg-[var(--surface-variant)] px-3 py-1.5 text-[12px] font-semibold text-[var(--text-primary)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--surface-pressed)]"
-                      >
-                        <span>{hf.label}</span>
-                        <ArrowUpRightIcon className="h-3.5 w-3.5 text-[var(--signature)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                      </a>
-                    ))}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11.5px] font-semibold tracking-[0.04em] text-[var(--text-secondary)] uppercase">
-                      {t(locale, 'cloud.models.modelIdLabel')}
-                    </span>
-                    <code className="rounded-full bg-[var(--bg)] px-3 py-1 font-mono text-[12px] font-semibold text-[var(--text-primary)] ring-1 ring-[var(--border)]">
-                      {item.id}
-                    </code>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -928,7 +829,7 @@ export function CloudPage({
       <section
         id="quickstart"
         aria-labelledby="cloud-code-heading"
-        className="mx-auto max-w-[1060px] px-5 py-10 sm:px-6 sm:py-16"
+        className="mx-auto max-w-[1060px] scroll-mt-24 px-5 py-10 sm:px-6 sm:py-16"
       >
         <div data-reveal="" className="max-w-[700px]">
           <p className="text-[13px] font-semibold tracking-[0.02em] text-[var(--signature)] uppercase">
@@ -1035,7 +936,7 @@ export function CloudPage({
       <section
         id="request-access"
         aria-labelledby="cloud-form-heading"
-        className="mx-auto max-w-[1060px] scroll-mt-20 px-5 py-10 sm:px-6 sm:py-16"
+        className="mx-auto max-w-[1060px] scroll-mt-24 px-5 py-10 sm:px-6 sm:py-16"
       >
         <div
           data-reveal=""
@@ -1121,10 +1022,17 @@ export function CloudPage({
               >
                 {/* Usage type selector */}
                 <fieldset>
-                  <legend className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                  <legend
+                    id={profileLegendId}
+                    className="text-[13.5px] font-semibold text-[var(--text-primary)]"
+                  >
                     {t(locale, 'cloud.form.profileLabel')}
                   </legend>
-                  <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  <div
+                    role="radiogroup"
+                    aria-labelledby={profileLegendId}
+                    className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+                  >
                     {profileOptions.map((option) => {
                       const active = usageType === option.id;
                       return (

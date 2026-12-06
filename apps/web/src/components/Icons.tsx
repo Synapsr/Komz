@@ -326,3 +326,11 @@ export function TranslateIcon({ className = 'h-5 w-5' }: IconProps) {
     </svg>
   );
 }
+
+export function SwapIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <path d="M7 16V4m0 0-3.5 3.5M7 4l3.5 3.5M17 8v12m0 0 3.5-3.5M17 20l-3.5-3.5" />
+    </svg>
+  );
+}

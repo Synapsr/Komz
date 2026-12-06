@@ -65,7 +65,7 @@ export function AboutSection({ locale, onNavigate }: AboutSectionProps) {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="mx-auto max-w-[1060px] scroll-mt-10 px-6 py-14 sm:py-20"
+      className="mx-auto max-w-[1060px] scroll-mt-24 px-6 py-14 sm:py-18"
     >
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div data-reveal="" className="max-w-[660px]">

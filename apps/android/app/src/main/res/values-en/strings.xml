@@ -82,5 +82,72 @@
     <string name="settings_about_komz_body">Komz is open-source software (Apache-2.0) created by Synapsr &amp; Lumy to make offline Breton speech-to-text accessible to everyone.</string>
     <string name="settings_licenses_body">Open-source libraries &amp; assets:\n• Allo (Round 0) — SIL OFL-1.1\n• Phosphor Icons — MIT\n• Komz Sky Shader — Apache-2.0\n• sherpa-onnx (v2.0.3) — Apache-2.0\n• ONNX Runtime — MIT\n• Silero VAD — MIT\n• AndroidX &amp; Jetpack Compose — Apache-2.0\n• OkHttp — Apache-2.0\n• Apache Commons Compress — Apache-2.0\n• Kotlin &amp; kotlinx.serialization — Apache-2.0</string>
 
+    <!-- Komz voice keyboard & system speech engine -->
+    <string name="ime_name">Komz Voice Keyboard</string>
+    <string name="ime_subtype_br">Breton (Voice)</string>
+    <string name="ime_subtype_fr">French (Voice)</string>
+    <string name="recognition_service_name">Komz Speech Recognition</string>
+    <string name="ime_status_ready">Ready</string>
+    <string name="ime_status_listening">Listening…</string>
+    <string name="ime_status_transcribing">Transcribing…</string>
+    <string name="ime_status_setup_needed">Setup</string>
+    <string name="ime_hint_tap_to_speak">Tap the mic to dictate in Breton</string>
+    <string name="ime_hint_listening">Speak… tap again to insert text</string>
+    <string name="ime_cancel_dictation">Cancel dictation</string>
+    <string name="ime_missing_model_title">Breton voice not installed</string>
+    <string name="ime_missing_model_body">Download a voice in Komz to dictate offline in any app.</string>
+    <string name="ime_missing_mic_title">Microphone access required</string>
+    <string name="ime_missing_mic_body">Allow microphone access in Komz to transcribe your voice locally.</string>
+    <string name="ime_configure_in_komz">Set up in Komz</string>
+    <string name="ime_key_switch_keyboard">Switch keyboard</string>
+    <string name="ime_key_space">Space</string>
+    <string name="ime_key_backspace">Delete</string>
+    <string name="ime_action_send">Send</string>
+    <string name="ime_action_search">Search</string>
+    <string name="ime_action_go">Go</string>
+    <string name="ime_action_next">Next</string>
+    <string name="ime_action_done">Done</string>
+    <string name="ime_action_enter">New line</string>
+    <string name="ime_error_dictation_failed">Could not start dictation. Please try again.</string>
+
+    <!-- Guided keyboard setup & entry points -->
+    <string name="keyboard_promo_title">Dictate in Breton in any app</string>
+    <string name="keyboard_promo_subtitle">Enable the Komz voice keyboard in 15 seconds</string>
+    <string name="keyboard_promo_cta">Set up</string>
+    <string name="settings_keyboard_section_title">Komz voice keyboard</string>
+    <string name="settings_keyboard_row_title">Komz voice keyboard</string>
+    <string name="settings_keyboard_row_subtitle">Dictate in Breton in WhatsApp, Messages, Mail…</string>
+    <string name="settings_keyboard_status_ready">Ready</string>
+    <plurals name="settings_keyboard_status_to_enable">
+        <item quantity="one">To enable · %1$d step</item>
+        <item quantity="other">To enable · %1$d steps</item>
+    </plurals>
+    <string name="keyboard_setup_title">Komz voice keyboard</string>
+    <string name="keyboard_setup_subtitle" formatted="false">Dictate in Breton in all your apps, 100% offline, using your installed voice.</string>
+    <string name="keyboard_setup_badge_ready">Ready</string>
+    <string name="keyboard_setup_progress_pill">%1$d / %2$d</string>
+    <string name="keyboard_setup_ready_title">Komz keyboard ready!</string>
+    <string name="keyboard_setup_ready_tip">In WhatsApp, Messages, or Mail, tap the globe key at the bottom of your keyboard to dictate in Breton.</string>
+    <string name="keyboard_step_voice_title">Breton voice installed</string>
+    <string name="keyboard_step_voice_done">%1$s ready on this device</string>
+    <string name="keyboard_step_voice_pending">Download the offline Breton voice</string>
+    <string name="keyboard_step_mic_title">Microphone allowed</string>
+    <string name="keyboard_step_mic_done">Allowed for local dictation</string>
+    <string name="keyboard_step_mic_pending">Required to hear your voice</string>
+    <string name="keyboard_step_enable_title">Komz keyboard enabled</string>
+    <string name="keyboard_step_enable_done">Enabled in Android settings</string>
+    <string name="keyboard_step_enable_pending">Turn on “Komz Voice Keyboard” in Android</string>
+    <string name="keyboard_android_warning_reassurance" formatted="false">Android always shows a standard warning when enabling any keyboard. Komz works 100% offline: neither your voice nor your text ever leaves your device.</string>
+    <string name="keyboard_step_try_title">Keyboard tested and ready</string>
+    <string name="keyboard_step_try_done">Tested successfully — you are all set</string>
+    <string name="keyboard_step_try_pending">Select Komz and dictate a sentence below</string>
+    <string name="keyboard_cta_enable">Enable Komz keyboard</string>
+    <string name="keyboard_cta_pick_keyboard">Choose Komz keyboard</string>
+    <string name="keyboard_cta_done">Done</string>
+    <string name="keyboard_try_title">Try it here</string>
+    <string name="keyboard_try_switch_short">Keyboard</string>
+    <string name="keyboard_try_placeholder">Tap here, then tap the globe to dictate in Breton…</string>
+    <string name="keyboard_try_hint">Tap the globe key at the bottom of the keyboard anytime to switch instantly between Komz and your usual keyboard.</string>
+
     <string name="errors_generic">Error: %1$s</string>
 </resources>

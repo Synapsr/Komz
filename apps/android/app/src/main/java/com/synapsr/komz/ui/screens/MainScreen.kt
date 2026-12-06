@@ -120,6 +120,9 @@ fun MainScreen(
     onSubmitFeedback: (item: TranscriptionEntity, rating: String, correctedText: String?, consent: Boolean) -> Unit,
     onFlushPendingFeedback: () -> Unit = {},
     onOpenSettings: () -> Unit,
+    showKeyboardPromo: Boolean = false,
+    onOpenKeyboardSetup: () -> Unit = {},
+    onDismissKeyboardPromo: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     initialFeedbackRating: String? = null,
     staticSkyOverride: Boolean = false
@@ -251,6 +254,9 @@ fun MainScreen(
                     MainIdleContent(
                         isLoadingModel = captureState.phase == CapturePhase.LOADING_MODEL,
                         errorMessage = captureState.errorMessage,
+                        showKeyboardPromo = showKeyboardPromo,
+                        onOpenKeyboardSetup = onOpenKeyboardSetup,
+                        onDismissKeyboardPromo = onDismissKeyboardPromo,
                         onStartRecording = ::requestRecordStart,
                         onImportAudio = { audioPickerLauncher.launch(arrayOf("audio/*")) }
                     )
@@ -337,6 +343,9 @@ fun MainScreen(
 private fun MainIdleContent(
     isLoadingModel: Boolean,
     errorMessage: String?,
+    showKeyboardPromo: Boolean,
+    onOpenKeyboardSetup: () -> Unit,
+    onDismissKeyboardPromo: () -> Unit,
     onStartRecording: () -> Unit,
     onImportAudio: () -> Unit
 ) {
@@ -467,6 +476,116 @@ private fun MainIdleContent(
                     .semantics { contentDescription = importA11y }
                     .testTag("import_audio_button")
             )
+        }
+
+        if (showKeyboardPromo && !isLoadingModel) {
+            KeyboardPromoCard(
+                onConfigure = onOpenKeyboardSetup,
+                onDismiss = onDismissKeyboardPromo,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimens.space6)
+                    .padding(bottom = Dimens.space4)
+            )
+        }
+    }
+}
+
+@Composable
+private fun KeyboardPromoCard(
+    onConfigure: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val extraColors = KomzThemeTokens.colors
+    val dismissA11y = stringResource(R.string.errors_dismiss)
+
+    Surface(
+        shape = RoundedCornerShape(Dimens.radiusMd),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, extraColors.border),
+        modifier = modifier.testTag("main_keyboard_promo_card")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dimens.space4, vertical = Dimens.space3),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space3)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.space3)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(extraColors.recordingSubtle)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_ph_keyboard),
+                        contentDescription = null,
+                        tint = extraColors.signature,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.keyboard_promo_title),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.keyboard_promo_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onDismiss)
+                        .semantics { contentDescription = dismissA11y }
+                        .testTag("main_keyboard_promo_dismiss")
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_ph_x),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(Dimens.radiusFull),
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(Dimens.radiusFull))
+                        .clickable(role = Role.Button, onClick = onConfigure)
+                        .testTag("main_keyboard_promo_cta")
+                ) {
+                    Text(
+                        text = stringResource(R.string.keyboard_promo_cta),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        modifier = Modifier.padding(horizontal = Dimens.space4, vertical = Dimens.space2)
+                    )
+                }
+            }
         }
     }
 }

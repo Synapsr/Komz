@@ -19,7 +19,9 @@ data class SettingsSnapshot(
     val telemetryEnabled: Boolean = true,
     val clientId: String = "",
     val appLanguage: String, // "" = system, "fr", "br", "en"
-    val appearanceMode: String // "system", "light", "dark"
+    val appearanceMode: String, // "system", "light", "dark"
+    val keyboardBannerDismissed: Boolean = false,
+    val keyboardTried: Boolean = false
 )
 
 object AppLanguageResolver {
@@ -166,6 +168,20 @@ class AppPreferences(
             refresh()
         }
 
+    var keyboardBannerDismissed: Boolean
+        get() = prefs.getBoolean(KEY_KEYBOARD_BANNER_DISMISSED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_KEYBOARD_BANNER_DISMISSED, value).apply()
+            refresh()
+        }
+
+    var keyboardTried: Boolean
+        get() = prefs.getBoolean(KEY_KEYBOARD_TRIED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_KEYBOARD_TRIED, value).apply()
+            refresh()
+        }
+
     private fun refresh() {
         _state.value = readSnapshot()
     }
@@ -184,7 +200,9 @@ class AppPreferences(
             telemetryEnabled = telemetryEnabled,
             clientId = clientId,
             appLanguage = appLanguage,
-            appearanceMode = appearanceMode
+            appearanceMode = appearanceMode,
+            keyboardBannerDismissed = keyboardBannerDismissed,
+            keyboardTried = keyboardTried
         )
     }
 
@@ -204,5 +222,7 @@ class AppPreferences(
         private const val KEY_TELEMETRY_ENABLED = "telemetry_enabled"
         private const val KEY_APP_LANGUAGE = "app_language"
         private const val KEY_APPEARANCE_MODE = "appearance_mode"
+        private const val KEY_KEYBOARD_BANNER_DISMISSED = "keyboard_banner_dismissed"
+        private const val KEY_KEYBOARD_TRIED = "keyboard_tried"
     }
 }

@@ -14,12 +14,15 @@ import com.synapsr.komz.data.feedback.FeedbackApiClient
 import com.synapsr.komz.data.feedback.FeedbackRepository
 import com.synapsr.komz.data.history.HistoryRepository
 import com.synapsr.komz.data.history.KomzDatabase
+import com.synapsr.komz.data.model.InstalledModelPack
+import com.synapsr.komz.data.model.ModelCatalogRepository
 import com.synapsr.komz.data.model.ModelPackManager
 import com.synapsr.komz.data.settings.AppPreferences
 import com.synapsr.komz.data.telemetry.TelemetryClient
 import okhttp3.OkHttpClient
 import java.io.File
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -64,6 +67,40 @@ class AppContainer(context: Context) {
     val recognizerEngine: SpeechRecognizerEngine = SherpaOfflineRecognizerEngine()
     val audioRecorder: AudioRecorder = AudioRecorder()
     val audioFileDecoder: AudioFileDecoder = AudioFileDecoder(appContext)
+
+    private val activeAsrUsers = AtomicInteger(0)
+
+    fun beginAsrSession() {
+        activeAsrUsers.incrementAndGet()
+    }
+
+    fun endAsrSession() {
+        activeAsrUsers.updateAndGet { current -> (current - 1).coerceAtLeast(0) }
+    }
+
+    suspend fun unloadRecognizerIfIdle() {
+        if (activeAsrUsers.get() <= 0) {
+            recognizerEngine.unload()
+        }
+    }
+
+    fun resolveActiveModelPack(): InstalledModelPack? {
+        val catalog = ModelCatalogRepository.embeddedCatalog()
+        val catalogIds = catalog.packs.map { it.id }.toSet()
+        val installed = modelPackManager.listInstalledPacks(catalogIds)
+        val savedActiveId = preferences.activeModelPackId
+        // Honor the user's currently selected installed pack directly so remote/OTA catalog
+        // packs selected in the app are never silently downgraded to an embedded catalog pack.
+        val explicitlySelected = savedActiveId?.let { id -> installed.firstOrNull { it.id == id } }
+        if (explicitlySelected != null) {
+            return explicitlySelected
+        }
+        return ModelCatalogRepository.resolvePreferredActivePack(
+            installedPacks = installed,
+            savedActiveId = savedActiveId,
+            catalog = catalog
+        )
+    }
 
     fun createVad(): VoiceActivityDetector = SherpaSileroVad(assetManager = appContext.assets)
 

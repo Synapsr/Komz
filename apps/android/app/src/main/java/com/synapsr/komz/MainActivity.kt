@@ -1,5 +1,6 @@
 package com.synapsr.komz
 
+import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
@@ -30,9 +31,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,6 +45,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -49,8 +56,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.synapsr.komz.data.settings.AppPreferences
+import com.synapsr.komz.keyboard.KeyboardStatusChecker
 import com.synapsr.komz.ui.KomzViewModel
 import com.synapsr.komz.ui.screens.HistoryScreen
+import com.synapsr.komz.ui.screens.KeyboardSetupScreen
 import com.synapsr.komz.ui.screens.KomzAlloFontFamily
 import com.synapsr.komz.ui.screens.MainScreen
 import com.synapsr.komz.ui.screens.OnboardingScreen
@@ -59,10 +68,15 @@ import com.synapsr.komz.ui.screens.applyKomzEdgeToEdge
 import io.synapsr.komz.design.Dimens
 import io.synapsr.komz.design.KomzTheme
 import io.synapsr.komz.design.KomzThemeTokens
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 class MainActivity : AppCompatActivity() {
 
     private val viewModel: KomzViewModel by viewModels()
+    private val _keyboardSetupRequests = MutableStateFlow(0)
+    private val keyboardSetupRequests: StateFlow<Int> = _keyboardSetupRequests.asStateFlow()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val savedLanguage = (application as? KomzApplication)
@@ -74,9 +88,13 @@ class MainActivity : AppCompatActivity() {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(savedLanguage))
         }
         super.onCreate(savedInstanceState)
+        if (shouldOpenKeyboardSetup(intent)) {
+            _keyboardSetupRequests.value += 1
+        }
         enableEdgeToEdge()
         setContent {
             val settingsState by viewModel.settingsState.collectAsStateWithLifecycle()
+            val keyboardSetupSignal by keyboardSetupRequests.collectAsStateWithLifecycle()
             val darkTheme = when (settingsState.appearanceMode) {
                 AppPreferences.APPEARANCE_LIGHT -> false
                 AppPreferences.APPEARANCE_DARK -> true
@@ -104,8 +122,20 @@ class MainActivity : AppCompatActivity() {
                 darkTheme = darkTheme,
                 fontFamily = KomzAlloFontFamily
             ) {
-                KomzAppNav(viewModel = viewModel, darkTheme = darkTheme)
+                KomzAppNav(
+                    viewModel = viewModel,
+                    darkTheme = darkTheme,
+                    keyboardSetupSignal = keyboardSetupSignal
+                )
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (shouldOpenKeyboardSetup(intent)) {
+            _keyboardSetupRequests.value += 1
         }
     }
 
@@ -117,6 +147,17 @@ class MainActivity : AppCompatActivity() {
             viewModel.onAppBackgrounded()
         }
     }
+
+    private fun shouldOpenKeyboardSetup(intent: Intent?): Boolean {
+        if (intent == null) return false
+        return intent.action == ACTION_OPEN_KEYBOARD_SETUP ||
+            intent.getBooleanExtra(EXTRA_OPEN_KEYBOARD_SETUP, false)
+    }
+
+    companion object {
+        const val ACTION_OPEN_KEYBOARD_SETUP = "com.synapsr.komz.action.OPEN_KEYBOARD_SETUP"
+        const val EXTRA_OPEN_KEYBOARD_SETUP = "open_keyboard_setup"
+    }
 }
 
 object KomzRoutes {
@@ -124,6 +165,7 @@ object KomzRoutes {
     const val MAIN = "main"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
+    const val KEYBOARD_SETUP = "keyboard_setup"
 }
 
 /**
@@ -225,7 +267,13 @@ private fun KomzBottomBarTab(
 }
 
 @Composable
-private fun KomzAppNav(viewModel: KomzViewModel, darkTheme: Boolean) {
+private fun KomzAppNav(
+    viewModel: KomzViewModel,
+    darkTheme: Boolean,
+    keyboardSetupSignal: Int = 0
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -235,12 +283,52 @@ private fun KomzAppNav(viewModel: KomzViewModel, darkTheme: Boolean) {
     val historyItems by viewModel.historyItems.collectAsStateWithLifecycle()
     val pendingFeedbackCount by viewModel.pendingFeedbackCount.collectAsStateWithLifecycle()
 
+    var keyboardStatus by remember {
+        mutableStateOf(
+            KeyboardStatusChecker.check(
+                context = context,
+                hasInstalledVoice = modelsState.activePack != null,
+                hasTriedKeyboard = settingsState.keyboardTried
+            )
+        )
+    }
+
+    fun refreshKeyboardStatus() {
+        keyboardStatus = KeyboardStatusChecker.check(
+            context = context,
+            hasInstalledVoice = modelsState.activePack != null,
+            hasTriedKeyboard = settingsState.keyboardTried
+        )
+    }
+
+    DisposableEffect(lifecycleOwner, modelsState.activePack?.id, settingsState.keyboardTried) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                refreshKeyboardStatus()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(modelsState.activePack?.id, settingsState.keyboardTried) {
+        refreshKeyboardStatus()
+    }
+
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
     LaunchedEffect(Unit) {
         viewModel.snackbarMessages.collect { message ->
             snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    LaunchedEffect(keyboardSetupSignal) {
+        if (keyboardSetupSignal > 0) {
+            navController.navigate(KomzRoutes.KEYBOARD_SETUP) {
+                launchSingleTop = true
+            }
         }
     }
 
@@ -303,6 +391,15 @@ private fun KomzAppNav(viewModel: KomzViewModel, darkTheme: Boolean) {
                 onSubmitFeedback = viewModel::submitFeedback,
                 onFlushPendingFeedback = viewModel::retryPendingFeedbackNow,
                 onOpenSettings = { navigateTab(KomzRoutes.SETTINGS) },
+                showKeyboardPromo = modelsState.activePack != null &&
+                    !keyboardStatus.isKeyboardEnabled &&
+                    !settingsState.keyboardBannerDismissed,
+                onOpenKeyboardSetup = {
+                    navController.navigate(KomzRoutes.KEYBOARD_SETUP) {
+                        launchSingleTop = true
+                    }
+                },
+                onDismissKeyboardPromo = viewModel::dismissKeyboardBanner,
                 bottomBar = sharedBottomBar
             )
         }
@@ -331,8 +428,31 @@ private fun KomzAppNav(viewModel: KomzViewModel, darkTheme: Boolean) {
                 onRetryFeedbackUploads = viewModel::retryPendingFeedbackNow,
                 onSelectLanguage = viewModel::setAppLanguage,
                 onSelectAppearance = viewModel::setAppearanceMode,
+                keyboardStatus = keyboardStatus,
+                onOpenKeyboardSetup = {
+                    navController.navigate(KomzRoutes.KEYBOARD_SETUP) {
+                        launchSingleTop = true
+                    }
+                },
                 snackbarHostState = snackbarHostState,
                 bottomBar = sharedBottomBar
+            )
+        }
+
+        composable(KomzRoutes.KEYBOARD_SETUP) {
+            KeyboardSetupScreen(
+                modelsState = modelsState,
+                keyboardStatus = keyboardStatus,
+                onRefreshStatus = ::refreshKeyboardStatus,
+                onMarkKeyboardTried = viewModel::markKeyboardTried,
+                onDownloadPack = viewModel::startPackDownload,
+                onOpenVoiceSettings = { navigateTab(KomzRoutes.SETTINGS) },
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navigateTab(KomzRoutes.MAIN)
+                    }
+                },
+                snackbarHostState = snackbarHostState
             )
         }
     }

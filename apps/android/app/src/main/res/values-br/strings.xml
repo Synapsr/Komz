@@ -82,5 +82,75 @@
     <string name="settings_about_komz_body">Komz zo ur meziant frank (Apache-2.0) krouet gant Synapsr &amp; Lumy evit lakaat an treuzskrivadur dre gomz e brezhoneg da vezañ hegerz d’an holl, ezlinenn.</string>
     <string name="settings_licenses_body">Levraouegoù ha danvezioù tarzh digor :\n• Allo (Round 0) — SIL OFL-1.1\n• Phosphor Icons — MIT\n• Komz Sky Shader — Apache-2.0\n• sherpa-onnx (v2.0.3) — Apache-2.0\n• ONNX Runtime — MIT\n• Silero VAD — MIT\n• AndroidX &amp; Jetpack Compose — Apache-2.0\n• OkHttp — Apache-2.0\n• Apache Commons Compress — Apache-2.0\n• Kotlin &amp; kotlinx.serialization — Apache-2.0</string>
 
+    <!-- Komz voice keyboard & system speech engine -->
+    <string name="ime_name">Klavier dre gomz Komz</string>
+    <string name="ime_subtype_br">Brezhoneg (Mouezh)</string>
+    <string name="ime_subtype_fr">Galleg (Mouezh)</string>
+    <string name="recognition_service_name">Anaoudegezh vouezh Komz</string>
+    <string name="ime_status_ready">Prest</string>
+    <string name="ime_status_listening">O selaou…</string>
+    <string name="ime_status_transcribing">O treuzskrivañ…</string>
+    <string name="ime_status_setup_needed">Kefluniadur</string>
+    <string name="ime_hint_tap_to_speak">Pouezit war ar mikro evit komz e brezhoneg</string>
+    <string name="ime_hint_listening">Komzit… pouezit evit enlakaat an destenn</string>
+    <string name="ime_cancel_dictation">Nullañ ar gomz</string>
+    <string name="ime_missing_model_title">Mouezh vrezhonek ebet staliet</string>
+    <string name="ime_missing_model_body">Pellgargit ur vouezh e Komz evit komz ezlinenn en holl arloadoù.</string>
+    <string name="ime_missing_mic_title">Aotre ar mikro rekis</string>
+    <string name="ime_missing_mic_body">Aotrit ar mikro e Komz evit treuzskrivañ ho mouezh war ho trevnad.</string>
+    <string name="ime_configure_in_komz">Kefluniañ e Komz</string>
+    <string name="ime_key_switch_keyboard">Kemmañ ar c’hlavier</string>
+    <string name="ime_key_space">Egor</string>
+    <string name="ime_key_backspace">Diverkañ</string>
+    <string name="ime_action_send">Kas</string>
+    <string name="ime_action_search">Klask</string>
+    <string name="ime_action_go">Mont</string>
+    <string name="ime_action_next">War-lerc’h</string>
+    <string name="ime_action_done">Mat eo</string>
+    <string name="ime_action_enter">Linenn nevez</string>
+    <string name="ime_error_dictation_failed">N’eus ket bet gallet loc’hañ ar gomz. Klaskit en-dro.</string>
+
+    <!-- Guided keyboard setup & entry points -->
+    <string name="keyboard_promo_title">Komzit e brezhoneg en holl ho arloadoù</string>
+    <string name="keyboard_promo_subtitle">Gweredekait klavier dre gomz Komz e 15 eilenn</string>
+    <string name="keyboard_promo_cta">Kefluniañ</string>
+    <string name="settings_keyboard_section_title">Klavier dre gomz Komz</string>
+    <string name="settings_keyboard_row_title">Klavier dre gomz Komz</string>
+    <string name="settings_keyboard_row_subtitle">Komzit e brezhoneg e WhatsApp, SMS, Postel…</string>
+    <string name="settings_keyboard_status_ready">Prest</string>
+    <plurals name="settings_keyboard_status_to_enable">
+        <item quantity="one">Da weredekaat · %1$d pazenn</item>
+        <item quantity="two">Da weredekaat · %1$d bazenn</item>
+        <item quantity="few">Da weredekaat · %1$d fazenn</item>
+        <item quantity="many">Da weredekaat · %1$d pazenn</item>
+        <item quantity="other">Da weredekaat · %1$d pazenn</item>
+    </plurals>
+    <string name="keyboard_setup_title">Klavier dre gomz Komz</string>
+    <string name="keyboard_setup_subtitle" formatted="false">Komzit e brezhoneg en holl ho arloadoù, 100 % ezlinenn, gant ho mouezh staliet dija.</string>
+    <string name="keyboard_setup_badge_ready">Prest</string>
+    <string name="keyboard_setup_progress_pill">%1$d / %2$d</string>
+    <string name="keyboard_setup_ready_title">Prest eo klavier Komz !</string>
+    <string name="keyboard_setup_ready_tip">E WhatsApp, SMS pe Postel, pouezit war ar voul e traoñ ar c’hlavier evit komz e brezhoneg.</string>
+    <string name="keyboard_step_voice_title">Mouezh vrezhonek staliet</string>
+    <string name="keyboard_step_voice_done">Prest eo %1$s war an trevnad-mañ</string>
+    <string name="keyboard_step_voice_pending">Pellgargit ar vouezh vrezhonek ezlinenn</string>
+    <string name="keyboard_step_mic_title">Mikro aotreet</string>
+    <string name="keyboard_step_mic_done">Aotreet evit an treuzskrivadur lec’hel</string>
+    <string name="keyboard_step_mic_pending">Rekis evit selaou ho mouezh</string>
+    <string name="keyboard_step_enable_title">Klavier Komz gweredekaet</string>
+    <string name="keyboard_step_enable_done">Gweredekaet en arventennoù Android</string>
+    <string name="keyboard_step_enable_pending">Gweredekait « Klavier dre gomz Komz » en Android</string>
+    <string name="keyboard_android_warning_reassurance" formatted="false">Android a ziskouez atav ur c’hemenn diwall pa vez gweredekaet ur c’hlavier. Komz a ya en-dro 100 % ezlinenn : ne guita ho mouezh nag ho testennoù ho trevnad biken.</string>
+    <string name="keyboard_step_try_title">Klavier esaeet ha prest</string>
+    <string name="keyboard_step_try_done">Esaeet gant berzh — pep tra zo prest</string>
+    <string name="keyboard_step_try_pending">Dibabit Komz ha lavarit ur frazenn amañ dindan</string>
+    <string name="keyboard_cta_enable">Gweredekaat klavier Komz</string>
+    <string name="keyboard_cta_pick_keyboard">Dibab klavier Komz</string>
+    <string name="keyboard_cta_done">Echuiñ</string>
+    <string name="keyboard_try_title">Esaeit amañ</string>
+    <string name="keyboard_try_switch_short">Klavier</string>
+    <string name="keyboard_try_placeholder">Pouezit amañ ha war ar voul evit komz e brezhoneg…</string>
+    <string name="keyboard_try_hint">Ur pouez war ar voul e traoñ ar c’hlavier a ro tro da dremen diouzhtu etre Komz hag ho klavier boaz.</string>
+
     <string name="errors_generic">Fazi : %1$s</string>
 </resources>

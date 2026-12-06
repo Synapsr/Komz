@@ -225,7 +225,7 @@ class LiveTranscriptionPipeline(
     private var lastPreviewedSampleCount = 0
     private var lastPreviewCompletedAtMs: Long? = null
     private var lastDecodeMs = 0L
-    private var cumulativeFinalDecodeMs = 0L
+    private var cumulativeInferenceMs = 0L
     private var currentProvisional = ""
     private var finishing = false
     private var flushCompleted = false
@@ -244,7 +244,7 @@ class LiveTranscriptionPipeline(
         get() = _state.value
 
     val totalInferenceDurationMs: Long
-        get() = synchronized(stateLock) { cumulativeFinalDecodeMs }
+        get() = synchronized(stateLock) { cumulativeInferenceMs }
 
     /**
      * Starts the serialized background ASR worker on [asrDispatcher] inside [scope].
@@ -402,7 +402,7 @@ class LiveTranscriptionPipeline(
             lastPreviewedSampleCount = 0
             lastPreviewCompletedAtMs = null
             lastDecodeMs = 0L
-            cumulativeFinalDecodeMs = 0L
+            cumulativeInferenceMs = 0L
             finishing = false
             flushCompleted = false
             cancelled = false
@@ -542,7 +542,7 @@ class LiveTranscriptionPipeline(
 
                     var emitted: LiveTranscriptState? = null
                     synchronized(stateLock) {
-                        cumulativeFinalDecodeMs += decodeMs
+                        cumulativeInferenceMs += decodeMs
                         if (lastDecodeMs == 0L) {
                             lastDecodeMs = decodeMs
                         }
@@ -582,6 +582,7 @@ class LiveTranscriptionPipeline(
 
                 var emitted: LiveTranscriptState? = null
                 synchronized(stateLock) {
+                    cumulativeInferenceMs += decodeMs
                     lastDecodeMs = decodeMs
                     lastPreviewCompletedAtMs = endMs
                     lastPreviewedEpoch = action.epoch

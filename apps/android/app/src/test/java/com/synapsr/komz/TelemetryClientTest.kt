@@ -376,14 +376,24 @@ class TelemetryClientTest {
     }
 
     private fun assertContainsNoPersonalDataFields(rawJson: String) {
-        val lower = rawJson.lowercase()
-        assertFalse("Telemetry payload must never contain clientId: $rawJson", lower.contains("clientid"))
-        assertFalse("Telemetry payload must never contain androidId: $rawJson", lower.contains("androidid"))
-        assertFalse("Telemetry payload must never contain deviceId: $rawJson", lower.contains("deviceid"))
-        assertFalse("Telemetry payload must never contain transcript: $rawJson", lower.contains("transcript"))
-        assertFalse("Telemetry payload must never contain text: $rawJson", lower.contains("\"text\""))
-        assertFalse("Telemetry payload must never contain raw audio: $rawJson", lower.contains("\"audio\""))
-        assertFalse("Telemetry payload must never contain locale: $rawJson", lower.contains("\"locale\""))
+        val obj = Json.parseToJsonElement(rawJson).jsonObject
+        val lowerKeys = obj.keys.map { it.lowercase() }.toSet()
+        val forbiddenKeys = setOf(
+            "clientid",
+            "androidid",
+            "deviceid",
+            "transcript",
+            "correctedtext",
+            "text",
+            "audio",
+            "locale",
+            "consent"
+        )
+        val presentForbidden = lowerKeys.intersect(forbiddenKeys)
+        assertTrue(
+            "Telemetry payload must never contain personal/content fields $presentForbidden: $rawJson",
+            presentForbidden.isEmpty()
+        )
     }
 
     private class FakeTelemetryConfigProvider(

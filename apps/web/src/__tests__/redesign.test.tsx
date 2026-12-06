@@ -36,7 +36,7 @@ describe('Sondine-inspired interactive redesign', () => {
     expect(navPill?.querySelector('a[href="https://console.komz.bzh"]')).not.toBeNull();
   });
 
-  it('switches AppPreview between Computer, Phone, and Cloud API and lets visitors pick Breton samples', () => {
+  it('switches AppPreview between Computer, Mobile App, and Voice Keyboard and lets visitors pick Breton samples', () => {
     const { container, getByRole, getByTestId } = render(<AppPreview locale="fr" />);
 
     expect(getByTestId('desktop-preview')).toBeTruthy();
@@ -48,11 +48,14 @@ describe('Sondine-inspired interactive redesign', () => {
     expect(sample3Btn?.getAttribute('aria-pressed')).toBe('true');
     expect(getByTestId('preview-transcript').textContent).toContain('Demat');
 
-    // Switch to Cloud API tab
-    fireEvent.click(getByRole('tab', { name: 'API Cloud' }));
-    expect(getByTestId('api-preview')).toBeTruthy();
-    expect(container.textContent).toContain('https://api.komz.bzh/v1');
-    expect(container.textContent).toContain('komz-max-v4');
+    // Switch to Mobile App tab
+    fireEvent.click(getByRole('tab', { name: 'Application' }));
+    expect(getByTestId('app-preview')).toBeTruthy();
+
+    // Switch to Voice Keyboard tab
+    fireEvent.click(getByRole('tab', { name: 'Clavier' }));
+    expect(getByTestId('keyboard-preview')).toBeTruthy();
+    expect(container.textContent).toContain('Komz · Hors ligne');
   });
 
   it('auto-advances MomentsSection every 6s and pauses when a visitor clicks a tab', () => {

@@ -1,28 +1,31 @@
 import {
   Fragment,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
-  type MouseEvent,
 } from 'react';
 import { t, type Locale } from '../i18n/translations';
-import { getLocalizedPath } from '../lib/router';
 import { getReducedMotionPreference } from '../lib/skyShader';
 import {
-  ArrowRightIcon,
   AudioFileIcon,
+  BackspaceIcon,
   CheckIcon,
   ClockHistoryIcon,
-  CloudIcon,
   CopyIcon,
   DesktopIcon,
+  GlobeIcon,
+  KeyboardIcon,
   MicIcon,
+  PauseIcon,
   PhoneIcon,
+  PlayIcon,
+  ReplayIcon,
+  SendArrowIcon,
   ShareIcon,
   ShieldOfflineIcon,
-  TerminalCodeIcon,
 } from './Icons';
 import { KomzMark } from './KomzLogo';
 
@@ -31,65 +34,89 @@ export interface AppPreviewProps {
   onNavigate?: (target: string) => void;
 }
 
-type PreviewDevice = 'desktop' | 'phone' | 'api';
+export type ShowcaseScene = 'desktop' | 'app' | 'keyboard';
 type NoticeKind = 'import' | 'share' | null;
+type KeyboardPhase = 'tap-mic' | 'listening' | 'dictating' | 'tap-send' | 'sent';
 
-const PREVIEW_MODES: readonly PreviewDevice[] = ['desktop', 'phone', 'api'] as const;
+const SHOWCASE_SCENES: readonly ShowcaseScene[] = ['desktop', 'app', 'keyboard'] as const;
+const SCENE_CYCLE_MS = 7600;
+const PROVISIONAL_WINDOW = 3;
 
 const DESKTOP_VU_BARS = [
   { height: 10, delay: '0.00s', duration: '1.15s', opacity: 0.45 },
-  { height: 16, delay: '0.14s', duration: '1.35s', opacity: 0.6 },
+  { height: 16, delay: '0.14s', duration: '1.35s', opacity: 0.62 },
   { height: 24, delay: '0.28s', duration: '1.05s', opacity: 0.78 },
-  { height: 18, delay: '0.08s', duration: '1.45s', opacity: 0.72 },
+  { height: 18, delay: '0.08s', duration: '1.42s', opacity: 0.72 },
   { height: 30, delay: '0.32s', duration: '1.18s', opacity: 0.9 },
-  { height: 22, delay: '0.20s', duration: '1.32s', opacity: 0.85 },
-  { height: 34, delay: '0.42s', duration: '1.08s', opacity: 1 },
-  { height: 28, delay: '0.12s', duration: '1.28s', opacity: 0.95 },
-  { height: 38, delay: '0.26s', duration: '1.12s', opacity: 1 },
-  { height: 26, delay: '0.38s', duration: '1.30s', opacity: 0.95 },
-  { height: 34, delay: '0.18s', duration: '1.10s', opacity: 1 },
-  { height: 20, delay: '0.46s', duration: '1.38s', opacity: 0.85 },
-  { height: 28, delay: '0.06s', duration: '1.22s', opacity: 0.9 },
-  { height: 18, delay: '0.34s', duration: '1.42s', opacity: 0.72 },
-  { height: 22, delay: '0.22s', duration: '1.08s', opacity: 0.78 },
-  { height: 14, delay: '0.40s', duration: '1.34s', opacity: 0.6 },
+  { height: 22, delay: '0.20s', duration: '1.30s', opacity: 0.85 },
+  { height: 36, delay: '0.42s', duration: '1.08s', opacity: 1 },
+  { height: 28, delay: '0.12s', duration: '1.26s', opacity: 0.95 },
+  { height: 40, delay: '0.26s', duration: '1.12s', opacity: 1 },
+  { height: 30, delay: '0.38s', duration: '1.28s', opacity: 0.96 },
+  { height: 36, delay: '0.18s', duration: '1.10s', opacity: 1 },
+  { height: 22, delay: '0.46s', duration: '1.36s', opacity: 0.85 },
+  { height: 30, delay: '0.06s', duration: '1.20s', opacity: 0.9 },
+  { height: 18, delay: '0.34s', duration: '1.40s', opacity: 0.72 },
+  { height: 24, delay: '0.22s', duration: '1.08s', opacity: 0.78 },
+  { height: 14, delay: '0.40s', duration: '1.32s', opacity: 0.6 },
   { height: 10, delay: '0.10s', duration: '1.18s', opacity: 0.45 },
 ] as const;
 
 const PHONE_VU_BARS = [
-  { height: 10, delay: '0.05s', duration: '1.20s', opacity: 0.48 },
-  { height: 18, delay: '0.18s', duration: '1.32s', opacity: 0.68 },
-  { height: 24, delay: '0.30s', duration: '1.08s', opacity: 0.84 },
-  { height: 19, delay: '0.12s', duration: '1.40s', opacity: 0.78 },
-  { height: 30, delay: '0.24s', duration: '1.14s', opacity: 0.95 },
-  { height: 26, delay: '0.38s', duration: '1.26s', opacity: 0.96 },
-  { height: 34, delay: '0.16s', duration: '1.06s', opacity: 1 },
-  { height: 26, delay: '0.34s', duration: '1.24s', opacity: 0.96 },
-  { height: 30, delay: '0.08s', duration: '1.16s', opacity: 0.95 },
-  { height: 19, delay: '0.28s', duration: '1.38s', opacity: 0.78 },
-  { height: 24, delay: '0.42s', duration: '1.10s', opacity: 0.84 },
-  { height: 16, delay: '0.20s', duration: '1.30s', opacity: 0.68 },
+  { height: 10, delay: '0.05s', duration: '1.18s', opacity: 0.48 },
+  { height: 16, delay: '0.18s', duration: '1.30s', opacity: 0.68 },
+  { height: 24, delay: '0.30s', duration: '1.08s', opacity: 0.86 },
+  { height: 18, delay: '0.12s', duration: '1.38s', opacity: 0.78 },
+  { height: 28, delay: '0.24s', duration: '1.14s', opacity: 0.95 },
+  { height: 24, delay: '0.38s', duration: '1.24s', opacity: 0.96 },
+  { height: 32, delay: '0.16s', duration: '1.06s', opacity: 1 },
+  { height: 24, delay: '0.34s', duration: '1.22s', opacity: 0.96 },
+  { height: 28, delay: '0.08s', duration: '1.16s', opacity: 0.95 },
+  { height: 18, delay: '0.28s', duration: '1.36s', opacity: 0.78 },
+  { height: 22, delay: '0.42s', duration: '1.10s', opacity: 0.84 },
+  { height: 14, delay: '0.20s', duration: '1.28s', opacity: 0.66 },
   { height: 10, delay: '0.36s', duration: '1.18s', opacity: 0.48 },
 ] as const;
 
-const PROVISIONAL_WINDOW = 3;
+const KEYBOARD_SIDE_BARS_LEFT = [
+  { height: 10, delay: '0.32s', duration: '1.16s', opacity: 0.5 },
+  { height: 16, delay: '0.18s', duration: '1.28s', opacity: 0.72 },
+  { height: 22, delay: '0.06s', duration: '1.06s', opacity: 0.88 },
+  { height: 28, delay: '0.24s', duration: '1.14s', opacity: 0.98 },
+  { height: 20, delay: '0.12s', duration: '1.22s', opacity: 0.92 },
+] as const;
 
-function getInitialDevice(): PreviewDevice {
+const KEYBOARD_SIDE_BARS_RIGHT = [
+  { height: 20, delay: '0.20s', duration: '1.20s', opacity: 0.92 },
+  { height: 28, delay: '0.08s', duration: '1.12s', opacity: 0.98 },
+  { height: 22, delay: '0.28s', duration: '1.08s', opacity: 0.88 },
+  { height: 16, delay: '0.14s', duration: '1.30s', opacity: 0.72 },
+  { height: 10, delay: '0.36s', duration: '1.18s', opacity: 0.5 },
+] as const;
+
+const ISLAND_BARS = [
+  { height: 7, delay: '0.00s', duration: '0.78s' },
+  { height: 11, delay: '0.14s', duration: '0.68s' },
+  { height: 9, delay: '0.28s', duration: '0.82s' },
+  { height: 6, delay: '0.10s', duration: '0.74s' },
+] as const;
+
+function getInitialScene(): ShowcaseScene {
   if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    return window.matchMedia('(max-width: 639px)').matches ? 'phone' : 'desktop';
+    return window.matchMedia('(max-width: 639px)').matches ? 'app' : 'desktop';
   }
   return 'desktop';
 }
 
-function getWordDelayMs(word: string): number {
+function getWordDelayMs(word: string, pace: 'standard' | 'keyboard' = 'standard'): number {
   const cleanLength = word.replace(/[^a-zA-ZÀ-ÿ0-9]/g, '').length;
-  let base = 225;
-  if (cleanLength <= 2) base = 155;
-  else if (cleanLength <= 4) base = 195;
-  else if (cleanLength >= 8) base = 290;
+  let base = pace === 'keyboard' ? 205 : 175;
+  if (cleanLength <= 2) base = pace === 'keyboard' ? 145 : 125;
+  else if (cleanLength <= 4) base = pace === 'keyboard' ? 175 : 150;
+  else if (cleanLength >= 8) base = pace === 'keyboard' ? 250 : 215;
 
-  if (/[.!?…]$/.test(word)) return base + 340;
-  if (/[,;:]$/.test(word)) return base + 230;
+  if (/[.!?…]$/.test(word)) return base + (pace === 'keyboard' ? 240 : 220);
+  if (/[,;:]$/.test(word)) return base + (pace === 'keyboard' ? 160 : 150);
   return base;
 }
 
@@ -99,14 +126,67 @@ function formatTimer(seconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+interface DynamicIslandProps {
+  active: boolean;
+  reducedMotion: boolean;
+}
+
+function DynamicIsland({ active, reducedMotion }: DynamicIslandProps) {
+  const showActive = active && !reducedMotion;
+  return (
+    <div
+      aria-hidden="true"
+      data-dynamic-island-active={showActive ? 'true' : 'false'}
+      className={`flex items-center justify-between rounded-full bg-[#09090B] px-2.5 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        showActive ? 'h-[23px] w-[124px] shadow-[0_0_0_1px_rgba(95,212,196,0.28)]' : 'h-[20px] w-[78px]'
+      }`}
+    >
+      <span
+        className={`flex items-center gap-1.5 transition-opacity duration-300 ${
+          showActive ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        <span
+          className="h-2 w-2 rounded-full bg-[#5FD4C4]"
+          style={{ boxShadow: '0 0 8px rgba(95, 212, 196, 0.9)' }}
+        />
+      </span>
+      <span
+        className={`flex items-center gap-[2.5px] transition-opacity duration-300 ${
+          showActive ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        {ISLAND_BARS.map((bar, idx) => (
+          <span
+            key={idx}
+            className={`block w-[2px] rounded-full bg-gradient-to-t from-[#118A80] to-[#5FD4C4] ${
+              showActive ? 'komz-island-bar' : ''
+            }`}
+            style={
+              {
+                height: `${bar.height}px`,
+                animationDelay: bar.delay,
+                '--island-duration': bar.duration,
+              } as CSSProperties
+            }
+          />
+        ))}
+      </span>
+    </div>
+  );
+}
+
 /**
- * Clean, effortless interactive preview of Komz across Computer, Phone, and Cloud API.
- * Keeps UI calm and jargon-free while letting visitors try 3 everyday phrases live.
+ * Choreographed motion-design Hero showcase presenting the 3 ways to use Komz:
+ * 1. Computer (`desktop`) — macOS / Windows / Linux desktop app
+ * 2. Mobile App (`app`) — iPhone / Android standalone app with animated Dynamic Island
+ * 3. Voice Keyboard (`keyboard`) — dictating Breton directly inside Messages / WhatsApp
  */
-export function AppPreview({ locale, onNavigate }: AppPreviewProps) {
-  const [device, setDevice] = useState<PreviewDevice>('desktop');
+export function AppPreview({ locale }: AppPreviewProps) {
+  const [scene, setScene] = useState<ShowcaseScene>('desktop');
+  const [sceneRunKey, setSceneRunKey] = useState<number>(0);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
-  const [isRecording, setIsRecording] = useState<boolean>(true);
+  const [autoPlay, setAutoPlay] = useState<boolean>(true);
   const [sampleIndex, setSampleIndex] = useState<number>(0);
 
   const sampleItems = useMemo(
@@ -114,19 +194,16 @@ export function AppPreview({ locale, onNavigate }: AppPreviewProps) {
       {
         id: 'sample1',
         label: t(locale, 'preview.sample1Label'),
-        file: 'brest.wav',
         text: t(locale, 'preview.sample1'),
       },
       {
         id: 'sample2',
         label: t(locale, 'preview.sample2Label'),
-        file: 'mor.wav',
         text: t(locale, 'preview.sample2'),
       },
       {
         id: 'sample3',
         label: t(locale, 'preview.sample3Label'),
-        file: 'radio.wav',
         text: t(locale, 'preview.sample3'),
       },
     ],
@@ -137,50 +214,61 @@ export function AppPreview({ locale, onNavigate }: AppPreviewProps) {
   const activeSample = activeSampleItem.text;
   const words = useMemo(() => activeSample.split(' '), [activeSample]);
 
-  const initialCount = Math.min(words.length, 13);
+  const keyboardDictation = t(locale, 'preview.keyboardDictation');
+  const kbWords = useMemo(() => keyboardDictation.split(' '), [keyboardDictation]);
+
+  const initialCount = Math.min(words.length, 6);
+  const [isRecording, setIsRecording] = useState<boolean>(true);
   const [visibleCount, setVisibleCount] = useState<number>(initialCount);
   const [isSettled, setIsSettled] = useState<boolean>(false);
-  const [isFadingOut, setIsFadingOut] = useState<boolean>(false);
+  const [autoCopyFlash, setAutoCopyFlash] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
   const [notice, setNotice] = useState<NoticeKind>(null);
+
+  const [kbPhase, setKbPhase] = useState<KeyboardPhase>('tap-mic');
+  const [kbWordCount, setKbWordCount] = useState<number>(0);
 
   const copyTimerRef = useRef<number | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
 
+  // Switch to mobile app scene by default on narrow mobile screens (< 640px)
   useEffect(() => {
-    const initialDev = getInitialDevice();
-    if (initialDev !== 'desktop') {
-      setDevice(initialDev);
+    const initial = getInitialScene();
+    if (initial !== 'desktop') {
+      setScene(initial);
     }
   }, []);
 
+  // Respect prefers-reduced-motion on mount and when system preference changes
   useEffect(() => {
-    const reduced = getReducedMotionPreference();
-    if (reduced) {
-      setReducedMotion(true);
-      setIsRecording(false);
-      setIsFadingOut(false);
-      setIsSettled(true);
-      setVisibleCount(words.length);
-    }
-  }, [words.length]);
+    const applyReduced = (reduced: boolean) => {
+      setReducedMotion(reduced);
+      if (reduced) {
+        setAutoPlay(false);
+        setIsRecording(false);
+        setIsSettled(true);
+        setAutoCopyFlash(false);
+        setVisibleCount(words.length);
+        setKbPhase('sent');
+        setKbWordCount(kbWords.length);
+      }
+    };
 
-  useEffect(() => {
+    const initialReduced = getReducedMotionPreference();
+    if (initialReduced) {
+      applyReduced(true);
+    }
+
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onChange = (event: MediaQueryListEvent) => {
-      setReducedMotion(event.matches);
-      if (event.matches) {
-        setIsRecording(false);
-        setIsFadingOut(false);
-        setIsSettled(true);
-        setVisibleCount(words.length);
-      }
+      applyReduced(event.matches);
     };
     query.addEventListener?.('change', onChange);
     return () => query.removeEventListener?.('change', onChange);
-  }, [words.length]);
+  }, [words.length, kbWords.length]);
 
+  // Keep visible word counts synchronized if locale or settled state changes
   useEffect(() => {
     if (reducedMotion || !isRecording || isSettled) {
       setVisibleCount(words.length);
@@ -190,50 +278,184 @@ export function AppPreview({ locale, onNavigate }: AppPreviewProps) {
   }, [locale, words.length, reducedMotion, isRecording, isSettled]);
 
   useEffect(() => {
+    if (reducedMotion || kbPhase === 'sent') {
+      setKbWordCount(kbWords.length);
+    }
+  }, [locale, kbWords.length, reducedMotion, kbPhase]);
+
+  useEffect(() => {
     return () => {
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
     };
   }, []);
 
-  useEffect(() => {
-    if (reducedMotion || !isRecording) return;
+  const startSceneChoreography = useCallback(
+    (targetScene: ShowcaseScene, preferredSampleIndex?: number) => {
+      setNotice(null);
+      setAutoCopyFlash(false);
 
-    if (isFadingOut) {
-      const fadeTimer = window.setTimeout(() => {
-        setSampleIndex((prev) => (prev + 1) % sampleItems.length);
+      if (reducedMotion) {
+        if (preferredSampleIndex !== undefined) {
+          setSampleIndex(preferredSampleIndex);
+        }
+        setIsRecording(false);
+        setIsSettled(true);
+        setVisibleCount(words.length);
+        setKbPhase('sent');
+        setKbWordCount(kbWords.length);
+        return;
+      }
+
+      if (targetScene === 'keyboard') {
+        setKbPhase('tap-mic');
+        setKbWordCount(0);
+      } else {
+        if (preferredSampleIndex !== undefined) {
+          setSampleIndex(preferredSampleIndex);
+        }
         setVisibleCount(1);
         setIsSettled(false);
-        setIsFadingOut(false);
-      }, 320);
-      return () => window.clearTimeout(fadeTimer);
-    }
+        setIsRecording(true);
+      }
+    },
+    [reducedMotion, words.length, kbWords.length]
+  );
+
+  // Auto-cycle between the 3 scenes every SCENE_CYCLE_MS unless paused or reduced-motion
+  useEffect(() => {
+    if (!autoPlay || reducedMotion) return;
+
+    const timer = window.setTimeout(() => {
+      const nextIndex = (SHOWCASE_SCENES.indexOf(scene) + 1) % SHOWCASE_SCENES.length;
+      const nextScene = SHOWCASE_SCENES[nextIndex] ?? 'desktop';
+      setScene(nextScene);
+      setSceneRunKey((k) => k + 1);
+      const nextSample = nextScene === 'app' ? 2 : nextScene === 'desktop' ? 0 : undefined;
+      startSceneChoreography(nextScene, nextSample);
+    }, SCENE_CYCLE_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [autoPlay, reducedMotion, scene, sceneRunKey, startSceneChoreography]);
+
+  // Word-by-word kinetic streaming for Scene 1 (desktop) & Scene 2 (app)
+  useEffect(() => {
+    if (reducedMotion || scene === 'keyboard' || !isRecording) return;
 
     if (visibleCount < words.length) {
       const lastWord = words[Math.max(0, visibleCount - 1)] ?? '';
       const timer = window.setTimeout(() => {
         setVisibleCount((prev) => Math.min(prev + 1, words.length));
-      }, getWordDelayMs(lastWord));
+      }, getWordDelayMs(lastWord, 'standard'));
       return () => window.clearTimeout(timer);
     }
 
     if (!isSettled) {
       const settleTimer = window.setTimeout(() => {
         setIsSettled(true);
-      }, 420);
+      }, 360);
       return () => window.clearTimeout(settleTimer);
     }
 
-    const pauseTimer = window.setTimeout(() => {
-      setIsFadingOut(true);
-    }, 2600);
-    return () => window.clearTimeout(pauseTimer);
-  }, [reducedMotion, isRecording, isFadingOut, visibleCount, words, isSettled, sampleItems.length]);
+    return undefined;
+  }, [reducedMotion, scene, isRecording, visibleCount, words, isSettled]);
+
+  // Brief celebratory Copy highlight on Desktop once the sentence settles cleanly
+  useEffect(() => {
+    if (reducedMotion || scene !== 'desktop' || !isSettled || !isRecording) {
+      setAutoCopyFlash(false);
+      return;
+    }
+
+    const startFlash = window.setTimeout(() => {
+      setAutoCopyFlash(true);
+    }, 340);
+
+    const endFlash = window.setTimeout(() => {
+      setAutoCopyFlash(false);
+    }, 2200);
+
+    return () => {
+      window.clearTimeout(startFlash);
+      window.clearTimeout(endFlash);
+    };
+  }, [reducedMotion, scene, isSettled, isRecording, sampleIndex, sceneRunKey]);
+
+  // Step-by-step choreography for Scene 3 (keyboard):
+  // 1. Tap halo on keyboard mic -> 2. Dynamic Island + wave wake up ->
+  // 3. Real-time Breton dictation into message field -> 4. Tap halo on Send -> 5. Sent bubble + caption
+  useEffect(() => {
+    if (reducedMotion || scene !== 'keyboard') return;
+
+    if (kbPhase === 'tap-mic') {
+      const timer = window.setTimeout(() => {
+        setKbPhase('listening');
+      }, 650);
+      return () => window.clearTimeout(timer);
+    }
+
+    if (kbPhase === 'listening') {
+      const timer = window.setTimeout(() => {
+        setKbPhase('dictating');
+        setKbWordCount(1);
+      }, 380);
+      return () => window.clearTimeout(timer);
+    }
+
+    if (kbPhase === 'dictating') {
+      if (kbWordCount < kbWords.length) {
+        const lastWord = kbWords[Math.max(0, kbWordCount - 1)] ?? '';
+        const timer = window.setTimeout(() => {
+          setKbWordCount((prev) => Math.min(prev + 1, kbWords.length));
+        }, getWordDelayMs(lastWord, 'keyboard'));
+        return () => window.clearTimeout(timer);
+      }
+
+      const sendPrepTimer = window.setTimeout(() => {
+        setKbPhase('tap-send');
+      }, 340);
+      return () => window.clearTimeout(sendPrepTimer);
+    }
+
+    if (kbPhase === 'tap-send') {
+      const sendTimer = window.setTimeout(() => {
+        setKbPhase('sent');
+      }, 620);
+      return () => window.clearTimeout(sendTimer);
+    }
+
+    return undefined;
+  }, [reducedMotion, scene, kbPhase, kbWordCount, kbWords]);
+
+  const handleSelectScene = (nextScene: ShowcaseScene) => {
+    setAutoPlay(false);
+    setScene(nextScene);
+    setSceneRunKey((k) => k + 1);
+    startSceneChoreography(nextScene);
+  };
+
+  const handleToggleAutoPlay = () => {
+    if (reducedMotion) return;
+    if (autoPlay) {
+      setAutoPlay(false);
+      return;
+    }
+    setAutoPlay(true);
+    setSceneRunKey((k) => k + 1);
+    startSceneChoreography(scene);
+  };
+
+  const handleReplayScene = () => {
+    setAutoPlay(false);
+    setSceneRunKey((k) => k + 1);
+    startSceneChoreography(scene);
+  };
 
   const handleSelectSample = (index: number) => {
+    setAutoPlay(false);
     setSampleIndex(index);
     setNotice(null);
-    setIsFadingOut(false);
+    setAutoCopyFlash(false);
     if (reducedMotion) {
       const nextWords = (sampleItems[index]?.text ?? '').split(' ');
       setVisibleCount(nextWords.length);
@@ -247,12 +469,19 @@ export function AppPreview({ locale, onNavigate }: AppPreviewProps) {
   };
 
   const handleToggleRecording = () => {
+    setAutoPlay(false);
     setNotice(null);
-    if (isRecording) {
+    setAutoCopyFlash(false);
+    if (isRecording && !isSettled) {
       setIsRecording(false);
-      setIsFadingOut(false);
       setVisibleCount(words.length);
       setIsSettled(true);
+      return;
+    }
+
+    if (isRecording && isSettled) {
+      setIsRecording(false);
+      setVisibleCount(words.length);
       return;
     }
 
@@ -263,13 +492,14 @@ export function AppPreview({ locale, onNavigate }: AppPreviewProps) {
       return;
     }
 
-    setIsFadingOut(false);
     setIsSettled(false);
     setVisibleCount(1);
     setIsRecording(true);
   };
 
   const handleCopy = (overrideText?: string) => {
+    setAutoPlay(false);
+    setAutoCopyFlash(false);
     const textToCopy = overrideText ?? activeSample;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -286,6 +516,7 @@ export function AppPreview({ locale, onNavigate }: AppPreviewProps) {
   };
 
   const handleShowNotice = (kind: Exclude<NoticeKind, null>) => {
+    setAutoPlay(false);
     setNotice(kind);
     if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
     noticeTimerRef.current = window.setTimeout(() => {
@@ -293,35 +524,51 @@ export function AppPreview({ locale, onNavigate }: AppPreviewProps) {
     }, 3400);
   };
 
-  const handleCloudLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (
-      !onNavigate ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey ||
-      event.button !== 0
-    ) {
+  const handleKeyboardMicClick = () => {
+    setAutoPlay(false);
+    if (reducedMotion) {
+      setKbPhase('sent');
+      setKbWordCount(kbWords.length);
       return;
     }
-    event.preventDefault();
-    onNavigate(getLocalizedPath(locale, 'cloud'));
+    setKbPhase('tap-mic');
+    setKbWordCount(0);
   };
 
-  const isActivelyStreaming = isRecording && !isSettled && !isFadingOut;
+  const handleKeyboardSendClick = () => {
+    setAutoPlay(false);
+    if (kbPhase === 'dictating' || kbPhase === 'tap-send' || kbPhase === 'listening') {
+      setKbWordCount(kbWords.length);
+      setKbPhase('sent');
+    } else if (kbPhase === 'sent' && !reducedMotion) {
+      setKbPhase('tap-mic');
+      setKbWordCount(0);
+    }
+  };
+
+  const isActivelyStreaming = isRecording && !isSettled;
   const committedCount =
     reducedMotion || !isActivelyStreaming
       ? words.length
       : Math.max(0, visibleCount - PROVISIONAL_WINDOW);
 
   const elapsedSeconds = Math.max(
-    4,
-    Math.min(18, Math.round((visibleCount / Math.max(words.length, 1)) * 16))
+    3,
+    Math.min(14, Math.round((visibleCount / Math.max(words.length, 1)) * 12))
   );
   const timerDisplay = formatTimer(elapsedSeconds);
   const showReadyState = !isRecording || isSettled;
-  const activeModeIndex = PREVIEW_MODES.indexOf(device);
-  const cloudHref = getLocalizedPath(locale, 'cloud');
+  const showCopiedVisual = copied || autoCopyFlash;
+
+  const isAutoActive = autoPlay && !reducedMotion;
+  const activeSceneIndex = SHOWCASE_SCENES.indexOf(scene);
+
+  const kbIsListening = kbPhase === 'listening' || kbPhase === 'dictating';
+  const kbHasComposerText = (kbPhase === 'dictating' || kbPhase === 'tap-send') && kbWordCount > 0;
+  const kbCommittedCount =
+    reducedMotion || kbPhase !== 'dictating'
+      ? kbWordCount
+      : Math.max(0, kbWordCount - PROVISIONAL_WINDOW);
 
   const historyItems = [
     { title: t(locale, 'preview.history1.title'), time: t(locale, 'preview.history1.time') },
@@ -329,31 +576,21 @@ export function AppPreview({ locale, onNavigate }: AppPreviewProps) {
     { title: t(locale, 'preview.history3.title'), time: t(locale, 'preview.history3.time') },
   ];
 
-  const apiResponseJson = JSON.stringify(
-    {
-      model: 'komz-max-v4',
-      language: 'br',
-      text: words.slice(0, visibleCount).join(' '),
-    },
-    null,
-    2
-  );
-
   const renderTranscript = (textSizeClass: string, minHeightClass: string) => (
     <p
       data-testid="preview-transcript"
-      className={`${minHeightClass} ${textSizeClass} leading-[1.55] tracking-[-0.01em] transition-opacity duration-300 ${
-        isFadingOut ? 'opacity-0' : 'opacity-100'
-      }`}
+      className={`${minHeightClass} ${textSizeClass} leading-[1.52] tracking-[-0.012em]`}
     >
       {words.slice(0, visibleCount).map((word, index) => {
         const isProvisional = index >= committedCount;
         return (
-          <Fragment key={`${sampleIndex}-${index}`}>
+          <Fragment key={`${scene}-${sampleIndex}-${index}`}>
             <span
               data-word-state={isProvisional ? 'provisional' : 'committed'}
               className={`komz-word ${reducedMotion ? '' : 'komz-word-enter'} ${
-                isProvisional ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]'
+                isProvisional
+                  ? 'text-[var(--text-secondary)] opacity-75'
+                  : 'text-[var(--text-primary)] opacity-100'
               }`}
             >
               {word}
@@ -365,8 +602,8 @@ export function AppPreview({ locale, onNavigate }: AppPreviewProps) {
       {isActivelyStreaming && !reducedMotion && (
         <span
           aria-hidden="true"
-          className="komz-live-dot ml-1.5 inline-block h-2 w-2 rounded-full bg-[var(--signature)] align-middle"
-          style={{ boxShadow: '0 0 8px color-mix(in srgb, var(--signature) 65%, transparent)' }}
+          className="komz-live-dot ml-1.5 inline-block h-2 w-2 rounded-full bg-gradient-to-tr from-[#118A80] to-[#5FD4C4] align-middle"
+          style={{ boxShadow: '0 0 10px rgba(95, 212, 196, 0.75)' }}
         />
       )}
     </p>
@@ -376,7 +613,7 @@ export function AppPreview({ locale, onNavigate }: AppPreviewProps) {
     <div
       role="group"
       aria-label={t(locale, 'preview.samplesAria')}
-      className={`flex flex-wrap items-center gap-1.5 ${compact ? 'mt-2' : 'mt-3.5'}`}
+      className={`flex flex-wrap items-center gap-1.5 ${compact ? 'mt-2' : 'mt-3'}`}
     >
       {sampleItems.map((item, idx) => {
         const active = idx === sampleIndex;
@@ -400,26 +637,52 @@ export function AppPreview({ locale, onNavigate }: AppPreviewProps) {
     </div>
   );
 
-  const renderVuMeter = (bars: typeof DESKTOP_VU_BARS | typeof PHONE_VU_BARS) => (
-    <div aria-hidden="true" className="flex h-11 items-center justify-center gap-[5px]">
-      {bars.map((bar, index) => {
-        const animateBar = isActivelyStreaming && !reducedMotion;
-        const style: CSSProperties = {
-          height: `${bar.height}px`,
-          opacity: isActivelyStreaming ? bar.opacity : 0.35,
-          animationDelay: bar.delay,
-          ['--wave-duration' as string]: bar.duration,
-        };
-        return (
-          <span
-            key={index}
-            className={`block w-[3.5px] rounded-full bg-[var(--signature)] transition-all duration-300 ${
-              animateBar ? 'komz-wave-bar' : isActivelyStreaming ? '' : 'komz-wave-bar-idle'
-            }`}
-            style={style}
-          />
-        );
-      })}
+  const renderWaveform = (
+    bars: readonly { height: number; delay: string; duration: string; opacity: number }[],
+    active: boolean,
+    barWidthClass = 'w-[3.5px]',
+    gapClass = 'gap-[5px]',
+    heightClass = 'h-11',
+    withHalo = false
+  ) => (
+    <div className="relative flex items-center justify-center">
+      {withHalo && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-4 h-12 rounded-full transition-opacity duration-500 ${
+            active ? 'opacity-100' : 'opacity-0'
+          } ${active && !reducedMotion ? 'komz-ocean-glow' : ''}`}
+          style={{
+            background:
+              'radial-gradient(ellipse 68% 72% at 50% 50%, rgba(17, 138, 128, 0.22) 0%, rgba(95, 212, 196, 0.14) 48%, transparent 76%)',
+            filter: 'blur(10px)',
+          }}
+        />
+      )}
+      <div
+        aria-hidden="true"
+        className={`relative z-10 flex ${heightClass} items-center justify-center ${gapClass}`}
+      >
+        {bars.map((bar, index) => {
+          const animateBar = active && !reducedMotion;
+          const style: CSSProperties = {
+            height: `${bar.height}px`,
+            opacity: active ? bar.opacity : 0.28,
+            animationDelay: bar.delay,
+            backgroundImage: 'linear-gradient(180deg, #5FD4C4 0%, #118A80 100%)',
+            ['--wave-duration' as string]: bar.duration,
+          };
+          return (
+            <span
+              key={index}
+              className={`block ${barWidthClass} rounded-full transition-all duration-400 ${
+                animateBar ? 'komz-wave-bar' : active ? '' : 'komz-wave-bar-idle'
+              }`}
+              style={style}
+            />
+          );
+        })}
+      </div>
     </div>
   );
 
@@ -430,538 +693,808 @@ export function AppPreview({ locale, onNavigate }: AppPreviewProps) {
         ? t(locale, 'preview.demoShareNotice')
         : null;
 
+  const sceneTabs: Array<{
+    id: ShowcaseScene;
+    label: string;
+    Icon: typeof DesktopIcon;
+  }> = [
+    { id: 'desktop', label: t(locale, 'preview.modeDesktop'), Icon: DesktopIcon },
+    { id: 'app', label: t(locale, 'preview.modeApp'), Icon: PhoneIcon },
+    { id: 'keyboard', label: t(locale, 'preview.modeKeyboard'), Icon: KeyboardIcon },
+  ];
+
   return (
     <div
       className="mx-auto w-full max-w-[840px]"
       aria-label={t(locale, 'preview.ariaLabel')}
-      data-preview-mode={device}
-      data-recording={isRecording ? 'true' : 'false'}
+      data-preview-mode={scene}
+      data-auto-play={isAutoActive ? 'true' : 'false'}
+      data-recording={scene === 'keyboard' ? (kbIsListening ? 'true' : 'false') : isRecording ? 'true' : 'false'}
     >
-      {/* Clean 3-mode switcher with sliding indicator pill */}
-      <div className="mb-4 flex justify-center">
+      {/* Choreographed frosted-glass 3-scene selector with sliding pill & progress bar */}
+      <div className="mb-5 flex flex-wrap items-center justify-center gap-2">
         <div
           role="tablist"
           aria-label={t(locale, 'preview.ariaLabel')}
-          className="relative grid grid-cols-3 rounded-full border border-white/25 bg-black/32 p-1 text-[12.5px] font-medium text-white shadow-[var(--shadow-sm)] backdrop-blur-md sm:text-[13px]"
+          className="relative grid grid-cols-3 rounded-full border border-white/25 bg-black/32 p-1 text-[12.5px] font-medium text-white shadow-[var(--shadow-sm)] backdrop-blur-xl sm:text-[13px]"
         >
+          {/* Sliding active pill with animated bottom progress bar */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-full bg-white shadow-xs transition-transform duration-300 ease-out"
+            className="pointer-events-none absolute top-1 bottom-1 left-1 overflow-hidden rounded-full bg-white shadow-sm transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
               width: 'calc((100% - 8px) / 3)',
-              transform: `translateX(${activeModeIndex * 100}%)`,
+              transform: `translateX(${activeSceneIndex * 100}%)`,
             }}
-          />
-          <button
-            type="button"
-            role="tab"
-            aria-selected={device === 'desktop'}
-            onClick={() => setDevice('desktop')}
-            className={`relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 transition-colors sm:px-4 ${
-              device === 'desktop' ? 'text-[#0A0A0B]' : 'text-white/88 hover:text-white'
-            }`}
           >
-            <DesktopIcon className="h-3.5 w-3.5 shrink-0" />
-            <span className="whitespace-nowrap">{t(locale, 'preview.modeDesktop')}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={device === 'phone'}
-            onClick={() => setDevice('phone')}
-            className={`relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 transition-colors sm:px-4 ${
-              device === 'phone' ? 'text-[#0A0A0B]' : 'text-white/88 hover:text-white'
-            }`}
-          >
-            <PhoneIcon className="h-3.5 w-3.5 shrink-0" />
-            <span className="whitespace-nowrap">{t(locale, 'preview.modePhone')}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={device === 'api'}
-            onClick={() => setDevice('api')}
-            className={`relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 transition-colors sm:px-4 ${
-              device === 'api' ? 'text-[#0A0A0B]' : 'text-white/88 hover:text-white'
-            }`}
-          >
-            <CloudIcon className="h-3.5 w-3.5 shrink-0" />
-            <span className="whitespace-nowrap">{t(locale, 'preview.modeApi')}</span>
-          </button>
+            {isAutoActive && (
+              <span
+                key={`${scene}-${sceneRunKey}`}
+                data-testid="scene-progress-bar"
+                className="komz-scene-progress absolute right-3 bottom-0 left-3 h-[2.5px] rounded-full bg-gradient-to-r from-[#118A80] to-[#5FD4C4]"
+                style={{ '--scene-duration': `${SCENE_CYCLE_MS}ms` } as CSSProperties}
+              />
+            )}
+          </span>
+
+          {sceneTabs.map(({ id, label, Icon }) => {
+            const selected = scene === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                data-preview-tab={id}
+                aria-selected={selected}
+                onClick={() => handleSelectScene(id)}
+                className={`relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 transition-colors duration-250 sm:px-4.5 ${
+                  selected ? 'text-[#0A0A0B]' : 'text-white/88 hover:text-white'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="whitespace-nowrap">{label}</span>
+              </button>
+            );
+          })}
         </div>
+
+        {/* Discreet auto-play / replay control */}
+        {!reducedMotion && (
+          <div className="inline-flex items-center gap-1 rounded-full border border-white/22 bg-black/28 p-1 backdrop-blur-xl">
+            <button
+              type="button"
+              onClick={handleToggleAutoPlay}
+              data-testid="preview-autoplay-toggle"
+              aria-label={
+                autoPlay
+                  ? t(locale, 'preview.autoPlayPause')
+                  : t(locale, 'preview.autoPlayResume')
+              }
+              title={
+                autoPlay
+                  ? t(locale, 'preview.autoPlayPause')
+                  : t(locale, 'preview.autoPlayResume')
+              }
+              className="inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded-full px-2.5 text-[11.5px] font-medium text-white/90 transition-colors hover:bg-white/15 hover:text-white"
+            >
+              {autoPlay ? (
+                <PauseIcon className="h-2.5 w-2.5 shrink-0" />
+              ) : (
+                <>
+                  <PlayIcon className="h-2.5 w-2.5 shrink-0 text-[#5FD4C4]" />
+                  <span className="hidden sm:inline">{t(locale, 'preview.autoPlayResume')}</span>
+                </>
+              )}
+            </button>
+            {!autoPlay && (
+              <button
+                type="button"
+                onClick={handleReplayScene}
+                data-testid="preview-replay-button"
+                aria-label={t(locale, 'preview.replayScene')}
+                title={t(locale, 'preview.replayScene')}
+                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/15 hover:text-white"
+              >
+                <ReplayIcon className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      {device === 'desktop' ? (
+      {/* Stable-height stage container (zero CLS across desktop, app, and keyboard scenes) */}
+      <div className="flex min-h-[544px] items-center justify-center sm:min-h-[556px]">
         <div
-          data-testid="desktop-preview"
-          className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--bg)] shadow-[var(--shadow-lg)] sm:rounded-[28px]"
+          key={scene}
+          className={`w-full ${reducedMotion ? '' : 'komz-scene-enter'}`}
         >
-          <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">
-            <div className="flex items-center gap-1.5" aria-hidden="true">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F56]/80" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#FFBD2E]/80" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#27C93F]/80" />
-            </div>
-            <span className="text-[12px] font-semibold tracking-[-0.01em] text-[var(--text-secondary)]">
-              Komz
-            </span>
-            <span className="w-10" aria-hidden="true" />
-          </div>
+          {scene === 'desktop' ? (
+            /* ── SCENE 1: Desktop macOS Komz App ── */
+            <div
+              data-testid="desktop-preview"
+              className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--bg)] shadow-[var(--shadow-lg)] sm:rounded-[28px]"
+            >
+              <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F56]/85" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#FFBD2E]/85" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#27C93F]/85" />
+                </div>
+                <span className="text-[12px] font-semibold tracking-[-0.01em] text-[var(--text-secondary)]">
+                  Komz
+                </span>
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--text-on-signature-subtle)] md:w-12 md:opacity-0">
+                  <ShieldOfflineIcon className="h-3 w-3" />
+                  <span className="md:hidden">100 %</span>
+                </span>
+              </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-[224px_1fr]">
-            <aside className="hidden flex-col justify-between border-r border-[var(--border)] bg-[var(--surface)] p-4 md:flex">
-              <div>
-                <div className="mb-4 flex items-center gap-2.5 px-1">
-                  <KomzMark size={24} />
-                  <span className="text-[16px] font-semibold tracking-[-0.024em] text-[var(--text-primary)]">
+              <div className="grid grid-cols-1 md:grid-cols-[224px_1fr]">
+                <aside className="hidden flex-col justify-between border-r border-[var(--border)] bg-[var(--surface)] p-4 md:flex">
+                  <div>
+                    <div className="mb-4 flex items-center gap-2.5 px-1">
+                      <KomzMark size={24} />
+                      <span className="text-[16px] font-semibold tracking-[-0.024em] text-[var(--text-primary)]">
+                        Komz
+                      </span>
+                    </div>
+
+                    <div className="space-y-1 text-[13px] font-medium">
+                      <div className="flex items-center gap-2.5 rounded-[12px] bg-[var(--surface-variant)] px-3 py-2 text-[var(--text-primary)]">
+                        <MicIcon className="h-4 w-4 shrink-0 text-[var(--signature)]" />
+                        <span>{t(locale, 'preview.navRecord')}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2 px-3 pt-3 pb-1 text-[12px] font-semibold text-[var(--text-secondary)]">
+                        <ClockHistoryIcon className="h-3.5 w-3.5 shrink-0" />
+                        <span>{t(locale, 'preview.navHistory')}</span>
+                      </div>
+
+                      <ul className="space-y-1">
+                        {historyItems.map((item, idx) => (
+                          <li key={item.title}>
+                            <button
+                              type="button"
+                              onClick={() => handleSelectSample(idx % sampleItems.length)}
+                              className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] px-3 py-1.5 text-left text-[12.5px] transition-colors ${
+                                idx === sampleIndex
+                                  ? 'bg-[var(--signature-subtle)]/70 text-[var(--text-primary)]'
+                                  : 'hover:bg-[var(--surface-variant)]'
+                              }`}
+                            >
+                              <span className="truncate font-medium text-[var(--text-primary)]">
+                                {item.title}
+                              </span>
+                              <span className="shrink-0 text-[11px] text-[var(--text-secondary)]">
+                                {item.time}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex items-center gap-2 rounded-[12px] bg-[var(--signature-subtle)] px-3 py-2 text-[11.5px] font-semibold text-[var(--text-on-signature-subtle)]">
+                    <ShieldOfflineIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{t(locale, 'preview.offlineFull')}</span>
+                  </div>
+                </aside>
+
+                <div className="flex min-h-[396px] flex-col justify-between bg-[var(--bg)] p-5 sm:p-7">
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--text-primary)]"
+                      >
+                        {showReadyState ? (
+                          <>
+                            <span
+                              aria-hidden="true"
+                              className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]"
+                            >
+                              <CheckIcon className="h-3 w-3" />
+                            </span>
+                            <span>{t(locale, 'preview.statusReady')}</span>
+                          </>
+                        ) : (
+                          <>
+                            <span
+                              aria-hidden="true"
+                              className="komz-live-dot h-2.5 w-2.5 rounded-full bg-[var(--recording-dot)]"
+                            />
+                            <span>
+                              {t(locale, 'preview.statusRecording')} ·{' '}
+                              <span className="tabular-nums">{timerDisplay}</span>
+                            </span>
+                          </>
+                        )}
+                      </div>
+
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)]">
+                        <ShieldOfflineIcon className="h-3.5 w-3.5" />
+                        <span>{t(locale, 'preview.offlineBadge')}</span>
+                      </span>
+                    </div>
+
+                    {renderSampleChips(false)}
+
+                    <div className="mt-4">
+                      {renderTranscript(
+                        'text-[18.5px] sm:text-[21px]',
+                        'min-h-[108px] sm:min-h-[102px]'
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="my-3">
+                      {renderWaveform(
+                        DESKTOP_VU_BARS,
+                        isActivelyStreaming,
+                        'w-[3.5px]',
+                        'gap-[5px]',
+                        'h-12',
+                        true
+                      )}
+                    </div>
+
+                    {noticeText && (
+                      <p className="mb-3 rounded-[12px] bg-[var(--surface-variant)] px-3.5 py-2 text-center text-[12.5px] font-medium text-[var(--text-secondary)]">
+                        {noticeText}
+                      </p>
+                    )}
+
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--border)] pt-4">
+                      <button
+                        type="button"
+                        onClick={handleToggleRecording}
+                        data-testid="preview-record-toggle"
+                        className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--signature)] px-5 py-2 text-[14px] font-semibold text-[var(--text-on-signature)] shadow-[var(--shadow-sm)] transition-transform active:scale-[0.98]"
+                      >
+                        {isRecording ? (
+                          <>
+                            <span
+                              aria-hidden="true"
+                              className="h-3 w-3 rounded-[3px] bg-[var(--text-on-signature)]"
+                            />
+                            <span>{t(locale, 'preview.actionStop')}</span>
+                          </>
+                        ) : (
+                          <>
+                            <MicIcon className="h-4 w-4" />
+                            <span>{t(locale, 'preview.actionSpeak')}</span>
+                          </>
+                        )}
+                      </button>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleCopy()}
+                          data-testid="preview-copy-button"
+                          data-copied={showCopiedVisual ? 'true' : 'false'}
+                          className={`inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-semibold transition-all duration-300 active:scale-[0.98] ${
+                            showCopiedVisual
+                              ? `bg-[#0F8A7B] text-white ${reducedMotion ? '' : 'komz-copy-glow'}`
+                              : showReadyState
+                                ? 'bg-[var(--accent)] text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)]'
+                                : 'bg-[var(--surface-variant)] text-[var(--text-primary)] hover:bg-[var(--surface-pressed)]'
+                          }`}
+                        >
+                          {showCopiedVisual ? (
+                            <CheckIcon className="h-4 w-4 shrink-0" />
+                          ) : (
+                            <CopyIcon className="h-4 w-4 shrink-0" />
+                          )}
+                          <span>
+                            {showCopiedVisual
+                              ? t(locale, 'preview.actionCopied')
+                              : t(locale, 'preview.actionCopyDesktop')}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleShowNotice('import')}
+                          className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--surface-variant)] px-4 py-2 text-[13.5px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-pressed)] active:scale-[0.98]"
+                        >
+                          <AudioFileIcon className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
+                          <span>{t(locale, 'preview.actionImportDesktop')}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : scene === 'app' ? (
+            /* ── SCENE 2: Mobile App (iPhone with animated Dynamic Island) ── */
+            <div
+              data-testid="app-preview"
+              className="mx-auto w-full max-w-[338px] overflow-hidden rounded-[46px] border-[6px] border-[var(--device-bezel)] bg-[var(--bg)] shadow-[var(--shadow-lg)] ring-1 ring-black/10 dark:ring-white/10"
+            >
+              {/* Status bar with animated Dynamic Island */}
+              <div className="flex items-center justify-between px-5 pt-3 pb-2 text-[11.5px] font-semibold text-[var(--text-primary)]">
+                <span className="w-11 tabular-nums">09:41</span>
+                <DynamicIsland active={isActivelyStreaming} reducedMotion={reducedMotion} />
+                <span className="inline-flex w-14 items-center justify-end gap-1 text-[var(--text-secondary)]">
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-[var(--signature)]"
+                  />
+                  <span className="truncate">{t(locale, 'preview.phoneStatusOffline')}</span>
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-2.5">
+                <div className="flex items-center gap-2">
+                  <KomzMark size={22} />
+                  <span className="text-[15.5px] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
                     Komz
                   </span>
                 </div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--signature-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-on-signature-subtle)]">
+                  <ShieldOfflineIcon className="h-3 w-3" />
+                  <span>{t(locale, 'preview.offlineBadge')}</span>
+                </span>
+              </div>
 
-                <div className="space-y-1 text-[13px] font-medium">
-                  <div className="flex items-center gap-2.5 rounded-[12px] bg-[var(--surface-variant)] px-3 py-2 text-[var(--text-primary)]">
-                    <MicIcon className="h-4 w-4 shrink-0 text-[var(--signature)]" />
-                    <span>{t(locale, 'preview.navRecord')}</span>
+              <div className="flex min-h-[430px] flex-col justify-between px-4 pt-3.5 pb-3">
+                <div>
+                  <div className="flex items-center justify-between px-1">
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="inline-flex items-center gap-2 text-[12px] font-semibold text-[var(--text-primary)]"
+                    >
+                      {showReadyState ? (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]"
+                          >
+                            <CheckIcon className="h-3 w-3" />
+                          </span>
+                          <span>{t(locale, 'preview.statusReady')}</span>
+                        </>
+                      ) : (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="komz-live-dot h-2 w-2 rounded-full bg-[var(--recording-dot)]"
+                          />
+                          <span>
+                            {t(locale, 'preview.statusRecording')} ·{' '}
+                            <span className="tabular-nums">{timerDisplay}</span>
+                          </span>
+                        </>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-2 px-3 pt-3 pb-1 text-[12px] font-semibold text-[var(--text-secondary)]">
-                    <ClockHistoryIcon className="h-3.5 w-3.5 shrink-0" />
-                    <span>{t(locale, 'preview.navHistory')}</span>
-                  </div>
+                  <div className="px-1">{renderSampleChips(true)}</div>
 
-                  <ul className="space-y-1">
-                    {historyItems.map((item, idx) => (
-                      <li key={item.title}>
-                        <button
-                          type="button"
-                          onClick={() => handleSelectSample(idx % sampleItems.length)}
-                          className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] px-3 py-1.5 text-left text-[12.5px] transition-colors ${
-                            idx === sampleIndex
-                              ? 'bg-[var(--signature-subtle)]/65 text-[var(--text-primary)]'
-                              : 'hover:bg-[var(--surface-variant)]'
-                          }`}
-                        >
-                          <span className="truncate font-medium text-[var(--text-primary)]">
-                            {item.title}
-                          </span>
-                          <span className="shrink-0 text-[11px] text-[var(--text-secondary)]">
-                            {item.time}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  {/* Elevated transcription card */}
+                  <div className="mt-3 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 shadow-[var(--shadow-sm)]">
+                    {renderTranscript('text-[16.5px]', 'min-h-[126px]')}
+                  </div>
                 </div>
-              </div>
 
-              <div className="mt-4 flex items-center gap-2 rounded-[12px] bg-[var(--signature-subtle)] px-3 py-2 text-[11.5px] font-semibold text-[var(--text-on-signature-subtle)]">
-                <ShieldOfflineIcon className="h-3.5 w-3.5 shrink-0" />
-                <span>{t(locale, 'preview.offlineFull')}</span>
-              </div>
-            </aside>
+                <div>
+                  {noticeText && (
+                    <p className="mb-2 rounded-[12px] bg-[var(--surface-variant)] px-3 py-1.5 text-center text-[11.5px] font-medium text-[var(--text-secondary)]">
+                      {noticeText}
+                    </p>
+                  )}
 
-            <div className="flex min-h-[332px] flex-col justify-between bg-[var(--bg)] p-5 sm:p-7">
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  {/* Copy / Share / Audio actions smoothly reveal & highlight when text settles */}
                   <div
-                    role="status"
-                    aria-live="polite"
-                    className="inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--text-primary)]"
+                    data-actions-ready={showReadyState ? 'true' : 'false'}
+                    className={`grid grid-cols-3 gap-2 transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      showReadyState || reducedMotion
+                        ? 'translate-y-0 opacity-100'
+                        : 'translate-y-1 opacity-55'
+                    }`}
                   >
-                    {showReadyState ? (
-                      <>
-                        <span
-                          aria-hidden="true"
-                          className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]"
-                        >
-                          <CheckIcon className="h-3 w-3" />
-                        </span>
-                        <span>{t(locale, 'preview.statusReady')}</span>
-                      </>
-                    ) : (
-                      <>
-                        <span
-                          aria-hidden="true"
-                          className="h-2.5 w-2.5 rounded-full bg-[var(--recording-dot)]"
-                        />
-                        <span>
-                          {t(locale, 'preview.statusRecording')} ·{' '}
-                          <span className="tabular-nums">{timerDisplay}</span>
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--signature-subtle)] px-3 py-1 text-[12px] font-semibold text-[var(--text-on-signature-subtle)]">
-                    <ShieldOfflineIcon className="h-3.5 w-3.5" />
-                    <span>{t(locale, 'preview.offlineBadge')}</span>
-                  </span>
-                </div>
-
-                {renderSampleChips(false)}
-
-                <div className="mt-4">
-                  {renderTranscript('text-[19px] sm:text-[21px]', 'min-h-[100px] sm:min-h-[92px]')}
-                </div>
-              </div>
-
-              <div>
-                <div className="my-2">{renderVuMeter(DESKTOP_VU_BARS)}</div>
-
-                {noticeText && (
-                  <p className="mb-3 rounded-[12px] bg-[var(--surface-variant)] px-3.5 py-2 text-center text-[12.5px] font-medium text-[var(--text-secondary)]">
-                    {noticeText}
-                  </p>
-                )}
-
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--border)] pt-4">
-                  <button
-                    type="button"
-                    onClick={handleToggleRecording}
-                    data-testid="preview-record-toggle"
-                    className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--signature)] px-5 py-2 text-[14px] font-semibold text-[var(--text-on-signature)] shadow-[var(--shadow-sm)] transition-transform active:scale-[0.98]"
-                  >
-                    {isRecording ? (
-                      <>
-                        <span
-                          aria-hidden="true"
-                          className="h-3 w-3 rounded-[3px] bg-[var(--text-on-signature)]"
-                        />
-                        <span>{t(locale, 'preview.actionStop')}</span>
-                      </>
-                    ) : (
-                      <>
-                        <MicIcon className="h-4 w-4" />
-                        <span>{t(locale, 'preview.actionSpeak')}</span>
-                      </>
-                    )}
-                  </button>
-
-                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => handleCopy()}
                       data-testid="preview-copy-button"
-                      className={`inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-semibold transition-colors active:scale-[0.98] ${
+                      className={`inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-[14px] px-2.5 py-2 text-[12px] font-semibold transition-colors active:scale-[0.98] ${
                         copied
-                          ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]'
+                          ? 'bg-[#0F8A7B] text-white'
                           : showReadyState
                             ? 'bg-[var(--accent)] text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)]'
                             : 'bg-[var(--surface-variant)] text-[var(--text-primary)] hover:bg-[var(--surface-pressed)]'
                       }`}
                     >
                       {copied ? (
-                        <CheckIcon className="h-4 w-4 shrink-0" />
+                        <CheckIcon className="h-3.5 w-3.5 shrink-0" />
                       ) : (
-                        <CopyIcon className="h-4 w-4 shrink-0" />
+                        <CopyIcon className="h-3.5 w-3.5 shrink-0" />
                       )}
                       <span>
                         {copied
                           ? t(locale, 'preview.actionCopied')
-                          : t(locale, 'preview.actionCopyDesktop')}
+                          : t(locale, 'preview.actionCopyMobile')}
                       </span>
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => handleShowNotice('import')}
-                      className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--surface-variant)] px-4 py-2 text-[13.5px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-pressed)] active:scale-[0.98]"
+                      onClick={() => handleShowNotice('share')}
+                      className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-[14px] bg-[var(--surface-variant)] px-2.5 py-2 text-[12px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-pressed)] active:scale-[0.98]"
                     >
-                      <AudioFileIcon className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
-                      <span>{t(locale, 'preview.actionImportDesktop')}</span>
+                      <ShareIcon className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
+                      <span>{t(locale, 'preview.actionShare')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleShowNotice('import')}
+                      className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-[14px] bg-[var(--surface-variant)] px-2.5 py-2 text-[12px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-pressed)] active:scale-[0.98]"
+                    >
+                      <AudioFileIcon className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
+                      <span>{t(locale, 'preview.actionImportMobile')}</span>
+                    </button>
+                  </div>
+
+                  {/* Floating Komz mic with silky breathing rings */}
+                  <div className="mt-3.5 flex flex-col items-center gap-2">
+                    {renderWaveform(
+                      PHONE_VU_BARS,
+                      isActivelyStreaming,
+                      'w-[3px]',
+                      'gap-[4.5px]',
+                      'h-8',
+                      true
+                    )}
+
+                    <div className="relative flex items-center justify-center py-1">
+                      {isActivelyStreaming && !reducedMotion && (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="komz-mic-ring pointer-events-none absolute h-16 w-16 rounded-full border border-[#5FD4C4]/65 bg-[#118A80]/15"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="komz-mic-ring-delay pointer-events-none absolute h-16 w-16 rounded-full border border-[#5FD4C4]/45"
+                          />
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleToggleRecording}
+                        data-testid="preview-record-toggle"
+                        aria-label={
+                          isRecording
+                            ? t(locale, 'preview.hintStop')
+                            : t(locale, 'preview.hintSpeak')
+                        }
+                        className="relative z-10 flex h-15 w-15 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-[#118A80] to-[#0B5E58] text-white shadow-[0_10px_24px_-6px_rgba(11,94,88,0.55)] transition-transform active:scale-[0.95]"
+                      >
+                        {isRecording && !isSettled ? (
+                          <span
+                            aria-hidden="true"
+                            className="h-4 w-4 rounded-[4px] bg-white"
+                          />
+                        ) : (
+                          <MicIcon className="h-6 w-6" />
+                        )}
+                      </button>
+                    </div>
+
+                    <span className="text-[11.5px] font-medium text-[var(--text-secondary)]">
+                      {isRecording && !isSettled
+                        ? t(locale, 'preview.hintStop')
+                        : t(locale, 'preview.hintSpeak')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-center pt-1 pb-2.5" aria-hidden="true">
+                <span className="h-1 w-28 rounded-full bg-[var(--text-secondary)]/30" />
+              </div>
+            </div>
+          ) : (
+            /* ── SCENE 3: Komz Voice Keyboard inside Messages / WhatsApp ── */
+            <div
+              data-testid="keyboard-preview"
+              data-keyboard-phase={kbPhase}
+              className="mx-auto w-full max-w-[338px] overflow-hidden rounded-[46px] border-[6px] border-[var(--device-bezel)] bg-[var(--bg)] shadow-[var(--shadow-lg)] ring-1 ring-black/10 dark:ring-white/10"
+            >
+              {/* Status bar with Dynamic Island */}
+              <div className="flex items-center justify-between px-5 pt-3 pb-2 text-[11.5px] font-semibold text-[var(--text-primary)]">
+                <span className="w-11 tabular-nums">09:41</span>
+                <DynamicIsland active={kbIsListening} reducedMotion={reducedMotion} />
+                <span className="inline-flex w-14 items-center justify-end gap-1 text-[var(--text-secondary)]">
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-[var(--signature)]"
+                  />
+                  <span className="truncate">{t(locale, 'preview.phoneStatusOffline')}</span>
+                </span>
+              </div>
+
+              {/* Clean messaging app header */}
+              <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)]/80 px-4 py-2 backdrop-blur-sm">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#e28336] via-[#118A80] to-[#0B4F4C] text-[13px] font-semibold text-white shadow-xs"
+                  >
+                    K
+                  </span>
+                  <div className="leading-tight">
+                    <p className="text-[13.5px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+                      {t(locale, 'preview.keyboardContactName')}
+                    </p>
+                    <p className="text-[11px] font-medium text-[var(--text-secondary)]">
+                      {t(locale, 'preview.keyboardAppLabel')}
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--signature-subtle)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--text-on-signature-subtle)]">
+                  <ShieldOfflineIcon className="h-3 w-3" />
+                  <span>{t(locale, 'preview.phoneStatusOffline')}</span>
+                </span>
+              </div>
+
+              {/* Messaging thread + composer */}
+              <div className="flex min-h-[212px] flex-col justify-between bg-[var(--bg)] px-3.5 pt-3 pb-2.5">
+                <div className="space-y-2.5">
+                  <p className="text-center text-[10.5px] font-medium text-[var(--text-secondary)] tabular-nums">
+                    {t(locale, 'preview.keyboardReceivedTime')}
+                  </p>
+
+                  {/* Incoming received bubble */}
+                  <div className="flex justify-start">
+                    <div className="max-w-[82%] rounded-[18px] rounded-bl-[5px] bg-[var(--surface-variant)] px-3.5 py-2 text-[13px] leading-[1.4] text-[var(--text-primary)]">
+                      {t(locale, 'preview.keyboardReceived')}
+                    </div>
+                  </div>
+
+                  {/* Outgoing dictated bubble (pops in with spring bounce on phase 'sent') */}
+                  {kbPhase === 'sent' && (
+                    <div className="flex flex-col items-end gap-1">
+                      <div
+                        data-testid="keyboard-sent-bubble"
+                        className={`max-w-[88%] rounded-[18px] rounded-br-[5px] bg-gradient-to-br from-[#118A80] to-[#0B5E58] px-3.5 py-2 text-[13px] leading-[1.42] font-medium text-white shadow-[0_8px_20px_-8px_rgba(11,94,88,0.65)] ${
+                          reducedMotion ? '' : 'komz-bubble-pop'
+                        }`}
+                      >
+                        {keyboardDictation}
+                      </div>
+                      <p
+                        data-testid="keyboard-sent-caption"
+                        className={`inline-flex items-center gap-1 pr-0.5 text-[10.5px] font-semibold text-[var(--text-on-signature-subtle)] ${
+                          reducedMotion ? '' : 'komz-caption-rise'
+                        }`}
+                      >
+                        <ShieldOfflineIcon className="h-3 w-3 text-[var(--signature)]" />
+                        <span>{t(locale, 'preview.keyboardSentCaption')}</span>
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Live message input bar + Send button */}
+                <div className="mt-3 flex items-end gap-2">
+                  <div
+                    data-testid="keyboard-composer"
+                    className={`min-h-[38px] flex-1 rounded-[20px] border px-3.5 py-2 text-[12.5px] leading-[1.38] transition-all duration-300 ${
+                      kbIsListening || kbPhase === 'tap-send'
+                        ? 'border-[#118A80]/65 bg-[var(--surface)] ring-2 ring-[#5FD4C4]/25'
+                        : 'border-[var(--border)] bg-[var(--surface)]'
+                    }`}
+                  >
+                    {kbHasComposerText ? (
+                      <span data-testid="keyboard-composer-text">
+                        {kbWords.slice(0, kbWordCount).map((word, index) => {
+                          const isProvisional = index >= kbCommittedCount;
+                          return (
+                            <Fragment key={`kb-${sceneRunKey}-${index}`}>
+                              <span
+                                data-word-state={isProvisional ? 'provisional' : 'committed'}
+                                className={`komz-word ${reducedMotion ? '' : 'komz-word-enter'} ${
+                                  isProvisional
+                                    ? 'text-[var(--text-secondary)] opacity-75'
+                                    : 'text-[var(--text-primary)] opacity-100'
+                                }`}
+                              >
+                                {word}
+                              </span>
+                              {index < kbWordCount - 1 ? ' ' : ''}
+                            </Fragment>
+                          );
+                        })}
+                        {kbPhase === 'dictating' && !reducedMotion && (
+                          <span
+                            aria-hidden="true"
+                            className="komz-live-dot ml-1 inline-block h-1.5 w-1.5 rounded-full bg-[#118A80] align-middle"
+                          />
+                        )}
+                      </span>
+                    ) : kbPhase === 'listening' ? (
+                      <span className="inline-flex items-center gap-1.5 text-[var(--signature)]">
+                        <span
+                          aria-hidden="true"
+                          className="komz-live-dot h-1.5 w-1.5 rounded-full bg-[#118A80]"
+                        />
+                        <span>{t(locale, 'preview.keyboardListening')}</span>
+                      </span>
+                    ) : (
+                      <span className="text-[var(--text-secondary)]/75">
+                        {t(locale, 'preview.keyboardPlaceholder')}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Send button with animated tap halo in step 4 */}
+                  <div className="relative flex shrink-0 items-center justify-center">
+                    {kbPhase === 'tap-send' && !reducedMotion && (
+                      <span
+                        aria-hidden="true"
+                        data-testid="keyboard-send-tap-halo"
+                        className="komz-tap-halo pointer-events-none absolute h-9 w-9 rounded-full border-2 border-[#5FD4C4] bg-[#5FD4C4]/25"
+                      />
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleKeyboardSendClick}
+                      data-testid="keyboard-send-button"
+                      aria-label={t(locale, 'preview.keyboardSendAria')}
+                      className={`relative z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-all duration-200 ${
+                        kbHasComposerText
+                          ? 'bg-gradient-to-br from-[#118A80] to-[#0B5E58] text-white shadow-sm'
+                          : 'bg-[var(--surface-variant)] text-[var(--text-secondary)]'
+                      } ${kbPhase === 'tap-send' && !reducedMotion ? 'scale-90' : 'scale-100'}`}
+                    >
+                      <SendArrowIcon className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
-      ) : device === 'phone' ? (
-        <div
-          data-testid="phone-preview"
-          className="mx-auto w-full max-w-[340px] overflow-hidden rounded-[44px] border-[6px] border-[var(--device-bezel)] bg-[var(--bg)] shadow-[var(--shadow-lg)] ring-1 ring-black/10"
-        >
-          <div className="flex items-center justify-between px-5 pt-3 pb-2 text-[11.5px] font-semibold text-[var(--text-primary)]">
-            <span className="tabular-nums">09:41</span>
-            <span
-              aria-hidden="true"
-              className="h-[18px] w-[78px] rounded-full bg-[var(--device-bezel)]"
-            />
-            <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-[var(--signature)]"
-              />
-              <span>{t(locale, 'preview.phoneStatusOffline')}</span>
-            </span>
-          </div>
 
-          <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-2.5">
-            <div className="flex items-center gap-2">
-              <KomzMark size={24} />
-              <span className="text-[16px] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
-                Komz
-              </span>
-            </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--signature-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-on-signature-subtle)]">
-              <ShieldOfflineIcon className="h-3 w-3" />
-              <span>{t(locale, 'preview.offlineBadge')}</span>
-            </span>
-          </div>
-
-          <div className="flex min-h-[380px] flex-col justify-between px-5 pt-4 pb-3">
-            <div>
+              {/* Integrated Komz Voice Keyboard Sheet */}
               <div
-                role="status"
-                aria-live="polite"
-                className="mb-2 inline-flex items-center gap-2 text-[12.5px] font-semibold text-[var(--text-primary)]"
+                data-testid="keyboard-stage"
+                className={`border-t border-[var(--border)] bg-[var(--surface)] px-3.5 pt-2.5 pb-2 ${
+                  reducedMotion ? '' : 'komz-kb-slide'
+                }`}
               >
-                {showReadyState ? (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]"
-                    >
-                      <CheckIcon className="h-3 w-3" />
+                {/* Keyboard header */}
+                <div className="flex items-center justify-between px-0.5">
+                  <div className="inline-flex items-center gap-1.5">
+                    <KomzMark size={16} />
+                    <span className="text-[11.5px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+                      {t(locale, 'preview.keyboardHeader')}
                     </span>
-                    <span>{t(locale, 'preview.statusReady')}</span>
-                  </>
-                ) : (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className="h-2 w-2 rounded-full bg-[var(--recording-dot)]"
-                    />
-                    <span>
-                      {t(locale, 'preview.statusRecording')} ·{' '}
-                      <span className="tabular-nums">{timerDisplay}</span>
-                    </span>
-                  </>
-                )}
-              </div>
-
-              {renderSampleChips(true)}
-
-              <div className="mt-3">{renderTranscript('text-[17.5px]', 'min-h-[130px]')}</div>
-            </div>
-
-            <div>
-              {noticeText && (
-                <p className="mb-2.5 rounded-[12px] bg-[var(--surface-variant)] px-3 py-2 text-center text-[12px] font-medium text-[var(--text-secondary)]">
-                  {noticeText}
-                </p>
-              )}
-
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleCopy()}
-                  data-testid="preview-copy-button"
-                  className={`inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-[14px] px-2.5 py-2 text-[12.5px] font-semibold transition-colors active:scale-[0.98] ${
-                    copied
-                      ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]'
-                      : showReadyState
-                        ? 'bg-[var(--accent)] text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)]'
-                        : 'bg-[var(--surface-variant)] text-[var(--text-primary)] hover:bg-[var(--surface-pressed)]'
-                  }`}
-                >
-                  {copied ? (
-                    <CheckIcon className="h-3.5 w-3.5 shrink-0" />
-                  ) : (
-                    <CopyIcon className="h-3.5 w-3.5 shrink-0" />
-                  )}
-                  <span>
-                    {copied
-                      ? t(locale, 'preview.actionCopied')
-                      : t(locale, 'preview.actionCopyMobile')}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleShowNotice('share')}
-                  className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-[14px] bg-[var(--surface-variant)] px-2.5 py-2 text-[12.5px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-pressed)] active:scale-[0.98]"
-                >
-                  <ShareIcon className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
-                  <span>{t(locale, 'preview.actionShare')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleShowNotice('import')}
-                  className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-[14px] bg-[var(--surface-variant)] px-2.5 py-2 text-[12.5px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-pressed)] active:scale-[0.98]"
-                >
-                  <AudioFileIcon className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
-                  <span>{t(locale, 'preview.actionImportMobile')}</span>
-                </button>
-              </div>
-
-              <div className="mt-4 flex flex-col items-center gap-2.5">
-                {renderVuMeter(PHONE_VU_BARS)}
-
-                <div className="relative flex items-center justify-center">
-                  {isActivelyStreaming && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute h-20 w-20 rounded-full"
-                      style={{
-                        background:
-                          'radial-gradient(circle, color-mix(in srgb, var(--signature) 28%, transparent) 0%, transparent 72%)',
-                      }}
-                    />
-                  )}
+                  </div>
                   <button
                     type="button"
-                    onClick={handleToggleRecording}
-                    data-testid="preview-record-toggle"
-                    aria-label={
-                      isRecording
-                        ? t(locale, 'preview.hintStop')
-                        : t(locale, 'preview.hintSpeak')
-                    }
-                    className="relative flex h-16 w-16 cursor-pointer items-center justify-center rounded-full bg-[var(--signature)] text-[var(--text-on-signature)] shadow-[var(--shadow-md)] transition-transform active:scale-[0.96]"
+                    onClick={handleKeyboardMicClick}
+                    aria-label={t(locale, 'preview.replayScene')}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--surface-variant)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-pressed)] hover:text-[var(--text-primary)]"
                   >
-                    {isRecording ? (
+                    <ReplayIcon className="h-2.5 w-2.5" />
+                    <span>{t(locale, 'preview.replayScene')}</span>
+                  </button>
+                </div>
+
+                {/* Central Komz Mic + flanking organic ocean waveforms */}
+                <div className="relative my-3 flex items-center justify-center gap-4">
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-x-6 h-14 rounded-full transition-opacity duration-500 ${
+                      kbIsListening ? 'opacity-100' : 'opacity-0'
+                    } ${kbIsListening && !reducedMotion ? 'komz-ocean-glow' : ''}`}
+                    style={{
+                      background:
+                        'radial-gradient(ellipse 70% 70% at 50% 50%, rgba(17, 138, 128, 0.24) 0%, rgba(95, 212, 196, 0.14) 52%, transparent 78%)',
+                      filter: 'blur(10px)',
+                    }}
+                  />
+
+                  {renderWaveform(
+                    KEYBOARD_SIDE_BARS_LEFT,
+                    kbIsListening,
+                    'w-[3px]',
+                    'gap-[4px]',
+                    'h-8',
+                    false
+                  )}
+
+                  <div className="relative flex items-center justify-center">
+                    {kbPhase === 'tap-mic' && !reducedMotion && (
                       <span
                         aria-hidden="true"
-                        className="h-4.5 w-4.5 rounded-[4px] bg-[var(--text-on-signature)]"
+                        data-testid="keyboard-mic-tap-halo"
+                        className="komz-tap-halo pointer-events-none absolute h-14 w-14 rounded-full border-2 border-[#5FD4C4] bg-[#5FD4C4]/22"
                       />
-                    ) : (
-                      <MicIcon className="h-7 w-7" />
                     )}
-                  </button>
+                    {kbIsListening && !reducedMotion && (
+                      <span
+                        aria-hidden="true"
+                        className="komz-mic-ring pointer-events-none absolute h-14 w-14 rounded-full border border-[#5FD4C4]/60 bg-[#118A80]/12"
+                      />
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleKeyboardMicClick}
+                      data-testid="keyboard-mic-button"
+                      aria-label={t(locale, 'preview.keyboardMicAria')}
+                      className={`relative z-10 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-[#118A80] to-[#0B5E58] text-white shadow-[0_10px_22px_-6px_rgba(11,94,88,0.58)] transition-transform duration-200 ${
+                        kbPhase === 'tap-mic' && !reducedMotion ? 'scale-[0.92]' : 'scale-100'
+                      }`}
+                    >
+                      <MicIcon className="h-6 w-6" />
+                    </button>
+                  </div>
+
+                  {renderWaveform(
+                    KEYBOARD_SIDE_BARS_RIGHT,
+                    kbIsListening,
+                    'w-[3px]',
+                    'gap-[4px]',
+                    'h-8',
+                    false
+                  )}
                 </div>
 
-                <span className="text-[12px] font-medium text-[var(--text-secondary)]">
-                  {isRecording
-                    ? t(locale, 'preview.hintStop')
-                    : t(locale, 'preview.hintSpeak')}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex justify-center pt-1 pb-2.5" aria-hidden="true">
-            <span className="h-1 w-28 rounded-full bg-[var(--text-secondary)]/30" />
-          </div>
-        </div>
-      ) : (
-        /* Clean, minimalist 3-line Cloud API preview */
-        <div
-          data-testid="api-preview"
-          className="overflow-hidden rounded-[24px] border border-[#272930] bg-[#111317] text-white shadow-[var(--shadow-lg)] sm:rounded-[28px]"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.03] px-5 py-3">
-            <div className="flex items-center gap-2">
-              <TerminalCodeIcon className="h-4 w-4 text-[#5fd4c4]" />
-              <code className="font-mono text-[12.5px] font-semibold text-white/90">
-                api.komz.bzh/v1
-              </code>
-            </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0e3330] px-3 py-1 text-[11.5px] font-semibold text-[#99e6d8]">
-              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#5fd4c4]" />
-              <span>{t(locale, 'preview.apiFreeNote')}</span>
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 divide-y divide-white/10 md:grid-cols-2 md:divide-x md:divide-y-0">
-            <div className="flex flex-col justify-between p-5 sm:p-6">
-              <div>
-                <p className="text-[11px] font-semibold tracking-[0.06em] text-[#5fd4c4] uppercase">
-                  {t(locale, 'preview.apiRequestLabel')}
+                <p className="mb-2 text-center text-[10.5px] font-medium text-[var(--text-secondary)]">
+                  {kbIsListening
+                    ? t(locale, 'preview.keyboardListening')
+                    : t(locale, 'preview.keyboardTapHint')}
                 </p>
 
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {sampleItems.map((item, idx) => {
-                    const active = idx === sampleIndex;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        data-preview-sample={item.id}
-                        aria-pressed={active}
-                        onClick={() => handleSelectSample(idx)}
-                        className={`cursor-pointer rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
-                          active
-                            ? 'bg-[#5fd4c4] text-[#06211e] font-semibold'
-                            : 'bg-white/8 text-white/75 hover:bg-white/15 hover:text-white'
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <pre className="mt-4 overflow-x-auto rounded-[16px] border border-white/10 bg-black/35 p-4 font-mono text-[12.5px] leading-[1.68] text-[#d9f2ee]">
-                  <code>{`client = OpenAI(base_url="https://api.komz.bzh/v1")
-res = client.audio.transcriptions.create(
-  model="komz-max-v4",
-  file=open("${activeSampleItem.file}", "rb"),
-)`}</code>
-                </pre>
-              </div>
-
-              <div className="mt-4 flex items-center justify-end pt-1">
-                <a
-                  href={cloudHref}
-                  onClick={handleCloudLinkClick}
-                  className="group inline-flex items-center gap-1 text-[13px] font-semibold text-[#5fd4c4] hover:underline"
-                >
-                  <span>{t(locale, 'preview.apiCta')}</span>
-                  <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                </a>
-              </div>
-            </div>
-
-            <div className="flex flex-col justify-between bg-white/[0.015] p-5 sm:p-6">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-semibold tracking-[0.06em] text-white/60 uppercase">
-                    {t(locale, 'preview.apiResponseLabel')}
-                  </p>
+                {/* Discreet keyboard bottom action keys (Globe, Space, Backspace, Send) */}
+                <div className="grid grid-cols-[38px_1fr_38px_68px] gap-1.5 pt-1 text-[11px] font-medium">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-8 items-center justify-center rounded-[9px] border border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] shadow-[0_1px_0_rgba(0,0,0,0.08)]"
+                  >
+                    <GlobeIcon className="h-3.5 w-3.5" />
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="flex h-8 items-center justify-center rounded-[9px] border border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] shadow-[0_1px_0_rgba(0,0,0,0.08)]"
+                  >
+                    {t(locale, 'preview.keyboardKeySpace')}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="flex h-8 items-center justify-center rounded-[9px] border border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] shadow-[0_1px_0_rgba(0,0,0,0.08)]"
+                  >
+                    <BackspaceIcon className="h-3.5 w-3.5" />
+                  </span>
                   <button
                     type="button"
-                    onClick={() => handleCopy(apiResponseJson)}
-                    data-testid="preview-copy-button"
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-3 py-1 text-[11.5px] font-semibold text-white transition-colors hover:bg-white/16"
+                    onClick={handleKeyboardSendClick}
+                    className={`flex h-8 cursor-pointer items-center justify-center rounded-[9px] font-semibold transition-all duration-200 ${
+                      kbHasComposerText
+                        ? 'bg-[#118A80] text-white shadow-xs'
+                        : 'border border-[var(--border)] bg-[var(--surface-variant)] text-[var(--text-primary)]'
+                    }`}
                   >
-                    {copied ? (
-                      <>
-                        <CheckIcon className="h-3.5 w-3.5 text-[#5fd4c4]" />
-                        <span>{t(locale, 'preview.actionCopied')}</span>
-                      </>
-                    ) : (
-                      <>
-                        <CopyIcon className="h-3.5 w-3.5 text-white/75" />
-                        <span>{t(locale, 'preview.actionCopyMobile')}</span>
-                      </>
-                    )}
+                    {t(locale, 'preview.keyboardKeySend')}
                   </button>
                 </div>
 
-                <pre
-                  data-testid="preview-transcript"
-                  className="mt-4 min-h-[152px] overflow-x-auto rounded-[16px] border border-white/10 bg-black/45 p-4 font-mono text-[12.5px] leading-[1.68] whitespace-pre-wrap text-[#e8f5f3]"
-                >
-                  <code>{apiResponseJson}</code>
-                </pre>
-              </div>
-
-              <div className="mt-4 flex items-center justify-end border-t border-white/10 pt-3">
-                <button
-                  type="button"
-                  onClick={handleToggleRecording}
-                  data-testid="preview-record-toggle"
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[12px] font-semibold text-white transition-colors hover:bg-white/20"
-                >
-                  {isRecording ? t(locale, 'preview.actionStop') : t(locale, 'preview.actionSpeak')}
-                </button>
+                {/* Home indicator */}
+                <div className="flex justify-center pt-2.5 pb-0.5" aria-hidden="true">
+                  <span className="h-1 w-28 rounded-full bg-[var(--text-secondary)]/30" />
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.synapsr.komz.MainActivity"
+    android:supportsSwitchingToNextInputMethod="true">
+
+    <subtype
+        android:icon="@mipmap/ic_launcher"
+        android:imeSubtypeLocale="br"
+        android:imeSubtypeMode="voice"
+        android:isAuxiliary="false"
+        android:label="@string/ime_subtype_br"
+        android:languageTag="br" />
+
+    <subtype
+        android:icon="@mipmap/ic_launcher"
+        android:imeSubtypeLocale="fr"
+        android:imeSubtypeMode="voice"
+        android:isAuxiliary="false"
+        android:label="@string/ime_subtype_fr"
+        android:languageTag="fr" />
+</input-method>

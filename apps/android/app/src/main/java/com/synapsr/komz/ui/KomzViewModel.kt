@@ -308,6 +308,7 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
         )
 
         recordingJob = viewModelScope.launch {
+            container.beginAsrSession()
             var vad: VoiceActivityDetector? = null
             var livePipeline: LiveTranscriptionPipeline? = null
             val wavFile = container.historyRepository.createRecordingAudioFile()
@@ -446,6 +447,7 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
                 stopRecordingRequested = false
                 activeSessionPackId = null
                 runCatching { vad?.close() }
+                container.endAsrSession()
                 applyDeferredPackSwitchIfNeeded()
             }
         }
@@ -481,6 +483,7 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         importJob = viewModelScope.launch {
+            container.beginAsrSession()
             activeSessionPackId = activePack.id
             _captureState.value = CaptureUiState(phase = CapturePhase.LOADING_MODEL)
             var vad: VoiceActivityDetector? = null
@@ -579,6 +582,7 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
                 activeSessionPackId = null
                 runCatching { vad?.close() }
                 importJob = null
+                container.endAsrSession()
                 applyDeferredPackSwitchIfNeeded()
             }
         }
@@ -682,6 +686,16 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
         container.preferences.appearanceMode = mode
     }
 
+    fun dismissKeyboardBanner() {
+        container.preferences.keyboardBannerDismissed = true
+    }
+
+    fun markKeyboardTried() {
+        if (!container.preferences.keyboardTried) {
+            container.preferences.keyboardTried = true
+        }
+    }
+
     private fun emitMessage(message: String) {
         _snackbarMessages.tryEmit(message)
     }
@@ -697,7 +711,7 @@ class KomzViewModel(application: Application) : AndroidViewModel(application) {
         kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch {
             runCatching { recJob?.join() }
             runCatching { impJob?.join() }
-            runCatching { container.recognizerEngine.unload() }
+            runCatching { container.unloadRecognizerIfIdle() }
         }
     }
 }

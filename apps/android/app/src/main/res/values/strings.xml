@@ -82,5 +82,72 @@
     <string name="settings_about_komz_body">Komz est un logiciel libre (Apache-2.0) créé par Synapsr &amp; Lumy pour rendre la transcription vocale en breton accessible à toutes et tous, hors ligne.</string>
     <string name="settings_licenses_body">Bibliothèques et ressources open source :\n• Allo (Round 0) — SIL OFL-1.1\n• Phosphor Icons — MIT\n• Komz Sky Shader — Apache-2.0\n• sherpa-onnx (v2.0.3) — Apache-2.0\n• ONNX Runtime — MIT\n• Silero VAD — MIT\n• AndroidX &amp; Jetpack Compose — Apache-2.0\n• OkHttp — Apache-2.0\n• Apache Commons Compress — Apache-2.0\n• Kotlin &amp; kotlinx.serialization — Apache-2.0</string>
 
+    <!-- Komz voice keyboard & system speech engine -->
+    <string name="ime_name">Clavier vocal Komz</string>
+    <string name="ime_subtype_br">Breton (Voix)</string>
+    <string name="ime_subtype_fr">Français (Voix)</string>
+    <string name="recognition_service_name">Reconnaissance vocale Komz</string>
+    <string name="ime_status_ready">Prêt</string>
+    <string name="ime_status_listening">Écoute…</string>
+    <string name="ime_status_transcribing">Transcription…</string>
+    <string name="ime_status_setup_needed">Configuration</string>
+    <string name="ime_hint_tap_to_speak">Appuyez sur le micro pour dicter en breton</string>
+    <string name="ime_hint_listening">Parlez… appuyez pour insérer le texte</string>
+    <string name="ime_cancel_dictation">Annuler la dictée</string>
+    <string name="ime_missing_model_title">Voix bretonne non installée</string>
+    <string name="ime_missing_model_body">Téléchargez une voix dans Komz pour dicter hors ligne dans toutes vos apps.</string>
+    <string name="ime_missing_mic_title">Autorisation du micro requise</string>
+    <string name="ime_missing_mic_body">Autorisez le microphone dans Komz pour dicter votre voix localement.</string>
+    <string name="ime_configure_in_komz">Configurer dans Komz</string>
+    <string name="ime_key_switch_keyboard">Changer de clavier</string>
+    <string name="ime_key_space">Espace</string>
+    <string name="ime_key_backspace">Effacer</string>
+    <string name="ime_action_send">Envoyer</string>
+    <string name="ime_action_search">Rechercher</string>
+    <string name="ime_action_go">Aller</string>
+    <string name="ime_action_next">Suivant</string>
+    <string name="ime_action_done">OK</string>
+    <string name="ime_action_enter">Retour ligne</string>
+    <string name="ime_error_dictation_failed">Impossible de démarrer la dictée. Réessayez.</string>
+
+    <!-- Guided keyboard setup & entry points -->
+    <string name="keyboard_promo_title">Dictez en breton dans toutes vos apps</string>
+    <string name="keyboard_promo_subtitle">Activez le clavier vocal Komz en 15 secondes</string>
+    <string name="keyboard_promo_cta">Configurer</string>
+    <string name="settings_keyboard_section_title">Clavier vocal Komz</string>
+    <string name="settings_keyboard_row_title">Clavier vocal Komz</string>
+    <string name="settings_keyboard_row_subtitle">Dictez en breton dans WhatsApp, SMS, Mail…</string>
+    <string name="settings_keyboard_status_ready">Prêt</string>
+    <plurals name="settings_keyboard_status_to_enable">
+        <item quantity="one">À activer · %1$d étape</item>
+        <item quantity="other">À activer · %1$d étapes</item>
+    </plurals>
+    <string name="keyboard_setup_title">Clavier vocal Komz</string>
+    <string name="keyboard_setup_subtitle" formatted="false">Dictez en breton dans toutes vos apps, 100 % hors ligne, avec votre voix déjà installée.</string>
+    <string name="keyboard_setup_badge_ready">Prêt</string>
+    <string name="keyboard_setup_progress_pill">%1$d / %2$d</string>
+    <string name="keyboard_setup_ready_title">Clavier Komz prêt !</string>
+    <string name="keyboard_setup_ready_tip">Dans WhatsApp, SMS ou Mail, appuyez sur le globe en bas du clavier pour dicter en breton.</string>
+    <string name="keyboard_step_voice_title">Voix bretonne installée</string>
+    <string name="keyboard_step_voice_done">%1$s prêt sur cet appareil</string>
+    <string name="keyboard_step_voice_pending">Téléchargez la voix bretonne hors ligne</string>
+    <string name="keyboard_step_mic_title">Microphone autorisé</string>
+    <string name="keyboard_step_mic_done">Autorisé pour la dictée locale</string>
+    <string name="keyboard_step_mic_pending">Nécessaire pour écouter votre voix</string>
+    <string name="keyboard_step_enable_title">Clavier Komz activé</string>
+    <string name="keyboard_step_enable_done">Activé dans les réglages Android</string>
+    <string name="keyboard_step_enable_pending">Activez « Clavier vocal Komz » dans Android</string>
+    <string name="keyboard_android_warning_reassurance" formatted="false">Android affiche toujours un avertissement standard lors de l’activation d’un clavier. Komz fonctionne 100 % hors ligne : ni votre voix ni vos textes ne quittent votre appareil.</string>
+    <string name="keyboard_step_try_title">Clavier essayé et prêt</string>
+    <string name="keyboard_step_try_done">Testé avec succès — tout est prêt</string>
+    <string name="keyboard_step_try_pending">Sélectionnez Komz et dictez une phrase ci-dessous</string>
+    <string name="keyboard_cta_enable">Activer le clavier Komz</string>
+    <string name="keyboard_cta_pick_keyboard">Choisir le clavier Komz</string>
+    <string name="keyboard_cta_done">Terminer</string>
+    <string name="keyboard_try_title">Essayez ici</string>
+    <string name="keyboard_try_switch_short">Clavier</string>
+    <string name="keyboard_try_placeholder">Appuyez ici puis sur le globe pour dicter en breton…</string>
+    <string name="keyboard_try_hint">Un appui sur le globe en bas du clavier permet de basculer instantanément entre Komz et votre clavier habituel.</string>
+
     <string name="errors_generic">Erreur : %1$s</string>
 </resources>

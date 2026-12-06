@@ -54,6 +54,7 @@ import com.synapsr.komz.data.model.ModelPack
 import com.synapsr.komz.data.settings.AppLanguageResolver
 import com.synapsr.komz.data.settings.AppPreferences
 import com.synapsr.komz.data.settings.SettingsSnapshot
+import com.synapsr.komz.keyboard.KeyboardSetupStatus
 import com.synapsr.komz.ui.ModelsUiState
 import io.synapsr.komz.design.Dimens
 import io.synapsr.komz.design.KomzThemeTokens
@@ -82,6 +83,8 @@ fun SettingsScreen(
     onRetryFeedbackUploads: () -> Unit,
     onSelectLanguage: (String) -> Unit,
     onSelectAppearance: (String) -> Unit,
+    keyboardStatus: KeyboardSetupStatus = KeyboardSetupStatus(hasInstalledVoice = modelsState.activePack != null),
+    onOpenKeyboardSetup: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     bottomBar: @Composable () -> Unit = {},
     initialShowPacksManager: Boolean = false
@@ -255,7 +258,71 @@ fun SettingsScreen(
                         }
                     }
 
-                    // 2. Partage des retours vocaux (consent toggle + discrete anonymous GDPR ID)
+                    // 2. Clavier vocal Komz (live status + guided setup)
+                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
+                        SettingsSectionLabel(stringResource(R.string.settings_keyboard_section_title))
+                        Surface(
+                            shape = RoundedCornerShape(Dimens.radiusMd),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(Dimens.radiusMd))
+                                .clickable(role = Role.Button, onClick = onOpenKeyboardSetup)
+                                .testTag("settings_keyboard_row")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(Dimens.cardPadding),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.space3)
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(Dimens.space1)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_keyboard_row_title),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_keyboard_row_subtitle),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                                    )
+                                }
+                                if (keyboardStatus.isReady) {
+                                    KomzStatusPill(
+                                        text = stringResource(R.string.settings_keyboard_status_ready),
+                                        tone = KomzPillTone.Success,
+                                        leadingIconRes = R.drawable.ic_ph_check
+                                    )
+                                } else {
+                                    val remaining = keyboardStatus.remainingSteps.coerceAtLeast(1)
+                                    KomzStatusPill(
+                                        text = pluralStringResource(
+                                            R.plurals.settings_keyboard_status_to_enable,
+                                            remaining,
+                                            remaining
+                                        ),
+                                        tone = KomzPillTone.Warning
+                                    )
+                                }
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_ph_caret_right),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // 3. Partage des retours vocaux (consent toggle + discrete anonymous GDPR ID)
                     Column(verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
                         SettingsSectionLabel(stringResource(R.string.settings_feedback_section_title))
                         Surface(

@@ -248,38 +248,38 @@ body {
   filter: drop-shadow(0 0 6px rgba(246, 200, 110, 0.65));
 }
 
-/* Organic voice VU-meter bars inside AppPreview */
+/* Organic voice VU-meter bars & Hero motion choreography inside AppPreview */
 @keyframes komzWaveBreath {
   0%,
   100% {
-    transform: scaleY(0.32);
+    transform: scaleY(0.28);
   }
-  28% {
-    transform: scaleY(0.95);
+  26% {
+    transform: scaleY(0.96);
   }
-  56% {
-    transform: scaleY(0.48);
+  54% {
+    transform: scaleY(0.46);
   }
-  80% {
+  78% {
     transform: scaleY(1);
   }
 }
 
 .komz-wave-bar {
   transform-origin: center;
-  animation: komzWaveBreath var(--wave-duration, 1.35s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation: komzWaveBreath var(--wave-duration, 1.3s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
 .komz-wave-bar-idle {
-  transform: scaleY(0.28);
-  opacity: 0.35;
+  transform: scaleY(0.22);
+  opacity: 0.28;
 }
 
 @keyframes komzWordIn {
   0% {
     opacity: 0;
-    transform: translateY(3px);
-    filter: blur(3px);
+    transform: translateY(5px);
+    filter: blur(4px);
   }
   100% {
     opacity: 1;
@@ -290,11 +290,13 @@ body {
 
 .komz-word {
   display: inline-block;
-  transition: color 350ms cubic-bezier(0.2, 0, 0, 1);
+  transition:
+    color 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .komz-word-enter {
-  animation: komzWordIn 260ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: komzWordIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes komzLiveHalo {
@@ -311,6 +313,181 @@ body {
 
 .komz-live-dot {
   animation: komzLiveHalo 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Smooth motion-design scene framing transition */
+@keyframes komzSceneEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.978);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.komz-scene-enter {
+  animation: komzSceneEnter 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Scene switcher active tab progress bar */
+@keyframes komzSceneProgress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.komz-scene-progress {
+  transform-origin: left center;
+  animation: komzSceneProgress var(--scene-duration, 7600ms) linear forwards;
+}
+
+/* Ambient ocean voice glow behind waveform */
+@keyframes komzOceanGlow {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.95;
+  }
+}
+
+.komz-ocean-glow {
+  animation: komzOceanGlow 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Mobile floating mic breathing rings */
+@keyframes komzMicRing {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.52;
+  }
+  100% {
+    transform: scale(1.58);
+    opacity: 0;
+  }
+}
+
+.komz-mic-ring {
+  animation: komzMicRing 1.95s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.komz-mic-ring-delay {
+  animation: komzMicRing 1.95s cubic-bezier(0.22, 1, 0.36, 1) 0.9s infinite;
+}
+
+/* Keyboard sheet smooth entrance */
+@keyframes komzKbSlideIn {
+  0% {
+    opacity: 0.82;
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.komz-kb-slide {
+  animation: komzKbSlideIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Choreographed tap halo ripple (mic tap & send tap) */
+@keyframes komzTapHalo {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.9;
+  }
+  60% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.komz-tap-halo {
+  animation: komzTapHalo 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Sent message bubble spring bounce */
+@keyframes komzBubblePop {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.88);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.024);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.komz-bubble-pop {
+  transform-origin: bottom right;
+  animation: komzBubblePop 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Soft caption / action rise-in */
+@keyframes komzCaptionRise {
+  0% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.komz-caption-rise {
+  animation: komzCaptionRise 380ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+/* Subtle celebratory glow when Copy highlights automatically */
+@keyframes komzCopyHighlight {
+  0% {
+    box-shadow: 0 0 0 0 rgba(17, 138, 128, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(17, 138, 128, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(17, 138, 128, 0);
+  }
+}
+
+.komz-copy-glow {
+  animation: komzCopyHighlight 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Dynamic Island mini waveform bars */
+@keyframes komzIslandBar {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.komz-island-bar {
+  transform-origin: center;
+  animation: komzIslandBar var(--island-duration, 0.9s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
 /* ── Sondine-inspired editorial motion & interactive primitives ── */
@@ -603,6 +780,17 @@ body {
   .komz-wave-bar,
   .komz-word-enter,
   .komz-live-dot,
+  .komz-scene-enter,
+  .komz-scene-progress,
+  .komz-ocean-glow,
+  .komz-mic-ring,
+  .komz-mic-ring-delay,
+  .komz-kb-slide,
+  .komz-tap-halo,
+  .komz-bubble-pop,
+  .komz-caption-rise,
+  .komz-copy-glow,
+  .komz-island-bar,
   .land-sky-in,
   .land-rise,
   .land-progress,

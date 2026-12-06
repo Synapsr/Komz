@@ -264,3 +264,55 @@ export function MailIcon({ className = 'h-4 w-4' }: IconProps) {
     </svg>
   );
 }
+
+export function KeyboardIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <rect x="2.5" y="5.5" width="19" height="13" rx="2.6" />
+      <path d="M6.5 9.5h.01M10 9.5h.01M14 9.5h.01M17.5 9.5h.01M6.5 12.5h.01M10 12.5h.01M14 12.5h.01M17.5 12.5h.01M8.5 15.5h7" />
+    </svg>
+  );
+}
+
+export function SendArrowIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <path d="M12 19V5m0 0-5.5 5.5M12 5l5.5 5.5" />
+    </svg>
+  );
+}
+
+export function BackspaceIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <path d="M9.2 6.5h9.3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9.2a2 2 0 0 1-1.45-.62L3.5 12l4.25-4.88A2 2 0 0 1 9.2 6.5Z" />
+      <path d="m12 10 4 4m0-4-4 4" />
+    </svg>
+  );
+}
+
+export function ReplayIcon({ className = 'h-3.5 w-3.5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.1-5.2L4.5 9" />
+      <path d="M4.5 4.5V9H9" />
+    </svg>
+  );
+}
+
+export function PlayIcon({ className = 'h-3 w-3' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M7.5 5.6c0-1 .98-1.62 1.84-1.12l10.2 6.4c.8.5.8 1.74 0 2.24l-10.2 6.4c-.86.5-1.84-.12-1.84-1.12V5.6Z" />
+    </svg>
+  );
+}
+
+export function PauseIcon({ className = 'h-3 w-3' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <rect x="6.5" y="5" width="3.8" height="14" rx="1.4" />
+      <rect x="13.7" y="5" width="3.8" height="14" rx="1.4" />
+    </svg>
+  );
+}

@@ -50,6 +50,7 @@
     onChangeTheme: (theme: ThemeMode) => void;
     onChangeInputDevice: (device: string | null) => void;
     onToggleFeedbackConsent: (accepted: boolean) => void;
+    onToggleTelemetry: (enabled: boolean) => void;
     onCopyClientId: (clientId: string) => void;
     onRetryFeedbackQueue: () => void;
   }
@@ -77,6 +78,7 @@
     onChangeTheme,
     onChangeInputDevice,
     onToggleFeedbackConsent,
+    onToggleTelemetry,
     onCopyClientId,
     onRetryFeedbackQueue,
   }: Props = $props();
@@ -503,6 +505,33 @@
       </div>
     </div>
 
+    <!-- 2b. Anonymous usage telemetry (opt-out toggle) -->
+    <div class="section-group">
+      <div class="surface-block telemetry-block">
+        <div class="toggle-row">
+          <div class="toggle-copy">
+            <span class="t-callout strong">
+              {i18n.t("settings.telemetry.toggle_label")}
+            </span>
+            <p class="t-caption text-secondary">
+              {i18n.t("settings.telemetry.helper")}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={settings.telemetryEnabled}
+            aria-label={i18n.t("settings.telemetry.toggle_label")}
+            class="toggle-switch"
+            class:checked={settings.telemetryEnabled}
+            onclick={() => onToggleTelemetry(!settings.telemetryEnabled)}
+          >
+            <span class="toggle-knob" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- 3. Preferences -->
     <div class="section-group">
       <h2 class="t-caption text-secondary section-label">
@@ -813,6 +842,7 @@
   }
 
   .feedback-block,
+  .telemetry-block,
   .mic-block {
     display: flex;
     flex-direction: column;

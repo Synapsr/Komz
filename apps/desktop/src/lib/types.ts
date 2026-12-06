@@ -22,6 +22,7 @@ export interface AppSettings {
   onboardingCompleted: boolean;
   feedbackConsentAccepted: boolean;
   feedbackConsentAcceptedAt?: string | null;
+  telemetryEnabled: boolean;
   clientId: string;
 }
 
@@ -181,4 +182,5 @@ export interface SettingsPatch {
   catalogUrl?: string;
   onboardingCompleted?: boolean;
   feedbackConsentAccepted?: boolean;
+  telemetryEnabled?: boolean;
 }

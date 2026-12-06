@@ -106,6 +106,10 @@ export async function clearHistory(): Promise<void> {
   return invoke<void>("clear_history");
 }
 
+export async function getSettings(): Promise<AppSettings> {
+  return invoke<AppSettings>("get_settings");
+}
+
 export async function updateSettings(patch: SettingsPatch): Promise<AppSettings> {
   return invoke<AppSettings>("update_settings", { patch });
 }

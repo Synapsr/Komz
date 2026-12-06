@@ -30,7 +30,7 @@
     "active": true,
     "targets": "all",
     "publisher": "Synapsr",
-    "homepage": "https://komz.synapsr.io",
+    "homepage": "https://komz.bzh",
     "license": "Apache-2.0",
     "category": "Utility",
     "shortDescription": "Offline Breton speech-to-text",

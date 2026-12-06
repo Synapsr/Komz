@@ -10,6 +10,7 @@ import {
   isCatalogPackUpdateForInstalled,
   isRecommendedPack,
   isUnknownLegacyPackId,
+  MODELS_PAGE_URL,
   packApproxSizeLabel,
   packDescription,
   packDisplayName,
@@ -23,7 +24,8 @@ import type { Catalog, InstalledPack } from "./types";
 describe("Breton model helpers", () => {
   it("selects komz-mini-v4 by default and aligns fallback catalog", () => {
     expect(DEFAULT_PACK_ID).toBe("komz-mini-v4");
-    expect(DEFAULT_FEEDBACK_URL).toBe("https://feedback.komz.synapsr.io");
+    expect(DEFAULT_FEEDBACK_URL).toBe("https://feedback.komz.bzh");
+    expect(MODELS_PAGE_URL).toBe("https://komz.bzh/models");
     const chosen = selectDefaultPack(FALLBACK_CATALOG.packs);
     expect(chosen?.id).toBe("komz-mini-v4");
     expect(chosen?.featureDim).toBe(80);

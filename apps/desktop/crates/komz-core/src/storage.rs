@@ -8,7 +8,8 @@ use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 
 pub const DEFAULT_CONSENT_VERSION: &str = "2026-12-01";
-pub const DEFAULT_FEEDBACK_URL: &str = "https://feedback.komz.synapsr.io";
+pub const DEFAULT_FEEDBACK_URL: &str = "https://feedback.komz.bzh";
+const LEGACY_FEEDBACK_URL: &str = "https://feedback.komz.synapsr.io";
 pub const MAX_HISTORY_ITEMS: usize = 500;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -60,8 +61,14 @@ pub struct AppSettings {
     pub feedback_consent_accepted: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub feedback_consent_accepted_at: Option<String>,
+    #[serde(default = "default_true")]
+    pub telemetry_enabled: bool,
     #[serde(default = "generate_client_id")]
     pub client_id: String,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 fn default_ui_language() -> String {
@@ -102,6 +109,7 @@ impl Default for AppSettings {
             onboarding_completed: false,
             feedback_consent_accepted: false,
             feedback_consent_accepted_at: None,
+            telemetry_enabled: true,
             client_id: generate_client_id(),
         }
     }
@@ -226,7 +234,8 @@ impl LocalStore {
             settings.client_id = generate_client_id();
             changed = true;
         }
-        if settings.feedback_url.trim().is_empty() {
+        let trimmed_feedback_url = settings.feedback_url.trim().trim_end_matches('/');
+        if trimmed_feedback_url.is_empty() || trimmed_feedback_url == LEGACY_FEEDBACK_URL {
             settings.feedback_url = default_feedback_url();
             changed = true;
         }
@@ -352,11 +361,11 @@ mod tests {
 
     #[test]
     fn default_feedback_url_is_production_komz_server() {
-        assert_eq!(DEFAULT_FEEDBACK_URL, "https://feedback.komz.synapsr.io");
-        assert_eq!(resolve_feedback_url(None), "https://feedback.komz.synapsr.io");
+        assert_eq!(DEFAULT_FEEDBACK_URL, "https://feedback.komz.bzh");
+        assert_eq!(resolve_feedback_url(None), "https://feedback.komz.bzh");
         assert_eq!(
             resolve_feedback_url(Some("   ")),
-            "https://feedback.komz.synapsr.io"
+            "https://feedback.komz.bzh"
         );
         assert_eq!(
             resolve_feedback_url(Some(" https://staging.example.org/ ")),
@@ -366,17 +375,18 @@ mod tests {
         let expected = resolve_feedback_url(option_env!("KOMZ_FEEDBACK_URL"));
         assert_eq!(default_feedback_url(), expected);
         assert_eq!(AppSettings::default().feedback_url, expected);
+        assert!(AppSettings::default().telemetry_enabled);
         if option_env!("KOMZ_FEEDBACK_URL")
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .is_none()
         {
-            assert_eq!(default_feedback_url(), "https://feedback.komz.synapsr.io");
+            assert_eq!(default_feedback_url(), "https://feedback.komz.bzh");
         }
     }
 
     #[test]
-    fn legacy_settings_json_migrates_empty_feedback_url_to_default() {
+    fn legacy_settings_json_migrates_empty_or_old_feedback_url_to_default() {
         let tmp = tempdir().unwrap();
         let legacy_json = r#"{
           "activePackId": "komz-mini-v3",
@@ -390,6 +400,20 @@ mod tests {
         let store = LocalStore::new(tmp.path().to_path_buf()).unwrap();
         let loaded = store.load_settings().unwrap();
         assert_eq!(loaded.feedback_url, default_feedback_url());
+        assert!(loaded.telemetry_enabled);
+
+        let old_domain_json = r#"{
+          "activePackId": "komz-mini-v4",
+          "uiLanguage": "br",
+          "theme": "system",
+          "feedbackUrl": "https://feedback.komz.synapsr.io",
+          "onboardingCompleted": true,
+          "clientId": "legacy-id"
+        }"#;
+        fs::write(tmp.path().join("settings.json"), old_domain_json).unwrap();
+        let migrated = store.load_settings().unwrap();
+        assert_eq!(migrated.feedback_url, default_feedback_url());
+        assert!(migrated.telemetry_enabled);
     }
 
     #[test]
@@ -432,6 +456,25 @@ mod tests {
         assert!(!loaded.ui_language_explicit);
         assert!(!loaded.feedback_consent_accepted);
         assert!(loaded.feedback_consent_accepted_at.is_none());
+        assert!(loaded.telemetry_enabled);
+    }
+
+    #[test]
+    fn settings_persists_telemetry_opt_out_as_camel_case() {
+        let tmp = tempdir().unwrap();
+        let store = LocalStore::new(tmp.path().to_path_buf()).unwrap();
+        let mut s = store.load_settings().unwrap();
+        assert!(s.telemetry_enabled);
+
+        s.telemetry_enabled = false;
+        store.save_settings(&s).unwrap();
+
+        let raw = fs::read_to_string(tmp.path().join("settings.json")).unwrap();
+        let json: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(json["telemetryEnabled"], false);
+
+        let reloaded = store.load_settings().unwrap();
+        assert!(!reloaded.telemetry_enabled);
     }
 
     #[test]

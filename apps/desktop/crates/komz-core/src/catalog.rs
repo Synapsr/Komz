@@ -5,7 +5,7 @@ use std::path::Path;
 use std::time::Duration;
 
 /// Primary remote catalog URL used for automatic OTA updates.
-pub const DEFAULT_CATALOG_URL: &str = "https://komz.synapsr.io/catalog.json";
+pub const DEFAULT_CATALOG_URL: &str = "https://komz.bzh/catalog.json";
 
 /// Silent fallback mirror URL tried before falling back to the embedded catalog.
 pub const FALLBACK_CATALOG_URL: &str =
@@ -342,7 +342,7 @@ mod tests {
 
     #[test]
     fn default_catalog_urls_match_spec() {
-        assert_eq!(DEFAULT_CATALOG_URL, "https://komz.synapsr.io/catalog.json");
+        assert_eq!(DEFAULT_CATALOG_URL, "https://komz.bzh/catalog.json");
         assert_eq!(
             FALLBACK_CATALOG_URL,
             "https://raw.githubusercontent.com/Synapsr/Komz/main/models/catalog.json"

@@ -2,7 +2,7 @@
 
 Offline speech-to-text desktop app for **macOS**, **Windows**, and **Linux**, built with **Tauri 2**, **Rust**, **sherpa-onnx v2.0.3**, and **Svelte 5**.
 
-Everything runs locally on your computer: no analytics, no telemetry, no user accounts. Network access is used strictly to download Breton voice models (and silent OTA catalog updates from `https://komz.synapsr.io/catalog.json` with a GitHub mirror fallback) and to upload voluntary feedback once the user explicitly accepts one-time consent (revocable anytime in Settings).
+Everything runs locally on your computer: no user accounts, no audio or transcript leaves your device by default. Network access is used to download Breton voice models (and silent OTA catalog updates from `https://komz.bzh/catalog.json` with a GitHub mirror fallback), to send 100% anonymous usage telemetry (model download outcomes/durations and transcription audio/inference durations to `https://feedback.komz.bzh/v1/telemetry`, with zero audio, text, or identifiers — opt-out anytime in Settings), and to upload voluntary feedback once the user explicitly accepts one-time consent (revocable anytime in Settings).
 
 ---
 
@@ -64,7 +64,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-Optional build-time feedback server URL override (defaults to `https://feedback.komz.synapsr.io`):
+Optional build-time feedback/telemetry server URL override (defaults to `https://feedback.komz.bzh`):
 
 ```bash
 KOMZ_FEEDBACK_URL="https://feedback.example.org" pnpm tauri dev

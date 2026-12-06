@@ -5,6 +5,7 @@ use komz_core::asr::{
 };
 use komz_core::audio::decode_audio_file_to_16k;
 use komz_core::catalog::{available_disk_space, Catalog};
+use komz_core::error::KomzError;
 use komz_core::feedback::{build_feedback_metadata, QueueFlushReport};
 use komz_core::installer::{
     delete_pack as core_delete_pack, install_pack, list_installed_packs, InstalledPack,
@@ -13,6 +14,7 @@ use komz_core::live::{LiveAsrPipeline, LivePreviewConfig};
 use komz_core::storage::{
     AppSettings, AudioSource, FeedbackRating, FeedbackStatus, HistoryItem,
 };
+use komz_core::telemetry::{emit_telemetry_background, TelemetryEvent};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -82,6 +84,7 @@ pub struct SettingsPatch {
     pub catalog_url: Option<String>,
     pub onboarding_completed: Option<bool>,
     pub feedback_consent_accepted: Option<bool>,
+    pub telemetry_enabled: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -189,17 +192,36 @@ pub async fn download_pack(
 
     let models_dir = state.store.models_dir();
     let app_clone = app.clone();
+    let download_started = Instant::now();
     let res = install_pack(&models_dir, &pack, token, move |progress| {
         let _ = app_clone.emit("download:progress", &progress);
     })
     .await;
+    let download_duration_ms = download_started.elapsed().as_millis() as u64;
 
     {
         let mut downloads = state.active_downloads.lock().unwrap();
         downloads.remove(&pack_id);
     }
 
-    let installed = res.map_err(|e| e.to_string())?;
+    let installed = match res {
+        Ok(installed) => installed,
+        Err(err) => {
+            if !matches!(err, KomzError::Cancelled) {
+                let fresh_settings = state.store.load_settings().unwrap_or(settings);
+                emit_telemetry_background(
+                    &fresh_settings,
+                    TelemetryEvent::model_download(
+                        pack.id.clone(),
+                        pack.version.clone(),
+                        false,
+                        download_duration_ms,
+                    ),
+                );
+            }
+            return Err(err.to_string());
+        }
+    };
 
     // Activate automatically on first install, migration from an unknown legacy pack,
     // or 1-click update of the active pack / tier.
@@ -243,6 +265,16 @@ pub async fn download_pack(
         .store
         .save_settings(&updated_settings)
         .map_err(|e| e.to_string())?;
+
+    emit_telemetry_background(
+        &updated_settings,
+        TelemetryEvent::model_download(
+            installed.id.clone(),
+            installed.version.clone(),
+            true,
+            download_duration_ms,
+        ),
+    );
 
     Ok(installed)
 }
@@ -449,6 +481,7 @@ pub async fn stop_recording(state: State<'_, Arc<AppState>>) -> Result<HistoryIt
         Ok(RecordingOutcome {
             history_item: item,
             samples_16k: live_outcome.samples_16k,
+            inference_duration_ms: live_outcome.inference_duration_ms,
         })
     })
     .await
@@ -459,6 +492,19 @@ pub async fn stop_recording(state: State<'_, Arc<AppState>>) -> Result<HistoryIt
         .store
         .add_history_item(outcome.history_item.clone())
         .map_err(|e| e.to_string())?;
+
+    if let Ok(settings) = state_clone.store.load_settings() {
+        emit_telemetry_background(
+            &settings,
+            TelemetryEvent::transcription(
+                outcome.history_item.model_id.clone(),
+                outcome.history_item.model_version.clone(),
+                AudioSource::Mic,
+                outcome.history_item.duration_ms,
+                outcome.inference_duration_ms,
+            ),
+        );
+    }
 
     Ok(outcome.history_item)
 }
@@ -484,8 +530,8 @@ pub async fn import_audio_file(
     let app_clone = app.clone();
     let filename_clone = filename.clone();
 
-    let (item, samples_16k) =
-        tokio::task::spawn_blocking(move || -> Result<(HistoryItem, Vec<f32>), String> {
+    let (item, samples_16k, inference_duration_ms) =
+        tokio::task::spawn_blocking(move || -> Result<(HistoryItem, Vec<f32>, u64), String> {
             let _ = app_clone.emit(
                 "import:progress",
                 ImportProgressEvent {
@@ -506,6 +552,7 @@ pub async fn import_audio_file(
             );
 
             let mut progressive_parts: Vec<String> = Vec::new();
+            let inference_started = Instant::now();
             let result = transcribe_samples_with_vad(
                 &engine,
                 &state_clone.vad_path,
@@ -533,6 +580,7 @@ pub async fn import_audio_file(
                 },
             )
             .map_err(|e| e.to_string())?;
+            let inference_duration_ms = inference_started.elapsed().as_millis() as u64;
 
             let cfg = engine.config();
             let item = HistoryItem::new(
@@ -543,7 +591,7 @@ pub async fn import_audio_file(
                 decoded.duration_ms,
                 Some(filename_clone),
             );
-            Ok((item, decoded.samples))
+            Ok((item, decoded.samples, inference_duration_ms))
         })
         .await
         .map_err(|e| e.to_string())??;
@@ -553,6 +601,19 @@ pub async fn import_audio_file(
         .store
         .add_history_item(item.clone())
         .map_err(|e| e.to_string())?;
+
+    if let Ok(settings) = state.store.load_settings() {
+        emit_telemetry_background(
+            &settings,
+            TelemetryEvent::transcription(
+                item.model_id.clone(),
+                item.model_version.clone(),
+                AudioSource::Import,
+                item.duration_ms,
+                inference_duration_ms,
+            ),
+        );
+    }
 
     Ok(item)
 }
@@ -747,6 +808,11 @@ pub fn clear_history(state: State<'_, Arc<AppState>>) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn get_settings(state: State<'_, Arc<AppState>>) -> Result<AppSettings, String> {
+    state.store.load_settings().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub fn update_settings(
     app: AppHandle,
     state: State<'_, Arc<AppState>>,
@@ -786,6 +852,9 @@ pub fn update_settings(
         }
         settings.feedback_consent_accepted = accepted;
     }
+    if let Some(enabled) = patch.telemetry_enabled {
+        settings.telemetry_enabled = enabled;
+    }
     state.store.save_settings(&settings).map_err(|e| e.to_string())?;
 
     // Strictly honor consent revocation: purge any pending queued recordings immediately
@@ -822,15 +891,18 @@ mod tests {
         let omitted: SettingsPatch = serde_json::from_str(r#"{"theme":"dark"}"#).unwrap();
         assert_eq!(omitted.input_device, None);
         assert_eq!(omitted.feedback_consent_accepted, None);
+        assert_eq!(omitted.telemetry_enabled, None);
 
         let reset: SettingsPatch = serde_json::from_str(r#"{"inputDevice":null}"#).unwrap();
         assert_eq!(reset.input_device, Some(None));
 
-        let chosen: SettingsPatch =
-            serde_json::from_str(r#"{"uiLanguage":"br","inputDevice":"USB Mic","feedbackConsentAccepted":true}"#)
-                .unwrap();
+        let chosen: SettingsPatch = serde_json::from_str(
+            r#"{"uiLanguage":"br","inputDevice":"USB Mic","feedbackConsentAccepted":true,"telemetryEnabled":false}"#,
+        )
+        .unwrap();
         assert_eq!(chosen.ui_language.as_deref(), Some("br"));
         assert_eq!(chosen.input_device, Some(Some("USB Mic".to_string())));
         assert_eq!(chosen.feedback_consent_accepted, Some(true));
+        assert_eq!(chosen.telemetry_enabled, Some(false));
     }
 }

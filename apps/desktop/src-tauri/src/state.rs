@@ -15,6 +15,7 @@ use tokio_util::sync::CancellationToken;
 pub struct RecordingOutcome {
     pub history_item: HistoryItem,
     pub samples_16k: Vec<f32>,
+    pub inference_duration_ms: u64,
 }
 
 pub struct ActiveRecording {

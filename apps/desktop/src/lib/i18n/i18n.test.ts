@@ -163,5 +163,18 @@ describe("shared design i18n integration", () => {
     expect(fr.t("settings.about.team_body")).toContain("Synapsr & Lumy");
     expect(br.t("settings.about.team_body")).toContain("Synapsr & Lumy");
     expect(en.t("settings.about.team_body")).toContain("Synapsr & Lumy");
+
+    expect(fr.t("settings.telemetry.toggle_label")).toBe("Statistiques d’utilisation anonymes");
+    expect(fr.t("settings.telemetry.helper")).toBe(
+      "Envoie anonymement les téléchargements de modèles et la durée des transcriptions pour améliorer Komz. Aucun audio, texte ni identifiant n’est transmis.",
+    );
+    expect(br.t("settings.telemetry.toggle_label")).toBe("Statistikoù implij dizanv");
+    expect(br.t("settings.telemetry.helper")).toBe(
+      "Kas a ra en un doare dizanv pellgargadurioù ar patromoù ha padelezh an treuzskrivadurioù evit gwellaat Komz. Son, testenn na heñvelder ebet ne vez kaset.",
+    );
+    expect(en.t("settings.telemetry.toggle_label")).toBe("Anonymous usage telemetry");
+    expect(en.t("settings.telemetry.helper")).toBe(
+      "Anonymously sends model downloads and transcription durations to help improve Komz. No audio, text, or device identifiers are ever sent.",
+    );
   });
 });

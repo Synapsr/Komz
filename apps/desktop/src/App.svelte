@@ -83,6 +83,7 @@
     onboardingCompleted: false,
     feedbackConsentAccepted: false,
     feedbackConsentAcceptedAt: null,
+    telemetryEnabled: true,
     clientId: "",
   });
   let catalog = $state<Catalog>(FALLBACK_CATALOG);
@@ -612,6 +613,18 @@
     showToast(i18n.t("settings.saved_toast"));
   }
 
+  async function handleToggleTelemetry(enabled: boolean) {
+    if (isTauriRuntime()) {
+      settings = await updateSettings({ telemetryEnabled: enabled });
+    } else {
+      settings = {
+        ...settings,
+        telemetryEnabled: enabled,
+      };
+    }
+    showToast(i18n.t("settings.saved_toast"));
+  }
+
   async function handleRetryFeedbackQueue() {
     if (!isTauriRuntime()) return;
     const report = await retryFeedbackQueue();
@@ -818,6 +831,7 @@
           onChangeTheme={handleChangeTheme}
           onChangeInputDevice={handleChangeInputDevice}
           onToggleFeedbackConsent={handleToggleFeedbackConsent}
+          onToggleTelemetry={handleToggleTelemetry}
           onCopyClientId={handleCopy}
           onRetryFeedbackQueue={handleRetryFeedbackQueue}
         />

@@ -447,6 +447,7 @@ impl SharedWorkerState {
 pub struct LivePipelineOutcome {
     pub result: TranscriptionResult,
     pub samples_16k: Vec<f32>,
+    pub inference_duration_ms: u64,
 }
 
 /// Two-thread decoupled live ASR pipeline:
@@ -481,8 +482,9 @@ impl LiveAsrPipeline {
         let worker_cancel = cancel_provisional.clone();
         let worker_handle = thread::Builder::new()
             .name("komz-asr-worker".to_string())
-            .spawn(move || -> Result<TranscriptionResult, String> {
+            .spawn(move || -> Result<(TranscriptionResult, u64), String> {
                 let mut transcript = LiveTranscriptState::new();
+                let mut total_inference_ms: u64 = 0;
                 let started_at = Instant::now();
 
                 loop {
@@ -533,6 +535,7 @@ impl LiveAsrPipeline {
                                 .transcribe_segment(&raw_seg.samples)
                                 .map_err(|e| e.to_string())?;
                             let decode_ms = decode_start.elapsed().as_millis() as u64;
+                            total_inference_ms = total_inference_ms.saturating_add(decode_ms);
 
                             {
                                 let (lock, _) = &*worker_shared;
@@ -588,7 +591,7 @@ impl LiveAsrPipeline {
                             let duration_ms = ((total_samples as f64 / TARGET_SAMPLE_RATE as f64)
                                 * 1000.0)
                                 .round() as u64;
-                            return Ok(transcript.into_result(duration_ms));
+                            return Ok((transcript.into_result(duration_ms), total_inference_ms));
                         }
                     }
                 }
@@ -650,13 +653,14 @@ impl LiveAsrPipeline {
                     cvar.notify_all();
                 }
 
-                let result = worker_handle
+                let (result, inference_duration_ms) = worker_handle
                     .join()
                     .map_err(|_| "ASR worker thread panicked".to_string())??;
 
                 Ok(LivePipelineOutcome {
                     result,
                     samples_16k: full_audio_16k,
+                    inference_duration_ms,
                 })
             });
 

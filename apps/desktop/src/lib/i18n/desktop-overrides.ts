@@ -53,7 +53,7 @@ export const desktopOverrides = {
     "onboarding.downloading.extracting": "Extraction des fichiers…",
     "packs.free_space": "Espace libre : {space}",
     "privacy.point_network_v3":
-      "Internet sert uniquement à télécharger une voix bretonne ou ses mises à jour, et à envoyer un avis si vous activez le partage des retours.",
+      "Internet sert uniquement à télécharger une voix bretonne ou ses mises à jour, à envoyer des statistiques d’utilisation anonymes (désactivables dans les Réglages), et à envoyer un avis si vous activez le partage des retours.",
     "result.export_txt": "Enregistrer (.txt)",
     "result.exported_toast": "Transcription enregistrée",
     "settings.about.team_body":
@@ -78,6 +78,9 @@ export const desktopOverrides = {
     "settings.saved_toast": "Réglages enregistrés",
     "settings.section.feedback_sharing": "Partage des retours vocaux",
     "settings.section.voice": "Voix bretonne",
+    "settings.telemetry.helper":
+      "Envoie anonymement les téléchargements de modèles et la durée des transcriptions pour améliorer Komz. Aucun audio, texte ni identifiant n’est transmis.",
+    "settings.telemetry.toggle_label": "Statistiques d’utilisation anonymes",
   },
   br: {
     "common.audio_files_filter": "Restroù son",
@@ -129,7 +132,7 @@ export const desktopOverrides = {
     "onboarding.downloading.extracting": "Oc’h eztennañ ar restroù…",
     "packs.free_space": "Egor frank : {space}",
     "privacy.point_network_v3":
-      "Implijet e vez Internet evit pellgargañ ur vouezh vrezhonek pe he hizivadurioù hepken, hag evit kas un ali ma weredekait rannañ an alioù.",
+      "Implijet e vez Internet evit pellgargañ ur vouezh vrezhonek pe he hizivadurioù, evit kas statistikoù implij dizanv (da ziweredekaat en Arventennoù), hag evit kas un ali ma weredekait rannañ an alioù hepken.",
     "result.export_txt": "Enrollañ (.txt)",
     "result.exported_toast": "Treuzskrivadur enrollet",
     "settings.about.team_body":
@@ -154,6 +157,9 @@ export const desktopOverrides = {
     "settings.saved_toast": "Arventennoù enrollet",
     "settings.section.feedback_sharing": "Rannañ an alioù mouezh",
     "settings.section.voice": "Mouezh vrezhonek",
+    "settings.telemetry.helper":
+      "Kas a ra en un doare dizanv pellgargadurioù ar patromoù ha padelezh an treuzskrivadurioù evit gwellaat Komz. Son, testenn na heñvelder ebet ne vez kaset.",
+    "settings.telemetry.toggle_label": "Statistikoù implij dizanv",
   },
   en: {
     "common.audio_files_filter": "Audio files",
@@ -204,7 +210,7 @@ export const desktopOverrides = {
     "onboarding.downloading.extracting": "Extracting files…",
     "packs.free_space": "Free space: {space}",
     "privacy.point_network_v3":
-      "The internet is only used to download a Breton voice or its updates, and to send feedback if you enable feedback sharing.",
+      "The internet is only used to download a Breton voice or its updates, to send anonymous usage telemetry (can be disabled in Settings), and to send feedback if you enable feedback sharing.",
     "result.export_txt": "Save (.txt)",
     "result.exported_toast": "Transcript saved",
     "settings.about.team_body":
@@ -229,6 +235,9 @@ export const desktopOverrides = {
     "settings.saved_toast": "Settings saved",
     "settings.section.feedback_sharing": "Voice feedback sharing",
     "settings.section.voice": "Breton voice",
+    "settings.telemetry.helper":
+      "Anonymously sends model downloads and transcription durations to help improve Komz. No audio, text, or device identifiers are ever sent.",
+    "settings.telemetry.toggle_label": "Anonymous usage telemetry",
   },
 } as const;
 

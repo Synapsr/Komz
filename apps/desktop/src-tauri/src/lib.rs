@@ -118,6 +118,7 @@ pub fn run() {
             commands::get_history,
             commands::delete_history_item,
             commands::clear_history,
+            commands::get_settings,
             commands::update_settings,
             commands::export_transcript_file,
         ])

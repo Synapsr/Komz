@@ -11,6 +11,7 @@ describe('loadConfig', () => {
     expect(cfg.maxDurationSeconds).toBe(780);
     expect(cfg.rateLimitIpMax).toBe(30);
     expect(cfg.rateLimitClientMax).toBe(30);
+    expect(cfg.rateLimitTelemetryIpMax).toBe(300);
     expect(cfg.trustProxy).toBe(false);
     expect(cfg.adminToken).toBeUndefined();
   });

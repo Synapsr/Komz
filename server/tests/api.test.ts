@@ -27,6 +27,7 @@ function createTestConfig(tmpDir: string, overrides: Partial<ServerConfig> = {})
     rateLimitWindowMs: 60 * 60 * 1000,
     rateLimitIpMax: 30,
     rateLimitClientMax: 30,
+    rateLimitTelemetryIpMax: 300,
     logLevel: 'silent',
     ...overrides,
   };

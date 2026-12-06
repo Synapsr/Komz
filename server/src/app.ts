@@ -4,7 +4,13 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import type { ServerConfig } from './config.js';
-import type { FeedbackDatabase, FeedbackRecord, ListFeedbackQuery } from './db/sqlite.js';
+import type {
+  FeedbackDatabase,
+  FeedbackRecord,
+  ListFeedbackQuery,
+  ListTelemetryEventsQuery,
+  TelemetryStatsQuery,
+} from './db/sqlite.js';
 import { exportToTarGz, toHuggingFaceRow } from './export/huggingface.js';
 import { createLogger, type Logger } from './logger.js';
 import { adminAuthMiddleware } from './middleware/auth.js';
@@ -18,6 +24,11 @@ import {
   type Platform,
   type Rating,
 } from './validation/metadata.js';
+import {
+  MAX_TELEMETRY_BODY_BYTES,
+  TELEMETRY_EVENTS,
+  telemetryEventSchema,
+} from './validation/telemetry.js';
 import { WavValidationError, validateWav } from './validation/wav.js';
 
 export interface AppDependencies {
@@ -27,6 +38,7 @@ export interface AppDependencies {
   logger?: Logger;
   ipRateLimiter?: InMemoryRateLimiter;
   clientRateLimiter?: InMemoryRateLimiter;
+  telemetryIpRateLimiter?: InMemoryRateLimiter;
 }
 
 type AppEnv = {
@@ -64,6 +76,24 @@ const adminListQuerySchema = adminFilterSchema.extend({
   offset: z.coerce.number().int().min(0).default(0),
 });
 
+const adminTelemetryStatsQuerySchema = z.object({
+  modelId: z.string().min(1).max(128).optional(),
+  platform: z.enum(PLATFORMS).optional(),
+  since: z.string().datetime({ offset: true }).optional(),
+  until: z.string().datetime({ offset: true }).optional(),
+  days: z.coerce.number().int().min(1).max(3650).optional(),
+});
+
+const adminTelemetryEventsQuerySchema = z.object({
+  event: z.enum(TELEMETRY_EVENTS).optional(),
+  modelId: z.string().min(1).max(128).optional(),
+  platform: z.enum(PLATFORMS).optional(),
+  since: z.string().datetime({ offset: true }).optional(),
+  until: z.string().datetime({ offset: true }).optional(),
+  limit: z.coerce.number().int().min(1).max(500).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
 const uuidParamSchema = z.string().uuid();
 
 export function createApp(deps: AppDependencies): Hono<AppEnv> {
@@ -80,6 +110,12 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
     new InMemoryRateLimiter({
       windowMs: config.rateLimitWindowMs,
       maxRequests: config.rateLimitClientMax,
+    });
+  const telemetryIpRateLimiter =
+    deps.telemetryIpRateLimiter ??
+    new InMemoryRateLimiter({
+      windowMs: config.rateLimitWindowMs,
+      maxRequests: config.rateLimitTelemetryIpMax,
     });
 
   const metadataSchema = createFeedbackMetadataSchema({
@@ -384,12 +420,188 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
     },
   );
 
+  // Anonymous telemetry intake endpoint (no IP, clientId, User-Agent, transcript, or audio stored)
+  app.post(
+    '/v1/telemetry',
+    async (c, next) => {
+      // 1. In-memory IP rate limit (HMAC-hashed, never persisted or logged)
+      const ip = extractClientIp(c, config.trustProxy);
+      const ipDecision = telemetryIpRateLimiter.consume(ip);
+      if (!ipDecision.allowed) {
+        c.header('Retry-After', String(ipDecision.retryAfterSeconds));
+        return c.json(
+          {
+            error: 'rate_limit_exceeded',
+            message: 'Too many requests. Please retry later.',
+            retryAfterSeconds: ipDecision.retryAfterSeconds,
+          },
+          429,
+        );
+      }
+      await next();
+    },
+    bodyLimit({
+      maxSize: MAX_TELEMETRY_BODY_BYTES,
+      onError: (c) =>
+        c.json(
+          {
+            error: 'payload_too_large',
+            message: `Request body exceeds maximum allowed size (${MAX_TELEMETRY_BODY_BYTES} bytes)`,
+          },
+          413,
+        ),
+    }),
+    async (c) => {
+      const contentType = c.req.header('content-type') ?? '';
+      if (!contentType.toLowerCase().includes('application/json')) {
+        return c.json(
+          {
+            error: 'invalid_content_type',
+            message: 'Content-Type must be application/json',
+          },
+          400,
+        );
+      }
+
+      let parsedJson: unknown;
+      try {
+        parsedJson = await c.req.json();
+      } catch {
+        return c.json(
+          {
+            error: 'invalid_telemetry_payload',
+            message: 'Request body must be valid JSON',
+          },
+          400,
+        );
+      }
+
+      const parsed = telemetryEventSchema.safeParse(parsedJson);
+      if (!parsed.success) {
+        return c.json(
+          {
+            error: 'invalid_telemetry_payload',
+            message: 'Telemetry payload failed schema validation',
+            issues: parsed.error.issues.map((issue) => ({
+              path: issue.path.join('.'),
+              message: issue.message,
+            })),
+          },
+          400,
+        );
+      }
+
+      const payload = parsed.data;
+      try {
+        if (payload.event === 'model_download') {
+          db.insertTelemetryEvent({
+            event: 'model_download',
+            modelId: payload.modelId,
+            modelVersion: payload.modelVersion,
+            platform: payload.platform,
+            appVersion: payload.appVersion,
+            source: null,
+            success: payload.success,
+            audioDurationMs: null,
+            inferenceDurationMs: null,
+            downloadDurationMs: payload.durationMs,
+          });
+        } else {
+          db.insertTelemetryEvent({
+            event: 'transcription',
+            modelId: payload.modelId,
+            modelVersion: payload.modelVersion,
+            platform: payload.platform,
+            appVersion: payload.appVersion,
+            source: payload.source,
+            success: null,
+            audioDurationMs: payload.audioDurationMs,
+            inferenceDurationMs: payload.inferenceDurationMs,
+            downloadDurationMs: null,
+          });
+        }
+      } catch (err) {
+        logger.error('telemetry_db_insert_failed', {
+          reason: err instanceof Error ? err.message : 'unknown',
+        });
+        return c.json(
+          { error: 'database_error', message: 'Failed to store telemetry event' },
+          500,
+        );
+      }
+
+      logger.info('telemetry_ingested', {
+        telemetryEvent: payload.event,
+        modelId: payload.modelId,
+        platform: payload.platform,
+      });
+
+      return c.json({ ok: true }, 202);
+    },
+  );
+
   // Admin API (Bearer ADMIN_TOKEN)
   const admin = new Hono<AppEnv>();
   admin.use('*', adminAuthMiddleware(config.adminToken));
 
   admin.get('/stats', (c) => {
     return c.json(db.stats(), 200);
+  });
+
+  admin.get('/telemetry/stats', (c) => {
+    const rawDays = c.req.query('days');
+    const parsed = adminTelemetryStatsQuerySchema.safeParse({
+      modelId: c.req.query('modelId') || undefined,
+      platform: c.req.query('platform') || undefined,
+      since: c.req.query('since') || undefined,
+      until: c.req.query('until') || undefined,
+      days: rawDays !== undefined && rawDays !== '' ? rawDays : undefined,
+    });
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: 'invalid_query',
+          issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+        },
+        400,
+      );
+    }
+
+    const query: TelemetryStatsQuery = parsed.data;
+    return c.json(db.telemetryStats(query), 200);
+  });
+
+  admin.get('/telemetry/events', (c) => {
+    const parsed = adminTelemetryEventsQuerySchema.safeParse({
+      event: c.req.query('event') || undefined,
+      modelId: c.req.query('modelId') || undefined,
+      platform: c.req.query('platform') || undefined,
+      since: c.req.query('since') || undefined,
+      until: c.req.query('until') || undefined,
+      limit: c.req.query('limit') || undefined,
+      offset: c.req.query('offset') || undefined,
+    });
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: 'invalid_query',
+          issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+        },
+        400,
+      );
+    }
+
+    const query: ListTelemetryEventsQuery = parsed.data;
+    const { items, total } = db.listTelemetryEvents(query);
+    return c.json(
+      {
+        items,
+        total,
+        limit: parsed.data.limit,
+        offset: parsed.data.offset,
+      },
+      200,
+    );
   });
 
   admin.get('/feedback', (c) => {

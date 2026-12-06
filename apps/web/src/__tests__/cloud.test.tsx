@@ -74,8 +74,10 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
       container.querySelector('header a[href="/fr/cloud/"]')?.getAttribute('aria-current')
     ).toBe('page');
 
-    // Footer includes links to /fr/cloud/ and console.komz.synapsr.io
+    // Footer includes links to /fr/cloud/ and console.komz.bzh
     expect(container.querySelector('footer a[href="/fr/cloud/"]')).not.toBeNull();
+    expect(LINKS.cloudConsole).toBe('https://console.komz.bzh');
+    expect(LINKS.cloudApi).toBe('https://api.komz.bzh');
     expect(container.querySelector(`footer a[href="${LINKS.cloudConsole}"]`)).not.toBeNull();
 
     // Navigate to /fr/models/ and verify Cloud API callout banner links back to /fr/cloud/
@@ -94,7 +96,7 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     const { container, getAllByRole } = render(<App />);
 
     const frText = container.textContent ?? '';
-    expect(frText).toContain('api.komz.synapsr.io');
+    expect(frText).toContain('api.komz.bzh');
     expect(frText).toContain('Komz Max v4');
     expect(frText).toContain('Komz Mini v4');
     expect(frText).toContain('Komz Pro v4');
@@ -145,7 +147,7 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
 
     // Default curl tab
     const tabpanel = container.querySelector('[role="tabpanel"]');
-    expect(tabpanel?.textContent).toContain('curl -X POST https://api.komz.synapsr.io/v1/audio/transcriptions');
+    expect(tabpanel?.textContent).toContain('curl -X POST https://api.komz.bzh/v1/audio/transcriptions');
 
     // Switch to Python (OpenAI SDK)
     fireEvent.click(getByRole('tab', { name: 'Python (OpenAI SDK)' }));
@@ -153,13 +155,13 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
       'from openai import OpenAI'
     );
     expect(container.querySelector('[role="tabpanel"]')?.textContent).toContain(
-      'https://api.komz.synapsr.io/v1'
+      'https://api.komz.bzh/v1'
     );
 
     // Switch to JavaScript
     fireEvent.click(getByRole('tab', { name: 'JavaScript' }));
     expect(container.querySelector('[role="tabpanel"]')?.textContent).toContain(
-      'fetch("https://api.komz.synapsr.io/v1/audio/transcriptions"'
+      'fetch("https://api.komz.bzh/v1/audio/transcriptions"'
     );
 
     // Copy snippet

@@ -1,5 +1,5 @@
-export const DEFAULT_KOMZ_API_URL = 'https://api.komz.synapsr.io';
-export const DEFAULT_KOMZ_WEB_URL = 'https://komz.synapsr.io';
+export const DEFAULT_KOMZ_API_URL = 'https://api.komz.bzh';
+export const DEFAULT_KOMZ_WEB_URL = 'https://komz.bzh';
 export const KOMZ_CONTACT_EMAIL = 'contact@synapsr.io';
 
 function stripTrailingSlashes(url: string): string {

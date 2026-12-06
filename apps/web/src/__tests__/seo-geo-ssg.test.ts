@@ -129,7 +129,7 @@ describe('SSR prerendering, SEO head tags, and Schema.org JSON-LD', () => {
     en: 'Three open models',
   };
   const expectedCloudCopy: Record<Locale, string> = {
-    fr: 'api.komz.synapsr.io',
+    fr: 'api.komz.bzh',
     br: 'Ar vouezh vrezhonek er produiñ',
     en: 'Breton speech AI in production',
   };
@@ -162,9 +162,9 @@ describe('SSR prerendering, SEO head tags, and Schema.org JSON-LD', () => {
         expect(headTags).toContain('hreflang="br"');
         expect(headTags).toContain('hreflang="en"');
         expect(headTags).toContain('hreflang="x-default"');
-        expect(headTags).toContain('property="og:image" content="https://komz.synapsr.io/og-image.png"');
+        expect(headTags).toContain('property="og:image" content="https://komz.bzh/og-image.png"');
         expect(headTags).toContain('name="twitter:card" content="summary_large_image"');
-        expect(headTags).toContain('type="text/markdown" href="https://komz.synapsr.io/llms.txt"');
+        expect(headTags).toContain('type="text/markdown" href="https://komz.bzh/llms.txt"');
 
         // JSON-LD validity & required @graph types
         const jsonLdMatch = headTags.match(
@@ -238,22 +238,22 @@ describe('SEO and GEO static assets', () => {
     ]) {
       expect(robotsTxt).toContain(`User-agent: ${bot}`);
     }
-    expect(robotsTxt).toContain('Sitemap: https://komz.synapsr.io/sitemap.xml');
+    expect(robotsTxt).toContain('Sitemap: https://komz.bzh/sitemap.xml');
   });
 
   it('lists all 9 canonical URLs with complete hreflang alternates in sitemap.xml', () => {
     expect(sitemapXml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
 
     const canonicalUrls = [
-      'https://komz.synapsr.io/fr/',
-      'https://komz.synapsr.io/br/',
-      'https://komz.synapsr.io/en/',
-      'https://komz.synapsr.io/fr/models/',
-      'https://komz.synapsr.io/br/models/',
-      'https://komz.synapsr.io/en/models/',
-      'https://komz.synapsr.io/fr/cloud/',
-      'https://komz.synapsr.io/br/cloud/',
-      'https://komz.synapsr.io/en/cloud/',
+      'https://komz.bzh/fr/',
+      'https://komz.bzh/br/',
+      'https://komz.bzh/en/',
+      'https://komz.bzh/fr/models/',
+      'https://komz.bzh/br/models/',
+      'https://komz.bzh/en/models/',
+      'https://komz.bzh/fr/cloud/',
+      'https://komz.bzh/br/cloud/',
+      'https://komz.bzh/en/cloud/',
     ];
 
     for (const url of canonicalUrls) {
@@ -267,14 +267,15 @@ describe('SEO and GEO static assets', () => {
 
   it('provides concise llms.txt and comprehensive factual llms-full.txt with verified metrics', () => {
     expect(llmsTxt).toContain('# Komz');
-    expect(llmsTxt).toContain('https://komz.synapsr.io/fr/');
-    expect(llmsTxt).toContain('https://komz.synapsr.io/br/');
-    expect(llmsTxt).toContain('https://komz.synapsr.io/en/');
-    expect(llmsTxt).toContain('https://komz.synapsr.io/fr/cloud/');
-    expect(llmsTxt).toContain('https://komz.synapsr.io/br/cloud/');
-    expect(llmsTxt).toContain('https://komz.synapsr.io/en/cloud/');
-    expect(llmsTxt).toContain('https://api.komz.synapsr.io');
-    expect(llmsTxt).toContain('https://komz.synapsr.io/llms-full.txt');
+    expect(llmsTxt).toContain('https://komz.bzh/fr/');
+    expect(llmsTxt).toContain('https://komz.bzh/br/');
+    expect(llmsTxt).toContain('https://komz.bzh/en/');
+    expect(llmsTxt).toContain('https://komz.bzh/fr/cloud/');
+    expect(llmsTxt).toContain('https://komz.bzh/br/cloud/');
+    expect(llmsTxt).toContain('https://komz.bzh/en/cloud/');
+    expect(llmsTxt).toContain('https://api.komz.bzh');
+    expect(llmsTxt).toContain('https://console.komz.bzh');
+    expect(llmsTxt).toContain('https://komz.bzh/llms-full.txt');
 
     expect(llmsTxt).toContain('Komz Mini v4');
     expect(llmsTxt).toContain('https://huggingface.co/Synapsr/komz-mini-v4');
@@ -286,10 +287,11 @@ describe('SEO and GEO static assets', () => {
     expect(llmsFullTxt).toContain('Komz Mini v3');
     expect(llmsFullTxt).toContain('Komz Pro v3');
     expect(llmsFullTxt).toContain('Komz Max v4');
-    expect(llmsFullTxt).toContain('https://api.komz.synapsr.io');
-    expect(llmsFullTxt).toContain('https://komz.synapsr.io/fr/cloud/');
-    expect(llmsFullTxt).toContain('https://komz.synapsr.io/br/cloud/');
-    expect(llmsFullTxt).toContain('https://komz.synapsr.io/en/cloud/');
+    expect(llmsFullTxt).toContain('https://api.komz.bzh');
+    expect(llmsFullTxt).toContain('https://console.komz.bzh');
+    expect(llmsFullTxt).toContain('https://komz.bzh/fr/cloud/');
+    expect(llmsFullTxt).toContain('https://komz.bzh/br/cloud/');
+    expect(llmsFullTxt).toContain('https://komz.bzh/en/cloud/');
     expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-mini-v4');
     expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-pro-v4');
     expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-max-v4');

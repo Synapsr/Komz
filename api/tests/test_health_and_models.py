@@ -75,7 +75,13 @@ def test_get_model_and_aliases(client: TestClient) -> None:
 
 
 def test_cors_allows_komz_origins(client: TestClient) -> None:
-    for origin in ("https://komz.synapsr.io", "https://console.komz.synapsr.io"):
+    for origin in (
+        "https://komz.bzh",
+        "https://www.komz.bzh",
+        "https://console.komz.bzh",
+        "https://komz.synapsr.io",
+        "https://console.komz.synapsr.io",
+    ):
         resp = client.options(
             "/v1/models",
             headers={

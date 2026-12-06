@@ -22,8 +22,8 @@ export const LINKS = {
   modelContract: 'https://github.com/Synapsr/Komz/blob/main/docs/model-contract.md',
   privacy: 'https://github.com/Synapsr/Komz/blob/main/docs/privacy.md',
   contributing: 'https://github.com/Synapsr/Komz/blob/main/CONTRIBUTING.md',
-  cloudApi: 'https://api.komz.synapsr.io',
-  cloudConsole: 'https://console.komz.synapsr.io',
+  cloudApi: 'https://api.komz.bzh',
+  cloudConsole: 'https://console.komz.bzh',
   contactEmail: 'mailto:contact@synapsr.io',
 } as const;
 
@@ -442,7 +442,7 @@ export const translations = {
     'cloud.meta.title': 'Komz Cloud API — Transcription bretonne par API (OpenAI SDK)',
     'cloud.meta.description':
       'API compatible OpenAI SDK pour transcrire le breton avec Komz Max v4, Mini v4 et Pro v4. Gratuit sur demande pour l’open source et le non-commercial ; hébergement GPU/CPU scalable sur mesure pour les entreprises.',
-    'cloud.hero.badge': 'Compatible OpenAI SDK · api.komz.synapsr.io',
+    'cloud.hero.badge': 'Compatible OpenAI SDK · api.komz.bzh',
     'cloud.hero.titleBefore': 'La voix bretonne en production, ',
     'cloud.hero.titleHighlight': 'via une simple API',
     'cloud.hero.titleAfter': '.',
@@ -472,7 +472,7 @@ export const translations = {
     'cloud.offers.free.p2': 'Endpoint compatible OpenAI SDK (/v1/audio/transcriptions)',
     'cloud.offers.free.p3':
       'Réservé aux projets open source, recherche, enseignement, radios et associations',
-    'cloud.offers.free.p4': 'Suivi de vos clés et quotas dans console.komz.synapsr.io',
+    'cloud.offers.free.p4': 'Suivi de vos clés et quotas dans console.komz.bzh',
     'cloud.offers.free.cta': 'Demander une clé gratuite',
 
     'cloud.offers.pro.badge': 'Commercial & Scalable',
@@ -530,7 +530,7 @@ export const translations = {
     'cloud.code.eyebrow': 'Intégration en 3 lignes',
     'cloud.code.title': 'Déjà compatible avec le SDK OpenAI.',
     'cloud.code.subtitle':
-      'Pointez simplement base_url vers https://api.komz.synapsr.io/v1 et choisissez votre modèle Komz. Aucune bibliothèque propriétaire à installer.',
+      'Pointez simplement base_url vers https://api.komz.bzh/v1 et choisissez votre modèle Komz. Aucune bibliothèque propriétaire à installer.',
     'cloud.code.tablistLabel': 'Exemples d’intégration API',
     'cloud.code.tab.curl': 'curl',
     'cloud.code.tab.python': 'Python (OpenAI SDK)',
@@ -538,7 +538,7 @@ export const translations = {
     'cloud.code.copy': 'Copier',
     'cloud.code.copied': 'Copié !',
     'cloud.code.endpointNote':
-      'Endpoint actif : POST https://api.komz.synapsr.io/v1/audio/transcriptions',
+      'Endpoint actif : POST https://api.komz.bzh/v1/audio/transcriptions',
 
     'cloud.form.eyebrow': 'Demande d’accès API',
     'cloud.form.title': 'Demandez votre clé API gratuite ou votre offre scalable.',
@@ -929,7 +929,7 @@ export const translations = {
     'cloud.meta.title': 'Komz Cloud API — Treuzskrivadur brezhonek dre API (OpenAI SDK)',
     'cloud.meta.description':
       'API kenglotus gant OpenAI SDK evit treuzskrivañ ar brezhoneg gant Komz Max v4, Mini v4 ha Pro v4. Digoust war c’houlenn evit an tarzh digor hag an implij nann-kenwerzhel ; herberc’hiañ GPU/CPU skeuliadus evit an embregerezhioù.',
-    'cloud.hero.badge': 'Kenglotus gant OpenAI SDK · api.komz.synapsr.io',
+    'cloud.hero.badge': 'Kenglotus gant OpenAI SDK · api.komz.bzh',
     'cloud.hero.titleBefore': 'Ar vouezh vrezhonek er produiñ, ',
     'cloud.hero.titleHighlight': 'dre un API eeun',
     'cloud.hero.titleAfter': '.',
@@ -959,7 +959,7 @@ export const translations = {
     'cloud.offers.free.p2': 'Poent-moned kenglotus gant OpenAI SDK (/v1/audio/transcriptions)',
     'cloud.offers.free.p3':
       'Miret evit ar raktresoù tarzh digor, an enklask, ar c’helenn, ar radioioù hag ar c’hevredigezhioù',
-    'cloud.offers.free.p4': 'Heuliañ hoc’h alc’hwezioù ha kementadoù war console.komz.synapsr.io',
+    'cloud.offers.free.p4': 'Heuliañ hoc’h alc’hwezioù ha kementadoù war console.komz.bzh',
     'cloud.offers.free.cta': 'Goulenn un alc’hwez digoust',
 
     'cloud.offers.pro.badge': 'Kenwerzhel & Skeuliadus',
@@ -1017,7 +1017,7 @@ export const translations = {
     'cloud.code.eyebrow': 'Enframmañ e 3 linenn',
     'cloud.code.title': 'Kenglotus dija gant an SDK OpenAI.',
     'cloud.code.subtitle':
-      'Troit base_url war-du https://api.komz.synapsr.io/v1 ha dibabit ho patrom Komz. Levraoueg perc’hennel ebet da staliañ.',
+      'Troit base_url war-du https://api.komz.bzh/v1 ha dibabit ho patrom Komz. Levraoueg perc’hennel ebet da staliañ.',
     'cloud.code.tablistLabel': 'Skouerioù enframmañ API',
     'cloud.code.tab.curl': 'curl',
     'cloud.code.tab.python': 'Python (OpenAI SDK)',
@@ -1025,7 +1025,7 @@ export const translations = {
     'cloud.code.copy': 'Eilañ',
     'cloud.code.copied': 'Eilet !',
     'cloud.code.endpointNote':
-      'Poent-moned oberiant : POST https://api.komz.synapsr.io/v1/audio/transcriptions',
+      'Poent-moned oberiant : POST https://api.komz.bzh/v1/audio/transcriptions',
 
     'cloud.form.eyebrow': 'Goulenn moned API',
     'cloud.form.title': 'Goulennit hoc’h alc’hwez API digoust pe ho kinnig skeuliadus.',
@@ -1482,7 +1482,7 @@ export const translations = {
     'cloud.meta.title': 'Komz Cloud API — Managed Breton Speech-to-Text API (OpenAI SDK)',
     'cloud.meta.description':
       'OpenAI SDK-compatible API to transcribe Breton with Komz Max v4, Mini v4, and Pro v4. Free on request for open-source and non-commercial work; custom scalable GPU/CPU hosting for commercial teams.',
-    'cloud.hero.badge': 'OpenAI SDK Compatible · api.komz.synapsr.io',
+    'cloud.hero.badge': 'OpenAI SDK Compatible · api.komz.bzh',
     'cloud.hero.titleBefore': 'Breton speech AI in production, ',
     'cloud.hero.titleHighlight': 'through one clean API',
     'cloud.hero.titleAfter': '.',
@@ -1512,7 +1512,7 @@ export const translations = {
     'cloud.offers.free.p2': 'Drop-in OpenAI SDK endpoint (/v1/audio/transcriptions)',
     'cloud.offers.free.p3':
       'Reserved for open-source, research, education, community radio, and non-profit projects',
-    'cloud.offers.free.p4': 'Manage keys and quotas in console.komz.synapsr.io',
+    'cloud.offers.free.p4': 'Manage keys and quotas in console.komz.bzh',
     'cloud.offers.free.cta': 'Request a free key',
 
     'cloud.offers.pro.badge': 'Commercial & Scalable',
@@ -1570,7 +1570,7 @@ export const translations = {
     'cloud.code.eyebrow': '3-line integration',
     'cloud.code.title': 'Already compatible with the OpenAI SDK.',
     'cloud.code.subtitle':
-      'Simply point base_url to https://api.komz.synapsr.io/v1 and pick your Komz model. No proprietary SDK required.',
+      'Simply point base_url to https://api.komz.bzh/v1 and pick your Komz model. No proprietary SDK required.',
     'cloud.code.tablistLabel': 'API integration examples',
     'cloud.code.tab.curl': 'curl',
     'cloud.code.tab.python': 'Python (OpenAI SDK)',
@@ -1578,7 +1578,7 @@ export const translations = {
     'cloud.code.copy': 'Copy',
     'cloud.code.copied': 'Copied!',
     'cloud.code.endpointNote':
-      'Live endpoint: POST https://api.komz.synapsr.io/v1/audio/transcriptions',
+      'Live endpoint: POST https://api.komz.bzh/v1/audio/transcriptions',
 
     'cloud.form.eyebrow': 'API access request',
     'cloud.form.title': 'Request your free API key or scalable hosting.',

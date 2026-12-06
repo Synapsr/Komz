@@ -4,93 +4,93 @@
   xmlns:xhtml="http://www.w3.org/1999/xhtml"
 >
   <url>
-    <loc>https://komz.synapsr.io/fr/</loc>
+    <loc>https://komz.bzh/fr/</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.synapsr.io/fr/" />
-    <xhtml:link rel="alternate" hreflang="br" href="https://komz.synapsr.io/br/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://komz.synapsr.io/en/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.synapsr.io/fr/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.bzh/fr/" />
+    <xhtml:link rel="alternate" hreflang="br" href="https://komz.bzh/br/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://komz.bzh/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.bzh/fr/" />
   </url>
   <url>
-    <loc>https://komz.synapsr.io/br/</loc>
+    <loc>https://komz.bzh/br/</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.synapsr.io/fr/" />
-    <xhtml:link rel="alternate" hreflang="br" href="https://komz.synapsr.io/br/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://komz.synapsr.io/en/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.synapsr.io/fr/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.bzh/fr/" />
+    <xhtml:link rel="alternate" hreflang="br" href="https://komz.bzh/br/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://komz.bzh/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.bzh/fr/" />
   </url>
   <url>
-    <loc>https://komz.synapsr.io/en/</loc>
+    <loc>https://komz.bzh/en/</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.synapsr.io/fr/" />
-    <xhtml:link rel="alternate" hreflang="br" href="https://komz.synapsr.io/br/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://komz.synapsr.io/en/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.synapsr.io/fr/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.bzh/fr/" />
+    <xhtml:link rel="alternate" hreflang="br" href="https://komz.bzh/br/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://komz.bzh/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.bzh/fr/" />
   </url>
   <url>
-    <loc>https://komz.synapsr.io/fr/models/</loc>
+    <loc>https://komz.bzh/fr/models/</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.synapsr.io/fr/models/" />
-    <xhtml:link rel="alternate" hreflang="br" href="https://komz.synapsr.io/br/models/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://komz.synapsr.io/en/models/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.synapsr.io/fr/models/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.bzh/fr/models/" />
+    <xhtml:link rel="alternate" hreflang="br" href="https://komz.bzh/br/models/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://komz.bzh/en/models/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.bzh/fr/models/" />
   </url>
   <url>
-    <loc>https://komz.synapsr.io/br/models/</loc>
+    <loc>https://komz.bzh/br/models/</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.synapsr.io/fr/models/" />
-    <xhtml:link rel="alternate" hreflang="br" href="https://komz.synapsr.io/br/models/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://komz.synapsr.io/en/models/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.synapsr.io/fr/models/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.bzh/fr/models/" />
+    <xhtml:link rel="alternate" hreflang="br" href="https://komz.bzh/br/models/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://komz.bzh/en/models/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.bzh/fr/models/" />
   </url>
   <url>
-    <loc>https://komz.synapsr.io/en/models/</loc>
+    <loc>https://komz.bzh/en/models/</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.synapsr.io/fr/models/" />
-    <xhtml:link rel="alternate" hreflang="br" href="https://komz.synapsr.io/br/models/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://komz.synapsr.io/en/models/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.synapsr.io/fr/models/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.bzh/fr/models/" />
+    <xhtml:link rel="alternate" hreflang="br" href="https://komz.bzh/br/models/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://komz.bzh/en/models/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.bzh/fr/models/" />
   </url>
   <url>
-    <loc>https://komz.synapsr.io/fr/cloud/</loc>
+    <loc>https://komz.bzh/fr/cloud/</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.synapsr.io/fr/cloud/" />
-    <xhtml:link rel="alternate" hreflang="br" href="https://komz.synapsr.io/br/cloud/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://komz.synapsr.io/en/cloud/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.synapsr.io/fr/cloud/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.bzh/fr/cloud/" />
+    <xhtml:link rel="alternate" hreflang="br" href="https://komz.bzh/br/cloud/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://komz.bzh/en/cloud/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.bzh/fr/cloud/" />
   </url>
   <url>
-    <loc>https://komz.synapsr.io/br/cloud/</loc>
+    <loc>https://komz.bzh/br/cloud/</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.synapsr.io/fr/cloud/" />
-    <xhtml:link rel="alternate" hreflang="br" href="https://komz.synapsr.io/br/cloud/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://komz.synapsr.io/en/cloud/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.synapsr.io/fr/cloud/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.bzh/fr/cloud/" />
+    <xhtml:link rel="alternate" hreflang="br" href="https://komz.bzh/br/cloud/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://komz.bzh/en/cloud/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.bzh/fr/cloud/" />
   </url>
   <url>
-    <loc>https://komz.synapsr.io/en/cloud/</loc>
+    <loc>https://komz.bzh/en/cloud/</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.synapsr.io/fr/cloud/" />
-    <xhtml:link rel="alternate" hreflang="br" href="https://komz.synapsr.io/br/cloud/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://komz.synapsr.io/en/cloud/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.synapsr.io/fr/cloud/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.bzh/fr/cloud/" />
+    <xhtml:link rel="alternate" hreflang="br" href="https://komz.bzh/br/cloud/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://komz.bzh/en/cloud/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.bzh/fr/cloud/" />
   </url>
 </urlset>

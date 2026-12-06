@@ -13,8 +13,8 @@ RUN pnpm install --frozen-lockfile
 
 FROM base AS builder
 WORKDIR /app
-ARG NEXT_PUBLIC_KOMZ_API_URL=https://api.komz.synapsr.io
-ARG NEXT_PUBLIC_KOMZ_WEB_URL=https://komz.synapsr.io
+ARG NEXT_PUBLIC_KOMZ_API_URL=https://api.komz.bzh
+ARG NEXT_PUBLIC_KOMZ_WEB_URL=https://komz.bzh
 ENV NEXT_PUBLIC_KOMZ_API_URL=$NEXT_PUBLIC_KOMZ_API_URL
 ENV NEXT_PUBLIC_KOMZ_WEB_URL=$NEXT_PUBLIC_KOMZ_WEB_URL
 COPY --from=deps /app/node_modules ./node_modules

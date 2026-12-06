@@ -179,7 +179,7 @@ async def create_speech(
                 (
                     "Komz Breton Text-to-Speech ('komz-tts-v1') is not yet released. "
                     "This endpoint exposes the stable OpenAI-compatible contract ahead of "
-                    "launch — follow release updates at https://komz.synapsr.io."
+                    "launch — follow release updates at https://komz.bzh."
                 ),
                 error_type="not_implemented_error",
                 code="tts_coming_soon",

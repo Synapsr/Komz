@@ -1,5 +1,5 @@
 # Komz — Offline Open-Source Breton Speech-to-Text
-# https://komz.synapsr.io
+# https://komz.bzh
 
 User-agent: Googlebot
 Allow: /
@@ -37,4 +37,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://komz.synapsr.io/sitemap.xml
+Sitemap: https://komz.bzh/sitemap.xml

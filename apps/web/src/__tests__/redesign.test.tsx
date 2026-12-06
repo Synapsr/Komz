@@ -36,26 +36,25 @@ describe('Sondine-inspired interactive redesign', () => {
     expect(navPill?.querySelector('a[href="https://console.komz.bzh"]')).not.toBeNull();
   });
 
-  it('switches AppPreview between Computer, Mobile App, and Voice Keyboard and lets visitors pick Breton samples', () => {
+  it('switches AppPreview between Voice Keyboard, Mobile App, and Computer and lets visitors pick Breton samples', () => {
     const { container, getByRole, getByTestId } = render(<AppPreview locale="fr" />);
 
-    expect(getByTestId('desktop-preview')).toBeTruthy();
-
-    // Switch to the 3rd sample (Brezhoneg)
-    const sample3Btn = container.querySelector('[data-preview-sample="sample3"]');
-    expect(sample3Btn).not.toBeNull();
-    fireEvent.click(sample3Btn!);
-    expect(sample3Btn?.getAttribute('aria-pressed')).toBe('true');
-    expect(getByTestId('preview-transcript').textContent).toContain('Demat');
+    expect(getByTestId('keyboard-preview')).toBeTruthy();
+    expect(container.textContent).toContain('Komz · Hors ligne');
 
     // Switch to Mobile App tab
     fireEvent.click(getByRole('tab', { name: 'Application' }));
     expect(getByTestId('app-preview')).toBeTruthy();
 
-    // Switch to Voice Keyboard tab
-    fireEvent.click(getByRole('tab', { name: 'Clavier' }));
-    expect(getByTestId('keyboard-preview')).toBeTruthy();
-    expect(container.textContent).toContain('Komz · Hors ligne');
+    // Switch to Computer tab and pick the 3rd sample (Brezhoneg)
+    fireEvent.click(getByRole('tab', { name: 'Ordinateur' }));
+    expect(getByTestId('desktop-preview')).toBeTruthy();
+
+    const sample3Btn = container.querySelector('[data-preview-sample="sample3"]');
+    expect(sample3Btn).not.toBeNull();
+    fireEvent.click(sample3Btn!);
+    expect(sample3Btn?.getAttribute('aria-pressed')).toBe('true');
+    expect(getByTestId('preview-transcript').textContent).toContain('Demat');
   });
 
   it('auto-advances MomentsSection every 6s and pauses when a visitor clicks a tab', () => {

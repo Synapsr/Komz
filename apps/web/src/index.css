@@ -316,6 +316,10 @@ body {
 }
 
 /* Smooth motion-design scene framing transition */
+.komz-preview-stage {
+  contain: layout style;
+}
+
 @keyframes komzSceneEnter {
   0% {
     opacity: 0;

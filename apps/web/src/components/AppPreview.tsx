@@ -34,11 +34,11 @@ export interface AppPreviewProps {
   onNavigate?: (target: string) => void;
 }
 
-export type ShowcaseScene = 'desktop' | 'app' | 'keyboard';
+export type ShowcaseScene = 'keyboard' | 'app' | 'desktop';
 type NoticeKind = 'import' | 'share' | null;
 type KeyboardPhase = 'tap-mic' | 'listening' | 'dictating' | 'tap-send' | 'sent';
 
-const SHOWCASE_SCENES: readonly ShowcaseScene[] = ['desktop', 'app', 'keyboard'] as const;
+const SHOWCASE_SCENES: readonly ShowcaseScene[] = ['keyboard', 'app', 'desktop'] as const;
 const SCENE_CYCLE_MS = 7600;
 const PROVISIONAL_WINDOW = 3;
 
@@ -101,13 +101,6 @@ const ISLAND_BARS = [
   { height: 6, delay: '0.10s', duration: '0.74s' },
 ] as const;
 
-function getInitialScene(): ShowcaseScene {
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    return window.matchMedia('(max-width: 639px)').matches ? 'app' : 'desktop';
-  }
-  return 'desktop';
-}
-
 function getWordDelayMs(word: string, pace: 'standard' | 'keyboard' = 'standard'): number {
   const cleanLength = word.replace(/[^a-zA-ZÀ-ÿ0-9]/g, '').length;
   let base = pace === 'keyboard' ? 205 : 175;
@@ -138,7 +131,7 @@ function DynamicIsland({ active, reducedMotion }: DynamicIslandProps) {
       aria-hidden="true"
       data-dynamic-island-active={showActive ? 'true' : 'false'}
       className={`flex items-center justify-between rounded-full bg-[#09090B] px-2.5 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        showActive ? 'h-[23px] w-[124px] shadow-[0_0_0_1px_rgba(95,212,196,0.28)]' : 'h-[20px] w-[78px]'
+        showActive ? 'h-[23px] w-[112px] shadow-[0_0_0_1px_rgba(95,212,196,0.28)]' : 'h-[20px] w-[74px]'
       }`}
     >
       <span
@@ -178,12 +171,12 @@ function DynamicIsland({ active, reducedMotion }: DynamicIslandProps) {
 
 /**
  * Choreographed motion-design Hero showcase presenting the 3 ways to use Komz:
- * 1. Computer (`desktop`) — macOS / Windows / Linux desktop app
+ * 1. Voice Keyboard (`keyboard`) — dictating Breton directly inside Messages / WhatsApp
  * 2. Mobile App (`app`) — iPhone / Android standalone app with animated Dynamic Island
- * 3. Voice Keyboard (`keyboard`) — dictating Breton directly inside Messages / WhatsApp
+ * 3. Computer (`desktop`) — macOS / Windows / Linux desktop app
  */
 export function AppPreview({ locale }: AppPreviewProps) {
-  const [scene, setScene] = useState<ShowcaseScene>('desktop');
+  const [scene, setScene] = useState<ShowcaseScene>('keyboard');
   const [sceneRunKey, setSceneRunKey] = useState<number>(0);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [autoPlay, setAutoPlay] = useState<boolean>(true);
@@ -230,14 +223,6 @@ export function AppPreview({ locale }: AppPreviewProps) {
 
   const copyTimerRef = useRef<number | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
-
-  // Switch to mobile app scene by default on narrow mobile screens (< 640px)
-  useEffect(() => {
-    const initial = getInitialScene();
-    if (initial !== 'desktop') {
-      setScene(initial);
-    }
-  }, []);
 
   // Respect prefers-reduced-motion on mount and when system preference changes
   useEffect(() => {
@@ -328,7 +313,7 @@ export function AppPreview({ locale }: AppPreviewProps) {
 
     const timer = window.setTimeout(() => {
       const nextIndex = (SHOWCASE_SCENES.indexOf(scene) + 1) % SHOWCASE_SCENES.length;
-      const nextScene = SHOWCASE_SCENES[nextIndex] ?? 'desktop';
+      const nextScene = SHOWCASE_SCENES[nextIndex] ?? 'keyboard';
       setScene(nextScene);
       setSceneRunKey((k) => k + 1);
       const nextSample = nextScene === 'app' ? 2 : nextScene === 'desktop' ? 0 : undefined;
@@ -693,14 +678,31 @@ export function AppPreview({ locale }: AppPreviewProps) {
         ? t(locale, 'preview.demoShareNotice')
         : null;
 
+  const renderPhoneStatusBar = (islandActive: boolean) => (
+    <div className="grid h-[43px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-1.5 px-3.5 pt-2.5 pb-1.5 text-[11px] font-semibold text-[var(--text-primary)]">
+      <span className="justify-self-start whitespace-nowrap tabular-nums">09:41</span>
+      <DynamicIsland active={islandActive} reducedMotion={reducedMotion} />
+      <span
+        data-testid="phone-status-offline"
+        className="inline-flex justify-self-end items-center gap-1 whitespace-nowrap text-[10.5px] text-[var(--text-secondary)]"
+      >
+        <span
+          aria-hidden="true"
+          className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--signature)]"
+        />
+        <span className="whitespace-nowrap">{t(locale, 'preview.phoneStatusOffline')}</span>
+      </span>
+    </div>
+  );
+
   const sceneTabs: Array<{
     id: ShowcaseScene;
     label: string;
     Icon: typeof DesktopIcon;
   }> = [
-    { id: 'desktop', label: t(locale, 'preview.modeDesktop'), Icon: DesktopIcon },
-    { id: 'app', label: t(locale, 'preview.modeApp'), Icon: PhoneIcon },
     { id: 'keyboard', label: t(locale, 'preview.modeKeyboard'), Icon: KeyboardIcon },
+    { id: 'app', label: t(locale, 'preview.modeApp'), Icon: PhoneIcon },
+    { id: 'desktop', label: t(locale, 'preview.modeDesktop'), Icon: DesktopIcon },
   ];
 
   return (
@@ -712,7 +714,7 @@ export function AppPreview({ locale }: AppPreviewProps) {
       data-recording={scene === 'keyboard' ? (kbIsListening ? 'true' : 'false') : isRecording ? 'true' : 'false'}
     >
       {/* Choreographed frosted-glass 3-scene selector with sliding pill & progress bar */}
-      <div className="mb-5 flex flex-wrap items-center justify-center gap-2">
+      <div className="mb-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
         <div
           role="tablist"
           aria-label={t(locale, 'preview.ariaLabel')}
@@ -802,14 +804,17 @@ export function AppPreview({ locale }: AppPreviewProps) {
         )}
       </div>
 
-      {/* Stable-height stage container (zero CLS across desktop, app, and keyboard scenes) */}
-      <div className="flex min-h-[544px] items-center justify-center sm:min-h-[556px]">
+      {/* Constant-height stage container (zero CLS across keyboard, app, and desktop scenes on desktop & mobile) */}
+      <div
+        data-testid="preview-stage"
+        className="komz-preview-stage flex h-[616px] items-center justify-center sm:h-[600px]"
+      >
         <div
           key={scene}
           className={`w-full ${reducedMotion ? '' : 'komz-scene-enter'}`}
         >
           {scene === 'desktop' ? (
-            /* ── SCENE 1: Desktop macOS Komz App ── */
+            /* ── SCENE 3: Desktop macOS Komz App ── */
             <div
               data-testid="desktop-preview"
               className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--bg)] shadow-[var(--shadow-lg)] sm:rounded-[28px]"
@@ -881,7 +886,7 @@ export function AppPreview({ locale }: AppPreviewProps) {
                   </div>
                 </aside>
 
-                <div className="flex min-h-[396px] flex-col justify-between bg-[var(--bg)] p-5 sm:p-7">
+                <div className="relative flex min-h-[396px] flex-col justify-between bg-[var(--bg)] p-4 sm:p-7">
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2.5">
                       <div
@@ -923,26 +928,26 @@ export function AppPreview({ locale }: AppPreviewProps) {
 
                     <div className="mt-4">
                       {renderTranscript(
-                        'text-[18.5px] sm:text-[21px]',
-                        'min-h-[108px] sm:min-h-[102px]'
+                        'text-[17px] sm:text-[21px]',
+                        'min-h-[96px] sm:min-h-[102px]'
                       )}
                     </div>
                   </div>
 
                   <div>
-                    <div className="my-3">
+                    <div className="my-2.5 sm:my-3">
                       {renderWaveform(
                         DESKTOP_VU_BARS,
                         isActivelyStreaming,
                         'w-[3.5px]',
                         'gap-[5px]',
-                        'h-12',
+                        'h-10 sm:h-12',
                         true
                       )}
                     </div>
 
                     {noticeText && (
-                      <p className="mb-3 rounded-[12px] bg-[var(--surface-variant)] px-3.5 py-2 text-center text-[12.5px] font-medium text-[var(--text-secondary)]">
+                      <p className="pointer-events-none absolute inset-x-4 bottom-[86px] z-20 rounded-[12px] border border-[var(--border)] bg-[var(--surface)]/95 px-3.5 py-2 text-center text-[12.5px] font-medium text-[var(--text-secondary)] shadow-[var(--shadow-sm)] backdrop-blur-sm sm:inset-x-7 sm:bottom-[92px]">
                         {noticeText}
                       </p>
                     )}
@@ -1014,22 +1019,12 @@ export function AppPreview({ locale }: AppPreviewProps) {
             /* ── SCENE 2: Mobile App (iPhone with animated Dynamic Island) ── */
             <div
               data-testid="app-preview"
-              className="mx-auto w-full max-w-[338px] overflow-hidden rounded-[46px] border-[6px] border-[var(--device-bezel)] bg-[var(--bg)] shadow-[var(--shadow-lg)] ring-1 ring-black/10 dark:ring-white/10"
+              className="mx-auto flex h-[584px] w-full max-w-[338px] flex-col overflow-hidden rounded-[46px] border-[6px] border-[var(--device-bezel)] bg-[var(--bg)] shadow-[var(--shadow-lg)] ring-1 ring-black/10 dark:ring-white/10"
             >
               {/* Status bar with animated Dynamic Island */}
-              <div className="flex items-center justify-between px-5 pt-3 pb-2 text-[11.5px] font-semibold text-[var(--text-primary)]">
-                <span className="w-11 tabular-nums">09:41</span>
-                <DynamicIsland active={isActivelyStreaming} reducedMotion={reducedMotion} />
-                <span className="inline-flex w-14 items-center justify-end gap-1 text-[var(--text-secondary)]">
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-[var(--signature)]"
-                  />
-                  <span className="truncate">{t(locale, 'preview.phoneStatusOffline')}</span>
-                </span>
-              </div>
+              {renderPhoneStatusBar(isActivelyStreaming)}
 
-              <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-2.5">
+              <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-5 py-2.5">
                 <div className="flex items-center gap-2">
                   <KomzMark size={22} />
                   <span className="text-[15.5px] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
@@ -1042,7 +1037,7 @@ export function AppPreview({ locale }: AppPreviewProps) {
                 </span>
               </div>
 
-              <div className="flex min-h-[430px] flex-col justify-between px-4 pt-3.5 pb-3">
+              <div className="relative flex min-h-0 flex-1 flex-col justify-between px-4 pt-3 pb-2.5">
                 <div>
                   <div className="flex items-center justify-between px-1">
                     <div
@@ -1078,14 +1073,14 @@ export function AppPreview({ locale }: AppPreviewProps) {
                   <div className="px-1">{renderSampleChips(true)}</div>
 
                   {/* Elevated transcription card */}
-                  <div className="mt-3 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 shadow-[var(--shadow-sm)]">
-                    {renderTranscript('text-[16.5px]', 'min-h-[126px]')}
+                  <div className="mt-2.5 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-[var(--shadow-sm)]">
+                    {renderTranscript('text-[15.5px] sm:text-[16.5px]', 'min-h-[116px]')}
                   </div>
                 </div>
 
                 <div>
                   {noticeText && (
-                    <p className="mb-2 rounded-[12px] bg-[var(--surface-variant)] px-3 py-1.5 text-center text-[11.5px] font-medium text-[var(--text-secondary)]">
+                    <p className="pointer-events-none absolute inset-x-4 bottom-[194px] z-20 rounded-[12px] border border-[var(--border)] bg-[var(--surface)]/95 px-3 py-1.5 text-center text-[11.5px] font-medium text-[var(--text-secondary)] shadow-[var(--shadow-sm)] backdrop-blur-sm">
                       {noticeText}
                     </p>
                   )}
@@ -1197,32 +1192,22 @@ export function AppPreview({ locale }: AppPreviewProps) {
                 </div>
               </div>
 
-              <div className="flex justify-center pt-1 pb-2.5" aria-hidden="true">
+              <div className="flex shrink-0 justify-center pt-1 pb-2.5" aria-hidden="true">
                 <span className="h-1 w-28 rounded-full bg-[var(--text-secondary)]/30" />
               </div>
             </div>
           ) : (
-            /* ── SCENE 3: Komz Voice Keyboard inside Messages / WhatsApp ── */
+            /* ── SCENE 1: Komz Voice Keyboard inside Messages / WhatsApp ── */
             <div
               data-testid="keyboard-preview"
               data-keyboard-phase={kbPhase}
-              className="mx-auto w-full max-w-[338px] overflow-hidden rounded-[46px] border-[6px] border-[var(--device-bezel)] bg-[var(--bg)] shadow-[var(--shadow-lg)] ring-1 ring-black/10 dark:ring-white/10"
+              className="mx-auto flex h-[584px] w-full max-w-[338px] flex-col overflow-hidden rounded-[46px] border-[6px] border-[var(--device-bezel)] bg-[var(--bg)] shadow-[var(--shadow-lg)] ring-1 ring-black/10 dark:ring-white/10"
             >
               {/* Status bar with Dynamic Island */}
-              <div className="flex items-center justify-between px-5 pt-3 pb-2 text-[11.5px] font-semibold text-[var(--text-primary)]">
-                <span className="w-11 tabular-nums">09:41</span>
-                <DynamicIsland active={kbIsListening} reducedMotion={reducedMotion} />
-                <span className="inline-flex w-14 items-center justify-end gap-1 text-[var(--text-secondary)]">
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-[var(--signature)]"
-                  />
-                  <span className="truncate">{t(locale, 'preview.phoneStatusOffline')}</span>
-                </span>
-              </div>
+              {renderPhoneStatusBar(kbIsListening)}
 
               {/* Clean messaging app header */}
-              <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)]/80 px-4 py-2 backdrop-blur-sm">
+              <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] bg-[var(--surface)]/80 px-4 py-2 backdrop-blur-sm">
                 <div className="flex items-center gap-2.5">
                   <span
                     aria-hidden="true"
@@ -1246,7 +1231,7 @@ export function AppPreview({ locale }: AppPreviewProps) {
               </div>
 
               {/* Messaging thread + composer */}
-              <div className="flex min-h-[212px] flex-col justify-between bg-[var(--bg)] px-3.5 pt-3 pb-2.5">
+              <div className="flex min-h-0 flex-1 flex-col justify-between overflow-hidden bg-[var(--bg)] px-3.5 pt-3 pb-2.5">
                 <div className="space-y-2.5">
                   <p className="text-center text-[10.5px] font-medium text-[var(--text-secondary)] tabular-nums">
                     {t(locale, 'preview.keyboardReceivedTime')}
@@ -1364,7 +1349,7 @@ export function AppPreview({ locale }: AppPreviewProps) {
               {/* Integrated Komz Voice Keyboard Sheet */}
               <div
                 data-testid="keyboard-stage"
-                className={`border-t border-[var(--border)] bg-[var(--surface)] px-3.5 pt-2.5 pb-2 ${
+                className={`shrink-0 border-t border-[var(--border)] bg-[var(--surface)] px-3.5 pt-2.5 pb-2 ${
                   reducedMotion ? '' : 'komz-kb-slide'
                 }`}
               >

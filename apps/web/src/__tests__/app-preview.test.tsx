@@ -32,51 +32,68 @@ afterEach(() => {
 });
 
 describe('AppPreview', () => {
-  it('defaults to desktop on wide screens and switches manually across desktop, app, and keyboard', () => {
+  it('starts on keyboard with tab order keyboard -> app -> desktop and switches manually', () => {
     mockMedia({ mobile: false, reducedMotion: false });
-    const { container, getByRole, getByTestId, queryByTestId } = render(<AppPreview locale="fr" />);
+    const { container, getAllByRole, getByRole, getByTestId, queryByTestId } = render(
+      <AppPreview locale="fr" />
+    );
+
+    const tabs = getAllByRole('tab');
+    expect(tabs.map((tab) => tab.getAttribute('data-preview-tab'))).toEqual([
+      'keyboard',
+      'app',
+      'desktop',
+    ]);
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
+      'Clavier',
+      'Application',
+      'Ordinateur',
+    ]);
 
     const root = container.firstElementChild;
-    expect(root?.getAttribute('data-preview-mode')).toBe('desktop');
+    expect(root?.getAttribute('data-preview-mode')).toBe('keyboard');
     expect(root?.getAttribute('data-auto-play')).toBe('true');
-    expect(getByTestId('desktop-preview')).toBeTruthy();
+    expect(getByTestId('keyboard-preview')).toBeTruthy();
+    expect(getByTestId('keyboard-stage')).toBeTruthy();
     expect(queryByTestId('app-preview')).toBeNull();
-    expect(queryByTestId('keyboard-preview')).toBeNull();
-    expect(container.textContent).toContain('Liste du marché');
-    expect(container.textContent).toContain('100 % hors ligne · Sans Internet');
+    expect(queryByTestId('desktop-preview')).toBeNull();
+    expect(container.textContent).toContain('Komz · Hors ligne');
+    expect(container.textContent).toContain('T’arrives vers quelle heure ?');
 
     // Manual tab click switches to Mobile App and pauses auto-play
     fireEvent.click(getByRole('tab', { name: 'Application' }));
     expect(root?.getAttribute('data-preview-mode')).toBe('app');
     expect(root?.getAttribute('data-auto-play')).toBe('false');
     expect(getByTestId('app-preview')).toBeTruthy();
-    expect(queryByTestId('desktop-preview')).toBeNull();
+    expect(queryByTestId('keyboard-preview')).toBeNull();
     expect(container.textContent).toContain('09:41');
     expect(container.textContent).toContain('Hors ligne');
 
-    // Manual tab click switches to Keyboard scene
-    fireEvent.click(getByRole('tab', { name: 'Clavier' }));
-    expect(root?.getAttribute('data-preview-mode')).toBe('keyboard');
-    expect(getByTestId('keyboard-preview')).toBeTruthy();
-    expect(getByTestId('keyboard-stage')).toBeTruthy();
-    expect(container.textContent).toContain('Komz · Hors ligne');
-    expect(container.textContent).toContain('T’arrives vers quelle heure ?');
+    // Manual tab click switches to Desktop scene
+    fireEvent.click(getByRole('tab', { name: 'Ordinateur' }));
+    expect(root?.getAttribute('data-preview-mode')).toBe('desktop');
+    expect(getByTestId('desktop-preview')).toBeTruthy();
+    expect(queryByTestId('app-preview')).toBeNull();
+    expect(container.textContent).toContain('Liste du marché');
+    expect(container.textContent).toContain('100 % hors ligne · Sans Internet');
   });
 
-  it('defaults to mobile app scene on narrow mobile screens (< 640px)', () => {
+  it('also defaults to keyboard on narrow mobile screens (< 640px)', () => {
     mockMedia({ mobile: true, reducedMotion: false });
-    const { getByTestId, queryByTestId } = render(<AppPreview locale="en" />);
+    const { container, getByTestId, queryByTestId } = render(<AppPreview locale="en" />);
 
-    expect(getByTestId('app-preview')).toBeTruthy();
+    expect(container.firstElementChild?.getAttribute('data-preview-mode')).toBe('keyboard');
+    expect(getByTestId('keyboard-preview')).toBeTruthy();
+    expect(queryByTestId('app-preview')).toBeNull();
     expect(queryByTestId('desktop-preview')).toBeNull();
   });
 
-  it('auto-cycles through desktop -> app -> keyboard -> desktop and pauses cleanly on tab click', () => {
+  it('auto-cycles through keyboard -> app -> desktop -> keyboard and pauses cleanly on tab click', () => {
     vi.useFakeTimers();
     mockMedia({ mobile: false, reducedMotion: false });
 
     const { container, getByRole, getByTestId, queryByTestId } = render(<AppPreview locale="fr" />);
-    expect(getByTestId('desktop-preview')).toBeTruthy();
+    expect(getByTestId('keyboard-preview')).toBeTruthy();
     expect(getByTestId('scene-progress-bar')).toBeTruthy();
 
     // Advance past 7.6s -> auto-advances to App scene
@@ -85,27 +102,27 @@ describe('AppPreview', () => {
     });
     expect(getByTestId('app-preview')).toBeTruthy();
 
-    // Advance another 7.6s -> auto-advances to Keyboard scene
-    act(() => {
-      vi.advanceTimersByTime(7650);
-    });
-    expect(getByTestId('keyboard-preview')).toBeTruthy();
-
-    // Advance another 7.6s -> loops back to Desktop
+    // Advance another 7.6s -> auto-advances to Desktop scene
     act(() => {
       vi.advanceTimersByTime(7650);
     });
     expect(getByTestId('desktop-preview')).toBeTruthy();
 
-    // Clicking a tab pauses auto-cycle so it stays locked on Keyboard
-    fireEvent.click(getByRole('tab', { name: 'Clavier' }));
+    // Advance another 7.6s -> loops back to Keyboard
+    act(() => {
+      vi.advanceTimersByTime(7650);
+    });
+    expect(getByTestId('keyboard-preview')).toBeTruthy();
+
+    // Clicking a tab pauses auto-cycle so it stays locked on Desktop
+    fireEvent.click(getByRole('tab', { name: 'Ordinateur' }));
     expect(queryByTestId('scene-progress-bar')).toBeNull();
     expect(container.firstElementChild?.getAttribute('data-auto-play')).toBe('false');
 
     act(() => {
       vi.advanceTimersByTime(16000);
     });
-    expect(getByTestId('keyboard-preview')).toBeTruthy();
+    expect(getByTestId('desktop-preview')).toBeTruthy();
 
     // Clicking the auto-play toggle resumes cycling
     fireEvent.click(getByTestId('preview-autoplay-toggle'));
@@ -113,19 +130,78 @@ describe('AppPreview', () => {
     expect(getByTestId('scene-progress-bar')).toBeTruthy();
   });
 
+  it('keeps a constant-height zero-CLS stage and matching iPhone frame height across all 3 scenes', () => {
+    mockMedia({ mobile: false, reducedMotion: false });
+    const { getByRole, getByTestId } = render(<AppPreview locale="fr" />);
+
+    const stage = getByTestId('preview-stage');
+    const stageClass = stage.className;
+    expect(stage.classList.contains('komz-preview-stage')).toBe(true);
+    expect(stage.classList.contains('h-[616px]')).toBe(true);
+    expect(stage.classList.contains('sm:h-[600px]')).toBe(true);
+    expect(stageClass).not.toMatch(/\bmin-h-\[/);
+
+    const kbPhone = getByTestId('keyboard-preview');
+    expect(kbPhone.classList.contains('h-[584px]')).toBe(true);
+
+    // Switch to Application: stage height classes unchanged, iPhone frame matches exact height
+    fireEvent.click(getByRole('tab', { name: 'Application' }));
+    expect(getByTestId('preview-stage').className).toBe(stageClass);
+    expect(getByTestId('app-preview').classList.contains('h-[584px]')).toBe(true);
+
+    // Switch to Ordinateur: stage height classes remain completely identical
+    fireEvent.click(getByRole('tab', { name: 'Ordinateur' }));
+    expect(getByTestId('preview-stage').className).toBe(stageClass);
+    expect(getByTestId('desktop-preview')).toBeTruthy();
+  });
+
+  it('displays the iPhone status bar offline label in full without truncation across locales', () => {
+    mockMedia({ mobile: false, reducedMotion: false });
+
+    const cases: Array<{ locale: 'fr' | 'br' | 'en'; expected: string; appTab: string }> = [
+      { locale: 'fr', expected: 'Hors ligne', appTab: 'Application' },
+      { locale: 'br', expected: 'Ezlinenn', appTab: 'Arload' },
+      { locale: 'en', expected: 'Offline', appTab: 'App' },
+    ];
+
+    for (const { locale, expected, appTab } of cases) {
+      const { getByRole, getByTestId, unmount } = render(<AppPreview locale={locale} />);
+
+      for (const tabName of [null, appTab]) {
+        if (tabName) {
+          fireEvent.click(getByRole('tab', { name: tabName }));
+        }
+        const statusOffline = getByTestId('phone-status-offline');
+        expect(statusOffline.textContent).toBe(expected);
+        expect(statusOffline.classList.contains('whitespace-nowrap')).toBe(true);
+        expect(statusOffline.querySelector('.truncate')).toBeNull();
+      }
+
+      unmount();
+    }
+  });
+
   it('streams Breton words progressively and crystallizes provisional words into committed text', () => {
     vi.useFakeTimers();
     mockMedia({ mobile: false, reducedMotion: false });
 
-    const { container } = render(<AppPreview locale="fr" />);
-    const initialWords = container.querySelectorAll('[data-word-state]');
-    const initialProvisional = container.querySelectorAll('[data-word-state="provisional"]');
+    const { container, getByRole } = render(<AppPreview locale="fr" />);
+    fireEvent.click(getByRole('tab', { name: 'Ordinateur' }));
 
-    expect(initialWords.length).toBeGreaterThan(3);
-    expect(initialProvisional.length).toBeGreaterThan(0);
+    // Let several words stream in so both committed and provisional words are visible
+    for (let step = 0; step < 5; step += 1) {
+      act(() => {
+        vi.advanceTimersByTime(420);
+      });
+    }
+
+    const streamingWords = container.querySelectorAll('[data-word-state]');
+    const streamingProvisional = container.querySelectorAll('[data-word-state="provisional"]');
+    expect(streamingWords.length).toBeGreaterThan(3);
+    expect(streamingProvisional.length).toBeGreaterThan(0);
 
     // Advance word-by-word until the full Breton sentence crystallizes
-    for (let step = 0; step < 25; step += 1) {
+    for (let step = 0; step < 30; step += 1) {
       if (container.querySelectorAll('[data-word-state="provisional"]').length === 0) break;
       act(() => {
         vi.advanceTimersByTime(420);
@@ -138,13 +214,11 @@ describe('AppPreview', () => {
     expect(transcript?.textContent).toBe(translations.fr['preview.sample1']);
   });
 
-  it('choreographs the Keyboard scene step by step from mic tap to sent Breton bubble', () => {
+  it('choreographs the Keyboard scene immediately on mount from mic tap to sent Breton bubble', () => {
     vi.useFakeTimers();
     mockMedia({ mobile: false, reducedMotion: false });
 
-    const { container, getByRole, getByTestId, queryByTestId } = render(<AppPreview locale="br" />);
-
-    fireEvent.click(getByRole('tab', { name: 'Klavier' }));
+    const { container, getByTestId, queryByTestId } = render(<AppPreview locale="br" />);
 
     const kbPreview = getByTestId('keyboard-preview');
     expect(kbPreview.getAttribute('data-keyboard-phase')).toBe('tap-mic');
@@ -189,7 +263,8 @@ describe('AppPreview', () => {
     vi.useFakeTimers();
     mockMedia({ mobile: false, reducedMotion: false });
 
-    const { getByTestId, container } = render(<AppPreview locale="fr" />);
+    const { getByRole, getByTestId, container } = render(<AppPreview locale="fr" />);
+    fireEvent.click(getByRole('tab', { name: 'Ordinateur' }));
 
     fireEvent.click(getByTestId('preview-record-toggle'));
     expect(container.textContent).toContain('Texte prêt');
@@ -214,14 +289,7 @@ describe('AppPreview', () => {
     expect(queryByTestId('scene-progress-bar')).toBeNull();
     expect(queryByTestId('preview-autoplay-toggle')).toBeNull();
 
-    const transcript = container.querySelector('[data-testid="preview-transcript"]');
-    const provisional = container.querySelectorAll('[data-word-state="provisional"]');
-    expect(transcript?.textContent).toBe(translations.en['preview.sample1']);
-    expect(provisional.length).toBe(0);
-    expect(container.textContent).toContain('Text ready');
-
-    // Keyboard scene immediately renders the completed conversation & caption
-    fireEvent.click(getByRole('tab', { name: 'Keyboard' }));
+    // Default keyboard scene immediately renders the completed conversation & caption
     expect(getByTestId('keyboard-preview').getAttribute('data-keyboard-phase')).toBe('sent');
     expect(getByTestId('keyboard-sent-bubble').textContent).toBe(
       translations.en['preview.keyboardDictation']
@@ -229,5 +297,13 @@ describe('AppPreview', () => {
     expect(getByTestId('keyboard-sent-caption').textContent).toContain(
       'Dictated in keyboard · 100% offline'
     );
+
+    // Desktop scene also renders settled static transcript immediately
+    fireEvent.click(getByRole('tab', { name: 'Computer' }));
+    const transcript = container.querySelector('[data-testid="preview-transcript"]');
+    const provisional = container.querySelectorAll('[data-word-state="provisional"]');
+    expect(transcript?.textContent).toBe(translations.en['preview.sample1']);
+    expect(provisional.length).toBe(0);
+    expect(container.textContent).toContain('Text ready');
   });
 });

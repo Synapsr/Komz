@@ -34,16 +34,16 @@ final class ModelCatalogTests: XCTestCase {
         XCTAssertEqual(miniHashes["tokens.txt"], "0af0c111721518680ba2318aab533544958b99f5b951e58dcfd85230a51149ad")
 
         let pro = catalog.packs[1]
-        XCTAssertEqual(pro.id, "komz-pro-v3")
+        XCTAssertEqual(pro.id, "komz-pro-v4")
         XCTAssertEqual(pro.language, "br")
         XCTAssertEqual(pro.tier, "pro")
         XCTAssertEqual(pro.resolvedTier, "pro")
-        XCTAssertEqual(pro.version, "3.0")
-        XCTAssertEqual(pro.generationLabel, "v3")
+        XCTAssertEqual(pro.version, "4.0")
+        XCTAssertEqual(pro.generationLabel, "v4")
         XCTAssertEqual(pro.featureDim, 128)
-        XCTAssertEqual(pro.downloadSize, 670_576_822)
+        XCTAssertEqual(pro.downloadSize, 922_657_650)
         XCTAssertFalse(pro.isRecommendedForMobile)
-        XCTAssertEqual(pro.huggingfaceUrl?.absoluteString, "https://huggingface.co/Synapsr/komz-pro-v3")
+        XCTAssertEqual(pro.huggingfaceUrl?.absoluteString, "https://huggingface.co/Synapsr/komz-pro-v4")
         XCTAssertNil(pro.archive)
         XCTAssertEqual(pro.files?.count, 4)
         XCTAssertEqual(
@@ -51,10 +51,10 @@ final class ModelCatalogTests: XCTestCase {
             Set(ModelPackContract.requiredFilenames)
         )
         let proHashes = Dictionary(uniqueKeysWithValues: (pro.files ?? []).map { ($0.name, $0.sha256 ?? "") })
-        XCTAssertEqual(proHashes["encoder.int8.onnx"], "9d1d4f8489a5a0833f44ac836139ed807cc17b7c91fd817ec0fcf16078781fba")
-        XCTAssertEqual(proHashes["decoder.int8.onnx"], "1f2b4634ff79c5f03a77a53061500bbe2f2e6ba2f96e594bd12c52736210476f")
-        XCTAssertEqual(proHashes["joiner.int8.onnx"], "5fddd2c048474dfd30ce39ea5743d0f682249815bc00f01b3f20b4a08b8b4814")
-        XCTAssertEqual(proHashes["tokens.txt"], "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d")
+        XCTAssertEqual(proHashes["encoder.int8.onnx"], "f45dc8adbff33b9ed5294966f4ed54d2b815e472de18d4f9cc5871793b692123")
+        XCTAssertEqual(proHashes["decoder.int8.onnx"], "a2be34d76959d04fff1d4cce6fdc0f155e3c84fc13f56ddf307e12d7eae07919")
+        XCTAssertEqual(proHashes["joiner.int8.onnx"], "477184d07f991cfff9671d788f97822624791da3c357a58fd0572c56d34154a0")
+        XCTAssertEqual(proHashes["tokens.txt"], "e0cbea3b0d41b976d46f94cf6e8c0dc4d454413cbea5389e7cd4e2058abe6787")
     }
 
     func testDefaultAndFallbackCatalogURLs() {
@@ -127,20 +127,20 @@ final class ModelCatalogTests: XCTestCase {
 
         let partial = """
         {
-          "id": "komz-pro-v3",
+          "id": "komz-pro-v4",
           "language": "br",
           "tier": "pro",
-          "version": "3.0",
+          "version": "4.0",
           "featureDim": 128
         }
         """
         try Data(partial.utf8).write(to: tempDir.appendingPathComponent("config.json"))
 
         let config = try ModelPackConfig.load(from: tempDir)
-        XCTAssertEqual(config.id, "komz-pro-v3")
+        XCTAssertEqual(config.id, "komz-pro-v4")
         XCTAssertEqual(config.language, "br")
         XCTAssertEqual(config.tier, "pro")
-        XCTAssertEqual(config.version, "3.0")
+        XCTAssertEqual(config.version, "4.0")
         XCTAssertEqual(config.featureDim, 128)
         XCTAssertEqual(config.sampleRate, 16_000)
         XCTAssertEqual(config.modelType, "nemo_transducer")

@@ -537,7 +537,39 @@ final class KomzAppUnitTests: XCTestCase {
         XCTAssertFalse(manager.hasLegacyPackOnly)
         XCTAssertNil(manager.availableUpdatePack)
 
-        // 4. Silent OTA refresh from fallback mirror delivers v5 -> app detects 1-tap update automatically.
+        // 4. Existing komz-pro-v3 installed -> embedded/OTA v4 catalog proposes 1-tap upgrade to komz-pro-v4.
+        let proV3Dir = manager.modelsRoot.appendingPathComponent("komz-pro-v3", isDirectory: true)
+        try FileManager.default.createDirectory(at: proV3Dir, withIntermediateDirectories: true)
+        for filename in ModelPackContract.requiredFilenames {
+            try Data("pro-v3".utf8).write(to: proV3Dir.appendingPathComponent(filename))
+        }
+        try ModelPackConfig(
+            id: "komz-pro-v3",
+            name: "Komz Pro v3 — Breton (Parakeet-TDT)",
+            language: "br",
+            tier: "pro",
+            version: "3.0",
+            featureDim: 128
+        ).write(to: proV3Dir)
+        manager.reloadInstalledPacks()
+        manager.setActivePack(id: "komz-pro-v3")
+        XCTAssertFalse(manager.hasLegacyPackOnly)
+        XCTAssertEqual(manager.availableUpdatePack?.id, "komz-pro-v4")
+
+        // 5. Install komz-pro-v4 -> no update available while catalog is v4.
+        let proV4Dir = manager.modelsRoot.appendingPathComponent("komz-pro-v4", isDirectory: true)
+        try FileManager.default.createDirectory(at: proV4Dir, withIntermediateDirectories: true)
+        for filename in ModelPackContract.requiredFilenames {
+            try Data("pro-v4".utf8).write(to: proV4Dir.appendingPathComponent(filename))
+        }
+        let proV4 = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-pro-v4" }))
+        try ModelPackConfig.fromCatalogPack(proV4).write(to: proV4Dir)
+        manager.reloadInstalledPacks()
+        manager.setActivePack(id: "komz-pro-v4")
+        XCTAssertFalse(manager.hasLegacyPackOnly)
+        XCTAssertNil(manager.availableUpdatePack)
+
+        // 6. Silent OTA refresh from fallback mirror delivers v5 -> app detects 1-tap update automatically for both tiers.
         let v5Pack = ModelPackDescriptor(
             id: "komz-mini-v5",
             name: "Komz Mini v5 — Breton",
@@ -549,7 +581,18 @@ final class KomzAppUnitTests: XCTestCase {
             recommendedFor: ["mobile", "desktop"],
             huggingfaceUrl: URL(string: "https://huggingface.co/Synapsr/komz-mini-v5")!
         )
-        let v5Catalog = ModelCatalog(version: 1, vad: ModelCatalog.embeddedDefault.vad, packs: [v5Pack])
+        let v5ProPack = ModelPackDescriptor(
+            id: "komz-pro-v5",
+            name: "Komz Pro v5 — Breton",
+            language: "br",
+            tier: "pro",
+            version: "5.0",
+            featureDim: 128,
+            downloadSize: 950_000_000,
+            recommendedFor: ["desktop"],
+            huggingfaceUrl: URL(string: "https://huggingface.co/Synapsr/komz-pro-v5")!
+        )
+        let v5Catalog = ModelCatalog(version: 1, vad: ModelCatalog.embeddedDefault.vad, packs: [v5Pack, v5ProPack])
         await manager.refreshCatalogIfConfigured(force: true) { url in
             if url.absoluteString == "https://komz.synapsr.io/catalog.json" {
                 throw URLError(.timedOut)
@@ -557,16 +600,19 @@ final class KomzAppUnitTests: XCTestCase {
             return v5Catalog
         }
         XCTAssertEqual(manager.catalog.packs.first?.id, "komz-mini-v5")
+        XCTAssertEqual(manager.availableUpdatePack?.id, "komz-pro-v5")
+        XCTAssertTrue(manager.isUpdateAvailable(for: v5ProPack))
+        manager.setActivePack(id: "komz-mini-v4")
         XCTAssertEqual(manager.availableUpdatePack?.id, "komz-mini-v5")
         XCTAssertTrue(manager.isUpdateAvailable(for: v5Pack))
     }
 
     func testPackDisplayHelperAndSizeFormattingUseNonTechnicalBretonCopy() throws {
         XCTAssertEqual(PackDisplayHelper.lightPackID, "komz-mini-v4")
-        XCTAssertEqual(PackDisplayHelper.proPackID, "komz-pro-v3")
+        XCTAssertEqual(PackDisplayHelper.proPackID, "komz-pro-v4")
 
         let mini = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-mini-v4" }))
-        let pro = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-pro-v3" }))
+        let pro = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-pro-v4" }))
 
         let miniName = PackDisplayHelper.displayName(for: mini)
         let proName = PackDisplayHelper.displayName(for: pro)
@@ -592,17 +638,17 @@ final class KomzAppUnitTests: XCTestCase {
         let br = Locale(identifier: "br_FR")
         let en = Locale(identifier: "en_US")
         XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: fr), "~177 Mo")
-        XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: fr), "~670 Mo")
+        XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: fr), "~922 Mo")
         XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: br), "~177 Mo")
-        XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: br), "~670 Mo")
+        XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: br), "~922 Mo")
         XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: en), "~177 MB")
-        XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: en), "~670 MB")
+        XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: en), "~922 MB")
         XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: fr), "177,8 Mo")
-        XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: fr), "670,6 Mo")
+        XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: fr), "922,7 Mo")
         XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: br), "177,8 Mo")
-        XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: br), "670,6 Mo")
+        XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: br), "922,7 Mo")
         XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: en), "177.8 MB")
-        XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: en), "670.6 MB")
+        XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: en), "922.7 MB")
     }
 
     func testBretonLocalizationCompletenessAndDynamicLanguageSwitching() {

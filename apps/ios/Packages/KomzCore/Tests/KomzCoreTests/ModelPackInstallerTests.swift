@@ -110,30 +110,30 @@ final class ModelPackInstallerTests: XCTestCase {
                 ModelFileDescriptor(
                     name: name,
                     size: Int64(content.count),
-                    url: URL(string: "https://huggingface.co/Synapsr/komz-pro-v3/resolve/main/\(name)")!,
+                    url: URL(string: "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/\(name)")!,
                     sha256: sha
                 )
             )
         }
 
         let pack = ModelPackDescriptor(
-            id: "komz-pro-v3",
-            name: "Komz Pro v3",
+            id: "komz-pro-v4",
+            name: "Komz Pro v4",
             language: "br",
             tier: "pro",
-            version: "3.0",
+            version: "4.0",
             featureDim: 128,
             downloadSize: 100,
-            huggingfaceUrl: URL(string: "https://huggingface.co/Synapsr/komz-pro-v3")!,
+            huggingfaceUrl: URL(string: "https://huggingface.co/Synapsr/komz-pro-v4")!,
             files: descriptors
         )
 
         let modelsRoot = try installer.ensureModelsRoot(at: tempRoot)
         let installed = try installer.installFromDownloadedFiles(fileMap: fileMap, pack: pack, modelsRoot: modelsRoot)
-        XCTAssertEqual(installed.id, "komz-pro-v3")
+        XCTAssertEqual(installed.id, "komz-pro-v4")
         XCTAssertEqual(installed.config.language, "br")
         XCTAssertEqual(installed.config.tier, "pro")
-        XCTAssertEqual(installed.config.version, "3.0")
+        XCTAssertEqual(installed.config.version, "4.0")
         XCTAssertEqual(installed.config.featureDim, 128)
         XCTAssertEqual(installed.config.sampleRate, 16_000)
         XCTAssertEqual(installed.config.modelType, "nemo_transducer")

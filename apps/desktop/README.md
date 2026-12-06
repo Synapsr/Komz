@@ -146,8 +146,8 @@ cargo run -p komz-cli -- list-packs
 # Download, verify (SHA-256), and install Komz Mini v4 locally (default pack)
 cargo run -p komz-cli -- install-pack komz-mini-v4 --dest ./models-local
 
-# Or install Komz Pro v3 (Breton + 25 languages, featureDim=128)
-cargo run -p komz-cli -- install-pack komz-pro-v3 --dest ./models-local
+# Or install Komz Pro v4 (Breton + 25 languages, featureDim=128)
+cargo run -p komz-cli -- install-pack komz-pro-v4 --dest ./models-local
 
 # Transcribe any supported audio file (wav, mp3, m4a/aac, flac, ogg)
 cargo run -p komz-cli -- transcribe ./sample.wav --model-dir ./models-local/komz-mini-v4

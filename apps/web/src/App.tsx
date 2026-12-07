@@ -12,6 +12,7 @@ import { ModelsPage } from './components/ModelsPage';
 import { MomentsSection } from './components/MomentsSection';
 import { NavPill } from './components/NavPill';
 import { OpenSourceSection } from './components/OpenSourceSection';
+import { TranslatePage } from './components/TranslatePage';
 import type { Locale } from './i18n/translations';
 import {
   getInitialLocale,
@@ -188,7 +189,16 @@ export function App({ initialLocale, initialRoute }: AppProps = {}) {
         onNavigate={navigate}
       />
       <main>
-        {route === 'models' ? (
+        {route === 'translate' ? (
+          <TranslatePage
+            locale={locale}
+            setLocale={setLocale}
+            theme={theme}
+            toggleTheme={toggleTheme}
+            route={route}
+            onNavigate={navigate}
+          />
+        ) : route === 'models' ? (
           <ModelsPage
             locale={locale}
             setLocale={setLocale}

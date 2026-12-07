@@ -79,11 +79,13 @@ export function NavPill({
     setLocale(next);
   };
 
+  const isTranslate = route === 'translate';
   const isModels = route === 'models';
   const isCloud = route === 'cloud';
   const isAbout = route === 'about';
   const homeHref = getLocalizedPath(locale, 'home');
   const downloadHref = getLocalizedPath(locale, 'home', '#download');
+  const translateHref = getLocalizedPath(locale, 'translate');
   const modelsHref = getLocalizedPath(locale, 'models');
   const cloudHref = getLocalizedPath(locale, 'cloud');
   const aboutHref = getLocalizedPath(locale, 'about');
@@ -120,7 +122,7 @@ export function NavPill({
           className="hidden h-4 w-px bg-[var(--border)] sm:inline-block"
         />
 
-        {/* Order strictly aligned with SiteHeader: Download -> Models -> Cloud -> About -> Console */}
+        {/* Order strictly aligned with SiteHeader: Download -> Translate -> Models -> Cloud -> About -> Console */}
         <a
           href={downloadHref}
           tabIndex={visible ? 0 : -1}
@@ -132,12 +134,28 @@ export function NavPill({
         </a>
 
         <a
+          href={translateHref}
+          tabIndex={visible ? 0 : -1}
+          onClick={handleLinkClick(translateHref)}
+          aria-current={isTranslate ? 'page' : undefined}
+          data-pill-link="translate"
+          className={`whitespace-nowrap rounded-full px-1.5 py-1.5 text-[11.5px] font-medium transition-colors sm:px-3 sm:text-[13px] ${
+            isTranslate
+              ? 'bg-[var(--signature-subtle)] font-semibold text-[var(--text-on-signature-subtle)]'
+              : 'text-[var(--text-secondary)] hover:bg-[var(--surface-variant)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          <span className="sm:hidden">{t(locale, 'nav.translateShort')}</span>
+          <span className="hidden sm:inline">{t(locale, 'nav.translate')}</span>
+        </a>
+
+        <a
           href={modelsHref}
           tabIndex={visible ? 0 : -1}
           onClick={handleLinkClick(modelsHref)}
           aria-current={isModels ? 'page' : undefined}
           data-pill-link="models"
-          className={`whitespace-nowrap rounded-full px-2 py-1.5 text-[12px] font-medium transition-colors sm:px-3 sm:text-[13px] ${
+          className={`whitespace-nowrap rounded-full px-1.5 py-1.5 text-[11.5px] font-medium transition-colors sm:px-3 sm:text-[13px] ${
             isModels
               ? 'bg-[var(--signature-subtle)] font-semibold text-[var(--text-on-signature-subtle)]'
               : 'text-[var(--text-secondary)] hover:bg-[var(--surface-variant)] hover:text-[var(--text-primary)]'
@@ -153,7 +171,7 @@ export function NavPill({
           onClick={handleLinkClick(cloudHref)}
           aria-current={isCloud ? 'page' : undefined}
           data-pill-link="cloud"
-          className={`whitespace-nowrap rounded-full px-2 py-1.5 text-[12px] font-medium transition-colors sm:px-3 sm:text-[13px] ${
+          className={`whitespace-nowrap rounded-full px-1.5 py-1.5 text-[11.5px] font-medium transition-colors sm:px-3 sm:text-[13px] ${
             isCloud
               ? 'bg-[var(--signature-subtle)] font-semibold text-[var(--text-on-signature-subtle)]'
               : 'text-[var(--text-secondary)] hover:bg-[var(--surface-variant)] hover:text-[var(--text-primary)]'
@@ -169,7 +187,7 @@ export function NavPill({
           onClick={handleLinkClick(aboutHref)}
           aria-current={isAbout ? 'page' : undefined}
           data-pill-link="about"
-          className={`whitespace-nowrap rounded-full px-2 py-1.5 text-[12px] font-medium transition-colors sm:px-3 sm:text-[13px] ${
+          className={`whitespace-nowrap rounded-full px-1.5 py-1.5 text-[11.5px] font-medium transition-colors sm:px-3 sm:text-[13px] ${
             isAbout
               ? 'bg-[var(--signature-subtle)] font-semibold text-[var(--text-on-signature-subtle)]'
               : 'text-[var(--text-secondary)] hover:bg-[var(--surface-variant)] hover:text-[var(--text-primary)]'

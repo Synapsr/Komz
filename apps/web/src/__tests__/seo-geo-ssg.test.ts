@@ -133,11 +133,44 @@ describe('multilingual prefix routing', () => {
       canonicalPath: '/en/about/',
       isRoot: false,
     });
+    expect(resolveRoute('/translate')).toEqual({
+      route: 'translate',
+      locale: null,
+      canonicalPath: '/fr/translate/',
+      isRoot: false,
+    });
+    expect(resolveRoute('/traduire/')).toEqual({
+      route: 'translate',
+      locale: null,
+      canonicalPath: '/fr/translate/',
+      isRoot: false,
+    });
+    expect(resolveRoute('/fr/translate/')).toEqual({
+      route: 'translate',
+      locale: 'fr',
+      canonicalPath: '/fr/translate/',
+      isRoot: false,
+    });
+    expect(resolveRoute('/br/trein/')).toEqual({
+      route: 'translate',
+      locale: 'br',
+      canonicalPath: '/br/translate/',
+      isRoot: false,
+    });
+    expect(resolveRoute('/en/translate/')).toEqual({
+      route: 'translate',
+      locale: 'en',
+      canonicalPath: '/en/translate/',
+      isRoot: false,
+    });
   });
 
   it('builds localized paths with optional hash anchors', () => {
     expect(getLocalizedPath('br', 'home')).toBe('/br/');
     expect(getLocalizedPath('br', 'home', '#faq')).toBe('/br/#faq');
+    expect(getLocalizedPath('fr', 'translate')).toBe('/fr/translate/');
+    expect(getLocalizedPath('br', 'translate')).toBe('/br/translate/');
+    expect(getLocalizedPath('en', 'translate')).toBe('/en/translate/');
     expect(getLocalizedPath('fr', 'models')).toBe('/fr/models/');
     expect(getLocalizedPath('en', 'models')).toBe('/en/models/');
     expect(getLocalizedPath('fr', 'cloud')).toBe('/fr/cloud/');
@@ -150,11 +183,16 @@ describe('multilingual prefix routing', () => {
 });
 
 describe('SSR prerendering, SEO head tags, and Schema.org JSON-LD', () => {
-  const routes: readonly AppRoute[] = ['home', 'models', 'cloud', 'about'];
+  const routes: readonly AppRoute[] = ['home', 'translate', 'models', 'cloud', 'about'];
   const expectedHomeCopy: Record<Locale, string> = {
     fr: 'Télécharger',
     br: 'Pellgargañ',
     en: 'Download',
+  };
+  const expectedTranslateCopy: Record<Locale, string> = {
+    fr: 'Essayez Troer en direct',
+    br: 'Esaeit Troer war-eeun',
+    en: 'Try Troer live',
   };
   const expectedModelsCopy: Record<Locale, string> = {
     fr: 'Parler → Écrire',
@@ -182,11 +220,13 @@ describe('SSR prerendering, SEO head tags, and Schema.org JSON-LD', () => {
         expect(html).toContain(
           route === 'home'
             ? expectedHomeCopy[locale]
-            : route === 'models'
-              ? expectedModelsCopy[locale]
-              : route === 'cloud'
-                ? expectedCloudCopy[locale]
-                : expectedAboutCopy[locale]
+            : route === 'translate'
+              ? expectedTranslateCopy[locale]
+              : route === 'models'
+                ? expectedModelsCopy[locale]
+                : route === 'cloud'
+                  ? expectedCloudCopy[locale]
+                  : expectedAboutCopy[locale]
         );
 
         // Crawlable language links exist in static HTML
@@ -233,6 +273,10 @@ describe('SSR prerendering, SEO head tags, and Schema.org JSON-LD', () => {
           expect(faqNode?.mainEntity?.[0].name).toBe(t(locale, 'faq.q1'));
           expect(html).toContain(t(locale, 'faq.q1'));
           expect(html).toContain(t(locale, 'faq.a6'));
+        } else if (route === 'translate') {
+          expect(types).toContain('WebPage');
+          expect(types).toContain('WebApplication');
+          expect(types).toContain('BreadcrumbList');
         } else if (route === 'models') {
           expect(types).toContain('WebPage');
           expect(types).toContain('BreadcrumbList');
@@ -287,7 +331,7 @@ describe('SEO and GEO static assets', () => {
     expect(robotsTxt).toContain('Sitemap: https://komz.bzh/sitemap.xml');
   });
 
-  it('lists all 12 canonical URLs with complete hreflang alternates in sitemap.xml', () => {
+  it('lists all 15 canonical URLs with complete hreflang alternates in sitemap.xml', () => {
     expect(sitemapXml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
 
     const canonicalUrls = [
@@ -303,15 +347,18 @@ describe('SEO and GEO static assets', () => {
       'https://komz.bzh/fr/about/',
       'https://komz.bzh/br/about/',
       'https://komz.bzh/en/about/',
+      'https://komz.bzh/fr/translate/',
+      'https://komz.bzh/br/translate/',
+      'https://komz.bzh/en/translate/',
     ];
 
     for (const url of canonicalUrls) {
       expect(sitemapXml).toContain(`<loc>${url}</loc>`);
     }
-    expect((sitemapXml.match(/hreflang="fr"/g) ?? []).length).toBe(12);
-    expect((sitemapXml.match(/hreflang="br"/g) ?? []).length).toBe(12);
-    expect((sitemapXml.match(/hreflang="en"/g) ?? []).length).toBe(12);
-    expect((sitemapXml.match(/hreflang="x-default"/g) ?? []).length).toBe(12);
+    expect((sitemapXml.match(/hreflang="fr"/g) ?? []).length).toBe(15);
+    expect((sitemapXml.match(/hreflang="br"/g) ?? []).length).toBe(15);
+    expect((sitemapXml.match(/hreflang="en"/g) ?? []).length).toBe(15);
+    expect((sitemapXml.match(/hreflang="x-default"/g) ?? []).length).toBe(15);
   });
 
   it('provides concise llms.txt and comprehensive factual llms-full.txt with verified metrics', () => {
@@ -334,11 +381,14 @@ describe('SEO and GEO static assets', () => {
     expect(llmsTxt).toContain('https://huggingface.co/Synapsr/komz-tts-max-v1');
     expect(llmsTxt).toContain('Komz-TTS Mini v1');
     expect(llmsTxt).toContain('https://huggingface.co/Synapsr/komz-tts-mini-v1');
-    expect(llmsTxt).toContain('Troer Max v3');
-    expect(llmsTxt).toContain('https://huggingface.co/Synapsr/troer-max-v3');
+    expect(llmsTxt).toContain('Troer Max v4');
+    expect(llmsTxt).toContain('https://huggingface.co/Synapsr/troer-max-v4');
+    expect(llmsTxt).toContain('Troer Pro v1');
+    expect(llmsTxt).toContain('https://huggingface.co/Synapsr/troer-pro-v1');
     expect(llmsTxt).toContain('Troer Mini v2');
     expect(llmsTxt).toContain('https://huggingface.co/Synapsr/troer-mini-v2');
-    expect(llmsTxt).toContain('61.91 chrF++');
+    expect(llmsTxt).toContain('63.73 chrF++');
+    expect(llmsTxt).toContain('https://komz.bzh/fr/translate/');
     expect(llmsTxt).toContain('86.3 / 100');
 
     expect(llmsFullTxt).toContain('Komz Mini v4');
@@ -348,19 +398,22 @@ describe('SEO and GEO static assets', () => {
     expect(llmsFullTxt).toContain('Komz Max v4');
     expect(llmsFullTxt).toContain('Komz-TTS Max v1');
     expect(llmsFullTxt).toContain('Komz-TTS Mini v1');
-    expect(llmsFullTxt).toContain('Troer Max v3');
+    expect(llmsFullTxt).toContain('Troer Max v4');
+    expect(llmsFullTxt).toContain('Troer Pro v1');
     expect(llmsFullTxt).toContain('Troer Mini v2');
+    expect(llmsFullTxt).toContain('Troer Max v3');
     expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-tts-max-v1');
     expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-tts-mini-v1');
-    expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/troer-max-v3');
+    expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/troer-max-v4');
+    expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/troer-pro-v1');
     expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/troer-mini-v2');
     expect(llmsFullTxt).toContain('86.3 / 100');
     expect(llmsFullTxt).toContain('10.29% WER');
     expect(llmsFullTxt).toContain('0.826');
     expect(llmsFullTxt).toContain('418 MB');
-    expect(llmsFullTxt).toContain('61.91');
-    expect(llmsFullTxt).toContain('65.68');
-    expect(llmsFullTxt).toContain('41.38');
+    expect(llmsFullTxt).toContain('63.73');
+    expect(llmsFullTxt).toContain('68.74');
+    expect(llmsFullTxt).toContain('49.30');
     expect(llmsFullTxt).toContain('48.44');
     expect(llmsFullTxt).toContain('Portail OPAB (éd. 2026)');
     expect(llmsFullTxt).toContain('Google Translate');
@@ -434,6 +487,11 @@ describe('SEO and GEO static assets', () => {
       '/qui-sommes-nous',
       '/a-propos',
       '/diwar-benn',
+      '/fr/translate',
+      '/br/translate',
+      '/en/translate',
+      '/translate',
+      '/traduire',
     ]) {
       expect(rewriteSources).toContain(requiredRoute);
     }

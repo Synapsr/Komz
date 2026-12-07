@@ -41,10 +41,12 @@ describe('Sondine-inspired interactive redesign', () => {
     const pillOrder = Array.from(navPill?.querySelectorAll('a[data-pill-link]') ?? []).map((el) =>
       el.getAttribute('data-pill-link')
     );
-    expect(headerOrder).toEqual(['download', 'models', 'cloud', 'about', 'console']);
+    expect(headerOrder).toEqual(['download', 'translate', 'models', 'cloud', 'about', 'console']);
     expect(pillOrder).toEqual(headerOrder);
 
-    // 1-tap mobile navigation strip exposes /about directly at 390px
+    // 1-tap mobile navigation strip exposes /translate and /about directly at 390px
+    const mobileTranslate = container.querySelector('[data-mobile-nav] a[href="/fr/translate/"]');
+    expect(mobileTranslate).not.toBeNull();
     const mobileAbout = container.querySelector('[data-mobile-nav] a[href="/fr/about/"]');
     expect(mobileAbout).not.toBeNull();
   });
@@ -110,8 +112,8 @@ describe('Sondine-inspired interactive redesign', () => {
     expect(container.querySelectorAll('[data-suite-pillar]')).toHaveLength(3);
     expect(container.textContent).toContain('Komz STT v4');
     expect(container.textContent).toContain('Komz-TTS v1');
-    expect(container.textContent).toContain('Troer v3');
-    expect(container.textContent).toContain('N° 1 · Breton & Gallo');
+    expect(container.textContent).toContain('Troer v4, Pro v1 & Mini v2');
+    expect(container.textContent).toContain('N° 1 · Essayer en direct');
     expect(container.textContent).not.toContain('Bientôt disponible');
     expect(container.querySelector('[data-home-cloud-cta]')?.getAttribute('href')).toBe('/fr/cloud/');
   });

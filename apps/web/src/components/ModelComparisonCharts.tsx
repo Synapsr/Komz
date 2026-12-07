@@ -859,7 +859,7 @@ type TroerCompareTab = 'global' | 'brFr' | 'gallo';
 
 export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
   const [activeTab, setActiveTab] = useState<TroerCompareTab>('global');
-  const [selectedSystemId, setSelectedSystemId] = useState<string>('troer-max-v3-peak');
+  const [selectedSystemId, setSelectedSystemId] = useState<string>('troer-max-v4-peak');
 
   const selectedSystem =
     TROER_COMPARISON_SYSTEMS.find((s) => s.id === selectedSystemId) ?? TROER_COMPARISON_SYSTEMS[0];
@@ -913,15 +913,15 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
       const isUnsupported = Boolean(system.unsupported) || rawVal === null;
 
       let badge: string | undefined;
-      if (idx === 0 && system.id === 'troer-max-v3-peak') {
+      if (idx === 0 && (system.id === 'troer-max-v4-peak' || system.id === 'troer-max-v4-fast')) {
         badge =
           axis === 'global'
             ? locale === 'en'
-              ? '+7.6 pts vs OPAB · +11.8 vs Google'
-              : '+7,6 pts vs OPAB · +11,8 vs Google'
+              ? '+9.4 pts vs OPAB · +13.6 vs Google'
+              : '+9,4 pts vs OPAB · +13,6 vs Google'
             : locale === 'en'
-              ? '+16.6 pts vs OPAB · +25.7 vs Google'
-              : '+16,6 pts vs OPAB · +25,7 vs Google';
+              ? '+17.7 pts vs OPAB · +26.8 vs Google'
+              : '+17,7 pts vs OPAB · +26,8 vs Google';
       }
 
       return {

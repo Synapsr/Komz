@@ -11,6 +11,7 @@ import {
   HUGGINGFACE_COLLECTION_URL,
   LINEUP_SPECS,
   ROADMAP_CATALOG_MODELS,
+  TROER_ARCHIVE_ROWS,
   TROER_LINEUP_SPECS,
   TTS_BENCHMARK_ROWS,
   TTS_LINEUP_SPECS,
@@ -224,7 +225,7 @@ export function ModelsPage({
       },
       {
         id: 'troer-grammar',
-        value: locale === 'en' ? '99.16%' : '99,16 %',
+        value: locale === 'en' ? '99.52%' : '99,52 %',
         label: t(locale, 'models.layerA.troer.s2.label'),
         detail: t(locale, 'models.layerA.troer.s2.detail'),
         statClass: 'komz-stat-ocean',
@@ -399,6 +400,26 @@ export function ModelsPage({
         t(locale, 'models.troer.mini.p2'),
         t(locale, 'models.troer.mini.p3'),
         t(locale, 'models.troer.mini.p4'),
+      ],
+    },
+    {
+      spec: TROER_LINEUP_SPECS.pro,
+      icon: GlobeIcon,
+      deviceLabel: t(locale, 'models.device.computer'),
+      badge: t(locale, 'models.troer.pro.badge'),
+      status: t(locale, 'models.mini.status'),
+      meta: t(locale, 'models.troer.pro.meta'),
+      summary: t(locale, 'models.troer.pro.summary'),
+      kpiLabels: [
+        t(locale, 'models.troer.pro.kpi1'),
+        t(locale, 'models.troer.pro.kpi2'),
+        t(locale, 'models.troer.pro.kpi3'),
+      ],
+      points: [
+        t(locale, 'models.troer.pro.p1'),
+        t(locale, 'models.troer.pro.p2'),
+        t(locale, 'models.troer.pro.p3'),
+        t(locale, 'models.troer.pro.p4'),
       ],
     },
     {
@@ -598,7 +619,11 @@ export function ModelsPage({
         aria-label={pillarTitleMap[activePillar]}
         className="relative z-20 mx-auto -mt-5 max-w-[1060px] scroll-mt-24 px-4 sm:-mt-7 sm:px-6"
       >
-        <ModelsPillarStage locale={locale} activePillar={activePillar} />
+        <ModelsPillarStage
+          locale={locale}
+          activePillar={activePillar}
+          onNavigate={onNavigate}
+        />
       </section>
 
       <div id="lineup" className="scroll-mt-24">
@@ -912,7 +937,7 @@ export function ModelsPage({
             )}
 
             {activePillar === 'troer' && (
-              <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
+              <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3 lg:gap-6">
                 {troerCards.map((card) => {
                   const Icon = card.icon;
                   const { spec } = card;
@@ -920,7 +945,7 @@ export function ModelsPage({
                     <article
                       key={spec.id}
                       data-model-card={spec.id}
-                      className={`komz-card-hover flex flex-col justify-between rounded-[26px] p-5 sm:p-7 ${
+                      className={`komz-card-hover flex flex-col justify-between rounded-[26px] p-5 sm:p-6 ${
                         spec.featured
                           ? 'bg-[var(--surface)] shadow-[var(--shadow-md)] ring-2 ring-[#6d5ce0]'
                           : 'bg-[var(--surface-variant)]'
@@ -1588,7 +1613,7 @@ export function ModelsPage({
                     </thead>
                     <tbody className="divide-y divide-[var(--border)]">
                       {TROER_COMPARISON_SYSTEMS.map((sys) => {
-                        const isTop = sys.id === 'troer-max-v3-peak';
+                        const isTop = sys.id === 'troer-max-v4-peak';
                         const isSynapsr = sys.family === 'synapsr';
                         return (
                           <tr
@@ -1681,6 +1706,13 @@ export function ModelsPage({
                   <div data-troer-tracks="" className="mt-3 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                     {TROER_TRACK_BENCHMARKS.map((track) => {
                       const noteKey = troerTrackNoteKey[track.id];
+                      const subParts: string[] = [];
+                      if (track.proV1 !== null) {
+                        subParts.push(`Pro v1 : ${formatChartNumber(track.proV1, locale, 2)}`);
+                      }
+                      if (track.miniV2 !== null) {
+                        subParts.push(`Mini v2 : ${formatChartNumber(track.miniV2, locale, 2)}`);
+                      }
                       return (
                         <div
                           key={track.id}
@@ -1691,20 +1723,18 @@ export function ModelsPage({
                               {t(locale, troerTrackLabelKey[track.id])}
                             </span>
                             <span className="text-[14px] font-semibold text-[var(--signature)] tabular-nums">
-                              {formatChartNumber(track.maxV3, locale, 2)} chrF++
+                              {formatChartNumber(track.maxV4, locale, 2)} chrF++
                             </span>
                           </div>
                           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--surface-variant)]">
                             <div
                               className="h-full rounded-full bg-gradient-to-r from-[var(--signature)] to-[var(--signature-mid)]"
-                              style={{ width: `${Math.min(100, track.maxV3)}%` }}
+                              style={{ width: `${Math.min(100, track.maxV4)}%` }}
                             />
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--text-secondary)] tabular-nums">
                             <span>
-                              {track.miniV2 !== null
-                                ? `Troer Mini v2 : ${formatChartNumber(track.miniV2, locale, 2)} chrF++`
-                                : 'Troer Max v3'}
+                              {subParts.length > 0 ? subParts.join(' · ') : 'Troer Max v4'}
                             </span>
                             {noteKey && (
                               <span className="font-medium text-[var(--signature)]">
@@ -1717,6 +1747,94 @@ export function ModelsPage({
                     })}
                   </div>
                 </div>
+
+                {/* Troer legacy archives (Troer Max v3) */}
+                {TROER_ARCHIVE_ROWS.length > 0 && (
+                  <div className="mt-6 border-t border-[var(--border)] pt-6">
+                    <h4 className="text-[16px] font-semibold text-[var(--text-primary)]">
+                      {t(locale, 'models.troer.archives.title')}
+                    </h4>
+                    <p className="mt-1 text-[13px] leading-[1.55] text-[var(--text-secondary)]">
+                      {t(locale, 'models.troer.archives.subtitle')}
+                    </p>
+                    <div
+                      data-troer-archives=""
+                      className="mt-3 overflow-x-auto rounded-[18px] border border-[var(--border)] bg-[var(--bg)]"
+                    >
+                      <table className="w-full min-w-[660px] border-collapse text-left text-[13px] tabular-nums">
+                        <thead>
+                          <tr className="border-b border-[var(--border)] text-[11px] font-semibold text-[var(--text-secondary)]">
+                            <th scope="col" className="px-4 py-2.5">
+                              {t(locale, 'models.table.model')}
+                            </th>
+                            <th scope="col" className="px-4 py-2.5">
+                              {t(locale, 'models.troer.table.global')}
+                            </th>
+                            <th scope="col" className="px-4 py-2.5">
+                              {t(locale, 'models.troer.table.breton')}
+                            </th>
+                            <th scope="col" className="px-4 py-2.5">
+                              BR → FR
+                            </th>
+                            <th scope="col" className="px-4 py-2.5">
+                              FR → BR
+                            </th>
+                            <th scope="col" className="px-4 py-2.5">
+                              {t(locale, 'models.troer.table.gallo')}
+                            </th>
+                            <th scope="col" className="px-4 py-2.5">
+                              {t(locale, 'models.troer.table.fidelity')}
+                            </th>
+                            <th scope="col" className="px-4 py-2.5">
+                              {t(locale, 'models.table.repository')}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--border)] text-[var(--text-secondary)]">
+                          {TROER_ARCHIVE_ROWS.map((row) => (
+                            <tr key={row.id}>
+                              <th
+                                scope="row"
+                                className="px-4 py-3 font-semibold text-[var(--text-primary)]"
+                              >
+                                {row.name}
+                              </th>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                {row.globalChrf[locale]}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                {row.bretonChrf[locale]}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                {row.brFrChrf[locale]}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                {row.frBrChrf[locale]}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                {row.galloChrf[locale]}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                {row.grammarPct[locale]}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <a
+                                  href={row.huggingfaceUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="group inline-flex items-center gap-1 font-semibold text-[var(--signature)] transition-opacity hover:opacity-80"
+                                >
+                                  <span>{t(locale, 'models.lineup.huggingfaceCta')}</span>
+                                  <ArrowUpRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                                </a>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

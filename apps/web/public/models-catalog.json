@@ -2,7 +2,7 @@
   "brand": "Komz",
   "site": "https://komz.bzh",
   "language": "br",
-  "updated_at": "2026-12-06",
+  "updated_at": "2026-12-07",
   "tiers": [
     {
       "id": "mini",
@@ -722,28 +722,28 @@
     "leakage_pct": 0,
     "leaderboard": [
       {
-        "id": "troer-max-v3-peak",
-        "name": "Synapsr Troer Max v3 (Peak)",
+        "id": "troer-max-v4-peak",
+        "name": "Synapsr Troer Max v4 (Peak)",
         "family": "synapsr",
-        "global_chrf": 61.91,
-        "breton_chrf": 65.68,
-        "br_fr_chrf": 71.4,
-        "fr_br_chrf": 63.2,
-        "gallo_chrf": 41.4,
-        "bleu": 40.95,
-        "grammar_pct": 99.16,
-        "huggingface_url": "https://huggingface.co/Synapsr/troer-max-v3"
+        "global_chrf": 63.73,
+        "breton_chrf": 68.74,
+        "br_fr_chrf": 72.4,
+        "fr_br_chrf": 67.1,
+        "gallo_chrf": 36.4,
+        "grammar_pct": 99.52,
+        "huggingface_url": "https://huggingface.co/Synapsr/troer-max-v4"
       },
       {
-        "id": "troer-max-v3-fast",
-        "name": "Synapsr Troer Max v3 (Fast)",
+        "id": "troer-max-v4-fast",
+        "name": "Synapsr Troer Max v4 (Fast)",
         "family": "synapsr",
-        "global_chrf": 60.09,
-        "breton_chrf": 63.91,
-        "br_fr_chrf": 71.4,
-        "fr_br_chrf": 60.7,
-        "gallo_chrf": 39.2,
-        "huggingface_url": "https://huggingface.co/Synapsr/troer-max-v3"
+        "global_chrf": 62.26,
+        "breton_chrf": 66.93,
+        "br_fr_chrf": 72.5,
+        "fr_br_chrf": 64.4,
+        "gallo_chrf": 36.9,
+        "grammar_pct": 98.73,
+        "huggingface_url": "https://huggingface.co/Synapsr/troer-max-v4"
       },
       {
         "id": "opab-2026",
@@ -764,6 +764,18 @@
         "br_fr_chrf": 45.7,
         "fr_br_chrf": 62.4,
         "gallo_chrf": null
+      },
+      {
+        "id": "troer-pro-v1",
+        "name": "Synapsr Troer Pro v1 (3B Apache-2.0)",
+        "family": "synapsr",
+        "global_chrf": 49.3,
+        "breton_chrf": 51.69,
+        "br_fr_chrf": 46.1,
+        "fr_br_chrf": 54.1,
+        "gallo_chrf": 36.2,
+        "grammar_pct": 99.19,
+        "huggingface_url": "https://huggingface.co/Synapsr/troer-pro-v1"
       },
       {
         "id": "troer-mini-v2",
@@ -823,11 +835,11 @@
   },
   "translation_models": [
     {
-      "id": "troer-max-v3",
-      "name": "Troer Max v3",
+      "id": "troer-max-v4",
+      "name": "Troer Max v4",
       "family": "translation",
       "tier": "max",
-      "version": "3.0.0",
+      "version": "4.0.0",
       "status": "available",
       "recommended": true,
       "params_label": "12B + 588 MB LoRA",
@@ -841,24 +853,57 @@
         "gemma"
       ],
       "benchmarks": {
-        "global_chrf": 61.91,
-        "global_chrf_fast": 60.09,
-        "bleu": 40.95,
-        "grammar_pct": 99.16,
-        "breton_chrf": 65.68,
-        "br_fr_chrf": 71.4,
-        "fr_br_chrf": 63.2,
+        "global_chrf": 63.73,
+        "global_chrf_fast": 62.26,
+        "grammar_pct": 99.52,
+        "breton_chrf": 68.74,
+        "br_fr_chrf": 72.4,
+        "fr_br_chrf": 67.1,
         "tracks": {
-          "peurunvan": 71.66,
-          "mutations_syntax": 81.52,
-          "oral_radio_klt": 62.86,
-          "gwenedeg": 42.54,
-          "gallo": 41.38,
-          "terminology_toponyms": 73.57
+          "peurunvan": 76.5,
+          "mutations_syntax": 78.11,
+          "oral_radio_klt": 58.31,
+          "gwenedeg": 53.94,
+          "gallo": 36.4,
+          "terminology_toponyms": 76.53
         }
       },
-      "huggingface_repo": "Synapsr/troer-max-v3",
-      "huggingface_url": "https://huggingface.co/Synapsr/troer-max-v3"
+      "huggingface_repo": "Synapsr/troer-max-v4",
+      "huggingface_url": "https://huggingface.co/Synapsr/troer-max-v4"
+    },
+    {
+      "id": "troer-pro-v1",
+      "name": "Troer Pro v1",
+      "family": "translation",
+      "tier": "pro",
+      "version": "1.0.0",
+      "status": "available",
+      "recommended": true,
+      "params_label": "3B T5 · 400 MB",
+      "size_mb": 400,
+      "architecture": "3B T5 standalone (< 4 GB VRAM, 100% Apache-2.0)",
+      "license": "Apache-2.0",
+      "formats": [
+        "3B T5",
+        "400 MB",
+        "< 4 GB VRAM",
+        "Apache-2.0"
+      ],
+      "benchmarks": {
+        "global_chrf": 49.3,
+        "grammar_pct": 99.19,
+        "breton_chrf": 51.69,
+        "br_fr_chrf": 46.1,
+        "fr_br_chrf": 54.1,
+        "tracks": {
+          "peurunvan": 63.6,
+          "mutations_syntax": 75.01,
+          "gallo": 36.2,
+          "terminology_toponyms": 60.45
+        }
+      },
+      "huggingface_repo": "Synapsr/troer-pro-v1",
+      "huggingface_url": "https://huggingface.co/Synapsr/troer-pro-v1"
     },
     {
       "id": "troer-mini-v2",
@@ -871,12 +916,12 @@
       "params_label": "484M",
       "size_mb": 975,
       "latency_cpu_s": 0.04,
-      "architecture": "M2M-100 484M full-parameter (CPU/mobile)",
+      "architecture": "M2M-100 484M full-parameter (CPU real-time / 0.04 s GPU, live on api.komz.bzh)",
       "license": "MIT",
       "formats": [
         "M2M-100 484M",
         "975 MB",
-        "0.04 s CPU",
+        "0.04 s GPU / CPU RT",
         "MIT"
       ],
       "benchmarks": {
@@ -895,6 +940,41 @@
       },
       "huggingface_repo": "Synapsr/troer-mini-v2",
       "huggingface_url": "https://huggingface.co/Synapsr/troer-mini-v2"
+    },
+    {
+      "id": "troer-max-v3",
+      "name": "Troer Max v3",
+      "family": "translation",
+      "tier": "max",
+      "version": "3.0.0",
+      "status": "legacy",
+      "recommended": false,
+      "params_label": "12B + 588 MB LoRA",
+      "adapter_size_mb": 588,
+      "architecture": "PEFT LoRA on google/translategemma-12b-it (archived generation)",
+      "license": "gemma",
+      "formats": [
+        "PEFT LoRA (588 MB)",
+        "transformers",
+        "gemma"
+      ],
+      "benchmarks": {
+        "global_chrf": 61.91,
+        "grammar_pct": 98.5,
+        "breton_chrf": 65.68,
+        "br_fr_chrf": 71.7,
+        "fr_br_chrf": 63.3,
+        "tracks": {
+          "peurunvan": 71.66,
+          "mutations_syntax": 81.52,
+          "oral_radio_klt": 62.86,
+          "gwenedeg": 42.54,
+          "gallo": 37.3,
+          "terminology_toponyms": 73.57
+        }
+      },
+      "huggingface_repo": "Synapsr/troer-max-v3",
+      "huggingface_url": "https://huggingface.co/Synapsr/troer-max-v3"
     }
   ],
   "huggingface_collection": "https://huggingface.co/collections/Synapsr/komz-breton-speech-to-text-6b12d00fc342c49b1d325f03",

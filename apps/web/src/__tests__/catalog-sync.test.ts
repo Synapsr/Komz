@@ -70,13 +70,19 @@ describe('catalog synchronization and static serving config', () => {
       expect(tts.huggingface_url).toMatch(/^https:\/\/huggingface\.co\/Synapsr\/komz-tts-/);
     }
 
-    expect(parsed.translation_models.map((m) => m.id)).toEqual(['troer-max-v3', 'troer-mini-v2']);
+    const availableTroer = parsed.translation_models.filter((m) => m.status === 'available');
+    expect(availableTroer.map((m) => m.id)).toEqual([
+      'troer-max-v4',
+      'troer-pro-v1',
+      'troer-mini-v2',
+    ]);
+    const legacyTroer = parsed.translation_models.filter((m) => m.status === 'legacy');
+    expect(legacyTroer.map((m) => m.id)).toEqual(['troer-max-v3']);
     for (const tr of parsed.translation_models) {
-      expect(tr.status).toBe('available');
       expect(tr.huggingface_url).toMatch(/^https:\/\/huggingface\.co\/Synapsr\/troer-/);
     }
-    expect(parsed.translation_benchmark_suite.leaderboard[0]?.id).toBe('troer-max-v3-peak');
-    expect(parsed.translation_benchmark_suite.leaderboard[0]?.global_chrf).toBe(61.91);
+    expect(parsed.translation_benchmark_suite.leaderboard[0]?.id).toBe('troer-max-v4-peak');
+    expect(parsed.translation_benchmark_suite.leaderboard[0]?.global_chrf).toBe(63.73);
 
     const legacy = parsed.models.filter((m) => m.status === 'legacy');
     expect(legacy.map((m) => m.id)).toContain('komz-mini-v3');

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from komz_api.audio import PreparedAudio
-from komz_api.engines.base import TranscriptionResult, TranscriptionSegment
+from komz_api.engines.base import TranscriptionResult, TranscriptionSegment, TranslationResult
 from komz_api.models_registry import ModelSpec
 
 _MOCK_TRANSCRIPTS: dict[str, str] = {
@@ -77,4 +77,54 @@ class MockEngine:
             language=effective_lang,
             duration_seconds=duration,
             model_id=model.id,
+        )
+
+    def translate(
+        self,
+        text: str,
+        model: ModelSpec,
+        *,
+        source_lang: str,
+        target_lang: str,
+        glossary: str | None = None,
+    ) -> TranslationResult:
+        """Deterministic translation output for CI and unit tests without loading model weights."""
+        clean_text = text.strip()
+        lower = clean_text.lower()
+
+        if target_lang == "fr":
+            if "demat" in lower:
+                translated = "Bonjour à tous, voici les nouvelles du jour en Bretagne."
+            elif "laoskit" in lower:
+                translated = "Monsieur, laissez-moi vous parler."
+            elif "emmanchements" in lower:
+                translated = "Oh, quel bazar !"
+            else:
+                translated = f"[FR] {clean_text}"
+        elif target_lang == "br":
+            if "bonjour" in lower:
+                translated = "Demat deoc'h holl, setu keloù an deiz e Breizh."
+            elif "quimper" in lower or "kemper" in lower:
+                translated = "Mont a ran da Gemper warc'hoazh."
+            else:
+                translated = f"Troidigezh e brezhoneg : {clean_text}"
+        elif target_lang == "br-oral":
+            translated = f"E brezhoneg komzet : {clean_text}"
+        elif target_lang == "br-gwenedeg":
+            translated = f"E gwenedeg : {clean_text}"
+        elif target_lang == "galo":
+            translated = f"En galo : {clean_text}"
+        else:
+            translated = clean_text
+
+        if glossary and glossary.strip():
+            translated = f"{translated}"
+
+        return TranslationResult(
+            text=translated,
+            model_id=model.id,
+            source_lang=source_lang,
+            target_lang=target_lang,
+            input_chars=len(clean_text),
+            output_chars=len(translated),
         )

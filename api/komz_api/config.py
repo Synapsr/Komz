@@ -101,6 +101,16 @@ class Settings:
     whisper_compute_type: Literal["auto", "float16", "int8_float16", "int8"] = "auto"
     sherpa_threads: int = 4
 
+    # Troer Mini v2 CPU translation settings
+    troer_dtype: Literal["bfloat16", "float32"] = "bfloat16"
+    troer_num_beams: int = 4
+    troer_threads: int = 4
+    troer_preload: bool = False
+    translate_max_chars: int = 2000
+    public_translate_max_chars: int = 400
+    public_translate_rate_limit_per_min: int = 20
+    public_translate_rate_limit_per_day: int = 150
+
     access_request_rate_limit_per_hour: int = 5
 
     # Passwordless auth & self-serve keys
@@ -184,6 +194,14 @@ class Settings:
         )
         sherpa_threads = max(1, _env_int("KOMZ_API_SHERPA_THREADS", 4))
 
+        troer_dtype_raw = _env_str("KOMZ_API_TROER_DTYPE", "bfloat16").lower()
+        if troer_dtype_raw not in {"bfloat16", "float32"}:
+            raise ValueError(
+                f"KOMZ_API_TROER_DTYPE must be 'bfloat16' or 'float32', got {troer_dtype_raw!r}"
+            )
+        troer_num_beams = min(8, max(1, _env_int("KOMZ_API_TROER_NUM_BEAMS", 4)))
+        troer_threads = max(1, _env_int("KOMZ_API_TROER_THREADS", 4))
+
         return cls(
             host=_env_str("KOMZ_API_HOST", "0.0.0.0"),
             port=_env_int("KOMZ_API_PORT", 8000),
@@ -206,6 +224,18 @@ class Settings:
             whisper_device=whisper_device_raw,  # type: ignore[arg-type]
             whisper_compute_type=whisper_compute_raw,  # type: ignore[arg-type]
             sherpa_threads=sherpa_threads,
+            troer_dtype=troer_dtype_raw,  # type: ignore[arg-type]
+            troer_num_beams=troer_num_beams,
+            troer_threads=troer_threads,
+            troer_preload=_env_bool("KOMZ_API_TROER_PRELOAD", False),
+            translate_max_chars=max(100, _env_int("KOMZ_TRANSLATE_MAX_CHARS", 2000)),
+            public_translate_max_chars=max(50, _env_int("KOMZ_PUBLIC_TRANSLATE_MAX_CHARS", 400)),
+            public_translate_rate_limit_per_min=max(
+                1, _env_int("KOMZ_PUBLIC_TRANSLATE_RATE_LIMIT_PER_MIN", 20)
+            ),
+            public_translate_rate_limit_per_day=max(
+                1, _env_int("KOMZ_PUBLIC_TRANSLATE_RATE_LIMIT_PER_DAY", 150)
+            ),
             access_request_rate_limit_per_hour=max(
                 1, _env_int("KOMZ_API_ACCESS_REQUEST_RATE_LIMIT_PER_HOUR", 5)
             ),

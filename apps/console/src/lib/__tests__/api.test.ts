@@ -13,6 +13,7 @@ import {
   revokeMyKey,
   submitAccessRequest,
   transcribeAudio,
+  translateText,
   updateAuthMe,
   verifyLoginCode,
 } from '../api';
@@ -268,5 +269,56 @@ describe('Komz Cloud API client', () => {
 
     const users = await adminListUsers('adm_token_123', 'https://api.komz.bzh');
     expect(users.object).toBe('list');
+  });
+
+  it('posts JSON payload to /v1/translate and returns latency and usage', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          text: 'Bonjour à tous, voici les nouvelles du jour en Bretagne.',
+          model: 'troer-mini-v2',
+          source_lang: 'br',
+          target_lang: 'fr',
+          latency_ms: 340,
+          usage: { input_chars: 47, output_chars: 56 },
+        }),
+        {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-RateLimit-Remaining': '58',
+          },
+        }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await translateText({
+      sessionToken: 'kmz_sess_tok',
+      keyId: 'key_42',
+      text: "Demat deoc'h holl, setu keloù an deiz e Breizh.",
+      sourceLang: 'br',
+      targetLang: 'fr',
+      model: 'troer-mini-v2',
+      apiUrl: 'https://api.komz.bzh',
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://api.komz.bzh/v1/translate');
+    expect(init.method).toBe('POST');
+    const headers = init.headers as Record<string, string>;
+    expect(headers.Authorization).toBe('Bearer kmz_sess_tok');
+    expect(headers['X-Komz-Key-Id']).toBe('key_42');
+    expect(JSON.parse(String(init.body))).toEqual({
+      text: "Demat deoc'h holl, setu keloù an deiz e Breizh.",
+      source_lang: 'br',
+      target_lang: 'fr',
+      model: 'troer-mini-v2',
+    });
+    expect(res.text).toBe('Bonjour à tous, voici les nouvelles du jour en Bretagne.');
+    expect(res.latency_ms).toBe(340);
+    expect(res.usage.output_chars).toBe(56);
+    expect(res.rateLimitRemaining).toBe(58);
   });
 });

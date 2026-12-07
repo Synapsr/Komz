@@ -4,6 +4,7 @@ import { SUPPORTED_LOCALES, TRANSLATIONS, type TranslationKey } from '../i18n';
 import {
   buildAccessRequestMailto,
   buildSttSnippet,
+  buildTranslateSnippet,
   buildTtsSnippet,
   formatMinutesFromSeconds,
   formatSecondsToTimer,
@@ -121,16 +122,54 @@ describe('snippet and formatting helpers', () => {
     expect(miniPy).toContain('response_format="wav"');
   });
 
+  it('builds Troer translation snippets for curl, python, and js', () => {
+    const curl = buildTranslateSnippet('curl', {
+      text: "Demat deoc'h",
+      sourceLang: 'br',
+      targetLang: 'fr',
+      model: 'troer-mini-v2',
+      apiUrl: 'https://api.komz.bzh',
+    });
+    expect(curl).toContain('https://api.komz.bzh/v1/translate');
+    expect(curl).toContain('"source_lang": "br"');
+    expect(curl).toContain('"target_lang": "fr"');
+    expect(curl).toContain('"model": "troer-mini-v2"');
+
+    const py = buildTranslateSnippet('python', {
+      text: 'Bonjour',
+      sourceLang: 'fr',
+      targetLang: 'br-gwenedeg',
+      model: 'troer-mini-v2',
+      glossary: 'Vannes=Gwened',
+      apiUrl: 'https://api.komz.bzh',
+    });
+    expect(py).toContain('https://api.komz.bzh/v1/translate');
+    expect(py).toContain('"target_lang": "br-gwenedeg"');
+    expect(py).toContain('"glossary": "Vannes=Gwened"');
+
+    const js = buildTranslateSnippet('javascript', {
+      text: 'Bonjour',
+      sourceLang: 'fr',
+      targetLang: 'galo',
+      model: 'troer-pro-v1',
+      apiUrl: 'https://api.komz.bzh',
+    });
+    expect(js).toContain("fetch('https://api.komz.bzh/v1/translate'");
+    expect(js).toContain('target_lang: "galo"');
+    expect(js).toContain('model: "troer-pro-v1"');
+  });
+
   it('builds mailto fallback and formats timers, minutes, and masked keys', () => {
     const mailto = buildAccessRequestMailto({
       name: 'Yann',
       email: 'yann@bzh.example',
       usage_type: 'open_source',
-      models: ['komz-max-v4', 'komz-tts-max-v1', 'troer-max-v3'],
+      models: ['komz-max-v4', 'komz-tts-max-v1', 'troer-max-v4', 'troer-pro-v1'],
     });
     expect(mailto).toContain('mailto:contact@synapsr.io');
     expect(decodeURIComponent(mailto)).toContain('komz-tts-max-v1');
-    expect(decodeURIComponent(mailto)).toContain('troer-max-v3');
+    expect(decodeURIComponent(mailto)).toContain('troer-max-v4');
+    expect(decodeURIComponent(mailto)).toContain('troer-pro-v1');
 
     expect(maskApiKey('kmz_live_1234567890abcdef')).toBe('kmz_live_123••••cdef');
     expect(formatSecondsToTimer(65)).toBe('01:05');

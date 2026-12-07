@@ -170,3 +170,140 @@ def enforce_public_ip_rate_limit(
             },
         )
     return result
+
+
+def enforce_translation_rate_limit(
+    repo: Repository,
+    api_key: ApiKeyRecord,
+    *,
+    now_ts: float | None = None,
+) -> dict[str, str]:
+    """Enforce the API key's hourly rate limit on POST /v1/translate."""
+    rl: RateLimitResult = repo.consume_rate_limit(
+        f"key:{api_key.id}",
+        api_key.rate_limit_per_hour,
+        now_ts=now_ts,
+        window_seconds=3600,
+    )
+    headers = {
+        "X-RateLimit-Limit": str(rl.limit),
+        "X-RateLimit-Remaining": str(max(0, rl.remaining)),
+        "X-RateLimit-Reset": str(rl.reset_epoch),
+    }
+    if not rl.allowed:
+        now = int(now_ts if now_ts is not None else time.time())
+        retry_after = max(1, rl.reset_epoch - now)
+        headers["Retry-After"] = str(retry_after)
+        raise APIError(
+            429,
+            (
+                f"Hourly rate limit exceeded ({rl.limit} requests/hour). "
+                f"Retry after {retry_after} seconds."
+            ),
+            error_type="rate_limit_error",
+            code="rate_limit_exceeded",
+            headers=headers,
+        )
+    return headers
+
+
+def enforce_public_translate_rate_limit(
+    repo: Repository,
+    *,
+    ip_hash: str,
+    limit_per_min: int,
+    limit_per_day: int,
+    now_ts: float | None = None,
+) -> dict[str, str]:
+    """Enforce strict per-minute and per-day IP rate limits on POST /v1/public/translate."""
+    now = int(now_ts if now_ts is not None else time.time())
+
+    # Check daily budget first so an exhausted daily IP does not burn minute slots.
+    daily_used, daily_reset = repo.get_rate_limit_count(
+        f"pub_tr_day:{ip_hash}",
+        now_ts=now_ts,
+        window_seconds=86400,
+    )
+    if daily_used >= limit_per_day:
+        retry_after = max(1, daily_reset - now)
+        raise APIError(
+            429,
+            (
+                f"Daily public translation limit exceeded ({limit_per_day} requests/day). "
+                "Create a free API key at https://console.komz.bzh for higher quotas."
+            ),
+            error_type="rate_limit_error",
+            code="public_translate_daily_limit_exceeded",
+            headers={
+                "Retry-After": str(retry_after),
+                "X-RateLimit-Limit": str(limit_per_min),
+                "X-RateLimit-Remaining": "0",
+                "X-RateLimit-Reset": str(daily_reset),
+                "X-RateLimit-Daily-Limit": str(limit_per_day),
+                "X-RateLimit-Daily-Remaining": "0",
+                "X-RateLimit-Daily-Reset": str(daily_reset),
+            },
+        )
+
+    minute_rl = repo.consume_rate_limit(
+        f"pub_tr_min:{ip_hash}",
+        limit_per_min,
+        now_ts=now_ts,
+        window_seconds=60,
+    )
+    if not minute_rl.allowed:
+        retry_after = max(1, minute_rl.reset_epoch - now)
+        raise APIError(
+            429,
+            (
+                f"Public translation rate limit exceeded ({limit_per_min} requests/minute). "
+                f"Retry after {retry_after} seconds."
+            ),
+            error_type="rate_limit_error",
+            code="public_translate_rate_limit_exceeded",
+            headers={
+                "Retry-After": str(retry_after),
+                "X-RateLimit-Limit": str(minute_rl.limit),
+                "X-RateLimit-Remaining": "0",
+                "X-RateLimit-Reset": str(minute_rl.reset_epoch),
+                "X-RateLimit-Daily-Limit": str(limit_per_day),
+                "X-RateLimit-Daily-Remaining": str(max(0, limit_per_day - daily_used)),
+                "X-RateLimit-Daily-Reset": str(daily_reset),
+            },
+        )
+
+    daily_rl = repo.consume_rate_limit(
+        f"pub_tr_day:{ip_hash}",
+        limit_per_day,
+        now_ts=now_ts,
+        window_seconds=86400,
+    )
+    if not daily_rl.allowed:
+        retry_after = max(1, daily_rl.reset_epoch - now)
+        raise APIError(
+            429,
+            (
+                f"Daily public translation limit exceeded ({limit_per_day} requests/day). "
+                "Create a free API key at https://console.komz.bzh for higher quotas."
+            ),
+            error_type="rate_limit_error",
+            code="public_translate_daily_limit_exceeded",
+            headers={
+                "Retry-After": str(retry_after),
+                "X-RateLimit-Limit": str(minute_rl.limit),
+                "X-RateLimit-Remaining": str(max(0, minute_rl.remaining)),
+                "X-RateLimit-Reset": str(minute_rl.reset_epoch),
+                "X-RateLimit-Daily-Limit": str(daily_rl.limit),
+                "X-RateLimit-Daily-Remaining": "0",
+                "X-RateLimit-Daily-Reset": str(daily_rl.reset_epoch),
+            },
+        )
+
+    return {
+        "X-RateLimit-Limit": str(minute_rl.limit),
+        "X-RateLimit-Remaining": str(max(0, minute_rl.remaining)),
+        "X-RateLimit-Reset": str(minute_rl.reset_epoch),
+        "X-RateLimit-Daily-Limit": str(daily_rl.limit),
+        "X-RateLimit-Daily-Remaining": str(max(0, daily_rl.remaining)),
+        "X-RateLimit-Daily-Reset": str(daily_rl.reset_epoch),
+    }

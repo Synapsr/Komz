@@ -7,9 +7,15 @@ from typing import Any
 
 from komz_api.audio import PreparedAudio
 from komz_api.config import Settings
-from komz_api.engines.base import TranscriptionEngine, TranscriptionResult
+from komz_api.engines.base import (
+    TranscriptionEngine,
+    TranscriptionResult,
+    TranslationEngine,
+    TranslationResult,
+)
 from komz_api.engines.mock_engine import MockEngine
 from komz_api.engines.sherpa_engine import SherpaOnnxEngine
+from komz_api.engines.troer_engine import TroerM2M100Engine
 from komz_api.engines.whisper_engine import FasterWhisperEngine
 from komz_api.errors import APIError
 from komz_api.models_registry import ModelSpec, resolve_model
@@ -24,6 +30,7 @@ class InferenceRouter:
         self._mock_engine = MockEngine()
         self._whisper_engine = FasterWhisperEngine(settings)
         self._sherpa_engine = SherpaOnnxEngine(settings)
+        self._troer_engine = TroerM2M100Engine(settings)
 
     @property
     def backend_mode(self) -> str:
@@ -65,6 +72,85 @@ class InferenceRouter:
             )
         return spec
 
+    def resolve_translation_model(self, model_id: str) -> ModelSpec:
+        """Resolve and validate a model ID for text translation (never silently downgrades)."""
+        spec = resolve_model(model_id)
+        if spec is None:
+            raise APIError(
+                404,
+                f"Model '{model_id}' does not exist. List available models via GET /v1/models.",
+                error_type="invalid_request_error",
+                code="model_not_found",
+                param="model",
+            )
+        if spec.capability != "translation":
+            raise APIError(
+                400,
+                (
+                    f"Model '{spec.id}' has capability '{spec.capability}' and cannot be used "
+                    "for translation. Use 'troer-mini-v2' on this CPU node."
+                ),
+                error_type="invalid_request_error",
+                code="model_not_supported_for_translation",
+                param="model",
+            )
+        if spec.status != "available":
+            raise APIError(
+                503,
+                (
+                    f"Model '{spec.id}' ({spec.name}) is not loaded on this CPU node "
+                    f"(status: '{spec.status}') — it requires a dedicated GPU node or self-hosting "
+                    f"({spec.huggingface_url}). Cloud GPU hosting is coming soon; use "
+                    "'troer-mini-v2' for live CPU translation right now."
+                ),
+                error_type="service_unavailable_error",
+                code="model_requires_gpu",
+                param="model",
+            )
+        return spec
+
+    def _select_translation_engine(self, spec: ModelSpec) -> TranslationEngine:
+        if self._settings.inference_backend == "mock":
+            return self._mock_engine
+        if spec.engine == "m2m100":
+            return self._troer_engine
+        raise APIError(
+            503,
+            f"No translation engine available for model '{spec.id}' on this node.",
+            error_type="service_unavailable_error",
+            code="unsupported_engine",
+        )
+
+    async def translate(
+        self,
+        text: str,
+        model_id: str,
+        *,
+        source_lang: str,
+        target_lang: str,
+        glossary: str | None = None,
+    ) -> tuple[ModelSpec, TranslationResult]:
+        spec = self.resolve_translation_model(model_id)
+        engine = self._select_translation_engine(spec)
+        async with self._semaphore:
+            result = await asyncio.to_thread(
+                engine.translate,
+                text,
+                spec,
+                source_lang=source_lang,
+                target_lang=target_lang,
+                glossary=glossary,
+            )
+        return spec, result
+
+    def preload_troer_if_enabled(self) -> None:
+        """Warm up Troer Mini v2 at startup only when KOMZ_API_TROER_PRELOAD=true."""
+        if not self._settings.troer_preload or self._settings.inference_backend == "mock":
+            return
+        spec = resolve_model("troer-mini-v2")
+        if spec is not None:
+            self._troer_engine.preload(spec)
+
     def _select_engine(self, spec: ModelSpec) -> TranscriptionEngine:
         if self._settings.inference_backend == "mock":
             return self._mock_engine
@@ -105,4 +191,5 @@ class InferenceRouter:
         return {
             "inference_backend": self._settings.inference_backend,
             "max_concurrent_jobs": self._settings.max_concurrent_jobs,
+            "troer_loaded": self._troer_engine.is_loaded("troer-mini-v2"),
         }

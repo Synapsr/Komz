@@ -13,7 +13,18 @@ def test_health_endpoint(client: TestClient) -> None:
     assert body["service"] == "komz-cloud-api"
     assert body["db"] == "ok"
     assert body["inference_backend"] == "mock"
-    assert set(body["models_available"]) == {"komz-max-v4", "komz-mini-v4", "komz-pro-v4"}
+    assert set(body["models_available"]) == {
+        "komz-max-v4",
+        "komz-mini-v4",
+        "komz-pro-v4",
+        "troer-mini-v2",
+    }
+    assert body["translation_models"] == {
+        "troer-max-v4": "gpu_only",
+        "troer-pro-v1": "gpu_only",
+        "troer-mini-v2": "available",
+    }
+    assert body["troer_loaded"] is False
 
 
 def test_list_models_openai_compatible(client: TestClient) -> None:
@@ -28,8 +39,10 @@ def test_list_models_openai_compatible(client: TestClient) -> None:
         "komz-pro-v4",
         "komz-tts-max-v1",
         "komz-tts-mini-v1",
-        "troer-max-v3",
+        "troer-max-v4",
+        "troer-pro-v1",
         "troer-mini-v2",
+        "troer-max-v3",
     ]
 
     by_id = {m["id"]: m for m in body["data"]}
@@ -91,32 +104,58 @@ def test_list_models_openai_compatible(client: TestClient) -> None:
     assert tts_mini_meta["benchmarks"]["dnsmos_ovrl"] == 3.27
     assert tts_mini_meta["benchmarks"]["dnsmos_sig"] == 4.08
 
-    troer_max_meta = by_id["troer-max-v3"]["komz"]
-    assert troer_max_meta["capability"] == "translation"
-    assert troer_max_meta["status"] == "open_weights"
-    assert troer_max_meta["huggingface_url"] == "https://huggingface.co/Synapsr/troer-max-v3"
-    assert troer_max_meta["license"] == "Gemma"
-    assert troer_max_meta["size_mb"] == 588.0
-    assert troer_max_meta["benchmarks"]["brezhbench_chrf_pp"] == 61.91
-    assert troer_max_meta["benchmarks"]["brezhbench_rank"] == 1
-    assert troer_max_meta["benchmarks"]["breton_chrf_pp"] == 65.68
-    assert troer_max_meta["benchmarks"]["br_to_fr_chrf_pp"] == 71.4
-    assert troer_max_meta["benchmarks"]["gallo_chrf_pp"] == 41.4
-    assert troer_max_meta["benchmarks"]["symbolic_grammar_fidelity_pct"] == 99.16
+    troer_max_v4 = by_id["troer-max-v4"]["komz"]
+    assert troer_max_v4["capability"] == "translation"
+    assert troer_max_v4["status"] == "gpu_only"
+    assert troer_max_v4["version"] == "4.0.0"
+    assert troer_max_v4["huggingface_url"] == "https://huggingface.co/Synapsr/troer-max-v4"
+    assert troer_max_v4["license"] == "Gemma"
+    assert troer_max_v4["size_mb"] == 588.0
+    assert troer_max_v4["benchmarks"]["brezhbench_chrf_pp"] == 63.73
+    assert troer_max_v4["benchmarks"]["brezhbench_fast_chrf_pp"] == 62.26
+    assert troer_max_v4["benchmarks"]["brezhbench_rank"] == 1
+    assert troer_max_v4["benchmarks"]["breton_chrf_pp"] == 68.74
+    assert troer_max_v4["benchmarks"]["br_to_fr_chrf_pp"] == 72.4
+    assert troer_max_v4["benchmarks"]["fr_to_br_chrf_pp"] == 67.1
+    assert troer_max_v4["benchmarks"]["gallo_chrf_pp"] == 36.4
+    assert troer_max_v4["benchmarks"]["vannetais_chrf_pp"] == 53.94
+    assert troer_max_v4["benchmarks"]["symbolic_grammar_fidelity_pct"] == 99.52
+
+    troer_pro_v1 = by_id["troer-pro-v1"]["komz"]
+    assert troer_pro_v1["capability"] == "translation"
+    assert troer_pro_v1["status"] == "gpu_only"
+    assert troer_pro_v1["version"] == "1.0.0"
+    assert troer_pro_v1["huggingface_url"] == "https://huggingface.co/Synapsr/troer-pro-v1"
+    assert troer_pro_v1["license"] == "Apache-2.0"
+    assert troer_pro_v1["parameters_m"] == 3000
+    assert troer_pro_v1["size_mb"] == 400.0
+    assert troer_pro_v1["benchmarks"]["brezhbench_chrf_pp"] == 49.30
+    assert troer_pro_v1["benchmarks"]["breton_chrf_pp"] == 51.69
+    assert troer_pro_v1["benchmarks"]["br_to_fr_chrf_pp"] == 46.1
+    assert troer_pro_v1["benchmarks"]["fr_to_br_chrf_pp"] == 54.1
+    assert troer_pro_v1["benchmarks"]["gallo_chrf_pp"] == 36.2
+    assert troer_pro_v1["benchmarks"]["mutations_chrf_pp"] == 75.01
+    assert troer_pro_v1["benchmarks"]["symbolic_grammar_fidelity_pct"] == 99.19
 
     troer_mini_meta = by_id["troer-mini-v2"]["komz"]
     assert troer_mini_meta["capability"] == "translation"
-    assert troer_mini_meta["status"] == "open_weights"
+    assert troer_mini_meta["status"] == "available"
+    assert troer_mini_meta["version"] == "2.0.1"
     assert troer_mini_meta["huggingface_url"] == "https://huggingface.co/Synapsr/troer-mini-v2"
     assert troer_mini_meta["license"] == "MIT"
     assert troer_mini_meta["parameters_m"] == 484
-    assert troer_mini_meta["size_mb"] == 975.0
+    assert troer_mini_meta["size_mb"] == 974.9
     assert troer_mini_meta["benchmarks"]["brezhbench_chrf_pp"] == 48.44
     assert troer_mini_meta["benchmarks"]["breton_chrf_pp"] == 52.46
-    assert troer_mini_meta["benchmarks"]["peurunvan_chrf_pp"] == 66.07
     assert troer_mini_meta["benchmarks"]["br_to_fr_chrf_pp"] == 67.4
+    assert troer_mini_meta["benchmarks"]["fr_to_br_chrf_pp"] == 45.7
+    assert troer_mini_meta["benchmarks"]["gallo_chrf_pp"] == 26.5
+    assert troer_mini_meta["benchmarks"]["oral_radio_chrf_pp"] == 51.99
     assert troer_mini_meta["benchmarks"]["symbolic_grammar_fidelity_pct"] == 95.95
-    assert troer_mini_meta["benchmarks"]["cpu_latency_s"] == 0.04
+
+    troer_max_v3 = by_id["troer-max-v3"]["komz"]
+    assert troer_max_v3["capability"] == "translation"
+    assert troer_max_v3["status"] == "legacy"
 
 
 def test_get_model_and_aliases(client: TestClient) -> None:
@@ -129,8 +168,10 @@ def test_get_model_and_aliases(client: TestClient) -> None:
         ("komz-tts-v1", "komz-tts-max-v1"),
         ("komz-tts-max", "komz-tts-max-v1"),
         ("komz-tts-mini", "komz-tts-mini-v1"),
-        ("troer-max", "troer-max-v3"),
+        ("troer-max", "troer-max-v4"),
+        ("troer-pro", "troer-pro-v1"),
         ("troer-mini", "troer-mini-v2"),
+        ("troer-max-v3", "troer-max-v3"),
     ]:
         resp = client.get(f"/v1/models/{alias}")
         assert resp.status_code == 200
@@ -150,6 +191,7 @@ def test_cors_allows_komz_origins(client: TestClient) -> None:
         "https://console.komz.bzh",
         "https://komz.synapsr.io",
         "https://console.komz.synapsr.io",
+        "http://localhost:4321",
     ):
         resp = client.options(
             "/v1/models",
@@ -172,6 +214,9 @@ def test_openapi_schema_exposes_expected_routes(client: TestClient) -> None:
         "/v1/models/{model_id}",
         "/v1/audio/transcriptions",
         "/v1/audio/speech",
+        "/v1/translate",
+        "/v1/public/translate",
+        "/v1/public/translate/models",
         "/v1/me/usage",
         "/v1/access-requests",
         "/v1/admin/access-requests",

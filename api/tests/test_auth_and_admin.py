@@ -224,10 +224,12 @@ def test_access_request_accepts_tts_and_troer_models_and_aliases(client: TestCli
             "models": [
                 "komz-tts-max-v1",
                 "komz-tts-mini-v1",
-                "troer-max-v3",
+                "troer-max-v4",
+                "troer-pro-v1",
                 "troer-mini-v2",
                 "komz-tts-v1",
                 "troer-max",
+                "troer-pro",
             ],
         },
         headers={"X-Forwarded-For": "203.0.113.55"},
@@ -236,6 +238,7 @@ def test_access_request_accepts_tts_and_troer_models_and_aliases(client: TestCli
     assert resp.json()["models"] == [
         "komz-tts-max-v1",
         "komz-tts-mini-v1",
-        "troer-max-v3",
+        "troer-max-v4",
+        "troer-pro-v1",
         "troer-mini-v2",
     ]

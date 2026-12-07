@@ -8,6 +8,7 @@ import { LoginView } from '../LoginView';
 import { AuthVerifyView } from '../AuthVerifyView';
 import { OnboardingFlow } from '../OnboardingFlow';
 import { SttStudio } from '../SttStudio';
+import { TranslateStudio } from '../TranslateStudio';
 import { TtsStudio } from '../TtsStudio';
 import { KeysDashboard } from '../KeysDashboard';
 import { ModelsCatalog } from '../ModelsCatalog';
@@ -458,8 +459,75 @@ describe('Komz Cloud Console flows', () => {
     expect(ttsMaxCheckbox).toBeChecked();
     expect(ttsMiniCheckbox).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /komz-pro-v4/i })).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /troer-max-v3/i })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /troer-max-v4/i })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /troer-pro-v1/i })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: /troer-mini-v2/i })).toBeInTheDocument();
+  });
+
+  it('runs live Breton translation in TranslateStudio, swaps languages, updates snippets, and blocks GPU-only models transparently', async () => {
+    const user = userEvent.setup();
+    mockPathname.current = '/translate';
+    mockSearchParams.current = new URLSearchParams();
+
+    const fetchMock = vi
+      .fn()
+      // /v1/auth/me
+      .mockResolvedValueOnce(mockAuthenticatedMe())
+      // POST /v1/translate
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            text: 'Bonjour à tous, voici les nouvelles du jour en Bretagne.',
+            model: 'troer-mini-v2',
+            source_lang: 'br',
+            target_lang: 'fr',
+            latency_ms: 285,
+            usage: { input_chars: 47, output_chars: 56 },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      // refreshAccount
+      .mockResolvedValueOnce(mockAuthenticatedMe());
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderWithProvider(<TranslateStudio />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Traduction bretonne & gallo')).toBeInTheDocument();
+    });
+
+    // All 3 Troer models visible
+    expect(screen.getByText('Troer Mini v2')).toBeInTheDocument();
+    expect(screen.getByText('Troer Pro v1')).toBeInTheDocument();
+    expect(screen.getByText('Troer Max v4')).toBeInTheDocument();
+
+    // Translate live with default sample (BR -> FR)
+    await user.click(screen.getByRole('button', { name: /^Traduire$/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Bonjour à tous, voici les nouvelles du jour en Bretagne.')
+      ).toBeInTheDocument();
+    });
+    expect(screen.getAllByText(/285 ms/).length).toBeGreaterThanOrEqual(1);
+
+    // Swap languages flips source/target and carries translated text into source
+    await user.click(screen.getByRole('button', { name: /Inverser les langues/i }));
+    expect(screen.getByLabelText(/Langue source/i)).toHaveValue('fr');
+    expect(screen.getByLabelText(/Langue cible/i)).toHaveValue('br');
+
+    // Click FR -> Gwenedeg sample and check dynamic snippet update
+    await user.click(screen.getByRole('button', { name: /FR → Gwenedeg/i }));
+    expect(screen.getByLabelText(/Langue cible/i)).toHaveValue('br-gwenedeg');
+    expect(screen.getByText(/"target_lang": "br-gwenedeg"/)).toBeInTheDocument();
+
+    // Select Troer Max v4 -> clearly indicates GPU-only and disables live button
+    await user.click(screen.getByRole('button', { name: /Troer Max v4/i }));
+    expect(screen.getByText(/Modèle GPU uniquement sur ce nœud/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Cloud GPU bientôt · Sélectionnez Troer Mini v2/i })
+    ).toBeDisabled();
   });
 
   it('renders ModelsCatalog with all 3 Synapsr families localized in FR/BR/EN with official fallback badge', async () => {
@@ -486,10 +554,13 @@ describe('Komz Cloud Console flows', () => {
     expect(screen.getByText('Komz Pro v4')).toBeInTheDocument();
     expect(screen.getByText('Komz-TTS Max v1')).toBeInTheDocument();
     expect(screen.getByText('Komz-TTS Mini v1')).toBeInTheDocument();
-    expect(screen.getByText('Troer Max v3')).toBeInTheDocument();
+    expect(screen.getByText('Troer Max v4')).toBeInTheDocument();
+    expect(screen.getByText('Troer Pro v1')).toBeInTheDocument();
     expect(screen.getByText('Troer Mini v2')).toBeInTheDocument();
     expect(screen.getByText('#1 Benchmarks')).toBeInTheDocument();
-    expect(screen.getByText('MIT · 0,04 s')).toBeInTheDocument();
+    expect(screen.getByText('100 % Apache-2.0')).toBeInTheDocument();
+    expect(screen.getByText('Live · CPU · MIT')).toBeInTheDocument();
+    expect(screen.getByText('Documentation API — POST /v1/translate')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'BR' }));
     expect(screen.getByText('Katalog ofisiel')).toBeInTheDocument();

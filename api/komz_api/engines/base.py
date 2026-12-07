@@ -46,3 +46,30 @@ class TranscriptionEngine(Protocol):
         prompt: str | None = None,
         temperature: float = 0.0,
     ) -> TranscriptionResult: ...
+
+
+class TranslationResult(BaseModel):
+    """Translation output returned by any Troer inference engine."""
+
+    text: str
+    model_id: str
+    source_lang: str
+    target_lang: str
+    input_chars: int
+    output_chars: int
+
+
+class TranslationEngine(Protocol):
+    """Contract implemented by Troer M2M-100 and Mock translation engines."""
+
+    engine_name: str
+
+    def translate(
+        self,
+        text: str,
+        model: ModelSpec,
+        *,
+        source_lang: str,
+        target_lang: str,
+        glossary: str | None = None,
+    ) -> TranslationResult: ...

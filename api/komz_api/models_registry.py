@@ -11,10 +11,11 @@ EngineKind = Literal[
     "qwen3_tts",
     "pocket_tts",
     "peft_llm",
+    "madlad_t5",
     "m2m100",
 ]
 CapabilityKind = Literal["asr", "tts", "translation"]
-ModelStatus = Literal["available", "open_weights", "coming_soon"]
+ModelStatus = Literal["available", "open_weights", "gpu_only", "coming_soon", "legacy"]
 
 
 @dataclass(frozen=True)
@@ -257,12 +258,125 @@ _MODELS: tuple[ModelSpec, ...] = (
         ),
     ),
     ModelSpec(
+        id="troer-max-v4",
+        name="Troer Max v4",
+        tier="max",
+        version="4.0.0",
+        capability="translation",
+        status="gpu_only",
+        engine="peft_llm",
+        owned_by="synapsr",
+        created=1742000000,
+        huggingface_repo="Synapsr/troer-max-v4",
+        license="Gemma",
+        parameters_m=12000,
+        size_mb=588.0,
+        languages=("br", "fr", "gwenedeg", "gallo"),
+        default_language="br",
+        priority_gpu=True,
+        speed_note="PEFT 12B · 588 MB · Cloud GPU coming soon",
+        benchmarks={
+            "brezhbench_chrf_pp": 63.73,
+            "brezhbench_fast_chrf_pp": 62.26,
+            "brezhbench_rank": 1,
+            "breton_chrf_pp": 68.74,
+            "opab_2026_breton_chrf_pp": 62.11,
+            "google_translate_breton_chrf_pp": 57.30,
+            "br_to_fr_chrf_pp": 72.4,
+            "fr_to_br_chrf_pp": 67.1,
+            "gallo_chrf_pp": 36.4,
+            "vannetais_chrf_pp": 53.94,
+            "symbolic_grammar_fidelity_pct": 99.52,
+        },
+        aliases=("troer-max",),
+        description=(
+            "Flagship Breton, Gwenedeg & Gallo <-> French translation model (PEFT 12B adapter on "
+            "google/translategemma-12b-it, 588 MB). #1 on BrezhBench v1 (63.73 chrF++ Peak / "
+            "62.26 Fast; 68.74 Breton 40, 72.4 BR->FR, 67.1 FR->BR, 36.4 Gallo, 53.94 Vannetais, "
+            "99.52% grammatical fidelity). Open-weights on Hugging Face; requires a GPU node "
+            "(Cloud GPU hosting coming soon)."
+        ),
+    ),
+    ModelSpec(
+        id="troer-pro-v1",
+        name="Troer Pro v1",
+        tier="pro",
+        version="1.0.0",
+        capability="translation",
+        status="gpu_only",
+        engine="madlad_t5",
+        owned_by="synapsr",
+        created=1742000100,
+        huggingface_repo="Synapsr/troer-pro-v1",
+        license="Apache-2.0",
+        parameters_m=3000,
+        size_mb=400.0,
+        languages=("br", "fr", "gwenedeg", "gallo"),
+        default_language="br",
+        priority_gpu=True,
+        speed_note="T5 3B · 400 MB · 100% Apache-2.0 · Cloud GPU coming soon",
+        benchmarks={
+            "brezhbench_chrf_pp": 49.30,
+            "breton_chrf_pp": 51.69,
+            "br_to_fr_chrf_pp": 46.1,
+            "fr_to_br_chrf_pp": 54.1,
+            "gallo_chrf_pp": 36.2,
+            "mutations_chrf_pp": 75.01,
+            "symbolic_grammar_fidelity_pct": 99.19,
+        },
+        aliases=("troer-pro",),
+        description=(
+            "100% Apache-2.0 Breton, Gwenedeg & Gallo <-> French translation model (T5 3B on "
+            "google/madlad400-3b-mt, 400 MB adapter). 49.30 chrF++ global on BrezhBench v1 "
+            "(51.69 Breton 40, 46.1 BR->FR, 54.1 FR->BR, 36.2 Gallo, 75.01 Mutations, 99.19% "
+            "grammatical fidelity). Open-weights on Hugging Face; requires a GPU node "
+            "(Cloud GPU hosting coming soon)."
+        ),
+    ),
+    ModelSpec(
+        id="troer-mini-v2",
+        name="Troer Mini v2",
+        tier="mini",
+        version="2.0.1",
+        capability="translation",
+        status="available",
+        engine="m2m100",
+        owned_by="synapsr",
+        created=1741600100,
+        huggingface_repo="Synapsr/troer-mini-v2",
+        license="MIT",
+        parameters_m=484,
+        size_mb=974.9,
+        languages=("br", "fr", "gwenedeg", "gallo"),
+        default_language="br",
+        priority_gpu=False,
+        speed_note="Live on CPU · 100% MIT",
+        benchmarks={
+            "brezhbench_chrf_pp": 48.44,
+            "breton_chrf_pp": 52.46,
+            "peurunvan_chrf_pp": 66.07,
+            "br_to_fr_chrf_pp": 67.4,
+            "fr_to_br_chrf_pp": 45.7,
+            "gallo_chrf_pp": 26.5,
+            "oral_radio_chrf_pp": 51.99,
+            "symbolic_grammar_fidelity_pct": 95.95,
+            "cpu_latency_s": 0.04,
+        },
+        aliases=("troer-mini",),
+        description=(
+            "Live CPU 100% MIT Breton, Gwenedeg & Gallo <-> French translation model (M2M-100 "
+            "484M, 974.9 MB BF16). 48.44 chrF++ global on BrezhBench v1 (52.46 Breton 40, "
+            "67.4 BR->FR, 45.7 FR->BR, 26.5 Gallo, 51.99 Oral Radio, 95.95% grammatical fidelity). "
+            "Available live on POST /v1/translate and POST /v1/public/translate."
+        ),
+    ),
+    ModelSpec(
         id="troer-max-v3",
-        name="Troer Max v3",
+        name="Troer Max v3 (Legacy)",
         tier="max",
         version="3.0",
         capability="translation",
-        status="open_weights",
+        status="legacy",
         engine="peft_llm",
         owned_by="synapsr",
         created=1741600000,
@@ -273,10 +387,9 @@ _MODELS: tuple[ModelSpec, ...] = (
         languages=("br", "fr", "gallo"),
         default_language="br",
         priority_gpu=True,
-        speed_note="PEFT 12B adapter (588 MB) · #1 BrezhBench v1",
+        speed_note="Legacy PEFT 12B · superseded by troer-max-v4",
         benchmarks={
             "brezhbench_chrf_pp": 61.91,
-            "brezhbench_rank": 1,
             "breton_chrf_pp": 65.68,
             "opab_2026_breton_chrf_pp": 62.11,
             "google_translate_breton_chrf_pp": 57.30,
@@ -284,46 +397,10 @@ _MODELS: tuple[ModelSpec, ...] = (
             "gallo_chrf_pp": 41.4,
             "symbolic_grammar_fidelity_pct": 99.16,
         },
-        aliases=("troer-max",),
+        aliases=(),
         description=(
-            "Flagship Breton, Gwenedeg & Gallo <-> French translation model (PEFT 12B, 588 MB "
-            "adapter). #1 on BrezhBench v1 (61.91 chrF++ global; 65.68 Breton alone ahead of "
-            "Portail OPAB 2026 at 62.11 and Google Translate at 57.30), 71.4 BR->FR, 41.4 Gallo, "
-            "and 99.16% symbolic grammatical fidelity. Open-weights available on Hugging Face."
-        ),
-    ),
-    ModelSpec(
-        id="troer-mini-v2",
-        name="Troer Mini v2",
-        tier="mini",
-        version="2.0",
-        capability="translation",
-        status="open_weights",
-        engine="m2m100",
-        owned_by="synapsr",
-        created=1741600100,
-        huggingface_repo="Synapsr/troer-mini-v2",
-        license="MIT",
-        parameters_m=484,
-        size_mb=975.0,
-        languages=("br", "fr", "gallo"),
-        default_language="br",
-        priority_gpu=False,
-        speed_note="0.04 s CPU · 100% MIT",
-        benchmarks={
-            "brezhbench_chrf_pp": 48.44,
-            "breton_chrf_pp": 52.46,
-            "peurunvan_chrf_pp": 66.07,
-            "br_to_fr_chrf_pp": 67.4,
-            "symbolic_grammar_fidelity_pct": 95.95,
-            "cpu_latency_s": 0.04,
-        },
-        aliases=("troer-mini",),
-        description=(
-            "Ultra-fast 100% MIT Breton, Gwenedeg & Gallo <-> French translation model (M2M-100 "
-            "484M, 975 MB, 0.04 s on CPU). 48.44 chrF++ global (52.46 Breton, 66.07 Peurunvan, "
-            "67.4 BR->FR) and 95.95% symbolic grammatical fidelity. Open-weights available on "
-            "Hugging Face."
+            "Legacy v3.0 Breton, Gwenedeg & Gallo <-> French translation model (PEFT 12B, 588 MB "
+            "adapter, 61.91 chrF++ global / 65.68 Breton). Superseded by troer-max-v4."
         ),
     ),
 )
@@ -336,13 +413,32 @@ MODEL_ALIASES: dict[str, str] = {
 
 
 def list_models() -> list[ModelSpec]:
-    """Return all registered Komz Cloud models (available and roadmap)."""
+    """Return all registered Komz Cloud models (available, open-weights, GPU-only, and legacy)."""
     return list(_MODELS)
+
+
+def list_available_model_ids() -> list[str]:
+    """Return canonical IDs of all models currently live on this API node."""
+    return [m.id for m in _MODELS if m.status == "available"]
 
 
 def list_available_asr_model_ids() -> list[str]:
     """Return canonical IDs of currently available ASR models."""
     return [m.id for m in _MODELS if m.capability == "asr" and m.status == "available"]
+
+
+def list_available_translation_model_ids() -> list[str]:
+    """Return canonical IDs of currently available translation models."""
+    return [m.id for m in _MODELS if m.capability == "translation" and m.status == "available"]
+
+
+def list_translation_models(*, include_legacy: bool = False) -> list[ModelSpec]:
+    """Return Troer translation models (excluding legacy versions by default)."""
+    return [
+        m
+        for m in _MODELS
+        if m.capability == "translation" and (include_legacy or m.status != "legacy")
+    ]
 
 
 def resolve_model(model_id: str) -> ModelSpec | None:

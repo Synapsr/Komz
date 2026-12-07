@@ -18,7 +18,7 @@ from komz_api.db import Repository, SQLiteRepository
 from komz_api.emails import EmailService
 from komz_api.engines.router import InferenceRouter
 from komz_api.errors import APIError, format_error_payload
-from komz_api.routes import access, admin, audio, auth, health, models, usage
+from komz_api.routes import access, admin, audio, auth, health, models, translate, usage
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +42,7 @@ def create_app(
             format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
         )
         repo.initialize()
+        inference_router.preload_troer_if_enabled()
         logger.info(
             "Komz Cloud API v%s started (backend=%s, db=%s, max_concurrent_jobs=%d, emails=%s)",
             __version__,
@@ -63,8 +64,8 @@ def create_app(
             "Official cloud inference API for Komz Breton & French Speech-to-Text "
             "(Komz Max v4, Komz Mini v4, Komz Pro v4), Komz-TTS v1 open-weights Breton "
             "Text-to-Speech (komz-tts-max-v1, komz-tts-mini-v1), and Troer Breton/Gwenedeg/Gallo "
-            "translation catalog (troer-max-v3, troer-mini-v2). 100% compatible with the OpenAI "
-            "Audio API."
+            "translation (live CPU troer-mini-v2, plus GPU-tier troer-pro-v1 and troer-max-v4). "
+            "100% compatible with the OpenAI Audio API."
         ),
         lifespan=lifespan,
     )
@@ -77,14 +78,19 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=resolved_settings.cors_origins,
+        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["*"],
         expose_headers=[
             "Retry-After",
+            "X-Komz-Latency-Ms",
             "X-RateLimit-Limit",
             "X-RateLimit-Remaining",
             "X-RateLimit-Reset",
+            "X-RateLimit-Daily-Limit",
+            "X-RateLimit-Daily-Remaining",
+            "X-RateLimit-Daily-Reset",
             "X-Quota-Seconds-Limit",
             "X-Quota-Seconds-Used",
         ],
@@ -149,6 +155,7 @@ def create_app(
     app.include_router(models.router)
     app.include_router(auth.router)
     app.include_router(audio.router)
+    app.include_router(translate.router)
     app.include_router(usage.router)
     app.include_router(access.router)
     app.include_router(admin.router)

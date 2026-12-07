@@ -7,7 +7,8 @@ type KnownModelId =
   | 'komz-pro-v4'
   | 'komz-tts-max-v1'
   | 'komz-tts-mini-v1'
-  | 'troer-max-v3'
+  | 'troer-max-v4'
+  | 'troer-pro-v1'
   | 'troer-mini-v2';
 
 function normalizeKnownModelId(id: string): KnownModelId | null {
@@ -18,7 +19,10 @@ function normalizeKnownModelId(id: string): KnownModelId | null {
     return 'komz-tts-mini-v1';
   }
   if (id === 'troer-max') {
-    return 'troer-max-v3';
+    return 'troer-max-v4';
+  }
+  if (id === 'troer-pro') {
+    return 'troer-pro-v1';
   }
   if (id === 'troer-mini') {
     return 'troer-mini-v2';
@@ -29,7 +33,8 @@ function normalizeKnownModelId(id: string): KnownModelId | null {
     id === 'komz-pro-v4' ||
     id === 'komz-tts-max-v1' ||
     id === 'komz-tts-mini-v1' ||
-    id === 'troer-max-v3' ||
+    id === 'troer-max-v4' ||
+    id === 'troer-pro-v1' ||
     id === 'troer-mini-v2'
   ) {
     return id;
@@ -237,39 +242,77 @@ export const FALLBACK_MODELS: readonly ModelObject[] = [
     },
   },
   {
-    id: 'troer-max-v3',
+    id: 'troer-max-v4',
     object: 'model',
-    created: 1741600000,
+    created: 1742000000,
     owned_by: 'synapsr',
     komz: {
-      name: 'Troer Max v3',
+      name: 'Troer Max v4',
       tier: 'max',
-      version: '3.0',
+      version: '4.0.0',
       capability: 'translation',
-      status: 'open_weights',
+      status: 'gpu_only',
       engine: 'peft_llm',
-      huggingface_repo: 'Synapsr/troer-max-v3',
-      huggingface_url: 'https://huggingface.co/Synapsr/troer-max-v3',
+      huggingface_repo: 'Synapsr/troer-max-v4',
+      huggingface_url: 'https://huggingface.co/Synapsr/troer-max-v4',
       license: 'Gemma',
       parameters_m: 12000,
       size_mb: 588.0,
-      languages: ['br', 'fr', 'gallo'],
+      languages: ['br', 'fr', 'gwenedeg', 'gallo'],
       default_language: 'br',
       priority_gpu: true,
-      speed_note: 'PEFT 12B · 588 MB',
+      speed_note: 'PEFT 12B · 588 Mo · Cloud GPU bientôt',
       benchmarks: {
-        brezhbench_chrf_pp: 61.91,
+        brezhbench_chrf_pp: 63.73,
+        brezhbench_fast_chrf_pp: 62.26,
         brezhbench_rank: 1,
-        breton_chrf_pp: 65.68,
+        breton_chrf_pp: 68.74,
         opab_2026_breton_chrf_pp: 62.11,
         google_translate_breton_chrf_pp: 57.3,
-        br_to_fr_chrf_pp: 71.4,
-        gallo_chrf_pp: 41.4,
-        symbolic_grammar_fidelity_pct: 99.16,
+        br_to_fr_chrf_pp: 72.4,
+        fr_to_br_chrf_pp: 67.1,
+        gallo_chrf_pp: 36.4,
+        vannetais_chrf_pp: 53.94,
+        symbolic_grammar_fidelity_pct: 99.52,
       },
       aliases: ['troer-max'],
       description:
-        'Flagship Breton, Gwenedeg & Gallo ↔ French translation model (PEFT 12B, 588 MB adapter). #1 BrezhBench v1: 61.91 chrF++ global (65.68 Breton vs OPAB 2026 62.11 & Google Translate 57.30), 71.4 BR→FR, 41.4 Gallo, 99.16% symbolic grammar.',
+        'Flagship Breton, Gwenedeg & Gallo ↔ French translation model (PEFT 12B on google/translategemma-12b-it, 588 MB). #1 BrezhBench v1: 63.73 chrF++ Peak (62.26 Fast), 68.74 Breton 40, 72.4 BR→FR, 67.1 FR→BR, 36.4 Gallo, 53.94 Vannetais, 99.52% grammatical fidelity.',
+    },
+  },
+  {
+    id: 'troer-pro-v1',
+    object: 'model',
+    created: 1742000100,
+    owned_by: 'synapsr',
+    komz: {
+      name: 'Troer Pro v1',
+      tier: 'pro',
+      version: '1.0.0',
+      capability: 'translation',
+      status: 'gpu_only',
+      engine: 'madlad_t5',
+      huggingface_repo: 'Synapsr/troer-pro-v1',
+      huggingface_url: 'https://huggingface.co/Synapsr/troer-pro-v1',
+      license: 'Apache-2.0',
+      parameters_m: 3000,
+      size_mb: 400.0,
+      languages: ['br', 'fr', 'gwenedeg', 'gallo'],
+      default_language: 'br',
+      priority_gpu: true,
+      speed_note: 'T5 3B · 400 Mo · Apache-2.0',
+      benchmarks: {
+        brezhbench_chrf_pp: 49.3,
+        breton_chrf_pp: 51.69,
+        br_to_fr_chrf_pp: 46.1,
+        fr_to_br_chrf_pp: 54.1,
+        gallo_chrf_pp: 36.2,
+        mutations_chrf_pp: 75.01,
+        symbolic_grammar_fidelity_pct: 99.19,
+      },
+      aliases: ['troer-pro'],
+      description:
+        '100% Apache-2.0 Breton, Gwenedeg & Gallo ↔ French translation model (T5 3B on google/madlad400-3b-mt, 400 MB): 49.30 chrF++ global, 51.69 Breton 40, 46.1 BR→FR, 54.1 FR→BR, 36.2 Gallo, 75.01 Mutations, 99.19% grammatical fidelity.',
     },
   },
   {
@@ -280,30 +323,33 @@ export const FALLBACK_MODELS: readonly ModelObject[] = [
     komz: {
       name: 'Troer Mini v2',
       tier: 'mini',
-      version: '2.0',
+      version: '2.0.1',
       capability: 'translation',
-      status: 'open_weights',
+      status: 'available',
       engine: 'm2m100',
       huggingface_repo: 'Synapsr/troer-mini-v2',
       huggingface_url: 'https://huggingface.co/Synapsr/troer-mini-v2',
       license: 'MIT',
       parameters_m: 484,
-      size_mb: 975.0,
-      languages: ['br', 'fr', 'gallo'],
+      size_mb: 974.9,
+      languages: ['br', 'fr', 'gwenedeg', 'gallo'],
       default_language: 'br',
       priority_gpu: false,
-      speed_note: '0.04 s CPU · MIT',
+      speed_note: 'En ligne · CPU · MIT',
       benchmarks: {
         brezhbench_chrf_pp: 48.44,
         breton_chrf_pp: 52.46,
         peurunvan_chrf_pp: 66.07,
         br_to_fr_chrf_pp: 67.4,
+        fr_to_br_chrf_pp: 45.7,
+        gallo_chrf_pp: 26.5,
+        oral_radio_chrf_pp: 51.99,
         symbolic_grammar_fidelity_pct: 95.95,
         cpu_latency_s: 0.04,
       },
       aliases: ['troer-mini'],
       description:
-        'Ultra-fast 100% MIT Breton, Gwenedeg & Gallo ↔ French translation model (M2M-100 484M, 975 MB, 0.04 s CPU): 48.44 chrF++ global (52.46 Breton, 66.07 Peurunvan, 67.4 BR→FR, 95.95% symbolic grammar).',
+        'Live CPU 100% MIT Breton, Gwenedeg & Gallo ↔ French translation model (M2M-100 484M, 974.9 MB): 48.44 chrF++ global, 52.46 Breton 40, 67.4 BR→FR, 45.7 FR→BR, 26.5 Gallo, 51.99 Oral Radio, 95.95% grammatical fidelity.',
     },
   },
 ];
@@ -314,7 +360,7 @@ export type AsrModelId = (typeof ASR_MODEL_IDS)[number];
 export const TTS_MODEL_IDS = ['komz-tts-max-v1', 'komz-tts-mini-v1'] as const;
 export type TtsModelId = (typeof TTS_MODEL_IDS)[number];
 
-export const TRANSLATION_MODEL_IDS = ['troer-max-v3', 'troer-mini-v2'] as const;
+export const TRANSLATION_MODEL_IDS = ['troer-mini-v2', 'troer-pro-v1', 'troer-max-v4'] as const;
 export type TranslationModelId = (typeof TRANSLATION_MODEL_IDS)[number];
 
 export const ALL_REQUESTABLE_MODEL_IDS = [
@@ -323,6 +369,7 @@ export const ALL_REQUESTABLE_MODEL_IDS = [
   'komz-pro-v4',
   'komz-tts-max-v1',
   'komz-tts-mini-v1',
-  'troer-max-v3',
+  'troer-max-v4',
+  'troer-pro-v1',
   'troer-mini-v2',
 ] as const;

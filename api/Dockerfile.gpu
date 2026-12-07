@@ -2,7 +2,7 @@
 
 FROM nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04 AS runtime
 
-ARG INSTALL_EXTRAS=whisper,sherpa
+ARG INSTALL_EXTRAS=whisper,sherpa,troer
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -14,6 +14,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
     KOMZ_MODELS_CACHE_DIR=/cache/models \
     KOMZ_API_WHISPER_DEVICE=cuda \
     KOMZ_API_WHISPER_COMPUTE_TYPE=float16 \
+    KOMZ_API_TROER_DTYPE=bfloat16 \
+    KOMZ_API_TROER_NUM_BEAMS=4 \
+    KOMZ_API_TROER_PRELOAD=false \
     HF_HOME=/cache/models/hf
 
 RUN apt-get update \

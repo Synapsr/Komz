@@ -2,7 +2,7 @@ export type Locale = 'fr' | 'br' | 'en';
 export type ThemeMode = 'light' | 'dark';
 
 export type ModelCapability = 'asr' | 'tts' | 'translation';
-export type ModelStatus = 'available' | 'open_weights' | 'coming_soon';
+export type ModelStatus = 'available' | 'open_weights' | 'gpu_only' | 'coming_soon' | 'legacy';
 export type TierKind = 'community_free' | 'commercial';
 export type UsageType = 'open_source' | 'non_commercial' | 'commercial';
 export type AccessRequestStatus = 'pending' | 'approved' | 'rejected';
@@ -10,6 +10,7 @@ export type AccessRequestStatus = 'pending' | 'approved' | 'rejected';
 export type TranscriptionResponseFormat = 'json' | 'verbose_json' | 'text' | 'srt' | 'vtt';
 export type TranscriptionLanguageOption = 'br' | 'auto' | 'fr';
 export type TtsFormatOption = 'mp3' | 'wav' | 'opus';
+export type TranslationLanguageCode = 'fr' | 'br' | 'br-oral' | 'br-gwenedeg' | 'galo';
 
 export interface KomzModelMeta {
   name: string;
@@ -75,6 +76,19 @@ export interface TranscriptionResultData {
   rateLimitRemaining?: number;
   quotaSecondsUsed?: number;
   quotaSecondsLimit?: number | 'unlimited';
+}
+
+export interface TranslateResultData {
+  text: string;
+  model: string;
+  source_lang: string;
+  target_lang: string;
+  latency_ms: number;
+  usage: {
+    input_chars: number;
+    output_chars: number;
+  };
+  rateLimitRemaining?: number;
 }
 
 export interface UsageByModelItem {

@@ -8,6 +8,7 @@ import {
   Boxes,
   ExternalLink,
   KeyRound,
+  Languages,
   Loader2,
   LogIn,
   LogOut,
@@ -34,6 +35,7 @@ interface NavItem {
 
 const STUDIO_NAV: readonly NavItem[] = [
   { href: '/', labelKey: 'nav.stt', icon: Mic },
+  { href: '/translate', labelKey: 'nav.translate', icon: Languages, badgeKey: 'nav.badge.live' },
   { href: '/tts', labelKey: 'nav.tts', icon: AudioLines, badgeKey: 'nav.badge.ttsReleased' },
 ];
 

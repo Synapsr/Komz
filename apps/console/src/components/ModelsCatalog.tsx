@@ -7,6 +7,7 @@ import {
   AudioLines,
   CheckCircle2,
   Clock,
+  Code2,
   Cpu,
   ExternalLink,
   Globe,
@@ -18,6 +19,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useConsole } from './ConsoleProvider';
+import { CodeSnippetTabs } from './CodeSnippetTabs';
 import { fetchModels } from '@/lib/api';
 import { getKomzWebUrl } from '@/lib/config';
 import type { TranslationKey } from '@/lib/i18n';
@@ -26,6 +28,7 @@ import {
   getLocalizedModelDescription,
   getLocalizedModelSpeed,
 } from '@/lib/models-fallback';
+import { buildTranslateSnippet } from '@/lib/snippets';
 import type { Locale, ModelCapability, ModelObject } from '@/lib/types';
 
 function formatParameters(parametersM: number | null): string {
@@ -107,13 +110,15 @@ export function ModelsCatalog() {
     const isTranslation = meta.capability === 'translation';
     const isAvailable = meta.status === 'available';
     const isOpenWeights = meta.status === 'open_weights';
+    const isGpuOnly = meta.status === 'gpu_only';
     const benchmarks = meta.benchmarks ?? {};
     const localizedDescription = getLocalizedModelDescription(item.id, locale, meta.description);
     const localizedSpeed = getLocalizedModelSpeed(item.id, locale, meta.speed_note);
     const languagesLabel =
       meta.languages.length > 4 ? t('models.card.languagesMany') : meta.languages.join(', ');
 
-    const isTroerMax = item.id === 'troer-max-v3';
+    const isTroerMax = item.id === 'troer-max-v4';
+    const isTroerPro = item.id === 'troer-pro-v1';
     const isTroerMini = item.id === 'troer-mini-v2';
 
     const capabilityLabel = isTranslation
@@ -123,10 +128,14 @@ export function ModelsCatalog() {
         : t('models.capability.asr');
 
     const statusLabel = isAvailable
-      ? t('common.available')
-      : isOpenWeights
-        ? t('common.openWeights')
-        : t('common.comingSoon');
+      ? isTranslation
+        ? t('common.liveCpu')
+        : t('common.available')
+      : isGpuOnly
+        ? t('common.gpuSoon')
+        : isOpenWeights
+          ? t('common.openWeights')
+          : t('common.comingSoon');
 
     const hasAsrBenchmarks =
       benchmarks.selaou_gold_wer_int8 !== undefined ||
@@ -183,6 +192,12 @@ export function ModelsCatalog() {
                 <span className="inline-flex items-center gap-1 rounded-full bg-[var(--signature-subtle)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-on-signature-subtle)]">
                   <Trophy className="h-3 w-3" />
                   {t('models.card.badge.rank1Benchmarks')}
+                </span>
+              )}
+              {isTroerPro && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--signature-subtle)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-on-signature-subtle)]">
+                  <Scale className="h-3 w-3" />
+                  {t('models.card.badge.apache2')}
                 </span>
               )}
               {isTroerMini && (
@@ -298,6 +313,26 @@ export function ModelsCatalog() {
                   {t('models.card.brToFr')}: {benchmarks.br_to_fr_chrf_pp}
                 </span>
               )}
+              {benchmarks.fr_to_br_chrf_pp !== undefined && (
+                <span className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]">
+                  {t('models.card.frToBr')}: {benchmarks.fr_to_br_chrf_pp}
+                </span>
+              )}
+              {benchmarks.vannetais_chrf_pp !== undefined && (
+                <span className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]">
+                  {t('models.card.vannetais')}: {benchmarks.vannetais_chrf_pp}
+                </span>
+              )}
+              {benchmarks.mutations_chrf_pp !== undefined && (
+                <span className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]">
+                  {t('models.card.mutations')}: {benchmarks.mutations_chrf_pp}
+                </span>
+              )}
+              {benchmarks.oral_radio_chrf_pp !== undefined && (
+                <span className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]">
+                  {t('models.card.oralRadio')}: {benchmarks.oral_radio_chrf_pp}
+                </span>
+              )}
               {benchmarks.gallo_chrf_pp !== undefined && (
                 <span className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]">
                   {t('models.card.gallo')}: {benchmarks.gallo_chrf_pp}
@@ -350,24 +385,46 @@ export function ModelsCatalog() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-4">
           {isTranslation ? (
             <>
-              {meta.huggingface_url && (
+              {isAvailable ? (
+                <Link
+                  href={`/translate?model=${encodeURIComponent(item.id)}`}
+                  className="komz-pill-primary px-4 py-2 text-xs"
+                >
+                  <span>{t('models.card.tryTranslate')}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              ) : (
+                meta.huggingface_url && (
+                  <a
+                    href={meta.huggingface_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="komz-pill-primary px-4 py-2 text-xs"
+                  >
+                    <span>{t('models.card.huggingface')}</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )
+              )}
+              {isAvailable && meta.huggingface_url ? (
                 <a
                   href={meta.huggingface_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="komz-pill-primary px-4 py-2 text-xs"
+                  className="komz-pill-secondary px-3.5 py-2 text-xs"
                 >
                   <span>{t('models.card.huggingface')}</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
+              ) : (
+                <Link
+                  href={`/translate?model=${encodeURIComponent(item.id)}`}
+                  className="komz-pill-secondary px-3.5 py-2 text-xs"
+                >
+                  <span>{t('models.card.openTranslate')}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
               )}
-              <Link
-                href="/keys?request=translation"
-                className="komz-pill-secondary px-3.5 py-2 text-xs"
-              >
-                <span>{t('models.card.requestApi')}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
             </>
           ) : isTts ? (
             <>
@@ -457,7 +514,9 @@ export function ModelsCatalog() {
 
       {/* 3 Synapsr Families */}
       {FAMILY_SECTIONS.map((section) => {
-        const familyModels = models.filter((m) => m.komz.capability === section.capability);
+        const familyModels = models.filter(
+          (m) => m.komz.capability === section.capability && m.komz.status !== 'legacy'
+        );
         if (familyModels.length === 0) return null;
         const SectionIcon = section.icon;
         return (
@@ -470,6 +529,41 @@ export function ModelsCatalog() {
               <p className="text-xs text-[var(--text-secondary)]">{t(section.subtitleKey)}</p>
             </div>
             <div className="grid gap-4 md:grid-cols-2">{familyModels.map(renderCard)}</div>
+            {section.capability === 'translation' && (
+              <div className="komz-card space-y-3 p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                    <Code2 className="h-4 w-4 text-[var(--signature)]" />
+                    <span>{t('models.docs.translateTitle')}</span>
+                  </h3>
+                  <span className="text-xs text-[var(--text-secondary)]">
+                    {t('models.docs.translateSubtitle')}
+                  </span>
+                </div>
+                <CodeSnippetTabs
+                  snippets={{
+                    curl: buildTranslateSnippet('curl', {
+                      text: "Demat deoc'h holl, setu keloù an deiz e Breizh.",
+                      sourceLang: 'br',
+                      targetLang: 'fr',
+                      model: 'troer-mini-v2',
+                    }),
+                    python: buildTranslateSnippet('python', {
+                      text: "Demat deoc'h holl, setu keloù an deiz e Breizh.",
+                      sourceLang: 'br',
+                      targetLang: 'fr',
+                      model: 'troer-mini-v2',
+                    }),
+                    javascript: buildTranslateSnippet('javascript', {
+                      text: "Demat deoc'h holl, setu keloù an deiz e Breizh.",
+                      sourceLang: 'br',
+                      targetLang: 'fr',
+                      model: 'troer-mini-v2',
+                    }),
+                  }}
+                />
+              </div>
+            )}
           </section>
         );
       })}

@@ -3,6 +3,7 @@ import type {
   AccessRequestCreateInput,
   TranscriptionLanguageOption,
   TranscriptionResponseFormat,
+  TranslationLanguageCode,
   TtsFormatOption,
 } from './types';
 
@@ -143,6 +144,89 @@ const speech = await client.audio.speech.create({
 
 const buffer = Buffer.from(await speech.arrayBuffer());
 fs.writeFileSync('komz-breton.${options.format}', buffer);`;
+}
+
+export function buildTranslateSnippet(
+  lang: SnippetLang,
+  options: {
+    text: string;
+    sourceLang: TranslationLanguageCode;
+    targetLang: TranslationLanguageCode;
+    model?: string;
+    glossary?: string;
+    apiUrl?: string;
+  }
+): string {
+  const apiBase = (options.apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const endpoint = `${apiBase}/v1/translate`;
+  const modelId = options.model?.trim() || 'troer-mini-v2';
+  const cleanText =
+    options.text.trim() || "Demat deoc'h holl, setu keloù an deiz e Breizh.";
+  const payloadObj: Record<string, string> = {
+    text: cleanText,
+    source_lang: options.sourceLang,
+    target_lang: options.targetLang,
+    model: modelId,
+  };
+  if (options.glossary?.trim()) {
+    payloadObj.glossary = options.glossary.trim();
+  }
+  const jsonPretty = JSON.stringify(payloadObj, null, 2);
+
+  if (lang === 'curl') {
+    const escapedSingle = jsonPretty.replace(/'/g, "'\\''");
+    return `curl -X POST "${endpoint}" \\
+  -H "Authorization: Bearer $KOMZ_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '${escapedSingle}'`;
+  }
+
+  if (lang === 'python') {
+    const glossLine = options.glossary?.trim()
+      ? `\n        "glossary": ${JSON.stringify(options.glossary.trim())},`
+      : '';
+    return `import os
+import requests
+
+response = requests.post(
+    "${endpoint}",
+    headers={"Authorization": f"Bearer {os.environ['KOMZ_API_KEY']}"},
+    json={
+        "text": ${JSON.stringify(cleanText)},
+        "source_lang": ${JSON.stringify(options.sourceLang)},
+        "target_lang": ${JSON.stringify(options.targetLang)},
+        "model": ${JSON.stringify(modelId)},${glossLine}
+    },
+    timeout=30,
+)
+response.raise_for_status()
+data = response.json()
+print(data["text"])`;
+  }
+
+  const glossJs = options.glossary?.trim()
+    ? `\n    glossary: ${JSON.stringify(options.glossary.trim())},`
+    : '';
+  return `const response = await fetch('${endpoint}', {
+  method: 'POST',
+  headers: {
+    Authorization: \`Bearer \${process.env.KOMZ_API_KEY}\`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    text: ${JSON.stringify(cleanText)},
+    source_lang: ${JSON.stringify(options.sourceLang)},
+    target_lang: ${JSON.stringify(options.targetLang)},
+    model: ${JSON.stringify(modelId)},${glossJs}
+  }),
+});
+
+if (!response.ok) {
+  throw new Error(\`HTTP \${response.status}: \${await response.text()}\`);
+}
+
+const data = await response.json();
+console.log(data.text);`;
 }
 
 export function buildAccessRequestMailto(payload: Partial<AccessRequestCreateInput>): string {

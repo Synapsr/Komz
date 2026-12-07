@@ -7,7 +7,10 @@ from typing import Any
 from fastapi import APIRouter, Request
 
 from komz_api import __version__
-from komz_api.models_registry import list_available_asr_model_ids
+from komz_api.models_registry import (
+    list_available_model_ids,
+    list_translation_models,
+)
 
 router = APIRouter(tags=["Health"])
 
@@ -22,11 +25,15 @@ def health_check(request: Request) -> dict[str, Any]:
         db_ok = False
 
     inference_info = request.app.state.inference_router.status_summary()
+    translation_models = {
+        spec.id: spec.status for spec in list_translation_models(include_legacy=False)
+    }
     return {
         "status": "ok" if db_ok else "degraded",
         "service": "komz-cloud-api",
         "version": __version__,
         "db": "ok" if db_ok else "error",
-        "models_available": list_available_asr_model_ids(),
+        "models_available": list_available_model_ids(),
+        "translation_models": translation_models,
         **inference_info,
     }

@@ -20,6 +20,8 @@ import type {
   TranscriptionLanguageOption,
   TranscriptionResponseFormat,
   TranscriptionResultData,
+  TranslateResultData,
+  TranslationLanguageCode,
   UpdateMeInput,
   UpdateMeResponse,
   UsageResponse,
@@ -204,6 +206,90 @@ export async function transcribeAudio(
     rateLimitRemaining,
     quotaSecondsUsed,
     quotaSecondsLimit,
+  };
+}
+
+export interface TranslateTextParams {
+  apiKey?: string;
+  sessionToken?: string | null;
+  keyId?: string | null;
+  text: string;
+  sourceLang: TranslationLanguageCode;
+  targetLang: TranslationLanguageCode;
+  model: string;
+  glossary?: string;
+  apiUrl?: string;
+}
+
+export async function translateText(params: TranslateTextParams): Promise<TranslateResultData> {
+  const baseUrl = (params.apiUrl || getKomzApiUrl()).replace(/\/+$/, '');
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  const token = params.apiKey?.trim() || params.sessionToken?.trim();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  if (!params.apiKey?.trim() && params.keyId?.trim()) {
+    headers['X-Komz-Key-Id'] = params.keyId.trim();
+  }
+
+  const body: Record<string, string> = {
+    text: params.text,
+    source_lang: params.sourceLang,
+    target_lang: params.targetLang,
+    model: params.model,
+  };
+  if (params.glossary?.trim()) {
+    body.glossary = params.glossary.trim();
+  }
+
+  const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const response = await safeFetch(`${baseUrl}/v1/translate`, {
+    method: 'POST',
+    headers,
+    credentials: 'include',
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+
+  const clientElapsedMs = Math.max(
+    1,
+    Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt)
+  );
+  const rateRemainingRaw = response.headers.get('X-RateLimit-Remaining');
+  const rateLimitRemaining =
+    rateRemainingRaw !== null && Number.isFinite(Number(rateRemainingRaw))
+      ? Number(rateRemainingRaw)
+      : undefined;
+
+  const data = (await response.json()) as {
+    text?: string;
+    model?: string;
+    source_lang?: string;
+    target_lang?: string;
+    latency_ms?: number;
+    usage?: { input_chars?: number; output_chars?: number };
+  };
+
+  const translatedText = data.text ?? '';
+  return {
+    text: translatedText,
+    model: data.model ?? params.model,
+    source_lang: data.source_lang ?? params.sourceLang,
+    target_lang: data.target_lang ?? params.targetLang,
+    latency_ms:
+      typeof data.latency_ms === 'number' && Number.isFinite(data.latency_ms)
+        ? Math.round(data.latency_ms)
+        : clientElapsedMs,
+    usage: {
+      input_chars: data.usage?.input_chars ?? params.text.trim().length,
+      output_chars: data.usage?.output_chars ?? translatedText.length,
+    },
+    rateLimitRemaining,
   };
 }
 

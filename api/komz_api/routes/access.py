@@ -34,7 +34,8 @@ class AccessRequestCreate(BaseModel):
         max_length=12,
         description=(
             "Requested model IDs or aliases (STT: komz-max-v4, komz-mini-v4, komz-pro-v4; "
-            "TTS: komz-tts-max-v1, komz-tts-mini-v1; Translation: troer-max-v3, troer-mini-v2)."
+            "TTS: komz-tts-max-v1, komz-tts-mini-v1; "
+            "Translation: troer-max-v4, troer-pro-v1, troer-mini-v2)."
         ),
     )
     expected_monthly_minutes: int | None = Field(default=None, ge=1, le=10_000_000)

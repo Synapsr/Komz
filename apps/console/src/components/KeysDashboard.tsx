@@ -100,7 +100,7 @@ export function KeysDashboard() {
     isTtsRequest
       ? ['komz-tts-max-v1', 'komz-tts-mini-v1', 'komz-max-v4']
       : isTranslationRequest
-        ? ['troer-max-v3', 'troer-mini-v2']
+        ? ['troer-max-v4', 'troer-pro-v1', 'troer-mini-v2']
         : ['komz-max-v4', 'komz-pro-v4']
   );
   const [expectedMinutes, setExpectedMinutes] = useState('');
@@ -133,7 +133,7 @@ export function KeysDashboard() {
     } else if (isTranslationRequest) {
       setSelectedModels((prev) => {
         const next = [...prev];
-        for (const id of ['troer-mini-v2', 'troer-max-v3']) {
+        for (const id of ['troer-mini-v2', 'troer-pro-v1', 'troer-max-v4']) {
           if (!next.includes(id)) next.unshift(id);
         }
         return next;
@@ -882,7 +882,9 @@ export function KeysDashboard() {
                       className="accent-[var(--signature)]"
                     />
                     <span className="font-mono">{modelId}</span>
-                    {(modelId.startsWith('komz-tts-') || modelId.startsWith('troer-')) && (
+                    {(modelId.startsWith('komz-tts-') ||
+                      modelId === 'troer-max-v4' ||
+                      modelId === 'troer-pro-v1') && (
                       <span className="rounded-full bg-[var(--bg)] px-1.5 py-0.5 text-[10px]">
                         {t('keys.request.badge.openWeights')}
                       </span>

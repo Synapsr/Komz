@@ -223,6 +223,70 @@
     {
       "source": "/diwar-benn/",
       "destination": "/br/about/index.html"
+    },
+    {
+      "source": "/fr/translate",
+      "destination": "/fr/translate/index.html"
+    },
+    {
+      "source": "/fr/translate/",
+      "destination": "/fr/translate/index.html"
+    },
+    {
+      "source": "/fr/traduire",
+      "destination": "/fr/translate/index.html"
+    },
+    {
+      "source": "/fr/traduire/",
+      "destination": "/fr/translate/index.html"
+    },
+    {
+      "source": "/br/translate",
+      "destination": "/br/translate/index.html"
+    },
+    {
+      "source": "/br/translate/",
+      "destination": "/br/translate/index.html"
+    },
+    {
+      "source": "/br/trein",
+      "destination": "/br/translate/index.html"
+    },
+    {
+      "source": "/br/trein/",
+      "destination": "/br/translate/index.html"
+    },
+    {
+      "source": "/en/translate",
+      "destination": "/en/translate/index.html"
+    },
+    {
+      "source": "/en/translate/",
+      "destination": "/en/translate/index.html"
+    },
+    {
+      "source": "/translate",
+      "destination": "/translate/index.html"
+    },
+    {
+      "source": "/translate/",
+      "destination": "/translate/index.html"
+    },
+    {
+      "source": "/traduire",
+      "destination": "/traduire/index.html"
+    },
+    {
+      "source": "/traduire/",
+      "destination": "/traduire/index.html"
+    },
+    {
+      "source": "/troer",
+      "destination": "/translate/index.html"
+    },
+    {
+      "source": "/troer/",
+      "destination": "/translate/index.html"
     }
   ],
   "headers": [

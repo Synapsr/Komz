@@ -121,19 +121,19 @@ export interface CatalogTtsModel {
 export interface TranslationModelTracks {
   peurunvan: number;
   mutations_syntax?: number;
-  oral_radio_klt: number;
-  gwenedeg: number;
+  oral_radio_klt?: number;
+  gwenedeg?: number;
   gallo: number;
   terminology_toponyms?: number;
 }
 
 export interface CatalogTranslationModel {
-  id: 'troer-max-v3' | 'troer-mini-v2';
+  id: 'troer-max-v4' | 'troer-pro-v1' | 'troer-mini-v2' | 'troer-max-v3';
   name: string;
   family: 'translation';
-  tier: 'max' | 'mini';
+  tier: 'max' | 'pro' | 'mini';
   version: string;
-  status: 'available';
+  status: 'available' | 'legacy';
   recommended: boolean;
   params_label: string;
   adapter_size_mb?: number;
@@ -145,7 +145,7 @@ export interface CatalogTranslationModel {
   benchmarks: {
     global_chrf: number;
     global_chrf_fast?: number;
-    bleu: number;
+    bleu?: number;
     grammar_pct: number;
     breton_chrf: number;
     br_fr_chrf: number;
@@ -909,8 +909,10 @@ function requireTranslationModel(id: CatalogTranslationModel['id']): CatalogTran
 
 export const TTS_MAX_V1 = requireTtsModel('komz-tts-max-v1');
 export const TTS_MINI_V1 = requireTtsModel('komz-tts-mini-v1');
-export const TROER_MAX_V3 = requireTranslationModel('troer-max-v3');
+export const TROER_MAX_V4 = requireTranslationModel('troer-max-v4');
+export const TROER_PRO_V1 = requireTranslationModel('troer-pro-v1');
 export const TROER_MINI_V2 = requireTranslationModel('troer-mini-v2');
+export const TROER_MAX_V3 = requireTranslationModel('troer-max-v3');
 
 export interface SuiteKpiSpec {
   id: string;
@@ -1076,7 +1078,7 @@ export const TTS_BENCHMARK_ROWS: readonly TtsBenchmarkRow[] = [
 ] as const;
 
 export interface TroerCardSpec {
-  id: 'troer-max' | 'troer-mini';
+  id: 'troer-max' | 'troer-pro' | 'troer-mini';
   catalogId: CatalogTranslationModel['id'];
   name: string;
   version: string;
@@ -1088,33 +1090,64 @@ export interface TroerCardSpec {
   kpis: readonly SuiteKpiSpec[];
 }
 
-export const TROER_LINEUP_SPECS: Record<'max' | 'mini', TroerCardSpec> = {
+export const TROER_LINEUP_SPECS: Record<'max' | 'pro' | 'mini', TroerCardSpec> = {
   max: {
     id: 'troer-max',
-    catalogId: TROER_MAX_V3.id,
-    name: TROER_MAX_V3.name,
-    version: TROER_MAX_V3.version,
+    catalogId: TROER_MAX_V4.id,
+    name: TROER_MAX_V4.name,
+    version: TROER_MAX_V4.version,
     featured: true,
-    license: TROER_MAX_V3.license,
-    huggingfaceRepo: TROER_MAX_V3.huggingface_repo,
-    huggingfaceUrl: TROER_MAX_V3.huggingface_url,
+    license: TROER_MAX_V4.license,
+    huggingfaceRepo: TROER_MAX_V4.huggingface_repo,
+    huggingfaceUrl: TROER_MAX_V4.huggingface_url,
     formats: {
-      fr: ['588 Mo', '100 % local', 'Breton & Gallo', 'Gemma'],
-      br: ['588 Mo', '100 % lec’hel', 'Brezhoneg & Gallo', 'Gemma'],
-      en: ['588 MB', '100% local', 'Breton & Gallo', 'Gemma'],
+      fr: ['12B · 588 Mo', '100 % local', 'Breton & Gallo', 'Gemma'],
+      br: ['12B · 588 Mo', '100 % lec’hel', 'Brezhoneg & Gallo', 'Gemma'],
+      en: ['12B · 588 MB', '100% local', 'Breton & Gallo', 'Gemma'],
     },
     kpis: [
       {
         id: 'global',
-        value: localizedBy((l) => formatNumber(TROER_MAX_V3.benchmarks.global_chrf, l, 2)),
+        value: localizedBy((l) => formatNumber(TROER_MAX_V4.benchmarks.global_chrf, l, 2)),
       },
       {
         id: 'breton',
-        value: localizedBy((l) => formatNumber(TROER_MAX_V3.benchmarks.breton_chrf, l, 2)),
+        value: localizedBy((l) => formatNumber(TROER_MAX_V4.benchmarks.breton_chrf, l, 2)),
       },
       {
         id: 'grammar',
-        value: localizedBy((l) => formatPercent(TROER_MAX_V3.benchmarks.grammar_pct, l, 2)),
+        value: localizedBy((l) => formatPercent(TROER_MAX_V4.benchmarks.grammar_pct, l, 2)),
+      },
+    ],
+  },
+  pro: {
+    id: 'troer-pro',
+    catalogId: TROER_PRO_V1.id,
+    name: TROER_PRO_V1.name,
+    version: TROER_PRO_V1.version,
+    featured: false,
+    license: TROER_PRO_V1.license,
+    huggingfaceRepo: TROER_PRO_V1.huggingface_repo,
+    huggingfaceUrl: TROER_PRO_V1.huggingface_url,
+    formats: {
+      fr: ['3B T5', '400 Mo', '< 4 Go VRAM', 'Apache-2.0'],
+      br: ['3B T5', '400 Mo', '< 4 Go VRAM', 'Apache-2.0'],
+      en: ['3B T5', '400 MB', '< 4 GB VRAM', 'Apache-2.0'],
+    },
+    kpis: [
+      {
+        id: 'global',
+        value: localizedBy((l) => formatNumber(TROER_PRO_V1.benchmarks.global_chrf, l, 2)),
+      },
+      {
+        id: 'mutations',
+        value: localizedBy((l) =>
+          formatNumber(TROER_PRO_V1.benchmarks.tracks.mutations_syntax!, l, 2)
+        ),
+      },
+      {
+        id: 'grammar',
+        value: localizedBy((l) => formatPercent(TROER_PRO_V1.benchmarks.grammar_pct, l, 2)),
       },
     ],
   },
@@ -1128,9 +1161,9 @@ export const TROER_LINEUP_SPECS: Record<'max' | 'mini', TroerCardSpec> = {
     huggingfaceRepo: TROER_MINI_V2.huggingface_repo,
     huggingfaceUrl: TROER_MINI_V2.huggingface_url,
     formats: {
-      fr: ['975 Mo', '0,04 s local', 'Breton & Gallo', 'MIT'],
-      br: ['975 Mo', '0,04 s lec’hel', 'Brezhoneg & Gallo', 'MIT'],
-      en: ['975 MB', '0.04 s local', 'Breton & Gallo', 'MIT'],
+      fr: ['975 Mo', '0,04 s GPU / CPU RT', 'API en ligne', 'MIT'],
+      br: ['975 Mo', '0,04 s GPU / CPU RT', 'API enlinenn', 'MIT'],
+      en: ['975 MB', '0.04 s GPU / CPU RT', 'Live on API', 'MIT'],
     },
     kpis: [
       {
@@ -1148,3 +1181,33 @@ export const TROER_LINEUP_SPECS: Record<'max' | 'mini', TroerCardSpec> = {
     ],
   },
 };
+
+export interface TroerArchiveRow {
+  id: string;
+  name: string;
+  params: string;
+  license: string;
+  globalChrf: Record<Locale, string>;
+  bretonChrf: Record<Locale, string>;
+  brFrChrf: Record<Locale, string>;
+  frBrChrf: Record<Locale, string>;
+  galloChrf: Record<Locale, string>;
+  grammarPct: Record<Locale, string>;
+  huggingfaceUrl: string;
+}
+
+export const TROER_ARCHIVE_ROWS: readonly TroerArchiveRow[] = MODELS_CATALOG.translation_models
+  .filter((model) => model.status === 'legacy')
+  .map((model) => ({
+    id: model.id,
+    name: model.name,
+    params: model.params_label,
+    license: model.license,
+    globalChrf: localizedBy((l) => formatNumber(model.benchmarks.global_chrf, l, 2)),
+    bretonChrf: localizedBy((l) => formatNumber(model.benchmarks.breton_chrf, l, 2)),
+    brFrChrf: localizedBy((l) => formatNumber(model.benchmarks.br_fr_chrf, l, 1)),
+    frBrChrf: localizedBy((l) => formatNumber(model.benchmarks.fr_br_chrf, l, 1)),
+    galloChrf: localizedBy((l) => formatNumber(model.benchmarks.tracks.gallo, l, 1)),
+    grammarPct: localizedBy((l) => formatPercent(model.benchmarks.grammar_pct, l, 1)),
+    huggingfaceUrl: model.huggingface_url,
+  }));

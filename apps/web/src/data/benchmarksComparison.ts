@@ -363,32 +363,32 @@ export interface TroerComparisonSystem {
 
 export const TROER_COMPARISON_SYSTEMS: readonly TroerComparisonSystem[] = [
   {
-    id: 'troer-max-v3-peak',
-    name: 'Synapsr Troer Max v3 (Peak)',
-    shortName: 'Troer Max v3',
+    id: 'troer-max-v4-peak',
+    name: 'Synapsr Troer Max v4 (Peak)',
+    shortName: 'Troer Max v4',
     family: 'synapsr',
     architecture: 'PEFT LoRA · TranslateGemma 12B (588 Mo)',
-    globalChrf: 61.91,
-    bretonChrf: 65.68,
-    brFrChrf: 71.4,
-    frBrChrf: 63.2,
-    galloChrf: 41.4,
-    bleu: 40.95,
-    grammarPct: 99.16,
-    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-max-v3',
+    globalChrf: 63.73,
+    bretonChrf: 68.74,
+    brFrChrf: 72.4,
+    frBrChrf: 67.1,
+    galloChrf: 36.4,
+    grammarPct: 99.52,
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-max-v4',
   },
   {
-    id: 'troer-max-v3-fast',
-    name: 'Synapsr Troer Max v3 (Fast)',
-    shortName: 'Troer Max Fast',
+    id: 'troer-max-v4-fast',
+    name: 'Synapsr Troer Max v4 (Fast)',
+    shortName: 'Troer Max v4 Fast',
     family: 'synapsr',
     architecture: 'PEFT LoRA · TranslateGemma 12B (Fast)',
-    globalChrf: 60.09,
-    bretonChrf: 63.91,
-    brFrChrf: 71.4,
-    frBrChrf: 60.7,
-    galloChrf: 39.2,
-    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-max-v3',
+    globalChrf: 62.26,
+    bretonChrf: 66.93,
+    brFrChrf: 72.5,
+    frBrChrf: 64.4,
+    galloChrf: 36.9,
+    grammarPct: 98.73,
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-max-v4',
   },
   {
     id: 'opab-2026',
@@ -415,11 +415,25 @@ export const TROER_COMPARISON_SYSTEMS: readonly TroerComparisonSystem[] = [
     galloChrf: null,
   },
   {
+    id: 'troer-pro-v1',
+    name: 'Synapsr Troer Pro v1 (3B Apache-2.0)',
+    shortName: 'Troer Pro v1',
+    family: 'synapsr',
+    architecture: '3B T5 · 400 Mo · < 4 Go VRAM · Apache-2.0',
+    globalChrf: 49.3,
+    bretonChrf: 51.69,
+    brFrChrf: 46.1,
+    frBrChrf: 54.1,
+    galloChrf: 36.2,
+    grammarPct: 99.19,
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-pro-v1',
+  },
+  {
     id: 'troer-mini-v2',
     name: 'Synapsr Troer Mini v2 (484M MIT)',
     shortName: 'Troer Mini v2',
     family: 'synapsr',
-    architecture: 'M2M-100 484M · 975 Mo · 0,04 s · MIT',
+    architecture: 'M2M-100 484M · 975 Mo · 0,04 s GPU · MIT',
     globalChrf: 48.44,
     bretonChrf: 52.46,
     brFrChrf: 67.4,
@@ -482,18 +496,19 @@ export const TROER_COMPARISON_SYSTEMS: readonly TroerComparisonSystem[] = [
 
 export interface TroerTrackBenchmark {
   id: 'mutations' | 'terminology' | 'peurunvan' | 'oral' | 'gwenedeg' | 'gallo';
-  maxV3: number;
+  maxV4: number;
+  proV1: number | null;
   miniV2: number | null;
   highlight?: boolean;
 }
 
 export const TROER_TRACK_BENCHMARKS: readonly TroerTrackBenchmark[] = [
-  { id: 'mutations', maxV3: 81.52, miniV2: null, highlight: true },
-  { id: 'terminology', maxV3: 73.57, miniV2: null, highlight: true },
-  { id: 'peurunvan', maxV3: 71.66, miniV2: 66.07, highlight: true },
-  { id: 'oral', maxV3: 62.86, miniV2: 51.99, highlight: true },
-  { id: 'gwenedeg', maxV3: 42.54, miniV2: 33.04, highlight: true },
-  { id: 'gallo', maxV3: 41.38, miniV2: 26.52, highlight: true },
+  { id: 'mutations', maxV4: 78.11, proV1: 75.01, miniV2: null, highlight: true },
+  { id: 'terminology', maxV4: 76.53, proV1: 60.45, miniV2: null, highlight: true },
+  { id: 'peurunvan', maxV4: 76.5, proV1: 63.6, miniV2: 66.07, highlight: true },
+  { id: 'oral', maxV4: 58.31, proV1: null, miniV2: 51.99, highlight: true },
+  { id: 'gwenedeg', maxV4: 53.94, proV1: null, miniV2: 33.04, highlight: true },
+  { id: 'gallo', maxV4: 36.4, proV1: 36.2, miniV2: 26.52, highlight: true },
 ] as const;
 
 export function getTroerRankedSystems(

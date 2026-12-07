@@ -1,6 +1,6 @@
 # Komz
 
-> Komz is a free, 100% offline, open-source (Apache-2.0) Breton speech-to-text application and the flagship portal for the complete Synapsr open-weights Breton AI suite: **Komz STT v4** (Mini v4, Pro v4, Max v4), **Komz-TTS v1** (24 kHz Breton speech synthesis & 3 s cloning — Max v1 & Mini v1), and **Troer** (#1 Breton, Gwenedeg & Gallo ↔ French translation — Troer Max v3 & Troer Mini v2), built in Brest, Brittany by Synapsr and Lumy.
+> Komz is a free, 100% offline, open-source (Apache-2.0) Breton speech-to-text application and the flagship portal for the complete Synapsr open-weights Breton AI suite: **Komz STT v4** (Mini v4, Pro v4, Max v4), **Komz-TTS v1** (24 kHz Breton speech synthesis & 3 s cloning — Max v1 & Mini v1), and **Troer** (#1 Breton, Gwenedeg & Gallo ↔ French translation — Troer Max v4, Troer Pro v1 & Troer Mini v2, plus a free live public translator at `https://komz.bzh/fr/translate/`), built in Brest, Brittany by Synapsr and Lumy.
 
 ## 1. Speech-to-Text — Komz STT v4
 
@@ -21,14 +21,19 @@ Audited on *Komz Voice Breton Gold Suite v1* (60 sentences, unseen studio speake
 
 Audited on *BrezhBench v1* (48 items = 40 Breton + 8 Gallo, 6 tracks, 0% leakage):
 
-- **Troer Max v3** (`https://huggingface.co/Synapsr/troer-max-v3`, `v3.0.0`, 588 MB PEFT LoRA on `google/translategemma-12b-it`, 100% local, `gemma`): **#1 Global 61.91 chrF++** (40.95 BLEU, 99.16% grammar) — beats **Portail OPAB éd. 2026** (54.29, +7.62 pts) and **Google Translate** (50.09, +11.82 pts); **#1 Breton-only 65.68 chrF++** (+3.57 vs OPAB 62.11, +8.38 vs Google 57.30); **#1 BR → FR 71.4** (+16.6 vs OPAB, +25.7 vs Google) · **FR → BR 63.2**; **#1 on 5 of 6 tracks** (Mutations 81.52, Terminology 73.57, Peurunvan 71.66, Oral Radio/KLT 62.86, Gwenedeg 42.54) and **Gallo 41.38** (unsupported by OPAB, Google Translate, and DeepL).
-- **Troer Mini v2** (`https://huggingface.co/Synapsr/troer-mini-v2`, `v2.0.0`, M2M-100 484M full-parameter, **975 MB**, **0.04 s** CPU/mobile, **100% MIT**): **48.44 chrF++** global (30.28 BLEU, 95.95% grammar), **52.46** Breton 40, **67.4** BR → FR, **66.07** Peurunvan, **51.99** Oral KLT, **33.04** Gwenedeg, **26.52** Gallo.
+- **Troer Max v4** (`https://huggingface.co/Synapsr/troer-max-v4`, `v4.0.0`, 12B PEFT · 588 MB LoRA on `google/translategemma-12b-it`, 100% local, `gemma`): **#1 Overall 63.73 chrF++** (Peak · 99.52% fidelity; Fast 62.26 · 98.73%) — beats **Portail OPAB éd. 2026** (54.29, +9.4 pts) and **Google Translate** (50.09, +13.6 pts); **#1 Breton-only 68.74 chrF++** (+6.6 vs OPAB 62.11, +11.4 vs Google 57.30); **BR → FR 72.4** (72.5 Fast) · **FR → BR 67.1** (#1 ahead of OPAB 65.4); Peurunvan **76.5**, Mutations **78.11**, Terminology **76.53**, Oral **58.31**, Vannetais **53.94**, and **Gallo 36.4** (36.9 Fast, unsupported by OPAB, Google Translate, and DeepL).
+- **Troer Pro v1** (`https://huggingface.co/Synapsr/troer-pro-v1`, `v1.0.0`, 3B T5 standalone, **400 MB**, `< 4 GB VRAM`, **100% Apache-2.0**): **49.30 chrF++** global (99.19% fidelity), **51.69** Breton 40, **46.1** BR → FR, **54.1** FR → BR, **36.2** Gallo, **75.01** Mutations, **63.6** Peurunvan, **60.45** Terminology.
+- **Troer Mini v2** (`https://huggingface.co/Synapsr/troer-mini-v2`, `v2.0.0`, M2M-100 484M full-parameter, **975 MB**, CPU real-time / **0.04 s** GPU, **100% MIT**): **48.44 chrF++** global (30.28 BLEU, 95.95% fidelity), **52.46** Breton 40, **67.4** BR → FR, **45.7** FR → BR, **26.5** Gallo — **live now on `api.komz.bzh` (`POST /v1/translate`) and the public translator (`https://komz.bzh/fr/translate/`)**.
+- *(Archive)* **Troer Max v3** (`https://huggingface.co/Synapsr/troer-max-v3`, legacy): 61.91 global, 65.68 Breton, 71.7 BR → FR, 63.3 FR → BR, 37.3 Gallo, 98.5% fidelity.
 
 ## Canonical Pages
 
 - [Komz — Français](https://komz.bzh/fr/): Official French landing page, interactive app preview, Breton AI suite overview, direct downloads, and FAQ.
 - [Komz — Brezhoneg](https://komz.bzh/br/): Official Breton landing page (treuzskrivadur dre gomz e brezhoneg, 100 % ezlinenn ha tarzh digor).
 - [Komz — English](https://komz.bzh/en/): Official English landing page for offline Breton speech-to-text and the Synapsr Breton AI suite.
+- [Traducteur — Français](https://komz.bzh/fr/translate/): Free live Breton, Oral Breton, Vannetais (Gwenedeg), and Gallo translator powered by Troer (`POST /v1/public/translate`).
+- [Troer — Brezhoneg](https://komz.bzh/br/translate/): Free live Breton & Gallo translator in Breton.
+- [Translator — English](https://komz.bzh/en/translate/): Free live Breton & Gallo translator in English.
 - [Modèles — Français](https://komz.bzh/fr/models/): Complete 3-family catalog (Komz STT v4, Komz-TTS v1, Troer #1), audited benchmarks, and BrezhBench v1 comparison in French.
 - [Patromoù — Brezhoneg](https://komz.bzh/br/models/): Complete 3-family catalog, benchmarks, dialects, and BrezhBench v1 comparison in Breton.
 - [Models — English](https://komz.bzh/en/models/): Complete 3-family catalog, audited benchmarks, and BrezhBench v1 comparison in English.
@@ -40,11 +45,11 @@ Audited on *BrezhBench v1* (48 items = 40 Breton + 8 Gallo, 6 tracks, 0% leakage
 
 ## Komz Cloud API
 
-- **API Endpoint**: `https://api.komz.bzh/v1/audio/transcriptions` (OpenAI SDK compatible).
+- **API Endpoints**: `https://api.komz.bzh/v1/audio/transcriptions` (OpenAI SDK compatible) and `https://api.komz.bzh/v1/translate` (`troer-mini-v2` live in production; public trial at `/v1/public/translate`).
 - **Developer Console**: `https://console.komz.bzh`.
 - **Open Source & Non-Commercial (Free, €0)**: Free API key on request with generous fair-use quota (300 min/month, 60 req/h, 25 MB/file) for open-source projects, researchers, schools, community radios, and Breton non-profits.
-- **Commercial & Scalable (Custom)**: Managed high-availability GPU/CPU infrastructure (autoscaled GPU for Komz Max v4 + ultra-fast CPU for Komz Mini v4 and Komz Pro v4, plus dedicated hosting for Komz-TTS v1 and Troer), custom quotas, SLA, and sovereign deployment via `contact@synapsr.io`.
-- **Komz-TTS v1 & Troer**: Both **Komz-TTS v1** (Max & Mini) and **Troer** (Max v3 & Mini v2) are **already live as open weights on Hugging Face**; managed Cloud API `/v1/audio/speech` activation for Komz-TTS v1 is imminent.
+- **Commercial & Scalable (Custom)**: Managed high-availability GPU/CPU infrastructure (autoscaled GPU for Komz Max v4 + ultra-fast CPU for Komz Mini v4 and Komz Pro v4, plus dedicated hosting for Komz-TTS v1, Troer Pro v1, and Troer Max v4), custom quotas, SLA, and sovereign deployment via `contact@synapsr.io`.
+- **Komz-TTS v1 & Troer**: **Troer Mini v2** is **live in production on `api.komz.bzh`** (`POST /v1/translate`) and on `komz.bzh/fr/translate/`; **Komz-TTS v1** (Max & Mini), **Troer Pro v1** (3B Apache-2.0), and **Troer Max v4** (#1 BrezhBench v1) are **already live as open weights on Hugging Face**.
 
 ## Machine-Readable Catalogs & Extended Reference
 
@@ -60,5 +65,5 @@ Audited on *BrezhBench v1* (48 items = 40 Breton + 8 Gallo, 6 tracks, 0% leakage
 - [Linux Universal (.AppImage)](https://github.com/Synapsr/Komz/releases/latest/download/Komz-Linux-x64.AppImage): Direct portable Linux AppImage.
 - [Android on Google Play](https://play.google.com/store/apps/details?id=io.synapsr.komz): Official Komz Android app on Google Play.
 - [GitHub Repository](https://github.com/Synapsr/Komz): Full Apache-2.0 source code for mobile, desktop, CLI, and web apps.
-- [Synapsr on Hugging Face](https://huggingface.co/Synapsr): All published open weights — Komz STT v4 (`komz-mini-v4`, `komz-pro-v4`, `komz-max-v4`), Komz-TTS v1 (`komz-tts-max-v1`, `komz-tts-mini-v1`), and Troer (`troer-max-v3`, `troer-mini-v2`).
+- [Synapsr on Hugging Face](https://huggingface.co/Synapsr): All published open weights — Komz STT v4 (`komz-mini-v4`, `komz-pro-v4`, `komz-max-v4`), Komz-TTS v1 (`komz-tts-max-v1`, `komz-tts-mini-v1`), and Troer (`troer-max-v4`, `troer-pro-v1`, `troer-mini-v2`, archive `troer-max-v3`).
 - [Official Komz STT Hugging Face Collection](https://huggingface.co/collections/Synapsr/komz-breton-speech-to-text-6b12d00fc342c49b1d325f03): Curated collection for Komz STT v4 and archived v1/v2/v3 releases.

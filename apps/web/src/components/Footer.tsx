@@ -61,13 +61,14 @@ export function Footer({
 
   const homeHref = getLocalizedPath(locale, 'home');
   const downloadHref = getLocalizedPath(locale, 'home', '#download');
+  const translateHref = getLocalizedPath(locale, 'translate');
   const modelsHref = getLocalizedPath(locale, 'models');
   const cloudHref = getLocalizedPath(locale, 'cloud');
   const aboutHref = getLocalizedPath(locale, 'about');
   const faqHref = getLocalizedPath(locale, 'home', '#faq');
 
-  // Compact footer on /about and /cloud (eliminates double CTA on /about & B2C mismatch under /cloud form)
-  const isCompact = route === 'about' || route === 'cloud';
+  // Compact footer on /about, /cloud, and /translate
+  const isCompact = route === 'about' || route === 'cloud' || route === 'translate';
 
   const footerLinksBar = (darkText: boolean) => (
     <div
@@ -92,6 +93,13 @@ export function Footer({
             darkText ? 'text-[var(--text-secondary)]' : 'text-white/85'
           }`}
         >
+          <a
+            href={translateHref}
+            onClick={handleInternalClick(translateHref)}
+            className={`transition-colors ${darkText ? 'hover:text-[var(--text-primary)]' : 'hover:text-white'}`}
+          >
+            {t(locale, 'footer.linkTranslate')}
+          </a>
           <a
             href={modelsHref}
             onClick={handleInternalClick(modelsHref)}

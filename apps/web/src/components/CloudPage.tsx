@@ -2,8 +2,9 @@ import { useId, useState, type FormEvent, type MouseEvent } from 'react';
 import {
   CATALOG_METRICS,
   LINEUP_SPECS,
-  TROER_MAX_V3,
+  TROER_MAX_V4,
   TROER_MINI_V2,
+  TROER_PRO_V1,
   TTS_MAX_V1,
   TTS_MINI_V1,
 } from '../data/modelsData';
@@ -42,7 +43,9 @@ type CloudModelChoice =
   | 'komz-mini-v4'
   | 'komz-pro-v4'
   | 'komz-tts-v1'
-  | 'troer-v3';
+  | 'troer-mini-v2'
+  | 'troer-pro-v1'
+  | 'troer-max-v4';
 type SubmitState = 'idle' | 'submitting' | 'success' | 'error' | 'fallback';
 
 const CODE_TAB_IDS: readonly CodeTabId[] = ['curl', 'python', 'javascript'] as const;
@@ -468,16 +471,26 @@ export function CloudPage({
       ],
     },
     {
-      id: 'troer-max-v3 · troer-mini-v2',
+      id: 'troer-mini-v2 · /v1/translate',
+      name: t(locale, 'cloud.models.troerMini.name'),
+      role: t(locale, 'cloud.models.troerMini.tag'),
+      metric: t(locale, 'cloud.models.troerMini.m1'),
+      status: t(locale, 'cloud.models.statusAvailable'),
+      isLive: true,
+      endpoint: 'POST /v1/translate · troer-mini-v2',
+      hfLinks: [{ label: TROER_MINI_V2.name, href: TROER_MINI_V2.huggingface_url }],
+    },
+    {
+      id: 'troer-max-v4 · troer-pro-v1',
       name: t(locale, 'cloud.models.troer.name'),
       role: t(locale, 'cloud.models.troer.tag'),
       metric: t(locale, 'cloud.models.troer.m1'),
       status: t(locale, 'cloud.models.statusOpenWeights'),
       isLive: false,
-      endpoint: 'troer-max-v3 · troer-mini-v2',
+      endpoint: 'troer-max-v4 · troer-pro-v1',
       hfLinks: [
-        { label: TROER_MAX_V3.name, href: TROER_MAX_V3.huggingface_url },
-        { label: TROER_MINI_V2.name, href: TROER_MINI_V2.huggingface_url },
+        { label: TROER_MAX_V4.name, href: TROER_MAX_V4.huggingface_url },
+        { label: TROER_PRO_V1.name, href: TROER_PRO_V1.huggingface_url },
       ],
     },
   ];
@@ -493,7 +506,9 @@ export function CloudPage({
     { id: 'komz-mini-v4', label: LINEUP_SPECS.mini.name },
     { id: 'komz-pro-v4', label: LINEUP_SPECS.pro.name },
     { id: 'komz-tts-v1', label: t(locale, 'cloud.form.modelTts') },
-    { id: 'troer-v3', label: t(locale, 'cloud.form.modelTroer') },
+    { id: 'troer-mini-v2', label: t(locale, 'cloud.form.modelTroerMini') },
+    { id: 'troer-pro-v1', label: t(locale, 'cloud.form.modelTroerPro') },
+    { id: 'troer-max-v4', label: t(locale, 'cloud.form.modelTroerMax') },
   ];
 
   return (

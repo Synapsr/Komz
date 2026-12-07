@@ -246,16 +246,29 @@ describe('routing and ModelsPage', () => {
     fireEvent.click(troerRelay!);
 
     expect(container.querySelector('[data-pillar-stage="troer"]')).not.toBeNull();
+    expect(container.querySelector('[data-public-translator]')).not.toBeNull();
+    expect(container.querySelector('[data-translator-fullscreen]')?.getAttribute('href')).toBe(
+      '/fr/translate/'
+    );
     expect(container.querySelector('[data-active-pillar="troer"]')).not.toBeNull();
     expect(container.querySelector('[data-troer-comparison-module]')).not.toBeNull();
     expect(container.querySelector('[data-tech-details="troer"]')).not.toBeNull();
 
+    // 3 Troer model cards (Mini v2, Pro v1, Max v4)
+    const troerCardIds = Array.from(container.querySelectorAll('[data-model-card]')).map((el) =>
+      el.getAttribute('data-model-card')
+    );
+    expect(troerCardIds).toEqual(['troer-mini', 'troer-pro', 'troer-max']);
+
     const troerText = container.textContent ?? '';
-    expect(troerText).toContain('Troer Max v3');
-    expect(troerText).toContain('61,91');
-    expect(troerText).toContain('65,68');
-    expect(troerText).toContain('99,16 %');
-    expect(troerText).toContain('41,38');
+    expect(troerText).toContain('Troer Max v4');
+    expect(troerText).toContain('63,73');
+    expect(troerText).toContain('68,74');
+    expect(troerText).toContain('99,52 %');
+    expect(troerText).toContain('Troer Pro v1');
+    expect(troerText).toContain('49,30');
+    expect(troerText).toContain('75,01');
+    expect(troerText).toContain('Apache-2.0');
     expect(troerText).toContain('Troer Mini v2');
     expect(troerText).toContain('48,44');
     expect(troerText).toContain('0,04 s');
@@ -263,13 +276,16 @@ describe('routing and ModelsPage', () => {
     expect(troerText).toContain('Google Translate');
     expect(troerText).toContain('Google MADLAD-400 3B');
     expect(troerText).toContain('DeepL / Meta NLLB-200');
+    expect(troerText).toContain('Troer Max v3');
     expect(troerText).not.toContain('Bientôt disponible');
 
     const troerHrefs = Array.from(container.querySelectorAll('a')).map((a) =>
       a.getAttribute('href')
     );
-    expect(troerHrefs).toContain('https://huggingface.co/Synapsr/troer-max-v3');
+    expect(troerHrefs).toContain('https://huggingface.co/Synapsr/troer-max-v4');
+    expect(troerHrefs).toContain('https://huggingface.co/Synapsr/troer-pro-v1');
     expect(troerHrefs).toContain('https://huggingface.co/Synapsr/troer-mini-v2');
+    expect(troerHrefs).toContain('https://huggingface.co/Synapsr/troer-max-v3');
   });
 
   it('auto-selects the matching pillar from URL hashes (#stt, #tts, #troer)', async () => {
@@ -320,8 +336,10 @@ describe('routing and ModelsPage', () => {
 
     // Switch to Troer pillar in EN
     fireEvent.click(container.querySelector('[data-pillar-tab="troer"]')!);
-    expect(container.textContent).toContain('Troer Max v3');
-    expect(container.textContent).toContain('61.91');
+    expect(container.textContent).toContain('Troer Max v4');
+    expect(container.textContent).toContain('Troer Pro v1');
+    expect(container.textContent).toContain('63.73');
+    expect(container.textContent).toContain('49.30');
   });
 
   it('switches / and /models cleanly to Breton (BR) via crawlable FR · BR · EN links and updates <html lang>', async () => {
@@ -501,57 +519,67 @@ describe('routing and ModelsPage', () => {
     }
   });
 
-  it('renders proportional BrezhBench v1 Troer horizontal bars across 3 filters with neutral Unsupported badges and 6 tracks in details', () => {
+  it('renders proportional BrezhBench v1 Troer horizontal bars across 3 filters with neutral Unsupported badges, 6 tracks, and legacy Troer Max v3 archive in details', () => {
     window.history.replaceState(null, '', '/fr/models/#troer');
     const { container, getByRole } = render(<App />);
 
     const troerModule = container.querySelector('[data-troer-comparison-module]');
     expect(troerModule).not.toBeNull();
 
-    // Default tab: Global Breton + Gallo shows all 9 systems with proportional widths on 0-100 scale
+    // Default tab: Global Breton + Gallo shows all 10 systems with proportional widths on 0-100 scale
     const globalBars = Array.from(troerModule?.querySelectorAll('[data-troer-bar]') ?? []);
-    expect(globalBars).toHaveLength(9);
-    expect(globalBars[0].getAttribute('data-troer-bar')).toBe('troer-max-v3-peak');
-    expect(globalBars[0].getAttribute('data-bar-pct')).toBe('61.9');
-    expect(globalBars[1].getAttribute('data-troer-bar')).toBe('troer-max-v3-fast');
+    expect(globalBars).toHaveLength(10);
+    expect(globalBars[0].getAttribute('data-troer-bar')).toBe('troer-max-v4-peak');
+    expect(globalBars[0].getAttribute('data-bar-pct')).toBe('63.7');
+    expect(globalBars[1].getAttribute('data-troer-bar')).toBe('troer-max-v4-fast');
     expect(globalBars[2].getAttribute('data-troer-bar')).toBe('opab-2026');
     expect(globalBars[3].getAttribute('data-troer-bar')).toBe('google-translate');
-    expect(globalBars[4].getAttribute('data-troer-bar')).toBe('troer-mini-v2');
+    expect(globalBars[4].getAttribute('data-troer-bar')).toBe('troer-pro-v1');
+    expect(globalBars[5].getAttribute('data-troer-bar')).toBe('troer-mini-v2');
     expect(troerModule?.querySelector('[data-unsupported-badge]')).not.toBeNull();
 
-    // Inspector defaults to Troer Max v3 Peak with HF repo link
+    // Inspector defaults to Troer Max v4 Peak with HF repo link
     const inspector = troerModule?.querySelector('[data-troer-inspector]');
-    expect(inspector?.textContent).toContain('Synapsr Troer Max v3 (Peak)');
-    expect(inspector?.textContent).toContain('61,91');
+    expect(inspector?.textContent).toContain('Synapsr Troer Max v4 (Peak)');
+    expect(inspector?.textContent).toContain('63,73');
+    expect(inspector?.textContent).toContain('68,74');
     expect(inspector?.querySelector('a')?.getAttribute('href')).toBe(
-      'https://huggingface.co/Synapsr/troer-max-v3'
+      'https://huggingface.co/Synapsr/troer-max-v4'
     );
 
     // Switch to Breton -> Français tab
     fireEvent.click(getByRole('tab', { name: 'Breton → Français' }));
-    expect(troerModule?.textContent).toContain('71,4');
+    expect(troerModule?.textContent).toContain('72,4');
+    expect(troerModule?.textContent).toContain('72,5');
 
     // Switch to Gallo tab
     fireEvent.click(getByRole('tab', { name: 'Gallo' }));
     const galloBars = Array.from(troerModule?.querySelectorAll('[data-troer-bar]') ?? []).map(
       (el) => el.getAttribute('data-troer-bar')
     );
-    expect(galloBars.slice(0, 3)).toEqual([
-      'troer-max-v3-peak',
-      'troer-max-v3-fast',
+    expect(galloBars.slice(0, 4)).toEqual([
+      'troer-max-v4-fast',
+      'troer-max-v4-peak',
+      'troer-pro-v1',
       'troer-mini-v2',
     ]);
     expect(troerModule?.querySelectorAll('[data-unsupported-badge]').length).toBeGreaterThanOrEqual(4);
 
-    // 6 BrezhBench tracks preserved inside researcher accordion
+    // 6 BrezhBench tracks + Troer Max v3 archive preserved inside researcher accordion
     const details = container.querySelector('[data-tech-details="troer"]');
     expect(details?.querySelector('[data-troer-tracks]')).not.toBeNull();
-    expect(details?.textContent).toContain('81,52');
-    expect(details?.textContent).toContain('73,57');
-    expect(details?.textContent).toContain('71,66');
-    expect(details?.textContent).toContain('62,86');
-    expect(details?.textContent).toContain('42,54');
-    expect(details?.textContent).toContain('41,38');
+    expect(details?.textContent).toContain('78,11');
+    expect(details?.textContent).toContain('76,53');
+    expect(details?.textContent).toContain('76,50');
+    expect(details?.textContent).toContain('58,31');
+    expect(details?.textContent).toContain('53,94');
+    expect(details?.textContent).toContain('36,40');
+    expect(details?.textContent).toContain('75,01');
+
+    const archives = details?.querySelector('[data-troer-archives]');
+    expect(archives).not.toBeNull();
+    expect(archives?.textContent).toContain('Troer Max v3');
+    expect(archives?.textContent).toContain('61,91');
   });
 
   it('contains zero legacy non-Komz model names and zero private local paths across apps/web/src', () => {

@@ -8,9 +8,9 @@ import {
   PlayIcon,
   ReplayIcon,
   SpeakerWaveIcon,
-  SwapIcon,
   TranslateIcon,
 } from './Icons';
+import { PublicTranslator } from './PublicTranslator';
 
 export type ModelPillar = 'stt' | 'tts' | 'troer';
 
@@ -137,66 +137,6 @@ export const TTS_DEMO_CLIPS: readonly TtsDemoClip[] = [
     ],
   },
 ] as const;
-
-interface TroerSample {
-  id: 'breton' | 'gwenedeg' | 'gallo';
-  chipLabel: string;
-  shortCode: string;
-  sourceChunks: readonly { text: string; highlight?: boolean }[];
-  frenchChunks: readonly { text: string; highlight?: boolean }[];
-}
-
-const TROER_SAMPLES: readonly TroerSample[] = [
-  {
-    id: 'breton',
-    chipLabel: 'Breton',
-    shortCode: 'BR',
-    sourceChunks: [
-      { text: 'Deuit e-barzh', highlight: true },
-      { text: 'da evañ' },
-      { text: 'ur banne kafe tomm', highlight: true },
-      { text: 'e Bro-Gerne.' },
-    ],
-    frenchChunks: [
-      { text: 'Entrez donc', highlight: true },
-      { text: 'boire' },
-      { text: 'un bon café chaud', highlight: true },
-      { text: 'en Cornouaille.' },
-    ],
-  },
-  {
-    id: 'gwenedeg',
-    chipLabel: 'Gwenedeg',
-    shortCode: 'GW',
-    sourceChunks: [
-      { text: 'Demat deoh,', highlight: true },
-      { text: 'penaos emañ' },
-      { text: 'an amzer e Gwened', highlight: true },
-      { text: 'hirio ?' },
-    ],
-    frenchChunks: [
-      { text: 'Bonjour à vous,', highlight: true },
-      { text: 'comment est' },
-      { text: 'le temps à Vannes', highlight: true },
-      { text: "aujourd'hui ?" },
-    ],
-  },
-  {
-    id: 'gallo',
-    chipLabel: 'Gallo',
-    shortCode: 'GAL',
-    sourceChunks: [
-      { text: 'Boune journée tertous,', highlight: true },
-      { text: "il fait biau temps d'amès" },
-      { text: 'en Haute-Bertègne.', highlight: true },
-    ],
-    frenchChunks: [
-      { text: 'Bonne journée à tous,', highlight: true },
-      { text: 'il fait beau maintenant' },
-      { text: 'en Haute-Bretagne.', highlight: true },
-    ],
-  },
-];
 
 function formatSeconds(sec: number): string {
   const safe = Math.max(0, Math.floor(sec));
@@ -732,194 +672,17 @@ function TtsNarrativeStage({
   );
 }
 
-/* ── SCENE 3: Traduire (Troer v3 / Mini v2) ── */
-function TroerNarrativeStage({
+/* ── SCENE 3: Traduire — Real Live Public Translator (Troer Mini v2 / Pro v1 / Max v4) ── */
+function TroerLiveStage({
   locale,
-  reducedMotion,
+  onNavigate,
 }: {
   locale: Locale;
-  reducedMotion: boolean;
+  onNavigate?: (target: string) => void;
 }) {
-  const [sampleId, setSampleId] = useState<TroerSample['id']>('breton');
-  const [reversed, setReversed] = useState(false);
-  // phase 1: source highlights (0-500ms), phase 2: center pulse (500-900ms), phase 3: translation chunks appear (900-1600ms)
-  const [phase, setPhase] = useState<1 | 2 | 3>(reducedMotion ? 3 : 1);
-  const [visibleChunks, setVisibleChunks] = useState<number>(reducedMotion ? 10 : 0);
-  const [runId, setRunId] = useState(0);
-
-  const sample = TROER_SAMPLES.find((s) => s.id === sampleId) ?? TROER_SAMPLES[0];
-  const leftChunks = reversed ? sample.frenchChunks : sample.sourceChunks;
-  const rightChunks = reversed ? sample.sourceChunks : sample.frenchChunks;
-  const leftLabel = reversed ? t(locale, 'models.stage.troer.outputFrench') : sample.chipLabel;
-  const rightLabel = reversed ? sample.chipLabel : t(locale, 'models.stage.troer.outputFrench');
-
-  useEffect(() => {
-    if (reducedMotion) {
-      setPhase(3);
-      setVisibleChunks(rightChunks.length);
-      return;
-    }
-
-    setPhase(1);
-    setVisibleChunks(0);
-
-    const t1 = window.setTimeout(() => setPhase(2), 500);
-    const t2 = window.setTimeout(() => {
-      setPhase(3);
-      setVisibleChunks(1);
-    }, 900);
-
-    const chunkTimers: number[] = [];
-    for (let i = 1; i < rightChunks.length; i += 1) {
-      chunkTimers.push(
-        window.setTimeout(() => setVisibleChunks(i + 1), 900 + i * 210)
-      );
-    }
-
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      for (const id of chunkTimers) window.clearTimeout(id);
-    };
-  }, [sampleId, reversed, runId, reducedMotion, rightChunks.length]);
-
-  const handleSelectSample = (id: TroerSample['id']) => {
-    setSampleId(id);
-    setRunId((n) => n + 1);
-  };
-
-  const handleSwap = () => {
-    setReversed((r) => !r);
-    setRunId((n) => n + 1);
-  };
-
   return (
-    <div
-      data-pillar-stage="troer"
-      className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-md)] sm:p-7"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
-        <div
-          role="group"
-          aria-label={t(locale, 'models.stage.troer.sourceAria')}
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          {TROER_SAMPLES.map((item) => {
-            const selected = item.id === sample.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                data-troer-dialect={item.id}
-                aria-pressed={selected}
-                onClick={() => handleSelectSample(item.id)}
-                className={`cursor-pointer rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors ${
-                  selected
-                    ? 'bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[var(--shadow-sm)]'
-                    : 'bg-[var(--surface-variant)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {item.chipLabel}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleSwap}
-            data-troer-swap=""
-            aria-label={t(locale, 'models.stage.troer.swap')}
-            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full bg-[var(--surface-variant)] px-3 py-1 text-[12px] font-semibold text-[var(--text-primary)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--surface-pressed)]"
-          >
-            <SwapIcon className="h-3.5 w-3.5 text-[var(--signature)]" />
-            <span>
-              {reversed ? `FR ↔ ${sample.shortCode}` : `${sample.shortCode} ↔ FR`}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setRunId((n) => n + 1)}
-            data-stage-replay="troer"
-            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full bg-[var(--surface-variant)] px-3 py-1 text-[12px] font-semibold text-[var(--text-primary)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--surface-pressed)]"
-          >
-            <ReplayIcon className="h-3.5 w-3.5" />
-            <span>{t(locale, 'models.stage.troer.replay')}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2-column split: [ Source ] --( -> 0,04 s )--> [ Target ] */}
-      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1fr_auto_1fr] lg:items-center">
-        <div className="flex min-h-[124px] flex-col justify-between rounded-[20px] border border-[var(--border)] bg-[var(--bg)] p-4">
-          <span className="text-[11.5px] font-semibold text-[var(--text-secondary)]">
-            {leftLabel}
-          </span>
-          <p
-            data-troer-source=""
-            className="mt-2.5 text-[15.5px] leading-[1.58] font-medium text-[var(--text-primary)] sm:text-[16.5px]"
-          >
-            {leftChunks.map((chunk, idx) => (
-              <span
-                key={idx}
-                className={`inline-block rounded-[6px] px-0.5 transition-colors duration-300 ${
-                  chunk.highlight && phase >= 1
-                    ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]'
-                    : ''
-                }`}
-              >
-                {chunk.text}
-                {idx < leftChunks.length - 1 ? '\u00A0' : ''}
-              </span>
-            ))}
-          </p>
-        </div>
-
-        {/* Center pulse bridge */}
-        <div className="flex flex-row items-center justify-center gap-1.5 lg:flex-col">
-          <span
-            className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 font-mono text-[11.5px] font-semibold transition-all duration-300 ${
-              phase === 2
-                ? 'scale-105 bg-[var(--signature)] text-[var(--text-on-signature)] shadow-[0_0_16px_rgba(17,138,128,0.45)]'
-                : 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]'
-            }`}
-          >
-            <ArrowRightIcon className="h-3.5 w-3.5 rotate-90 lg:rotate-0" />
-            <span>{t(locale, 'models.stage.troer.speedLabel')}</span>
-          </span>
-        </div>
-
-        <div className="flex min-h-[124px] flex-col justify-between rounded-[20px] border border-[var(--border)] bg-[var(--bg)] p-4">
-          <span className="text-[11.5px] font-semibold text-[var(--signature)]">
-            {rightLabel} · Troer v3
-          </span>
-          <p
-            data-troer-target=""
-            className="mt-2.5 text-[15.5px] leading-[1.58] font-medium text-[var(--text-primary)] sm:text-[16.5px]"
-          >
-            {rightChunks.map((chunk, idx) => {
-              const visible = idx < visibleChunks;
-              return (
-                <span
-                  key={idx}
-                  className={`inline-block rounded-[6px] px-0.5 transition-all duration-200 ease-out ${
-                    visible ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'
-                  } ${
-                    chunk.highlight && visible
-                      ? 'bg-[#edeafd] text-[#3f31a8] dark:bg-[#231e47] dark:text-[#c4b5fd]'
-                      : ''
-                  }`}
-                >
-                  {chunk.text}
-                  {idx < rightChunks.length - 1 ? '\u00A0' : ''}
-                </span>
-              );
-            })}
-          </p>
-        </div>
-      </div>
+    <div data-pillar-stage="troer">
+      <PublicTranslator locale={locale} compact onNavigate={onNavigate} />
     </div>
   );
 }
@@ -927,13 +690,14 @@ function TroerNarrativeStage({
 export interface ModelsPillarStageProps {
   locale: Locale;
   activePillar: ModelPillar;
+  onNavigate?: (target: string) => void;
 }
 
 /**
  * Single active interactive narrative demonstration stage mounted directly below
  * the /models Hero (above the fold on desktop and mobile).
  */
-export function ModelsPillarStage({ locale, activePillar }: ModelsPillarStageProps) {
+export function ModelsPillarStage({ locale, activePillar, onNavigate }: ModelsPillarStageProps) {
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -944,7 +708,7 @@ export function ModelsPillarStage({ locale, activePillar }: ModelsPillarStagePro
     return <TtsNarrativeStage locale={locale} reducedMotion={reducedMotion} />;
   }
   if (activePillar === 'troer') {
-    return <TroerNarrativeStage locale={locale} reducedMotion={reducedMotion} />;
+    return <TroerLiveStage locale={locale} onNavigate={onNavigate} />;
   }
   return <SttNarrativeStage locale={locale} reducedMotion={reducedMotion} />;
 }

@@ -62,17 +62,19 @@ export function SiteHeader({
     setLocale(next);
   };
 
+  const isTranslate = route === 'translate';
   const isModels = route === 'models';
   const isCloud = route === 'cloud';
   const isAbout = route === 'about';
   const homeHref = getLocalizedPath(locale, 'home');
   const downloadHref = getLocalizedPath(locale, 'home', '#download');
+  const translateHref = getLocalizedPath(locale, 'translate');
   const modelsHref = getLocalizedPath(locale, 'models');
   const cloudHref = getLocalizedPath(locale, 'cloud');
   const aboutHref = getLocalizedPath(locale, 'about');
 
   const navItems: ReadonlyArray<{
-    id: 'download' | 'models' | 'cloud' | 'about';
+    id: 'download' | 'translate' | 'models' | 'cloud' | 'about';
     href: string;
     label: string;
     shortLabel: string;
@@ -84,6 +86,13 @@ export function SiteHeader({
       label: t(locale, 'nav.download'),
       shortLabel: t(locale, 'nav.download'),
       active: false,
+    },
+    {
+      id: 'translate',
+      href: translateHref,
+      label: t(locale, 'nav.translate'),
+      shortLabel: t(locale, 'nav.translateShort'),
+      active: isTranslate,
     },
     {
       id: 'models',
@@ -206,11 +215,11 @@ export function SiteHeader({
         </nav>
       </div>
 
-      {/* Mobile (< 768px) 1-tap compact navigation bar — all 4 links including /about reachable in 1 tap */}
+      {/* Mobile (< 768px) 1-tap compact navigation bar — all links fit cleanly at 390px */}
       <nav
         aria-label={t(locale, 'nav.floatingLabel')}
         data-mobile-nav=""
-        className="mt-3 flex items-center justify-center gap-1.5 overflow-x-auto pb-0.5 md:hidden"
+        className="mt-3 flex flex-wrap items-center justify-center gap-1 pb-0.5 sm:gap-1.5 md:hidden"
       >
         {navItems.map((item) => (
           <a
@@ -219,7 +228,7 @@ export function SiteHeader({
             onClick={handleLinkClick(item.href)}
             aria-current={item.active ? 'page' : undefined}
             data-mobile-nav-link={item.id}
-            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition-colors sm:px-3 sm:text-[12px] ${
               item.active
                 ? 'bg-white text-[#0A0A0B] font-semibold shadow-xs'
                 : 'border border-white/20 bg-black/18 text-white/95 backdrop-blur-md hover:bg-white/18'

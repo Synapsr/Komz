@@ -1,8 +1,8 @@
 # Komz — Complete Factual Reference (FR / EN / BR)
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 Website: https://komz.bzh (compatibility mirror: https://komz.synapsr.io)
-License: Apache-2.0 (Komz apps & Komz-TTS Max v1), CC-BY-4.0 (Komz-TTS Mini v1), MIT (Troer Mini v2), Gemma (Troer Max v3)
+License: Apache-2.0 (Komz apps, Komz-TTS Max v1 & Troer Pro v1), CC-BY-4.0 (Komz-TTS Mini v1), MIT (Troer Mini v2), Gemma (Troer Max v4)
 Creators: Synapsr (https://synapsr.io) & Lumy (https://lumy.bzh), Brest, Brittany, France
 GitHub: https://github.com/Synapsr/Komz
 Hugging Face Organization: https://huggingface.co/Synapsr
@@ -13,13 +13,13 @@ Hugging Face STT Collection: https://huggingface.co/collections/Synapsr/komz-bre
 ## 1. What is Komz & the Synapsr Breton AI Suite? (EN / FR / BR)
 
 **English:**
-Komz is a free, 100% offline, open-source (Apache-2.0) Breton speech-to-text application and the flagship portal for the complete Synapsr open-weights Breton AI suite created in Brest, Brittany by Synapsr and Lumy: **Komz STT v4** (Mini v4, Pro v4, Max v4 — speech-to-text), **Komz-TTS v1** (Max v1 & Mini v1 — 24 kHz Breton text-to-speech with 3 s zero-shot voice cloning), and **Troer** (Troer Max v3 & Troer Mini v2 — #1 Breton, Gwenedeg & Gallo ↔ French neural translation across all benchmarks).
+Komz is a free, 100% offline, open-source (Apache-2.0) Breton speech-to-text application and the flagship portal for the complete Synapsr open-weights Breton AI suite created in Brest, Brittany by Synapsr and Lumy: **Komz STT v4** (Mini v4, Pro v4, Max v4 — speech-to-text), **Komz-TTS v1** (Max v1 & Mini v1 — 24 kHz Breton text-to-speech with 3 s zero-shot voice cloning), and **Troer** (Troer Max v4, Troer Pro v1 & Troer Mini v2 — #1 Breton, Gwenedeg & Gallo ↔ French neural translation across all benchmarks, with a live public translator at `https://komz.bzh/en/translate/`).
 
 **Français :**
-Komz est une application gratuite, 100 % hors ligne et open source (licence Apache-2.0) de transcription vocale en breton, et le portail de toute la suite IA bretonne open-weights créée à Brest par Synapsr et Lumy : **Komz STT v4** (Mini v4, Pro v4, Max v4 — reconnaissance vocale), **Komz-TTS v1** (Max v1 & Mini v1 — synthèse vocale bretonne 24 kHz & clonage vocal 3 s) et **Troer** (Troer Max v3 & Troer Mini v2 — traduction neuronale breton, gwenedeg & gallo ↔ français N° 1 sur tous les benchmarks).
+Komz est une application gratuite, 100 % hors ligne et open source (licence Apache-2.0) de transcription vocale en breton, et le portail de toute la suite IA bretonne open-weights créée à Brest par Synapsr et Lumy : **Komz STT v4** (Mini v4, Pro v4, Max v4 — reconnaissance vocale), **Komz-TTS v1** (Max v1 & Mini v1 — synthèse vocale bretonne 24 kHz & clonage vocal 3 s) et **Troer** (Troer Max v4, Troer Pro v1 & Troer Mini v2 — traduction neuronale breton, gwenedeg & gallo ↔ français N° 1 sur tous les benchmarks, avec traducteur public en direct sur `https://komz.bzh/fr/translate/`).
 
 **Brezhoneg :**
-Un arload digoust, 100 % ezlinenn ha tarzh digor (aotre Apache-2.0) evit an treuzskrivadur dre gomz e brezhoneg eo Komz, ha porched holl heuliad IA brezhonek open-weights krouet e Brest gant Synapsr ha Lumy : **Komz STT v4** (Mini v4, Pro v4, Max v4 — anavezout mouezh), **Komz-TTS v1** (Max v1 & Mini v1 — kevanaozadur mouezh 24 kHz ha klonañ 3 s) ha **Troer** (Troer Max v3 & Troer Mini v2 — troidigezh brezhoneg, gwenedeg ha gallaoueg ↔ galleg N° 1 war an holl vuzulioù).
+Un arload digoust, 100 % ezlinenn ha tarzh digor (aotre Apache-2.0) evit an treuzskrivadur dre gomz e brezhoneg eo Komz, ha porched holl heuliad IA brezhonek open-weights krouet e Brest gant Synapsr ha Lumy : **Komz STT v4** (Mini v4, Pro v4, Max v4 — anavezout mouezh), **Komz-TTS v1** (Max v1 & Mini v1 — kevanaozadur mouezh 24 kHz ha klonañ 3 s) ha **Troer** (Troer Max v4, Troer Pro v1 & Troer Mini v2 — troidigezh brezhoneg, gwenedeg ha gallaoueg ↔ galleg N° 1 war an holl vuzulioù, gant un troer foran war-eeun war `https://komz.bzh/br/translate/`).
 
 ---
 
@@ -111,23 +111,27 @@ Audited on *BrezhBench v1* (48 items = 40 Breton + 8 Gallo, 6 tracks, 0% leakage
 
 | System | Global (48) | Breton (40) | BR → FR | FR → BR | Gallo (8) | Hugging Face / Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Synapsr Troer Max v3 (Peak)** | **61.91** | **65.68** | **71.4** | **63.2** | **41.4** | https://huggingface.co/Synapsr/troer-max-v3 (40.95 BLEU, 99.16% grammar, 588 MB PEFT LoRA on `google/translategemma-12b-it`, `gemma`) |
-| **Synapsr Troer Max v3 (Fast)** | **60.09** | **63.91** | **71.4** | **60.7** | **39.2** | https://huggingface.co/Synapsr/troer-max-v3 |
-| Portail OPAB (éd. 2026) | 54.29 | 62.11 | 54.8 | 65.4 | — | External public portal (+7.62 pts behind Troer Max v3 globally; +3.57 pts on Breton) |
-| Google Translate | 50.09 | 57.30 | 45.7 | 62.4 | — | External Cloud NMT (+11.82 pts behind Troer Max v3 globally; +8.38 pts on Breton) |
-| **Synapsr Troer Mini v2 (484M MIT)** | **48.44** | **52.46** | **67.4** | **45.7** | **26.5** | https://huggingface.co/Synapsr/troer-mini-v2 (30.28 BLEU, 95.95% grammar, M2M-100 484M, 975 MB, 0.04 s CPU/mobile, 100% MIT) |
+| **Synapsr Troer Max v4 (Peak)** | **63.73** | **68.74** | **72.4** | **67.1** | **36.4** | https://huggingface.co/Synapsr/troer-max-v4 (99.52% fidelity, 12B PEFT · 588 MB LoRA, `gemma`, #1 overall: +9.4 pts vs OPAB, +13.6 pts vs Google) |
+| **Synapsr Troer Max v4 (Fast)** | **62.26** | **66.93** | **72.5** | **64.4** | **36.9** | https://huggingface.co/Synapsr/troer-max-v4 (98.73% fidelity, Fast mode) |
+| Portail OPAB (éd. 2026) | 54.29 | 62.11 | 54.8 | 65.4 | — | External public portal (+9.44 pts behind Troer Max v4 globally; +6.63 pts on Breton) |
+| Google Translate | 50.09 | 57.30 | 45.7 | 62.4 | — | External Cloud NMT (+13.64 pts behind Troer Max v4 globally; +11.44 pts on Breton) |
+| **Synapsr Troer Pro v1 (3B Apache-2.0)** | **49.30** | **51.69** | **46.1** | **54.1** | **36.2** | https://huggingface.co/Synapsr/troer-pro-v1 (99.19% fidelity, 3B T5, 400 MB, standalone `< 4 GB VRAM`, 100% Apache-2.0) |
+| **Synapsr Troer Mini v2 (484M MIT)** | **48.44** | **52.46** | **67.4** | **45.7** | **26.5** | https://huggingface.co/Synapsr/troer-mini-v2 (30.28 BLEU, 95.95% fidelity, M2M-100 484M, 975 MB, real-time CPU / 0.04 s GPU, 100% MIT, live on `api.komz.bzh`) |
 | lgrobol M2M-100 418M | 30.08 | 31.61 | 69.6 | — | — | BR → FR only |
 | Google MADLAD-400 3B | 26.73 | 26.65 | 29.7 | 25.2 | — | Multilingual T5 3B |
 | Apertium | 12.63 | 14.71 | 39.6 | — | — | Rule-based BR → FR |
 | DeepL / Meta NLLB-200 | 0% (Unsupported) | 0% | — | — | — | Neither Breton nor Gallo supported |
 
 ### BrezhBench v1 — 6 Audited Tracks
-- **Mutations & Syntax**: Troer Max v3 **81.52** (#1)
-- **Terminology & Toponyms**: Troer Max v3 **73.57**
-- **Peurunvan**: Troer Max v3 **71.66** (#1) · Troer Mini v2 **66.07**
-- **Oral Radio / KLT**: Troer Max v3 **62.86** (#1, +17.7 pts vs OPAB & Google) · Troer Mini v2 **51.99**
-- **Vannetais (Gwenedeg)**: Troer Max v3 **42.54** (#1) · Troer Mini v2 **33.04**
-- **Gallo (Upper Brittany)**: Troer Max v3 **41.38** (#1, unsupported by OPAB, Google Translate & DeepL) · Troer Mini v2 **26.52**
+- **Mutations & Syntax**: Troer Max v4 **78.11** · Troer Pro v1 **75.01**
+- **Terminology & Toponyms**: Troer Max v4 **76.53** · Troer Pro v1 **60.45**
+- **Peurunvan**: Troer Max v4 **76.5** · Troer Mini v2 **66.07** · Troer Pro v1 **63.6**
+- **Oral Radio / KLT**: Troer Max v4 **58.31** · Troer Mini v2 **51.99**
+- **Vannetais (Gwenedeg)**: Troer Max v4 **53.94** · Troer Mini v2 **33.04**
+- **Gallo (Upper Brittany)**: Troer Max v4 **36.4** (Fast **36.9**) · Troer Pro v1 **36.2** · Troer Mini v2 **26.52** (unsupported by OPAB, Google Translate & DeepL)
+
+### Archived Troer Generation
+- **Troer Max v3** (`https://huggingface.co/Synapsr/troer-max-v3`, legacy 12B PEFT): 61.91 global, 65.68 Breton, 71.7 BR → FR, 63.3 FR → BR, 37.3 Gallo, 98.5% fidelity.
 
 ---
 
@@ -199,7 +203,8 @@ Komz also provides a managed, OpenAI SDK-compatible speech API for developers, r
 - https://komz.bzh/br/cloud/
 - https://komz.bzh/en/cloud/
 
-- **Base URL**: `https://api.komz.bzh/v1` (`POST /v1/audio/transcriptions`)
+- **Base URL**: `https://api.komz.bzh/v1` (`POST /v1/audio/transcriptions`, `POST /v1/translate`, public demo `POST /v1/public/translate`)
+- **Public Live Translator**: https://komz.bzh/fr/translate/ · https://komz.bzh/br/translate/ · https://komz.bzh/en/translate/
 - **Developer Console**: `https://console.komz.bzh`
 - **Access & Pricing**:
   - **Open Source & Non-Commercial — Free (€0)**: Free API key on request with generous fair-use quota (300 minutes / 5 hours of audio per month, 60 requests/hour, 25 MB/file, no credit card) for open-source projects, researchers, schools, community radios, and Breton non-profits.
@@ -208,5 +213,6 @@ Komz also provides a managed, OpenAI SDK-compatible speech API for developers, r
   - `komz-max-v4`: Live on API — GPU 66.2× RT (FP16), #1 on Selaou Gold (14.48% WER) and Common Voice 22 (4.91% WER).
   - `komz-mini-v4`: Live on API — CPU 125.5× RT, #1 overall on 6-dialect Public Gold (44.48% WER), 0 hallucination loops.
   - `komz-pro-v4`: Live on API — Dedicated Breton + French Parakeet-TDT (BPE-2048), #1 non-Whisper on Selaou Gold (18.15% WER / 9.47% CER INT8), 610.2× RT GPU / 49.0× RT CPU, 0 hallucination loops.
+  - `troer-mini-v2`: Live on API (`POST /v1/translate` & public translator `POST /v1/public/translate`) — 484M M2M-100 MIT, real-time CPU / 0.04 s GPU, 48.44 chrF++ global, 67.4 BR → FR.
   - **Komz-TTS Max v1 & Mini v1 (Open weights live on Hugging Face · Cloud API `/v1/audio/speech` activation imminent)**: `https://huggingface.co/Synapsr/komz-tts-max-v1` (86.3/100 composite, 24 kHz, 3 s FR→BR cloning, 5 KLTG dialects, Apache-2.0) and `https://huggingface.co/Synapsr/komz-tts-mini-v1` (100M / 418 MB, 2.15× CPU RT, 96× GPU RT, CC-BY-4.0).
-  - **Troer Max v3 & Mini v2 (Open weights live on Hugging Face · #1 BrezhBench v1)**: `https://huggingface.co/Synapsr/troer-max-v3` (#1 Global 61.91 chrF++, #1 Breton 65.68, Gallo 41.38) and `https://huggingface.co/Synapsr/troer-mini-v2` (484M MIT, 0.04 s CPU/mobile, 48.44 chrF++).
+  - **Troer Max v4 & Pro v1 (Open weights live on Hugging Face · #1 BrezhBench v1)**: `https://huggingface.co/Synapsr/troer-max-v4` (#1 Global 63.73 chrF++, #1 Breton 68.74, 99.52% fidelity, Gallo 36.4) and `https://huggingface.co/Synapsr/troer-pro-v1` (3B T5, 400 MB, `< 4 GB VRAM`, 100% Apache-2.0, 49.30 chrF++, Mutations 75.01).

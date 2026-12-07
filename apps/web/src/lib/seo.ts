@@ -2,8 +2,9 @@ import {
   HUGGINGFACE_COLLECTION_URL,
   HUGGINGFACE_ORG_URL,
   MODELS_CATALOG,
-  TROER_MAX_V3,
+  TROER_MAX_V4,
   TROER_MINI_V2,
+  TROER_PRO_V1,
   TTS_MAX_V1,
   TTS_MINI_V1,
 } from '../data/modelsData';
@@ -233,7 +234,8 @@ function buildModelsJsonLd(
           maxV4?.name ?? 'Komz Max v4',
           TTS_MAX_V1.name,
           TTS_MINI_V1.name,
-          TROER_MAX_V3.name,
+          TROER_MAX_V4.name,
+          TROER_PRO_V1.name,
           TROER_MINI_V2.name,
           'Breton speech recognition (ASR)',
           'Breton text-to-speech (TTS)',
@@ -256,7 +258,8 @@ function buildModelsJsonLd(
           ...(maxV4?.huggingface_url ? [maxV4.huggingface_url] : []),
           TTS_MAX_V1.huggingface_url,
           TTS_MINI_V1.huggingface_url,
-          TROER_MAX_V3.huggingface_url,
+          TROER_MAX_V4.huggingface_url,
+          TROER_PRO_V1.huggingface_url,
           TROER_MINI_V2.huggingface_url,
         ],
         author: { '@id': `${SITE_ORIGIN}/#organization` },
@@ -265,7 +268,7 @@ function buildModelsJsonLd(
         '@type': 'Dataset',
         '@id': `${canonicalUrl}#benchmarks`,
         name: 'Synapsr Breton AI Benchmarks Catalog (Komz STT v4, Komz-TTS v1, Troer BrezhBench v1)',
-        description: `Verified benchmarks for Komz STT v4 — Komz Mini v4 (${miniV4?.size_mb_int8 ?? 177.8} MB INT8, ${miniV4?.speed_cpu_sherpa_x ?? 125.5}x CPU RT, 18.26% Selaou Gold WER / 9.84% CER, 44.48% Public Gold WER #1 overall, 18.47% WER / 7.79% CER CV22, 0 hallucination loops), Komz Pro v4 (${proV4?.size_mb_int8 ?? 922.7} MB INT8, ${proV4?.speed_cpu_sherpa_x ?? 49.0}x CPU RT, ${proV4?.speed_gpu_bf16_x ?? 610.2}x GPU RT, 18.15% Selaou Gold WER / 9.47% CER #1 non-Whisper), and Komz Max v4 (${maxV4?.size_mb_int8 ?? 819.1} MB INT8, 14.48% Selaou Gold WER, 4.91% CV22 WER); Komz-TTS v1 — Komz-TTS Max v1 (86.3/100 composite, 10.29% WER / 3.85% CER x-vector, SECS 0.826, 24 kHz, 5 KLTG dialects, Apache-2.0) and Komz-TTS Mini v1 (100M / 418 MB, 2.15x CPU RT, 96x GPU RT, 81.8/100 composite, CC-BY-4.0); and Troer translation on BrezhBench v1 — Troer Max v3 (#1 Global 61.91 chrF++, #1 Breton 65.68, #1 BR->FR 71.4, Gallo 41.38, beating Portail OPAB 2026 and Google Translate) and Troer Mini v2 (484M MIT, 48.44 chrF++, 0.04 s CPU).`,
+        description: `Verified benchmarks for Komz STT v4 — Komz Mini v4 (${miniV4?.size_mb_int8 ?? 177.8} MB INT8, ${miniV4?.speed_cpu_sherpa_x ?? 125.5}x CPU RT, 18.26% Selaou Gold WER / 9.84% CER, 44.48% Public Gold WER #1 overall, 18.47% WER / 7.79% CER CV22, 0 hallucination loops), Komz Pro v4 (${proV4?.size_mb_int8 ?? 922.7} MB INT8, ${proV4?.speed_cpu_sherpa_x ?? 49.0}x CPU RT, ${proV4?.speed_gpu_bf16_x ?? 610.2}x GPU RT, 18.15% Selaou Gold WER / 9.47% CER #1 non-Whisper), and Komz Max v4 (${maxV4?.size_mb_int8 ?? 819.1} MB INT8, 14.48% Selaou Gold WER, 4.91% CV22 WER); Komz-TTS v1 — Komz-TTS Max v1 (86.3/100 composite, 10.29% WER / 3.85% CER x-vector, SECS 0.826, 24 kHz, 5 KLTG dialects, Apache-2.0) and Komz-TTS Mini v1 (100M / 418 MB, 2.15x CPU RT, 96x GPU RT, 81.8/100 composite, CC-BY-4.0); and Troer translation on BrezhBench v1 — Troer Max v4 (#1 Global 63.73 chrF++, #1 Breton 68.74, BR->FR 72.4, FR->BR 67.1, Gallo 36.4, 99.52% fidelity, beating Portail OPAB 2026 by +9.4 pts and Google Translate by +13.6 pts), Troer Pro v1 (3B T5, 400 MB, 100% Apache-2.0, 49.30 chrF++, Mutations 75.01, < 4 GB VRAM), and Troer Mini v2 (484M MIT, 48.44 chrF++, live on api.komz.bzh).`,
         url: canonicalUrl,
         inLanguage: ['br', 'fr', 'en'],
         license: 'https://www.apache.org/licenses/LICENSE-2.0',
@@ -415,32 +418,100 @@ function buildAboutJsonLd(
   };
 }
 
+function buildTranslateJsonLd(
+  locale: Locale,
+  canonicalUrl: string,
+  title: string,
+  description: string
+) {
+  const homeUrl = `${SITE_ORIGIN}${getLocalizedPath(locale, 'home')}`;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      buildWebsiteNode(),
+      buildOrganizationNode(),
+      {
+        '@type': 'WebPage',
+        '@id': `${canonicalUrl}#webpage`,
+        url: canonicalUrl,
+        name: title,
+        description,
+        inLanguage: locale,
+        isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+        breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+      },
+      {
+        '@type': 'WebApplication',
+        '@id': `${canonicalUrl}#translator`,
+        name: 'Troer — Komz Public Breton & Gallo Translator',
+        description,
+        url: canonicalUrl,
+        applicationCategory: 'UtilitiesApplication',
+        operatingSystem: 'Web',
+        isAccessibleForFree: true,
+        inLanguage: ['fr', 'br', 'en'],
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'EUR',
+        },
+        author: { '@id': `${SITE_ORIGIN}/#organization` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${canonicalUrl}#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: t(locale, 'seo.breadcrumbHome'),
+            item: homeUrl,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: t(locale, 'seo.breadcrumbTranslate'),
+            item: canonicalUrl,
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export function getPageSeo(locale: Locale, route: AppRoute): PageSeo {
   const canonicalUrl = `${SITE_ORIGIN}${getLocalizedPath(locale, route)}`;
   const title =
-    route === 'models'
-      ? t(locale, 'models.meta.title')
-      : route === 'cloud'
-        ? t(locale, 'cloud.meta.title')
-        : route === 'about'
-          ? t(locale, 'aboutPage.meta.title')
-          : t(locale, 'meta.title');
+    route === 'translate'
+      ? t(locale, 'translate.meta.title')
+      : route === 'models'
+        ? t(locale, 'models.meta.title')
+        : route === 'cloud'
+          ? t(locale, 'cloud.meta.title')
+          : route === 'about'
+            ? t(locale, 'aboutPage.meta.title')
+            : t(locale, 'meta.title');
   const description =
-    route === 'models'
-      ? t(locale, 'models.meta.description')
-      : route === 'cloud'
-        ? t(locale, 'cloud.meta.description')
-        : route === 'about'
-          ? t(locale, 'aboutPage.meta.description')
-          : t(locale, 'meta.description');
+    route === 'translate'
+      ? t(locale, 'translate.meta.description')
+      : route === 'models'
+        ? t(locale, 'models.meta.description')
+        : route === 'cloud'
+          ? t(locale, 'cloud.meta.description')
+          : route === 'about'
+            ? t(locale, 'aboutPage.meta.description')
+            : t(locale, 'meta.description');
   const ogImageAlt =
-    route === 'models'
-      ? t(locale, 'seo.ogImageAlt.models')
-      : route === 'cloud'
-        ? t(locale, 'seo.ogImageAlt.cloud')
-        : route === 'about'
-          ? t(locale, 'seo.ogImageAlt.about')
-          : t(locale, 'seo.ogImageAlt.home');
+    route === 'translate'
+      ? t(locale, 'seo.ogImageAlt.translate')
+      : route === 'models'
+        ? t(locale, 'seo.ogImageAlt.models')
+        : route === 'cloud'
+          ? t(locale, 'seo.ogImageAlt.cloud')
+          : route === 'about'
+            ? t(locale, 'seo.ogImageAlt.about')
+            : t(locale, 'seo.ogImageAlt.home');
 
   const alternates: HreflangAlternate[] = [
     ...SUPPORTED_LOCALES.map((code) => ({
@@ -459,13 +530,15 @@ export function getPageSeo(locale: Locale, route: AppRoute): PageSeo {
   );
 
   const jsonLd =
-    route === 'models'
-      ? buildModelsJsonLd(locale, canonicalUrl, title, description)
-      : route === 'cloud'
-        ? buildCloudJsonLd(locale, canonicalUrl, title, description)
-        : route === 'about'
-          ? buildAboutJsonLd(locale, canonicalUrl, title, description)
-          : buildHomeJsonLd(locale, canonicalUrl, description);
+    route === 'translate'
+      ? buildTranslateJsonLd(locale, canonicalUrl, title, description)
+      : route === 'models'
+        ? buildModelsJsonLd(locale, canonicalUrl, title, description)
+        : route === 'cloud'
+          ? buildCloudJsonLd(locale, canonicalUrl, title, description)
+          : route === 'about'
+            ? buildAboutJsonLd(locale, canonicalUrl, title, description)
+            : buildHomeJsonLd(locale, canonicalUrl, description);
 
   return {
     locale,

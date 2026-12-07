@@ -26,6 +26,11 @@ const PAGES = [
   { outFile: 'fr/about/index.html', locale: 'fr', route: 'about', expectedCopy: 'Des passionnés de tech' },
   { outFile: 'br/about/index.html', locale: 'br', route: 'about', expectedCopy: 'Tud tomm ouzh an deknologiezh' },
   { outFile: 'en/about/index.html', locale: 'en', route: 'about', expectedCopy: 'Tech builders who' },
+  { outFile: 'translate/index.html', locale: 'fr', route: 'translate', expectedCopy: 'Troer Mini v2' },
+  { outFile: 'traduire/index.html', locale: 'fr', route: 'translate', expectedCopy: 'Troer Mini v2' },
+  { outFile: 'fr/translate/index.html', locale: 'fr', route: 'translate', expectedCopy: 'Essayez Troer en direct' },
+  { outFile: 'br/translate/index.html', locale: 'br', route: 'translate', expectedCopy: 'Esaeit Troer war-eeun' },
+  { outFile: 'en/translate/index.html', locale: 'en', route: 'translate', expectedCopy: 'Try Troer live' },
 ];
 
 const SEO_HEAD_PATTERN = /<!--seo-head-start-->[\s\S]*?<!--seo-head-end-->/;

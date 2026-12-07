@@ -115,12 +115,42 @@
   </url>
   <url>
     <loc>https://komz.bzh/en/about/</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="fr" href="https://komz.bzh/fr/about/" />
     <xhtml:link rel="alternate" hreflang="br" href="https://komz.bzh/br/about/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://komz.bzh/en/about/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.bzh/fr/about/" />
+  </url>
+  <url>
+    <loc>https://komz.bzh/fr/translate/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.bzh/fr/translate/" />
+    <xhtml:link rel="alternate" hreflang="br" href="https://komz.bzh/br/translate/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://komz.bzh/en/translate/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.bzh/fr/translate/" />
+  </url>
+  <url>
+    <loc>https://komz.bzh/br/translate/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.bzh/fr/translate/" />
+    <xhtml:link rel="alternate" hreflang="br" href="https://komz.bzh/br/translate/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://komz.bzh/en/translate/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.bzh/fr/translate/" />
+  </url>
+  <url>
+    <loc>https://komz.bzh/en/translate/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://komz.bzh/fr/translate/" />
+    <xhtml:link rel="alternate" hreflang="br" href="https://komz.bzh/br/translate/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://komz.bzh/en/translate/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://komz.bzh/fr/translate/" />
   </url>
 </urlset>

@@ -13,25 +13,26 @@ Hugging Face STT Collection: https://huggingface.co/collections/Synapsr/komz-bre
 ## 1. What is Komz & the Synapsr Breton AI Suite? (EN / FR / BR)
 
 **English:**
-Komz is a free, 100% offline, open-source (Apache-2.0) Breton speech-to-text application and the flagship portal for the complete Synapsr open-weights Breton AI suite created in Brest, Brittany by Synapsr and Lumy: **Komz STT v4** (Mini v4, Pro v4, Max v4 — speech-to-text), **Komz-TTS v1** (Max v1 & Mini v1 — 24 kHz Breton text-to-speech with 3 s zero-shot voice cloning), and **Troer** (Troer Max v4, Troer Pro v1 & Troer Mini v2 — #1 Breton, Gwenedeg & Gallo ↔ French neural translation across all benchmarks, with a live public translator at `https://komz.bzh/en/translate/`).
+Komz is a free, 100% offline, open-source (Apache-2.0) Breton speech-to-text application and the flagship portal for the complete Synapsr open-weights Breton AI suite created in Brest, Brittany by Synapsr and Lumy: **Komz STT v4** (Mini v4, Pro v4, Max v5 — speech-to-text), **Komz-TTS v1** (Max v1 & Mini v1 — 24 kHz Breton text-to-speech with 3 s zero-shot voice cloning), and **Troer** (Troer Max v4, Troer Pro v1 & Troer Mini v2 — #1 Breton, Gwenedeg & Gallo ↔ French neural translation across all benchmarks, with a live public translator at `https://komz.bzh/en/translate/`).
 
 **Français :**
-Komz est une application gratuite, 100 % hors ligne et open source (licence Apache-2.0) de transcription vocale en breton, et le portail de toute la suite IA bretonne open-weights créée à Brest par Synapsr et Lumy : **Komz STT v4** (Mini v4, Pro v4, Max v4 — reconnaissance vocale), **Komz-TTS v1** (Max v1 & Mini v1 — synthèse vocale bretonne 24 kHz & clonage vocal 3 s) et **Troer** (Troer Max v4, Troer Pro v1 & Troer Mini v2 — traduction neuronale breton, gwenedeg & gallo ↔ français N° 1 sur tous les benchmarks, avec traducteur public en direct sur `https://komz.bzh/fr/translate/`).
+Komz est une application gratuite, 100 % hors ligne et open source (licence Apache-2.0) de transcription vocale en breton, et le portail de toute la suite IA bretonne open-weights créée à Brest par Synapsr et Lumy : **Komz STT v4** (Mini v4, Pro v4, Max v5 — reconnaissance vocale), **Komz-TTS v1** (Max v1 & Mini v1 — synthèse vocale bretonne 24 kHz & clonage vocal 3 s) et **Troer** (Troer Max v4, Troer Pro v1 & Troer Mini v2 — traduction neuronale breton, gwenedeg & gallo ↔ français N° 1 sur tous les benchmarks, avec traducteur public en direct sur `https://komz.bzh/fr/translate/`).
 
 **Brezhoneg :**
-Un arload digoust, 100 % ezlinenn ha tarzh digor (aotre Apache-2.0) evit an treuzskrivadur dre gomz e brezhoneg eo Komz, ha porched holl heuliad IA brezhonek open-weights krouet e Brest gant Synapsr ha Lumy : **Komz STT v4** (Mini v4, Pro v4, Max v4 — anavezout mouezh), **Komz-TTS v1** (Max v1 & Mini v1 — kevanaozadur mouezh 24 kHz ha klonañ 3 s) ha **Troer** (Troer Max v4, Troer Pro v1 & Troer Mini v2 — troidigezh brezhoneg, gwenedeg ha gallaoueg ↔ galleg N° 1 war an holl vuzulioù, gant un troer foran war-eeun war `https://komz.bzh/br/translate/`).
+Un arload digoust, 100 % ezlinenn ha tarzh digor (aotre Apache-2.0) evit an treuzskrivadur dre gomz e brezhoneg eo Komz, ha porched holl heuliad IA brezhonek open-weights krouet e Brest gant Synapsr ha Lumy : **Komz STT v4** (Mini v4, Pro v4, Max v5 — anavezout mouezh), **Komz-TTS v1** (Max v1 & Mini v1 — kevanaozadur mouezh 24 kHz ha klonañ 3 s) ha **Troer** (Troer Max v4, Troer Pro v1 & Troer Mini v2 — troidigezh brezhoneg, gwenedeg ha gallaoueg ↔ galleg N° 1 war an holl vuzulioù, gant un troer foran war-eeun war `https://komz.bzh/br/translate/`).
 
 ---
 
 ## 2. Verified Breton ASR Models & Benchmarks (Source: models-catalog.json)
 
-All benchmark figures below come directly from https://komz.bzh/models-catalog.json (updated 2026-12-06). Lower WER/CER is better; higher × RT (real-time factor) is faster.
+All benchmark figures below come directly from https://komz.bzh/models-catalog.json (updated 2026-12-08). Lower WER/CER is better; higher × RT (real-time factor) is faster. Komz Max v5 figures come from its model card (beam=5; Public Gold and Common Voice 22 on the same 600-clip and 1,000-clip subsets as the other models, where the card publishes no CER).
 
 | Model | Status | Architecture | Params | Disk Size | CPU Speed | GPU Speed | Selaou Gold WER | Public Gold WER (Dialects) | Common Voice 22 (WER / CER) | Radio FR WER | Hallucination Loops | Hugging Face |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Komz Mini v4** (Recommended) | Available | NVIDIA FastConformer Hybrid (CTC + RNN-T, BPE 1,024) | 115M | 177.8 MB (INT8) | **125.5× RT** (4 cores) | **1,377× RT** (BF16) | 18.26% / 9.84% CER INT8 (18.03% / 9.57% BF16) | **44.48% (#1 overall, -7.73 pts vs Whisper)** | 18.47% / 7.79% INT8 (18.51% / 7.82% BF16) | 10.33% | 0 loops (VAD PASS) | https://huggingface.co/Synapsr/komz-mini-v4 |
+| **Komz Mini v4** (Recommended) | Available | NVIDIA FastConformer Hybrid (CTC + RNN-T, BPE 1,024) | 115M | 177.8 MB (INT8) | **125.5× RT** (4 cores) | **1,377× RT** (BF16) | 18.26% / 9.84% CER INT8 (18.03% / 9.57% BF16) | **44.48% (-7.73 pts vs Whisper)** | 18.47% / 7.79% INT8 (18.51% / 7.82% BF16) | 10.33% | 0 loops (VAD PASS) | https://huggingface.co/Synapsr/komz-mini-v4 |
 | **Komz Pro v4** (#1 non-Whisper) | Available | NVIDIA Parakeet-TDT (BPE 2,048 Breton + FR) | 627M | 922.7 MB (INT8) | **49.0× RT** (4 cores) | **610.2× RT** (BF16) | **18.15% / 9.47% CER INT8** (17.82% / 9.22% BF16) | 46.25% INT8 (CER 24.36%) · **45.49% / 23.79% CER BF16 (best CER)** | 20.25% / 8.50% INT8 (19.67% / 8.13% BF16) | 10.71% | 0 loops (VAD PASS) | https://huggingface.co/Synapsr/komz-pro-v4 |
-| **Komz Max v4** (#1 Server Accuracy) | Available | Whisper Large-v3-Turbo (CTranslate2 / faster-whisper) | 809M | 819.1 MB (INT8) / 1.62 GB (FP16) | Server / GPU | 66.2× RT (FP16) · 50.2× RT (INT8) | **14.48% INT8 (CER 7.65%)** / 14.46% FP16 | 45.53% INT8 (CER 24.08%, -6.68 pts vs Whisper) | **4.91% / 1.10% INT8 (-12.23 pts vs Whisper)** | 26.77% | Silence/Music VAD PASS | https://huggingface.co/Synapsr/komz-max-v4 |
+| **Komz Max v5** (#1 Server Accuracy) | Available | Whisper Large-v3-Turbo (CTranslate2 / faster-whisper, MIT) | 809M | 819.1 MB (INT8) / 1.62 GB (FP16) | Server / GPU | 65.8× RT (FP16) · 72.2× RT (INT8) | **14.42% INT8 (CER 7.72%)** / 14.11% FP16 (CER 7.54%) | **39.44% INT8 (#1 overall, -12.77 pts vs Whisper)** / 39.15% FP16 | 6.30% INT8 / 6.58% FP16 (-10.84 pts vs Whisper) | 11.47% INT8 / 11.28% FP16 | 0 loops (Selaou-Expert-Clean & Gwenedeg) · 10 s silence without VAD PASS | https://huggingface.co/Synapsr/komz-max-v5 |
+| Komz Max v4 | Legacy (superseded by Max v5) | Whisper Large-v3-Turbo (CTranslate2 / faster-whisper) | 809M | 819.1 MB (INT8) / 1.62 GB (FP16) | Server / GPU | 66.2× RT (FP16) · 50.2× RT (INT8) | 14.48% INT8 (CER 7.65%) / 14.46% FP16 | 45.53% INT8 (CER 24.08%, -6.68 pts vs Whisper) | 4.91% / 1.10% INT8 (-12.23 pts vs Whisper) | 26.77% | Silence/Music VAD PASS | https://huggingface.co/Synapsr/komz-max-v4 |
 | bretagne-whisper-ct2 (External Baseline) | Reference | Whisper Large-v3-Turbo (CTranslate2) | 809M | 1,620 MB (FP16) | 2.6× RT (8 cores) | 54.9× RT | 15.10% | 52.21% | 17.14% / 11.79% | — | Autoregressive baseline | https://huggingface.co/LumyAgency/bretagne-whisper-ct2 |
 
 ### Comparison vs. All Public Breton ASR Models (Selaou Gold, n = 410 real radio utterances)
@@ -40,7 +41,7 @@ Evaluated unmodified on the exact same Selaou Gold human-verified radio benchmar
 
 | Model | Hugging Face Repo | Architecture | Params | Disk Size | CPU Speed | GPU Speed | Selaou Gold WER | Selaou Gold CER |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Komz Max v4** | Synapsr/komz-max-v4 | Whisper Large-v3-Turbo (CT2 INT8 / FP16) | 809M | **819.1 MB** (1.62 GB FP16) | — | **66.2× RT** FP16 (50.2× INT8) | **14.48%** (14.46% FP16) | **7.65%** (7.69% FP16) |
+| **Komz Max v5** | Synapsr/komz-max-v5 | Whisper Large-v3-Turbo (CT2 INT8 / FP16) | 809M | **819.1 MB** (1.62 GB FP16) | — | **65.8× RT** FP16 (72.2× INT8) | **14.42%** (14.11% FP16) | **7.72%** (7.54% FP16) |
 | Bretagne Whisper | LumyAgency/bretagne-whisper-ct2 | Whisper Large-v3-Turbo | 809M | 1,620 MB | 2.6× RT | 54.9× RT | 15.10% | 8.51% |
 | **Komz Pro v4** | Synapsr/komz-pro-v4 | Parakeet-TDT INT8 (BPE-2048) | 627M | 922.7 MB | **49.0× RT** | **610.2× RT** | **18.15%** (17.82% BF16) | **9.47%** (9.22% BF16) |
 | **Komz Mini v4** | Synapsr/komz-mini-v4 | FastConformer Hybrid INT8 | 115M | **177.8 MB** | **125.5× RT** | **1,376.5× RT** | **18.26%** (18.03% BF16) | **9.84%** (9.57% BF16) |
@@ -49,14 +50,14 @@ Evaluated unmodified on the exact same Selaou Gold human-verified radio benchmar
 | W2V-BERT 2.0 BR | gweltou/w2v-bert-2.0-br | W2V-BERT 2.0 CTC | 600M | 1,200 MB | — | 152.2× RT | 50.28% | 22.39% |
 | Wav2Vec2 XLS-R BR | gweltou/wav2vec2-xls-r-300m-br | Wav2Vec2 XLS-R CTC | 300M | 600 MB | — | 551.4× RT | 54.15% | 23.13% |
 
-Pareto frontier (Size vs. Selaou Gold WER): Vosk Breton (88 MB, 31.35%) → **Komz Mini v4 (177.8 MB, 18.26%)** → **Komz Max v4 (819.1 MB, 14.48%)**. `bretagne-whisper-ct2` (1,620 MB, 15.10%) is strictly dominated by **Komz Max v4** (2× lighter AND more accurate).
+Pareto frontier (Size vs. Selaou Gold WER): Vosk Breton (88 MB, 31.35%) → **Komz Mini v4 (177.8 MB, 18.26%)** → **Komz Max v5 (819.1 MB, 14.42%)**. `bretagne-whisper-ct2` (1,620 MB, 15.10%) is strictly dominated by **Komz Max v5** (2× lighter AND more accurate).
 
 ### Headline Comparisons (Komz vs bretagne-whisper-ct2 baseline)
 - **Komz Mini v4 (mobile & CPU flagship, https://huggingface.co/Synapsr/komz-mini-v4)**:
   - **9× lighter**: 177.8 MB INT8 (lossless QInt8 MatMul-only per-channel) vs 1,620 MB FP16.
   - **48× faster on CPU**: 125.5× real-time on 4 CPU cores vs 2.6× real-time on 8 CPU cores (+45% vs Mini v3).
   - **25× faster on GPU**: 1,376.5× real-time (NeMo BF16) vs 54.9× real-time.
-  - **#1 overall on Public Gold 6-dialect benchmark (n = 600)**: **44.48% WER / 24.49% CER** INT8 (**-7.73 WER pts** vs Whisper 52.21%, even beating Komz Max v4 45.53% in 9× less space).
+  - **Public Gold 6-dialect benchmark (n = 600)**: **44.48% WER / 24.49% CER** INT8 (**-7.73 WER pts** vs Whisper 52.21%, ahead of the archived Komz Max v4 45.53% in 9× less space).
   - **First mobile Breton model under 10% CER on Selaou Gold (n = 410)**: **18.26% WER / 9.84% CER** INT8 (18.03% / 9.57% BF16).
   - **Common Voice 22 Test (n = 1,000)**: **18.47% WER / 7.79% CER** INT8 (-4.05 pts WER vs Mini v3, **-4.00 pts CER** vs Whisper 11.79%).
   - **0 hallucination loops** & **100% PASS** on silence & music with Silero VAD.
@@ -70,22 +71,26 @@ Pareto frontier (Size vs. Selaou Gold WER): Vosk Breton (88 MB, 31.35%) → **Ko
   - **Common Voice 22 Test (n = 1,000)**: **20.25% WER / 8.50% CER** INT8 (**-15.72 pts** vs Pro v3 35.97%; **19.67% WER / 8.13% CER** BF16).
   - **Bilingual Breton + French**: **10.71% WER** (`4.83%` CER) on French radio speech.
   - **0 hallucination loops** & **100% PASS** on silence & music with Silero VAD.
-- **Komz Max v4 (server accuracy flagship, https://huggingface.co/Synapsr/komz-max-v4)**:
-  - **Beats `bretagne-whisper-ct2` on 100% of all 3 core benchmarks** (0% test leakage verified):
-    - **Selaou Gold (n = 410)**: **14.48% WER / 7.65% CER** INT8 (14.46% FP16) vs 15.10% / 8.51%.
-    - **Public Gold Dialects (n = 600)**: **45.53% WER / 24.08% CER** (-6.68 WER pts vs 52.21% / 29.79%).
-    - **Common Voice 22 (n = 1,000)**: **4.91% WER / 1.10% CER** (-12.23 WER pts vs 17.14% / 11.79% — 3.5× fewer errors).
-  - **2× lighter & faster on GPU**: 819.1 MB INT8 vs 1,620 MB FP16, and 66.2× RT GPU FP16 vs 54.9× RT.
+- **Komz Max v5 (server accuracy flagship, https://huggingface.co/Synapsr/komz-max-v5)** — fine-tuned from Komz Max v4, same size, MIT:
+  - **Beats `bretagne-whisper-ct2` on all 3 core benchmarks** (0/0 speaker, episode, audio and text leakage verified; beam=5):
+    - **Selaou Gold (n = 410)**: **14.42% WER / 7.72% CER** INT8 (**14.11% / 7.54%** FP16) vs 15.10% / 8.51%.
+    - **Public Gold Dialects (n = 600, same subset as v4)**: **39.44% WER** INT8 (39.15% FP16) vs 52.21% — #1 overall. Full 2,725-clip set: 37.48% WER / 20.23% CER INT8 (37.40% / 20.09% FP16).
+    - **Common Voice 22 (n = 1,000, same subset as v4)**: **6.30% WER** INT8 (6.58% FP16) vs 17.14%. Full 2,865-clip set: 4.75% WER / 1.19% CER (INT8, beam=1).
+  - **Gwenedeg / Vannetais (blind, 559 clips)**: **12.50% WER / 4.42% CER** FP16 with `initial_prompt="Gwenedeg"` (12.62% / 4.50% INT8; 13.28% / 4.64% FP16 without prompt) vs 32.77% / 12.17% for Komz Max v4.
+  - **Bilingual Breton + French**: **11.28% WER / 5.32% CER** FP16 on blind French radio (11.47% / 5.29% INT8) vs 26.77% for Komz Max v4.
+  - **2× lighter & faster on GPU**: 819.1 MB INT8 vs 1,620 MB FP16; 65.8× RT GPU FP16 and 72.2× RT INT8 (RTX 5080, beam=5) vs 54.9× RT.
+  - **0 repetition loops** on Selaou-Expert-Clean and Gwenedeg (FP16 & INT8), and an empty transcript on 10 s of raw silence without VAD.
 
-### Archived v1 / v2 / v3 Models
+### Archived Models (v1 / v2 / v3 and Komz Max v4)
+- **Komz Max v4** (809M, 819.1 MB INT8 / 1.62 GB FP16, 66.2× RT GPU FP16 / 50.2× INT8, 14.48% INT8 / 14.46% FP16 Selaou Gold, 45.53% / 24.08% Public Gold, 4.91% / 1.10% CV22, 26.77% Radio FR — trained on 301.9 h, superseded by Komz Max v5, self-distillation super-teacher for Mini v4 and Pro v4): https://huggingface.co/Synapsr/komz-max-v4
 - **Komz Mini v3** (115M, 136.5 MB INT8, 86.3× RT CPU, 19.02% INT8 / 18.76% BF16 Selaou Gold, 46.00% Public Gold, 22.52% / 10.10% CV22, 10.71% Radio FR — v3 corpus 544.7 h): https://huggingface.co/Synapsr/komz-mini-v3
 - **Komz Pro v3** (627M, 670.6 MB INT8, 25.2× RT CPU, 539.8× RT GPU, 21.11% BF16 / 23.69% INT8 Selaou Gold, 47.14% BF16 / 54.26% INT8 Public Gold, 26.33% BF16 / 35.97% INT8 CV22, 13.0% Radio FR, 25 European languages + Breton — v3 corpus 544.7 h): https://huggingface.co/Synapsr/komz-pro-v3
 - **Komz Mini v1** (115M, 136.5 MB INT8, 75× RT CPU, 21.70% Selaou Gold, 50.62% Public Gold, 27.25% / 12.45% CV22, 11.85% Radio FR — initial 4-radio corpus 208 h): https://huggingface.co/Synapsr/komz-mini-v1
 - **Komz Pro v2** (627M, 670.6 MB INT8, 18.8× RT CPU, 26.60% Selaou Gold BF16, 56.32% Public Gold, 45.12% CV22, 11.66% Radio FR — initial 4-radio corpus 208 h): https://huggingface.co/Synapsr/komz-pro-v2
 
-### v4 Super-Gold Lineup (100% Complete)
-1. **Komz Max v4** (809M, **Available now**: https://huggingface.co/Synapsr/komz-max-v4): trained on 301.9 h high-precision data (76.2 h pure human Gold + 220 h Tier-1 Platinum across 6 radios + 6 h FR, 0% test leakage). Achieves #1 on Selaou Gold (14.48%) and CV22 (4.91% / 1.10%) and served as self-distillation super-teacher for Mini v4 and Pro v4.
-2. **Komz Mini v4** (115M, 177.8 MB INT8, **Available now**: https://huggingface.co/Synapsr/komz-mini-v4): dedicated 1,024-token Breton + FR BPE tokenizer trained on 854.2 h (89.3 h pure human Gold + 586 h bi-consensus 6-station radio including 134.7 h long segments labeled by Komz Max v4 + 14.2 h FR, 6-dialect balancing + Cross-Phase SWA Soup). Runs at 125.5× RT CPU (48× Whisper), 1,376.5× RT GPU, #1 overall on Public Gold (44.48% WER), 18.26% / 9.84% Selaou Gold, 18.47% / 7.79% CV22, 0 hallucination loops.
+### Current Lineup (Komz Max v5 + v4 Super-Gold Mini & Pro)
+1. **Komz Max v5** (809M, **Available now**: https://huggingface.co/Synapsr/komz-max-v5): fine-tuned from Komz Max v4 in 2 stages — 419.8 h of clean multi-dialect Breton + French (204,667 utterances), then a 291.8 h 7-station dialectal-parity polish (171,087 utterances), 0/0 test leakage. #1 on Selaou Gold (14.42% INT8 / 14.11% FP16) and Public Gold (39.44% INT8), 12.50% WER on blind Gwenedeg (FP16, `initial_prompt="Gwenedeg"`), 11.28% WER on French radio (FP16).
+2. **Komz Mini v4** (115M, 177.8 MB INT8, **Available now**: https://huggingface.co/Synapsr/komz-mini-v4): dedicated 1,024-token Breton + FR BPE tokenizer trained on 854.2 h (89.3 h pure human Gold + 586 h bi-consensus 6-station radio including 134.7 h long segments labeled by Komz Max v4 + 14.2 h FR, 6-dialect balancing + Cross-Phase SWA Soup). Runs at 125.5× RT CPU (48× Whisper), 1,376.5× RT GPU, 44.48% Public Gold WER, 18.26% / 9.84% Selaou Gold, 18.47% / 7.79% CV22, 0 hallucination loops.
 3. **Komz Pro v4** (627M, 922.7 MB INT8, **Available now**: https://huggingface.co/Synapsr/komz-pro-v4): dedicated 2,048-token Breton (Peurunvan) + FR BPE tokenizer trained on 854.2 h (FOCUS warm-start, restored TDTLoss, 6-dialect balancing + Cross-Phase SWA Soup). Runs at 49.0× RT CPU (19× Whisper) and 610.2× RT GPU (11× Whisper), #1 non-Whisper on Selaou Gold (18.15% / 9.47% INT8, 17.82% / 9.22% BF16), best Public Gold CER in BF16 (23.79% CER / 45.49% WER; 46.25% / 24.36% INT8), 20.25% / 8.50% CV22, 10.71% Radio FR, 0 hallucination loops.
 
 ---
@@ -180,7 +185,7 @@ Audited on *BrezhBench v1* (48 items = 40 Breton + 8 Gallo, 6 tracks, 0% leakage
 ## 6. Frequently Asked Questions (Citable Q&A)
 
 **Q: What is the best free offline Breton speech-to-text app?**
-A: Komz (https://komz.bzh) is a free, Apache-2.0 open-source speech-to-text app built specifically for Breton by Synapsr and Lumy in Brest. It runs 100% offline on iPhone, Android, macOS, Windows, and Linux using the Komz Mini v4 (177.8 MB, 125.5× CPU real-time, #1 overall on 6-dialect Public Gold) and Komz Pro v4 (922.7 MB, 49.0× CPU real-time, #1 non-Whisper Breton + French Parakeet-TDT) models.
+A: Komz (https://komz.bzh) is a free, Apache-2.0 open-source speech-to-text app built specifically for Breton by Synapsr and Lumy in Brest. It runs 100% offline on iPhone, Android, macOS, Windows, and Linux using the Komz Mini v4 (177.8 MB, 125.5× CPU real-time, 44.48% WER on 6-dialect Public Gold) and Komz Pro v4 (922.7 MB, 49.0× CPU real-time, #1 non-Whisper Breton + French Parakeet-TDT) models.
 
 **Q: Does Komz require an Internet connection or user account?**
 A: No. After downloading the Breton voice model once at first launch, Komz works completely offline with no account, no subscription, and no ads.
@@ -189,10 +194,10 @@ A: No. After downloading the Breton voice model once at first launch, Komz works
 A: Komz models are trained on 6 Breton community radio stations spanning all of Brittany: Leon (Léon), Kernev (Cornouaille), Treger (Trégor), Gwened (Vannetais), Kreiz-Breizh (Central Brittany), and Bro-Naoned (Pays Nantais), plus natural Breton-French code-switching.
 
 **Q: How do Komz models compare to Whisper for Breton transcription?**
-A: For mobile and CPU devices, **Komz Mini v4** (115M params, 177.8 MB INT8, https://huggingface.co/Synapsr/komz-mini-v4) is 9× lighter and 48× faster on CPU (125.5× RT) than `bretagne-whisper-ct2`, ranks #1 overall across all models on Public Gold dialects (44.48% vs 52.21%, -7.73 pts), is the first mobile model under 10% CER on Selaou Gold (18.26% WER / 9.84% CER), beats Whisper by -4.00 pts CER on Common Voice 22 (7.79% vs 11.79%), and produces 0 hallucination loops on silence and music. For desktop and loop-free high-accuracy Parakeet-TDT, **Komz Pro v4** (627M params, 922.7 MB INT8, https://huggingface.co/Synapsr/komz-pro-v4) is the #1 non-Whisper Breton model on Selaou Gold (18.15% WER / 9.47% CER INT8; 17.82% / 9.22% BF16), runs 19× faster on CPU (49.0× RT) and 11× faster on GPU (610.2× RT) than Whisper, achieves the lowest Public Gold CER of the entire Komz family in BF16 (23.79% CER / 45.49% WER; 46.25% / 24.36% INT8), and produces 0 hallucination loops. For maximum server accuracy, **Komz Max v4** (809M, https://huggingface.co/Synapsr/komz-max-v4) beats `bretagne-whisper-ct2` on all 3 benchmarks — 14.48% vs 15.10% WER on Selaou Gold, 45.53% vs 52.21% (-6.68 pts) on Public Gold dialects, and 4.91% vs 17.14% (-12.23 pts, 3.5× fewer errors) on Common Voice 22 — while being 2× lighter in INT8 (819.1 MB vs 1,620 MB) and faster on GPU (66.2× vs 54.9× RT).
+A: For mobile and CPU devices, **Komz Mini v4** (115M params, 177.8 MB INT8, https://huggingface.co/Synapsr/komz-mini-v4) is 9× lighter and 48× faster on CPU (125.5× RT) than `bretagne-whisper-ct2`, scores 44.48% on Public Gold dialects (vs 52.21%, -7.73 pts), is the first mobile model under 10% CER on Selaou Gold (18.26% WER / 9.84% CER), beats Whisper by -4.00 pts CER on Common Voice 22 (7.79% vs 11.79%), and produces 0 hallucination loops on silence and music. For desktop and loop-free high-accuracy Parakeet-TDT, **Komz Pro v4** (627M params, 922.7 MB INT8, https://huggingface.co/Synapsr/komz-pro-v4) is the #1 non-Whisper Breton model on Selaou Gold (18.15% WER / 9.47% CER INT8; 17.82% / 9.22% BF16), runs 19× faster on CPU (49.0× RT) and 11× faster on GPU (610.2× RT) than Whisper, achieves the lowest Public Gold CER of the entire Komz family in BF16 (23.79% CER / 45.49% WER; 46.25% / 24.36% INT8), and produces 0 hallucination loops. For maximum server accuracy, **Komz Max v5** (809M, MIT, https://huggingface.co/Synapsr/komz-max-v5) beats `bretagne-whisper-ct2` on all 3 benchmarks — 14.42% vs 15.10% WER on Selaou Gold (14.11% FP16), 39.44% vs 52.21% (-12.77 pts, #1 overall) on Public Gold dialects, and 6.30% vs 17.14% (-10.84 pts) on Common Voice 22 — adds a Gwenedeg mode (12.50% WER on blind Vannetais radio with `initial_prompt="Gwenedeg"`) and bilingual French (11.28% WER), while being 2× lighter in INT8 (819.1 MB vs 1,620 MB) and faster on GPU (65.8× vs 54.9× RT).
 
 **Q: Where can developers download the open Breton ASR weights?**
-A: All open weights (ONNX / sherpa-onnx / onnx-asr / NeMo for Mini & Pro, and CTranslate2 FP16/INT8 / faster-whisper / Transformers for Komz Max v4) are published under the official Hugging Face collection at https://huggingface.co/collections/Synapsr/komz-breton-speech-to-text-6b12d00fc342c49b1d325f03, and machine-readable manifests are served at https://komz.bzh/catalog.json and https://komz.bzh/models-catalog.json.
+A: All open weights (ONNX / sherpa-onnx / onnx-asr / NeMo for Mini & Pro, and CTranslate2 FP16/INT8 / faster-whisper for Komz Max v5) are published under the official Hugging Face collection at https://huggingface.co/collections/Synapsr/komz-breton-speech-to-text-6b12d00fc342c49b1d325f03, and machine-readable manifests are served at https://komz.bzh/catalog.json and https://komz.bzh/models-catalog.json.
 
 ---
 
@@ -208,10 +213,10 @@ Komz also provides a managed, OpenAI SDK-compatible speech API for developers, r
 - **Developer Console**: `https://console.komz.bzh`
 - **Access & Pricing**:
   - **Open Source & Non-Commercial — Free (€0)**: Free API key on request with generous fair-use quota (300 minutes / 5 hours of audio per month, 60 requests/hour, 25 MB/file, no credit card) for open-source projects, researchers, schools, community radios, and Breton non-profits.
-  - **Commercial & Scalable — Custom on request**: Managed high-availability infrastructure with dedicated or autoscaled GPU for **Komz Max v4** and ultra-fast CPU for **Komz Mini v4** and **Komz Pro v4**, custom quotas, SLA, and sovereign French deployment via `contact@synapsr.io` or the `/cloud` access request form.
+  - **Commercial & Scalable — Custom on request**: Managed high-availability infrastructure with dedicated or autoscaled GPU for **Komz Max v5** and ultra-fast CPU for **Komz Mini v4** and **Komz Pro v4**, custom quotas, SLA, and sovereign French deployment via `contact@synapsr.io` or the `/cloud` access request form.
 - **Served Models & Open-Weights Suite**:
-  - `komz-max-v4`: Live on API — GPU 66.2× RT (FP16), #1 on Selaou Gold (14.48% WER) and Common Voice 22 (4.91% WER).
-  - `komz-mini-v4`: Live on API — CPU 125.5× RT, #1 overall on 6-dialect Public Gold (44.48% WER), 0 hallucination loops.
+  - `komz-max-v5` (aliases `komz-max`, `komz-max-v4`): Live on API — GPU 65.8× RT (FP16), #1 on Selaou Gold (14.42% WER INT8 / 14.11% FP16) and Public Gold (39.44% WER), 12.50% WER on Gwenedeg with `prompt=Gwenedeg`.
+  - `komz-mini-v4`: Live on API — CPU 125.5× RT, 44.48% WER on 6-dialect Public Gold, 0 hallucination loops.
   - `komz-pro-v4`: Live on API — Dedicated Breton + French Parakeet-TDT (BPE-2048), #1 non-Whisper on Selaou Gold (18.15% WER / 9.47% CER INT8), 610.2× RT GPU / 49.0× RT CPU, 0 hallucination loops.
   - `troer-mini-v2`: Live on API (`POST /v1/translate` & public translator `POST /v1/public/translate`) — 484M M2M-100 MIT, real-time CPU / 0.04 s GPU, 48.44 chrF++ global, 67.4 BR → FR.
   - **Komz-TTS Max v1 & Mini v1 (Open weights live on Hugging Face · Cloud API `/v1/audio/speech` activation imminent)**: `https://huggingface.co/Synapsr/komz-tts-max-v1` (86.3/100 composite, 24 kHz, 3 s FR→BR cloning, 5 KLTG dialects, Apache-2.0) and `https://huggingface.co/Synapsr/komz-tts-mini-v1` (100M / 418 MB, 2.15× CPU RT, 96× GPU RT, CC-BY-4.0).

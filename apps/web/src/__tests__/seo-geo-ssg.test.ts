@@ -395,6 +395,7 @@ describe('SEO and GEO static assets', () => {
     expect(llmsFullTxt).toContain('Komz Pro v4');
     expect(llmsFullTxt).toContain('Komz Mini v3');
     expect(llmsFullTxt).toContain('Komz Pro v3');
+    expect(llmsFullTxt).toContain('Komz Max v5');
     expect(llmsFullTxt).toContain('Komz Max v4');
     expect(llmsFullTxt).toContain('Komz-TTS Max v1');
     expect(llmsFullTxt).toContain('Komz-TTS Mini v1');
@@ -424,6 +425,14 @@ describe('SEO and GEO static assets', () => {
     expect(llmsFullTxt).toContain('https://komz.bzh/en/cloud/');
     expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-mini-v4');
     expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-pro-v4');
+    expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-max-v5');
+    expect(llmsFullTxt).toContain('14.42%');
+    expect(llmsFullTxt).toContain('14.11%');
+    expect(llmsFullTxt).toContain('39.44%');
+    expect(llmsFullTxt).toContain('12.50%');
+    expect(llmsFullTxt).toContain('11.28%');
+    expect(llmsFullTxt).toContain('65.8× RT');
+    // Komz Max v4 stays documented as an archived model
     expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-max-v4');
     expect(llmsFullTxt).toContain('14.48%');
     expect(llmsFullTxt).toContain('45.53%');

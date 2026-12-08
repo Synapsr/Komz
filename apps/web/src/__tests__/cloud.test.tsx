@@ -119,7 +119,7 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
 
     const frText = container.textContent ?? '';
     expect(frText).toContain('api.komz.bzh');
-    expect(frText).toContain('Komz Max v4');
+    expect(frText).toContain('Komz Max v5');
     expect(frText).toContain('Komz Mini v4');
     expect(frText).toContain('Komz Pro v4');
     expect(frText).toContain('komz-pro-v4');
@@ -264,7 +264,7 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
       project_url: 'https://github.com/radio-breizh/transcriber',
       usage_type: 'commercial',
       models: [
-        'komz-max-v4',
+        'komz-max-v5',
         'komz-mini-v4',
         'komz-tts-v1',
         'troer-mini-v2',
@@ -319,7 +319,7 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
       organization: null,
       project_url: null,
       usage_type: 'open_source',
-      models: ['komz-max-v4', 'komz-mini-v4'],
+      models: ['komz-max-v5', 'komz-mini-v4'],
       expected_monthly_minutes: null,
       notes: null,
     });

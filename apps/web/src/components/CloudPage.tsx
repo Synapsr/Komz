@@ -39,7 +39,7 @@ export interface CloudPageProps {
 type CodeTabId = 'curl' | 'python' | 'javascript';
 type AccessUsageType = 'open_source' | 'non_commercial' | 'commercial';
 type CloudModelChoice =
-  | 'komz-max-v4'
+  | 'komz-max-v5'
   | 'komz-mini-v4'
   | 'komz-pro-v4'
   | 'komz-tts-v1'
@@ -57,18 +57,18 @@ const CODE_SNIPPETS: Record<CodeTabId, string> = {
   curl: `curl -X POST https://api.komz.bzh/v1/audio/transcriptions \\
   -H "Authorization: Bearer $KOMZ_API_KEY" \\
   -F "file=@brezhoneg.wav" \\
-  -F "model=komz-max-v4" \\
+  -F "model=komz-max-v5" \\
   -F "language=br"`,
   python: `from openai import OpenAI
 
 client = OpenAI(base_url="https://api.komz.bzh/v1", api_key="kmz_...")
 transcript = client.audio.transcriptions.create(
-    model="komz-max-v4", file=open("brezhoneg.wav", "rb"), language="br"
+    model="komz-max-v5", file=open("brezhoneg.wav", "rb"), language="br"
 )
 print(transcript.text)`,
   javascript: `const form = new FormData();
 form.append("file", audioBlob, "brezhoneg.wav");
-form.append("model", "komz-max-v4");
+form.append("model", "komz-max-v5");
 form.append("language", "br");
 
 const res = await fetch("https://api.komz.bzh/v1/audio/transcriptions", {
@@ -170,7 +170,7 @@ function buildMailtoHref(params: {
     `Email: ${params.email}`,
     ...(params.organization ? [`Organization / Project: ${params.organization}`] : []),
     ...(params.projectUrl ? [`URL: ${params.projectUrl}`] : []),
-    `Models: ${params.models.join(', ') || 'komz-max-v4'}`,
+    `Models: ${params.models.join(', ') || 'komz-max-v5'}`,
     ...(params.expectedMonthlyMinutes
       ? [`Expected monthly minutes: ${params.expectedMonthlyMinutes}`]
       : []),
@@ -201,7 +201,7 @@ export function CloudPage({
   const [projectUrl, setProjectUrl] = useState('');
   const [expectedMonthlyMinutes, setExpectedMonthlyMinutes] = useState('');
   const [selectedModels, setSelectedModels] = useState<CloudModelChoice[]>([
-    'komz-max-v4',
+    'komz-max-v5',
     'komz-mini-v4',
   ]);
   const [notes, setNotes] = useState('');
@@ -502,7 +502,7 @@ export function CloudPage({
   ];
 
   const modelCheckboxes: ReadonlyArray<{ id: CloudModelChoice; label: string }> = [
-    { id: 'komz-max-v4', label: LINEUP_SPECS.max.name },
+    { id: 'komz-max-v5', label: LINEUP_SPECS.max.name },
     { id: 'komz-mini-v4', label: LINEUP_SPECS.mini.name },
     { id: 'komz-pro-v4', label: LINEUP_SPECS.pro.name },
     { id: 'komz-tts-v1', label: t(locale, 'cloud.form.modelTts') },

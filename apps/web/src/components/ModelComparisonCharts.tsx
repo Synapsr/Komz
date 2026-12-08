@@ -180,7 +180,7 @@ const PARETO_VIEWBOX = {
 const PARETO_LABEL_PLACEMENTS: Record<string, ParetoLabelPlacement> = {
   'vosk-br': { dx: 12, dy: 4, anchor: 'start', permanent: true },
   'komz-mini-v4': { dx: 12, dy: 16, anchor: 'start', permanent: true },
-  'komz-max-v4': { dx: -14, dy: -6, anchor: 'end', permanent: true },
+  'komz-max-v5': { dx: -14, dy: -6, anchor: 'end', permanent: true },
   'bretagne-whisper-ct2': { dx: -12, dy: 24, anchor: 'end', permanent: true },
   'wav2vec2-xlsr-br': { dx: -14, dy: 4, anchor: 'end', permanent: true },
   'komz-pro-v4': { dx: -12, dy: 22, anchor: 'end', permanent: false },
@@ -405,7 +405,7 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
           const cx = paretoToX(model.sizeMb);
           const cy = paretoToY(wer);
           const isKomz = model.family === 'komz';
-          const isFrontierStar = model.id === 'komz-mini-v4' || model.id === 'komz-max-v4';
+          const isFrontierStar = model.id === 'komz-mini-v4' || model.id === 'komz-max-v5';
           const isSelected = model.id === selectedId;
           const placement = PARETO_LABEL_PLACEMENTS[model.id] ?? {
             dx: 10,
@@ -513,7 +513,7 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
 export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
   const [activeTab, setActiveTab] = useState<ComparisonTab>('selaou');
   const [selaouMetric, setSelaouMetric] = useState<ErrorMetric>('wer');
-  const [selectedModelId, setSelectedModelId] = useState<string>('komz-max-v4');
+  const [selectedModelId, setSelectedModelId] = useState<string>('komz-max-v5');
 
   const selectedModel =
     COMPARISON_MODELS.find((m) => m.id === selectedModelId) ?? COMPARISON_MODELS[0];

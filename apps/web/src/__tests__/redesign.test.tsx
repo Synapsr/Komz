@@ -106,7 +106,7 @@ describe('Sondine-inspired interactive redesign', () => {
     expect(deviceCards).toEqual(['mini', 'pro', 'max']);
     expect(container.textContent).toContain(CATALOG_METRICS.miniSize.fr);
     expect(container.textContent).toContain(CATALOG_METRICS.proCpuSpeed.fr);
-    expect(container.textContent).toContain('Komz Max v4');
+    expect(container.textContent).toContain('Komz Max v5');
 
     expect(container.querySelector('[data-ai-suite]')).not.toBeNull();
     expect(container.querySelectorAll('[data-suite-pillar]')).toHaveLength(3);

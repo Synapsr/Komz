@@ -132,7 +132,7 @@ def test_translate_validation_auth_and_gpu_only_503(
     wrong_cap = client.post(
         "/v1/translate",
         headers=auth,
-        json={"text": "Demat", "source_lang": "br", "target_lang": "fr", "model": "komz-max-v4"},
+        json={"text": "Demat", "source_lang": "br", "target_lang": "fr", "model": "komz-max-v5"},
     )
     assert wrong_cap.status_code == 400
     assert wrong_cap.json()["error"]["code"] == "model_not_supported_for_translation"

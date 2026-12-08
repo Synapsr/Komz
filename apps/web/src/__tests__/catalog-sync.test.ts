@@ -59,7 +59,7 @@ describe('catalog synchronization and static serving config', () => {
     expect(parsed.huggingface_org).toBe('https://huggingface.co/Synapsr');
 
     const available = parsed.models.filter((m) => m.status === 'available');
-    expect(available.map((m) => m.id)).toEqual(['komz-mini-v4', 'komz-pro-v4', 'komz-max-v4']);
+    expect(available.map((m) => m.id)).toEqual(['komz-mini-v4', 'komz-pro-v4', 'komz-max-v5']);
     for (const model of available) {
       expect(model.huggingface_url).toMatch(/^https:\/\/huggingface\.co\/Synapsr\/komz-/);
     }
@@ -89,6 +89,7 @@ describe('catalog synchronization and static serving config', () => {
     expect(legacy.map((m) => m.id)).toContain('komz-pro-v3');
     expect(legacy.find((m) => m.id === 'komz-mini-v3')?.recommended).toBe(false);
     expect(legacy.find((m) => m.id === 'komz-pro-v3')?.recommended).toBe(false);
+    expect(legacy.find((m) => m.id === 'komz-max-v4')?.recommended).toBe(false);
   });
 
   it('never creates apps/web/public/models/ (would collide with /models SPA route)', () => {

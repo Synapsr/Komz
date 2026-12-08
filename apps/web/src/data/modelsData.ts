@@ -47,6 +47,13 @@ export interface CatalogModelBenchmarks {
   cv22_test_wer_fp16?: number;
   cv22_test_cer_fp16?: number;
   french_radio_wer?: number;
+  french_radio_wer_fp16?: number;
+  gwenedeg_wer_fp16?: number;
+  gwenedeg_cer_fp16?: number;
+  gwenedeg_wer_int8?: number;
+  gwenedeg_cer_int8?: number;
+  selaou_expert_clean_wer_fp16?: number;
+  selaou_expert_clean_cer_fp16?: number;
 }
 
 export interface CatalogModel {
@@ -69,6 +76,7 @@ export interface CatalogModel {
   speed_gpu_int8_x?: number;
   repetition_loops?: number;
   benchmarks?: CatalogModelBenchmarks;
+  benchmark_notes?: string;
   huggingface_repo?: string;
   huggingface_url?: string;
   target?: string;
@@ -292,21 +300,21 @@ function requireModel(id: string): CatalogModel {
 const baseline = MODELS_CATALOG.reference_baseline;
 const miniV4 = requireModel('komz-mini-v4');
 const proV4 = requireModel('komz-pro-v4');
-const maxV4 = requireModel('komz-max-v4');
+const maxV5 = requireModel('komz-max-v5');
 
 const miniCpuSpeed = miniV4.speed_cpu_sherpa_x ?? 0;
 const miniGpuSpeed = miniV4.speed_gpu_bf16_x ?? 0;
 const proCpuSpeed = proV4.speed_cpu_sherpa_x ?? 0;
 const proGpuSpeed = proV4.speed_gpu_bf16_x ?? 0;
-const maxGpuFp16Speed = maxV4.speed_gpu_fp16_x ?? 0;
-const maxGpuInt8Speed = maxV4.speed_gpu_int8_x ?? 0;
+const maxGpuFp16Speed = maxV5.speed_gpu_fp16_x ?? 0;
+const maxGpuInt8Speed = maxV5.speed_gpu_int8_x ?? 0;
 
 const sizeRatio = Math.round(baseline.size_mb / miniV4.size_mb_int8);
 const cpuRatio = Math.round(miniCpuSpeed / baseline.speed_cpu_x);
 
 const miniBench = miniV4.benchmarks!;
 const proBench = proV4.benchmarks!;
-const maxBench = maxV4.benchmarks!;
+const maxBench = maxV5.benchmarks!;
 
 const miniSelaouWer = miniBench.selaou_gold_wer_int8!;
 const miniSelaouCer = miniBench.selaou_gold_cer_int8!;
@@ -325,9 +333,11 @@ const maxSelaouWerInt8 = maxBench.selaou_gold_wer_int8!;
 const maxSelaouCerInt8 = maxBench.selaou_gold_cer_int8!;
 const maxSelaouWerFp16 = maxBench.selaou_gold_wer_fp16!;
 const maxPublicGoldWer = maxBench.public_gold_wer_int8!;
-const maxPublicGoldCer = maxBench.public_gold_cer_int8!;
+// Komz Max v5's card states no CER on the 600-clip Public Gold / 1,000-clip CV22 parity subsets.
+const maxPublicGoldCer = maxBench.public_gold_cer_int8;
 const maxCv22Wer = maxBench.cv22_test_wer_int8!;
-const maxCv22Cer = maxBench.cv22_test_cer_int8!;
+const maxCv22Cer = maxBench.cv22_test_cer_int8;
+const maxGwenedegWer = maxBench.gwenedeg_wer_int8!;
 const miniDialectDelta = miniPublicGoldWer - baseline.benchmarks.public_gold_wer;
 const proDialectDelta = proPublicGoldWer - baseline.benchmarks.public_gold_wer;
 const maxDialectDelta = maxPublicGoldWer - baseline.benchmarks.public_gold_wer;
@@ -368,10 +378,9 @@ export interface CatalogMetricsSummary {
   maxSelaouCer: Record<Locale, string>;
   maxSelaouWerFp16: Record<Locale, string>;
   maxPublicGoldWer: Record<Locale, string>;
-  maxPublicGoldCer: Record<Locale, string>;
   maxDialectDelta: Record<Locale, string>;
+  maxGwenedegWer: Record<Locale, string>;
   maxCv22Wer: Record<Locale, string>;
-  maxCv22Cer: Record<Locale, string>;
   maxCv22Delta: Record<Locale, string>;
   maxRadioFr: Record<Locale, string>;
   maxParams: string;
@@ -433,12 +442,12 @@ export const CATALOG_METRICS: CatalogMetricsSummary = {
   proCv22Wer: localized(formatPercent(proCv22Wer, 'fr'), formatPercent(proCv22Wer, 'en')),
   proCv22Cer: localized(formatPercent(proCv22Cer, 'fr'), formatPercent(proCv22Cer, 'en')),
   maxSizeInt8: localized(
-    formatSizeMb(Math.round(maxV4.size_mb_int8), 'fr'),
-    formatSizeMb(Math.round(maxV4.size_mb_int8), 'en')
+    formatSizeMb(Math.round(maxV5.size_mb_int8), 'fr'),
+    formatSizeMb(Math.round(maxV5.size_mb_int8), 'en')
   ),
   maxSizeFp16Gb: localized(
-    formatSizeGb(maxV4.size_mb_fp16 ?? 1622.9, 'fr', 2),
-    formatSizeGb(maxV4.size_mb_fp16 ?? 1622.9, 'en', 2)
+    formatSizeGb(maxV5.size_mb_fp16 ?? 1622.9, 'fr', 2),
+    formatSizeGb(maxV5.size_mb_fp16 ?? 1622.9, 'en', 2)
   ),
   maxGpuFp16Speed: localized(formatSpeed(maxGpuFp16Speed, 'fr'), formatSpeed(maxGpuFp16Speed, 'en')),
   maxGpuInt8Speed: localized(formatSpeed(maxGpuInt8Speed, 'fr'), formatSpeed(maxGpuInt8Speed, 'en')),
@@ -458,16 +467,15 @@ export const CATALOG_METRICS: CatalogMetricsSummary = {
     formatPercent(maxPublicGoldWer, 'fr'),
     formatPercent(maxPublicGoldWer, 'en')
   ),
-  maxPublicGoldCer: localized(
-    formatPercent(maxPublicGoldCer, 'fr'),
-    formatPercent(maxPublicGoldCer, 'en')
-  ),
   maxDialectDelta: localized(
     formatDeltaPts(maxDialectDelta, 'fr', 2),
     formatDeltaPts(maxDialectDelta, 'en', 2)
   ),
+  maxGwenedegWer: localized(
+    formatPercent(maxGwenedegWer, 'fr'),
+    formatPercent(maxGwenedegWer, 'en')
+  ),
   maxCv22Wer: localized(formatPercent(maxCv22Wer, 'fr'), formatPercent(maxCv22Wer, 'en')),
-  maxCv22Cer: localized(formatPercent(maxCv22Cer, 'fr'), formatPercent(maxCv22Cer, 'en')),
   maxCv22Delta: localized(
     formatDeltaPts(maxCv22Delta, 'fr', 2),
     formatDeltaPts(maxCv22Delta, 'en', 2)
@@ -476,7 +484,7 @@ export const CATALOG_METRICS: CatalogMetricsSummary = {
     formatRadioFrPercent(maxBench.french_radio_wer!, 'fr'),
     formatRadioFrPercent(maxBench.french_radio_wer!, 'en')
   ),
-  maxParams: `${maxV4.params_m}M`,
+  maxParams: `${maxV5.params_m}M`,
   miniV4Size: localized(
     formatSizeMb(miniV4.size_mb_int8, 'fr'),
     formatSizeMb(miniV4.size_mb_int8, 'en')
@@ -545,17 +553,17 @@ export const LINEUP_SPECS: Record<'mini' | 'pro' | 'max', LineupModelSpec> = {
   },
   max: {
     id: 'max',
-    catalogId: maxV4.id,
-    name: maxV4.name,
-    params: `${maxV4.params_m}M`,
-    status: maxV4.status,
+    catalogId: maxV5.id,
+    name: maxV5.name,
+    params: `${maxV5.params_m}M`,
+    status: maxV5.status,
     featured: false,
     formats: {
-      fr: ['Serveur GPU', 'faster-whisper', 'Apache-2.0'],
-      br: ['Dafariad GPU', 'faster-whisper', 'Apache-2.0'],
-      en: ['GPU server', 'faster-whisper', 'Apache-2.0'],
+      fr: ['Serveur GPU', 'faster-whisper', 'MIT'],
+      br: ['Dafariad GPU', 'faster-whisper', 'MIT'],
+      en: ['GPU server', 'faster-whisper', 'MIT'],
     },
-    huggingfaceUrl: maxV4.huggingface_url,
+    huggingfaceUrl: maxV5.huggingface_url,
     kpis: [
       { id: 'int8', value: CATALOG_METRICS.maxSizeInt8 },
       { id: 'fp16', value: CATALOG_METRICS.maxSizeFp16Gb },
@@ -565,7 +573,7 @@ export const LINEUP_SPECS: Record<'mini' | 'pro' | 'max', LineupModelSpec> = {
 };
 
 export interface BenchmarkRow {
-  id: 'mini-v4' | 'pro-v4' | 'max-v4' | 'whisper-baseline';
+  id: 'mini-v4' | 'pro-v4' | 'max-v5' | 'whisper-baseline';
   name: string;
   isFeatured?: boolean;
   isBaseline?: boolean;
@@ -632,9 +640,9 @@ export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
     ),
     publicGold: CATALOG_METRICS.miniPublicGoldWer,
     publicGoldNote: localized(
-      `${formatDeltaPts(miniDialectDelta, 'fr')} vs Whisper · #1 global`,
-      `${formatDeltaPts(miniDialectDelta, 'en')} vs Whisper · #1 overall`,
-      `${formatDeltaPts(miniDialectDelta, 'br')} e-keñver Whisper · #1 hollek`
+      `${formatDeltaPts(miniDialectDelta, 'fr')} vs Whisper`,
+      `${formatDeltaPts(miniDialectDelta, 'en')} vs Whisper`,
+      `${formatDeltaPts(miniDialectDelta, 'br')} e-keñver Whisper`
     ),
     cv22: localizedBy((locale) =>
       formatWerCer(miniBench.cv22_test_wer_int8!, miniBench.cv22_test_cer_int8, locale)
@@ -685,11 +693,12 @@ export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
     hallucinations: proV4.repetition_loops === 0 ? 'zero' : 'none',
   },
   {
-    id: 'max-v4',
-    name: maxV4.name,
-    huggingfaceRepo: maxV4.huggingface_repo,
-    huggingfaceUrl: maxV4.huggingface_url,
-    params: `${maxV4.params_m}M`,
+    id: 'max-v5',
+    name: maxV5.name,
+    isFeatured: maxV5.recommended,
+    huggingfaceRepo: maxV5.huggingface_repo,
+    huggingfaceUrl: maxV5.huggingface_url,
+    params: `${maxV5.params_m}M`,
     size: localizedBy((locale) => `${CATALOG_METRICS.maxSizeInt8[locale]} (INT8)`),
     cpu: localized('—', '—'),
     cpuDetail: localized('Serveur GPU', 'Server GPU', 'Dafariad GPU'),
@@ -702,11 +711,12 @@ export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
       `FP16 : ${CATALOG_METRICS.maxSelaouWerFp16.br} · CER ${CATALOG_METRICS.maxSelaouCer.br}`
     ),
     publicGold: CATALOG_METRICS.maxPublicGoldWer,
-    publicGoldNote: localized(
-      `${CATALOG_METRICS.maxDialectDelta.fr} vs Whisper · CER ${CATALOG_METRICS.maxPublicGoldCer.fr}`,
-      `${CATALOG_METRICS.maxDialectDelta.en} vs Whisper · CER ${CATALOG_METRICS.maxPublicGoldCer.en}`,
-      `${CATALOG_METRICS.maxDialectDelta.br} e-keñver Whisper · CER ${CATALOG_METRICS.maxPublicGoldCer.br}`
-    ),
+    publicGoldNote: localizedBy((locale) => {
+      const vsWhisper = locale === 'br' ? 'e-keñver Whisper' : 'vs Whisper';
+      const rank = { fr: '#1 global', en: '#1 overall', br: '#1 hollek' }[locale];
+      const cer = maxPublicGoldCer !== undefined ? ` · CER ${formatPercent(maxPublicGoldCer, locale)}` : '';
+      return `${CATALOG_METRICS.maxDialectDelta[locale]} ${vsWhisper} · ${rank}${cer}`;
+    }),
     cv22: localizedBy((locale) => formatWerCer(maxCv22Wer, maxCv22Cer, locale)),
     cv22Note: localized(
       `${CATALOG_METRICS.maxCv22Delta.fr} vs Whisper`,
@@ -714,7 +724,7 @@ export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
       `${CATALOG_METRICS.maxCv22Delta.br} e-keñver Whisper`
     ),
     radioFr: CATALOG_METRICS.maxRadioFr,
-    hallucinations: maxV4.repetition_loops === 0 ? 'zero' : 'none',
+    hallucinations: maxV5.repetition_loops === 0 ? 'zero' : 'none',
   },
   {
     id: 'whisper-baseline',
@@ -886,7 +896,7 @@ export const DIALECT_WER_CHART: readonly ChartBarEntry[] = [
 ] as const;
 
 export const ROADMAP_CATALOG_MODELS = {
-  maxV4,
+  maxV5,
   miniV4,
   proV4,
 } as const;

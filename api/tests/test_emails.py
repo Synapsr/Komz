@@ -163,7 +163,7 @@ def test_access_request_sends_requester_and_admin_emails(tmp_path: Path) -> None
                 "organization": "Radio Breizh Open",
                 "project_url": "https://github.com/example/radio-breizh",
                 "usage_type": "open_source",
-                "models": ["komz-max-v4", "komz-pro-v4"],
+                "models": ["komz-max-v5", "komz-pro-v4"],
                 "expected_monthly_minutes": 180,
                 "notes": "Sous-titrage libre de podcasts bretons.",
             },
@@ -196,7 +196,7 @@ def test_access_request_sends_requester_and_admin_emails(tmp_path: Path) -> None
     assert requester_call.payload["subject"] == "[Komz Cloud] Demande d’accès API bien reçue"
     assert body["id"] in requester_call.payload["html"]
     assert body["id"] in requester_call.payload["text"]
-    assert "komz-max-v4" in requester_call.payload["html"]
+    assert "komz-max-v5" in requester_call.payload["html"]
     assert "komz-pro-v4" in requester_call.payload["text"]
     assert "https://console.komz.bzh" in requester_call.payload["html"]
     assert "https://komz.bzh/fr/cloud/" in requester_call.payload["html"]
@@ -257,7 +257,7 @@ def test_approve_sends_api_key_email_and_supports_opt_out(
                 "name": "Erwan",
                 "email": "erwan@openbreizh.org",
                 "usage_type": "open_source",
-                "models": ["komz-max-v4"],
+                "models": ["komz-max-v5"],
             },
             headers={"X-Forwarded-For": "198.51.100.1"},
         )
@@ -308,7 +308,7 @@ def test_approve_sends_api_key_email_and_supports_opt_out(
             assert "https://console.komz.bzh/keys" in content
             assert "komz-mini-v4" in content
             assert "komz-pro-v4" in content
-            assert "komz-max-v4" in content
+            assert "komz-max-v5" in content
             assert "curl" in content
             assert "OpenAI" in content
             assert "Bienvenue dans Komz Cloud !" in content
@@ -340,7 +340,7 @@ def test_reject_sends_courteous_email_with_review_note(
                 "name": "Loïc",
                 "email": "loic@example.fr",
                 "usage_type": "commercial",
-                "models": ["komz-max-v4"],
+                "models": ["komz-max-v5"],
             },
         )
         assert req.status_code == 201

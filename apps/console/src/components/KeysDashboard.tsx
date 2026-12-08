@@ -98,10 +98,10 @@ export function KeysDashboard() {
   );
   const [selectedModels, setSelectedModels] = useState<string[]>(() =>
     isTtsRequest
-      ? ['komz-tts-max-v1', 'komz-tts-mini-v1', 'komz-max-v4']
+      ? ['komz-tts-max-v1', 'komz-tts-mini-v1', 'komz-max-v5']
       : isTranslationRequest
         ? ['troer-max-v4', 'troer-pro-v1', 'troer-mini-v2']
-        : ['komz-max-v4', 'komz-pro-v4']
+        : ['komz-max-v5', 'komz-pro-v4']
   );
   const [expectedMinutes, setExpectedMinutes] = useState('');
   const [notes, setNotes] = useState('');
@@ -260,17 +260,17 @@ export function KeysDashboard() {
   const snippets = useMemo(
     () => ({
       curl: buildSttSnippet('curl', {
-        model: 'komz-max-v4',
+        model: 'komz-max-v5',
         language: 'br',
         responseFormat: 'json',
       }),
       python: buildSttSnippet('python', {
-        model: 'komz-max-v4',
+        model: 'komz-max-v5',
         language: 'br',
         responseFormat: 'json',
       }),
       javascript: buildSttSnippet('javascript', {
-        model: 'komz-max-v4',
+        model: 'komz-max-v5',
         language: 'br',
         responseFormat: 'json',
       }),

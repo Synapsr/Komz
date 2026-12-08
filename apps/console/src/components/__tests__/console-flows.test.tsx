@@ -434,7 +434,7 @@ describe('Komz Cloud Console flows', () => {
             },
             by_model: [
               {
-                model_id: 'komz-max-v4',
+                model_id: 'komz-max-v5',
                 requests_count: 12,
                 audio_seconds: 900,
                 avg_processing_ms: 420,
@@ -549,7 +549,7 @@ describe('Komz Cloud Console flows', () => {
     await waitFor(() => {
       expect(screen.getByText('Catalogue officiel')).toBeInTheDocument();
     });
-    expect(screen.getByText('Komz Max v4')).toBeInTheDocument();
+    expect(screen.getByText('Komz Max v5')).toBeInTheDocument();
     expect(screen.getByText('Komz Mini v4')).toBeInTheDocument();
     expect(screen.getByText('Komz Pro v4')).toBeInTheDocument();
     expect(screen.getByText('Komz-TTS Max v1')).toBeInTheDocument();
@@ -603,7 +603,7 @@ describe('Komz Cloud Console flows', () => {
                 organization: 'Radio Breizh',
                 project_url: 'https://radio.bzh',
                 usage_type: 'open_source',
-                models: ['komz-max-v4'],
+                models: ['komz-max-v5'],
                 expected_monthly_minutes: 120,
                 notes: 'Sous-titrage breton',
                 status: 'pending',

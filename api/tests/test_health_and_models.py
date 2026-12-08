@@ -14,7 +14,7 @@ def test_health_endpoint(client: TestClient) -> None:
     assert body["db"] == "ok"
     assert body["inference_backend"] == "mock"
     assert set(body["models_available"]) == {
-        "komz-max-v4",
+        "komz-max-v5",
         "komz-mini-v4",
         "komz-pro-v4",
         "troer-mini-v2",
@@ -34,7 +34,7 @@ def test_list_models_openai_compatible(client: TestClient) -> None:
     assert body["object"] == "list"
     ids = [m["id"] for m in body["data"]]
     assert ids == [
-        "komz-max-v4",
+        "komz-max-v5",
         "komz-mini-v4",
         "komz-pro-v4",
         "komz-tts-max-v1",
@@ -46,13 +46,29 @@ def test_list_models_openai_compatible(client: TestClient) -> None:
     ]
 
     by_id = {m["id"]: m for m in body["data"]}
-    assert by_id["komz-max-v4"]["object"] == "model"
-    assert by_id["komz-max-v4"]["owned_by"] == "synapsr"
-    assert by_id["komz-max-v4"]["komz"]["huggingface_repo"] == "Synapsr/komz-max-v4"
-    assert by_id["komz-max-v4"]["komz"]["license"] == "MIT"
-    assert by_id["komz-max-v4"]["komz"]["engine"] == "faster_whisper"
-    assert by_id["komz-max-v4"]["komz"]["benchmarks"]["selaou_gold_wer_int8"] == 14.48
-    assert by_id["komz-max-v4"]["komz"]["benchmarks"]["cv22_wer_int8"] == 4.91
+    assert by_id["komz-max-v5"]["object"] == "model"
+    assert by_id["komz-max-v5"]["owned_by"] == "synapsr"
+    assert by_id["komz-max-v5"]["komz"]["name"] == "Komz Max v5"
+    assert by_id["komz-max-v5"]["komz"]["version"] == "5.0"
+    assert by_id["komz-max-v5"]["komz"]["huggingface_repo"] == "Synapsr/komz-max-v5"
+    assert (
+        by_id["komz-max-v5"]["komz"]["huggingface_url"]
+        == "https://huggingface.co/Synapsr/komz-max-v5"
+    )
+    assert by_id["komz-max-v5"]["komz"]["aliases"] == ["komz-max", "komz-max-v4"]
+    assert by_id["komz-max-v5"]["komz"]["languages"] == ["br", "fr"]
+    assert by_id["komz-max-v5"]["komz"]["license"] == "MIT"
+    assert by_id["komz-max-v5"]["komz"]["engine"] == "faster_whisper"
+    max_bench = by_id["komz-max-v5"]["komz"]["benchmarks"]
+    assert max_bench["selaou_gold_wer_int8"] == 14.42
+    assert max_bench["selaou_gold_wer_fp16"] == 14.11
+    assert max_bench["public_gold_wer_int8"] == 39.44
+    assert max_bench["cv22_wer_int8"] == 6.30
+    assert max_bench["gwenedeg_wer_fp16"] == 12.50
+    assert max_bench["radio_fr_wer_fp16"] == 11.28
+    assert max_bench["hallucination_loops"] == 0
+    # The superseded v4 checkpoint is no longer a separate entry, only a legacy alias.
+    assert "komz-max-v4" not in by_id
 
     assert by_id["komz-mini-v4"]["komz"]["engine"] == "sherpa_onnx"
     assert by_id["komz-mini-v4"]["komz"]["license"] == "CC-BY-4.0"
@@ -160,7 +176,9 @@ def test_list_models_openai_compatible(client: TestClient) -> None:
 
 def test_get_model_and_aliases(client: TestClient) -> None:
     for alias, canonical in [
-        ("komz-max", "komz-max-v4"),
+        ("komz-max", "komz-max-v5"),
+        ("komz-max-v4", "komz-max-v5"),
+        ("KOMZ-MAX-V4", "komz-max-v5"),
         ("komz-mini", "komz-mini-v4"),
         ("komz-pro", "komz-pro-v4"),
         ("komz-pro-v3", "komz-pro-v4"),

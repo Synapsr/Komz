@@ -37,7 +37,7 @@ describe('Komz Cloud API client', () => {
       apiKey: 'kmz_live_testkey',
       file: blob,
       filename: 'sample.wav',
-      model: 'komz-max-v4',
+      model: 'komz-max-v5',
       language: 'br',
       responseFormat: 'json',
       apiUrl: 'https://api.komz.bzh',
@@ -50,7 +50,7 @@ describe('Komz Cloud API client', () => {
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer kmz_live_testkey');
     expect(init.body).toBeInstanceOf(FormData);
     const form = init.body as FormData;
-    expect(form.get('model')).toBe('komz-max-v4');
+    expect(form.get('model')).toBe('komz-max-v5');
     expect(form.get('language')).toBe('br');
     expect(form.get('response_format')).toBe('json');
 
@@ -97,7 +97,7 @@ describe('Komz Cloud API client', () => {
           name: 'Mael',
           email: 'mael@bzh.example',
           usage_type: 'open_source',
-          models: ['komz-max-v4'],
+          models: ['komz-max-v5'],
         },
         'https://api.komz.bzh'
       );
@@ -252,7 +252,7 @@ describe('Komz Cloud API client', () => {
       keyId: 'key_me_1',
       file: new Blob(['wav'], { type: 'audio/wav' }),
       filename: 'test.wav',
-      model: 'komz-max-v4',
+      model: 'komz-max-v5',
       language: 'br',
       responseFormat: 'json',
       apiUrl: 'https://api.komz.bzh',

@@ -64,7 +64,7 @@ jobs:
             if curl -fsS http://127.0.0.1:18081/health | grep -q '"status":"ok"'; then
               echo "GET /health passed!"
               MODELS_JSON=$(curl -fsS http://127.0.0.1:18081/v1/models)
-              echo "$MODELS_JSON" | grep -q '"komz-max-v4"'
+              echo "$MODELS_JSON" | grep -q '"komz-max-v5"'
               echo "$MODELS_JSON" | grep -q '"komz-mini-v4"'
               echo "$MODELS_JSON" | grep -q '"komz-pro-v4"'
               echo "$MODELS_JSON" | grep -q '"komz-tts-v1"'

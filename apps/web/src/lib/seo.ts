@@ -182,7 +182,7 @@ function buildModelsJsonLd(
   const homeUrl = `${SITE_ORIGIN}${getLocalizedPath(locale, 'home')}`;
   const miniV4 = MODELS_CATALOG.models.find((m) => m.id === 'komz-mini-v4');
   const proV4 = MODELS_CATALOG.models.find((m) => m.id === 'komz-pro-v4');
-  const maxV4 = MODELS_CATALOG.models.find((m) => m.id === 'komz-max-v4');
+  const maxV5 = MODELS_CATALOG.models.find((m) => m.id === 'komz-max-v5');
 
   return {
     '@context': 'https://schema.org',
@@ -231,7 +231,7 @@ function buildModelsJsonLd(
         about: [
           miniV4?.name ?? 'Komz Mini v4',
           proV4?.name ?? 'Komz Pro v4',
-          maxV4?.name ?? 'Komz Max v4',
+          maxV5?.name ?? 'Komz Max v5',
           TTS_MAX_V1.name,
           TTS_MINI_V1.name,
           TROER_MAX_V4.name,
@@ -255,7 +255,7 @@ function buildModelsJsonLd(
           HUGGINGFACE_COLLECTION_URL,
           ...(miniV4?.huggingface_url ? [miniV4.huggingface_url] : []),
           ...(proV4?.huggingface_url ? [proV4.huggingface_url] : []),
-          ...(maxV4?.huggingface_url ? [maxV4.huggingface_url] : []),
+          ...(maxV5?.huggingface_url ? [maxV5.huggingface_url] : []),
           TTS_MAX_V1.huggingface_url,
           TTS_MINI_V1.huggingface_url,
           TROER_MAX_V4.huggingface_url,
@@ -268,7 +268,7 @@ function buildModelsJsonLd(
         '@type': 'Dataset',
         '@id': `${canonicalUrl}#benchmarks`,
         name: 'Synapsr Breton AI Benchmarks Catalog (Komz STT v4, Komz-TTS v1, Troer BrezhBench v1)',
-        description: `Verified benchmarks for Komz STT v4 — Komz Mini v4 (${miniV4?.size_mb_int8 ?? 177.8} MB INT8, ${miniV4?.speed_cpu_sherpa_x ?? 125.5}x CPU RT, 18.26% Selaou Gold WER / 9.84% CER, 44.48% Public Gold WER #1 overall, 18.47% WER / 7.79% CER CV22, 0 hallucination loops), Komz Pro v4 (${proV4?.size_mb_int8 ?? 922.7} MB INT8, ${proV4?.speed_cpu_sherpa_x ?? 49.0}x CPU RT, ${proV4?.speed_gpu_bf16_x ?? 610.2}x GPU RT, 18.15% Selaou Gold WER / 9.47% CER #1 non-Whisper), and Komz Max v4 (${maxV4?.size_mb_int8 ?? 819.1} MB INT8, 14.48% Selaou Gold WER, 4.91% CV22 WER); Komz-TTS v1 — Komz-TTS Max v1 (86.3/100 composite, 10.29% WER / 3.85% CER x-vector, SECS 0.826, 24 kHz, 5 KLTG dialects, Apache-2.0) and Komz-TTS Mini v1 (100M / 418 MB, 2.15x CPU RT, 96x GPU RT, 81.8/100 composite, CC-BY-4.0); and Troer translation on BrezhBench v1 — Troer Max v4 (#1 Global 63.73 chrF++, #1 Breton 68.74, BR->FR 72.4, FR->BR 67.1, Gallo 36.4, 99.52% fidelity, beating Portail OPAB 2026 by +9.4 pts and Google Translate by +13.6 pts), Troer Pro v1 (3B T5, 400 MB, 100% Apache-2.0, 49.30 chrF++, Mutations 75.01, < 4 GB VRAM), and Troer Mini v2 (484M MIT, 48.44 chrF++, live on api.komz.bzh).`,
+        description: `Verified benchmarks for Komz STT v4 — Komz Mini v4 (${miniV4?.size_mb_int8 ?? 177.8} MB INT8, ${miniV4?.speed_cpu_sherpa_x ?? 125.5}x CPU RT, 18.26% Selaou Gold WER / 9.84% CER, 44.48% Public Gold WER, 18.47% WER / 7.79% CER CV22, 0 hallucination loops), Komz Pro v4 (${proV4?.size_mb_int8 ?? 922.7} MB INT8, ${proV4?.speed_cpu_sherpa_x ?? 49.0}x CPU RT, ${proV4?.speed_gpu_bf16_x ?? 610.2}x GPU RT, 18.15% Selaou Gold WER / 9.47% CER #1 non-Whisper), and Komz Max v5 (${maxV5?.size_mb_int8 ?? 819.1} MB INT8 / ${maxV5?.size_mb_fp16 ?? 1622.9} MB FP16, MIT, 14.42% Selaou Gold WER INT8 / 14.11% FP16, 39.44% Public Gold WER #1 overall, 12.62% blind Gwenedeg WER with the "Gwenedeg" prompt, 11.47% French radio WER, 65.8x GPU RT FP16 / 72.2x INT8); Komz-TTS v1 — Komz-TTS Max v1 (86.3/100 composite, 10.29% WER / 3.85% CER x-vector, SECS 0.826, 24 kHz, 5 KLTG dialects, Apache-2.0) and Komz-TTS Mini v1 (100M / 418 MB, 2.15x CPU RT, 96x GPU RT, 81.8/100 composite, CC-BY-4.0); and Troer translation on BrezhBench v1 — Troer Max v4 (#1 Global 63.73 chrF++, #1 Breton 68.74, BR->FR 72.4, FR->BR 67.1, Gallo 36.4, 99.52% fidelity, beating Portail OPAB 2026 by +9.4 pts and Google Translate by +13.6 pts), Troer Pro v1 (3B T5, 400 MB, 100% Apache-2.0, 49.30 chrF++, Mutations 75.01, < 4 GB VRAM), and Troer Mini v2 (484M MIT, 48.44 chrF++, live on api.komz.bzh).`,
         url: canonicalUrl,
         inLanguage: ['br', 'fr', 'en'],
         license: 'https://www.apache.org/licenses/LICENSE-2.0',

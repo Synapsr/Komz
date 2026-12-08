@@ -52,17 +52,17 @@ export function OnboardingFlow() {
   const snippets = useMemo(
     () => ({
       curl: buildSttSnippet('curl', {
-        model: 'komz-max-v4',
+        model: 'komz-max-v5',
         language: 'br',
         responseFormat: 'json',
       }),
       python: buildSttSnippet('python', {
-        model: 'komz-max-v4',
+        model: 'komz-max-v5',
         language: 'br',
         responseFormat: 'json',
       }),
       javascript: buildSttSnippet('javascript', {
-        model: 'komz-max-v4',
+        model: 'komz-max-v5',
         language: 'br',
         responseFormat: 'json',
       }),
@@ -113,7 +113,7 @@ export function OnboardingFlow() {
         email: user.email,
         organization: organization.trim() || null,
         usage_type: 'commercial',
-        models: ['komz-max-v4', 'komz-pro-v4', 'komz-mini-v4'],
+        models: ['komz-max-v5', 'komz-pro-v4', 'komz-mini-v4'],
         notes: 'Demande de quota commercial soumise depuis l’onboarding Console.',
       });
       setCommercialSent(true);

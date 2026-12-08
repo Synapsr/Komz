@@ -323,12 +323,11 @@ export function ModelsPage({
         }),
         t(locale, 'models.max.p2', {
           publicGoldWer: CATALOG_METRICS.maxPublicGoldWer[locale],
-          publicGoldCer: CATALOG_METRICS.maxPublicGoldCer[locale],
           delta: CATALOG_METRICS.maxDialectDelta[locale],
+          gwenedegWer: CATALOG_METRICS.maxGwenedegWer[locale],
         }),
         t(locale, 'models.max.p3', {
           cv22Wer: CATALOG_METRICS.maxCv22Wer[locale],
-          cv22Cer: CATALOG_METRICS.maxCv22Cer[locale],
           delta: CATALOG_METRICS.maxCv22Delta[locale],
         }),
         t(locale, 'models.max.p4', {
@@ -486,7 +485,7 @@ export function ModelsPage({
   const roadmapSteps = [
     {
       number: '01',
-      title: ROADMAP_CATALOG_MODELS.maxV4.name,
+      title: ROADMAP_CATALOG_MODELS.maxV5.name,
       status: t(locale, 'models.roadmap.step1.status'),
       spec: t(locale, 'models.roadmap.step1.spec', {
         params: CATALOG_METRICS.maxParams,
@@ -498,7 +497,7 @@ export function ModelsPage({
         publicGoldWer: CATALOG_METRICS.maxPublicGoldWer[locale],
         cv22Wer: CATALOG_METRICS.maxCv22Wer[locale],
       }),
-      huggingfaceUrl: ROADMAP_CATALOG_MODELS.maxV4.huggingface_url,
+      huggingfaceUrl: ROADMAP_CATALOG_MODELS.maxV5.huggingface_url,
     },
     {
       number: '02',

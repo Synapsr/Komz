@@ -254,7 +254,7 @@ export function MomentsSection({ locale, onNavigate }: MomentsSectionProps) {
           <pre className="my-5 overflow-x-auto rounded-[16px] border border-white/10 bg-black/40 p-4 font-mono text-[12.5px] leading-[1.68] text-[#dff4f0]">
             <code>{`client = OpenAI(base_url="https://api.komz.bzh/v1")
 out = client.audio.transcriptions.create(
-  model="komz-max-v4",
+  model="komz-max-v5",
   file=open("emgav.wav", "rb"),
 )`}</code>
           </pre>

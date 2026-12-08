@@ -91,7 +91,7 @@ describe('routing and ModelsPage', () => {
     expect(document.title).toBe(t('fr', 'models.meta.title'));
     expect(container.textContent).toContain('Komz Mini v4');
     expect(container.textContent).toContain('Komz Pro v4');
-    expect(container.textContent).toContain('Komz Max v4');
+    expect(container.textContent).toContain('Komz Max v5');
   });
 
   it('navigates between /fr/ and /fr/models/ via header links and updates document title', async () => {
@@ -183,12 +183,23 @@ describe('routing and ModelsPage', () => {
     expect(sttText).toContain('49× RT');
     expect(sttText).toContain('610× RT');
     expect(sttText).toContain('10,71 %');
-    expect(sttText).toContain('Komz Max v4');
+    // Komz Max v5 (model card figures: INT8 primary, FP16 secondary, beam=5)
+    expect(sttText).toContain('Komz Max v5');
     expect(sttText).toContain('819 Mo');
     expect(sttText).toContain('1,62 Go');
-    expect(sttText).toContain('66,2× RT');
-    expect(sttText).toContain('50,2× RT');
+    expect(sttText).toContain('65,8× RT');
+    expect(sttText).toContain('72,2× RT');
     expect(sttText).toContain('809M');
+    expect(sttText).toContain('14,42 %');
+    expect(sttText).toContain('14,11 %');
+    expect(sttText).toContain('39,44 %');
+    expect(sttText).toContain('-12,77 pts');
+    expect(sttText).toContain('12,62 %');
+    expect(sttText).toContain('6,30 %');
+    expect(sttText).toContain('11,47 %');
+    expect(sttText).not.toContain('3,5× moins d’erreurs');
+    // Komz Max v4 is archived with its original v4 figures
+    expect(sttText).toContain('Komz Max v4');
     expect(sttText).toContain('14,48 %');
     expect(sttText).toContain('45,53 %');
     expect(sttText).toContain('4,91 % / 1,10 %');
@@ -224,6 +235,7 @@ describe('routing and ModelsPage', () => {
     expect(sttHrefs).toContain(HUGGINGFACE_COLLECTION_URL);
     expect(sttHrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v4');
     expect(sttHrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v4');
+    expect(sttHrefs).toContain('https://huggingface.co/Synapsr/komz-max-v5');
     expect(sttHrefs).toContain('https://huggingface.co/Synapsr/komz-max-v4');
     expect(sttHrefs).toContain('https://huggingface.co/Synapsr/komz-mini-v3');
     expect(sttHrefs).toContain('https://huggingface.co/Synapsr/komz-pro-v3');
@@ -458,12 +470,12 @@ describe('routing and ModelsPage', () => {
       'komz-pro-v4',
       'wav2vec2-xlsr-br',
       'w2v-bert-br',
-      'komz-max-v4',
+      'komz-max-v5',
       'bretagne-whisper-ct2',
       'whisper-small-br',
     ]);
     expect(getDialectModels().map((m) => m.id)).toEqual([
-      'komz-max-v4',
+      'komz-max-v5',
       'komz-mini-v4',
       'komz-pro-v4',
       'bretagne-whisper-ct2',
@@ -471,28 +483,28 @@ describe('routing and ModelsPage', () => {
     expect(getParetoFrontierModels().map((m) => m.id)).toEqual([
       'vosk-br',
       'komz-mini-v4',
-      'komz-max-v4',
+      'komz-max-v5',
     ]);
 
-    // Default tab: Précision · Radio réelle shows all 8 models with Komz Max v4 #1 and strictly proportional bar widths
+    // Default tab: Précision · Radio réelle shows all 8 models with Komz Max v5 #1 and strictly proportional bar widths
     const selaouBars = Array.from(moduleEl?.querySelectorAll('[data-comparison-bar]') ?? []);
     expect(selaouBars.map((el) => el.getAttribute('data-comparison-bar'))).toHaveLength(8);
-    expect(selaouBars[0].getAttribute('data-comparison-bar')).toBe('komz-max-v4');
-    expect(selaouBars[0].getAttribute('data-bar-pct')).toBe(((14.48 / 60) * 100).toFixed(1));
+    expect(selaouBars[0].getAttribute('data-comparison-bar')).toBe('komz-max-v5');
+    expect(selaouBars[0].getAttribute('data-bar-pct')).toBe(((14.42 / 60) * 100).toFixed(1));
     expect(selaouBars[2].getAttribute('data-comparison-bar')).toBe('komz-pro-v4');
     expect(moduleEl?.textContent).toContain('Vosk Breton');
     expect(moduleEl?.textContent).toContain('Whisper Small BR');
     expect(moduleEl?.textContent).toContain('W2V-BERT 2.0 BR');
     expect(moduleEl?.textContent).toContain('Wav2Vec2 XLS-R BR');
 
-    // Inspector defaults to Komz Max v4 with HF repo link and "Non mesuré" CPU
+    // Inspector defaults to Komz Max v5 with HF repo link and "Non mesuré" CPU
     const inspector = moduleEl?.querySelector('[data-model-inspector]');
-    expect(inspector?.textContent).toContain('Komz Max v4');
-    expect(inspector?.textContent).toContain('Synapsr/komz-max-v4');
-    expect(inspector?.textContent).toContain('14,48 %');
+    expect(inspector?.textContent).toContain('Komz Max v5');
+    expect(inspector?.textContent).toContain('Synapsr/komz-max-v5');
+    expect(inspector?.textContent).toContain('14,42 %');
     expect(inspector?.textContent).toContain('Non mesuré');
     expect(inspector?.querySelector('a')?.getAttribute('href')).toBe(
-      'https://huggingface.co/Synapsr/komz-max-v4'
+      'https://huggingface.co/Synapsr/komz-max-v5'
     );
 
     // Switch WER -> CER
@@ -517,7 +529,7 @@ describe('routing and ModelsPage', () => {
       (el) => el.getAttribute('data-comparison-bar')
     );
     expect(cpuBars).toEqual(['komz-mini-v4', 'komz-pro-v4', 'vosk-br', 'bretagne-whisper-ct2']);
-    expect(cpuBars).not.toContain('komz-max-v4');
+    expect(cpuBars).not.toContain('komz-max-v5');
     expect(moduleEl?.textContent).toContain('125,5× RT');
     expect(moduleEl?.textContent).toContain('49× RT');
 

@@ -83,34 +83,45 @@ class ModelSpec:
 
 _MODELS: tuple[ModelSpec, ...] = (
     ModelSpec(
-        id="komz-max-v4",
-        name="Komz Max v4",
+        id="komz-max-v5",
+        name="Komz Max v5",
         tier="max",
-        version="4.0",
+        version="5.0",
         capability="asr",
         status="available",
         engine="faster_whisper",
         owned_by="synapsr",
-        created=1741000000,
-        huggingface_repo="Synapsr/komz-max-v4",
+        created=1796726261,
+        huggingface_repo="Synapsr/komz-max-v5",
         license="MIT",
         parameters_m=809,
         size_mb=819.1,
         languages=("br", "fr"),
         default_language="br",
         priority_gpu=True,
-        speed_note="GPU FP16 66.2x RT / INT8 50.2x RT (CPU INT8 fallback)",
+        speed_note="GPU FP16 65.8x RT / INT8 72.2x RT (beam=5, RTX 5080; CPU INT8 fallback)",
         benchmarks={
-            "selaou_gold_wer_int8": 14.48,
-            "selaou_gold_wer_fp16": 14.46,
-            "cv22_wer_int8": 4.91,
-            "public_gold_wer_int8": 45.53,
+            "selaou_gold_wer_int8": 14.42,
+            "selaou_gold_cer_int8": 7.72,
+            "selaou_gold_wer_fp16": 14.11,
+            "selaou_gold_cer_fp16": 7.54,
+            "public_gold_wer_int8": 39.44,
+            "public_gold_wer_fp16": 39.15,
+            "cv22_wer_int8": 6.30,
+            "cv22_wer_fp16": 6.58,
+            "gwenedeg_wer_fp16": 12.50,
+            "gwenedeg_cer_fp16": 4.42,
+            "gwenedeg_wer_int8": 12.62,
+            "radio_fr_wer_fp16": 11.28,
+            "radio_fr_wer_int8": 11.47,
+            "hallucination_loops": 0,
         },
-        aliases=("komz-max",),
+        aliases=("komz-max", "komz-max-v4"),
         description=(
-            "Flagship Breton speech-to-text model (Whisper Large-v3-Turbo CTranslate2, 809M). "
-            "14.48% Selaou WER and 4.91% Common Voice 22 WER. Runs on GPU FP16/INT8 with "
-            "automatic CPU INT8 fallback."
+            "Flagship Breton & French speech-to-text model (Whisper Large-v3-Turbo CTranslate2, "
+            "809M, MIT), fine-tuned from komz-max-v4. 14.11% Selaou Gold WER (FP16) / 14.42% "
+            "(INT8), 12.50% WER on blind Gwenedeg with initial_prompt=\"Gwenedeg\", and 11.28% "
+            "WER on French radio. Runs on GPU FP16/INT8 with automatic CPU INT8 fallback."
         ),
     ),
     ModelSpec(
@@ -134,12 +145,11 @@ _MODELS: tuple[ModelSpec, ...] = (
         speed_note="CPU 125.5x RT (sherpa-onnx INT8)",
         benchmarks={
             "public_gold_wer": 44.48,
-            "public_gold_rank": 1,
         },
         aliases=("komz-mini",),
         description=(
             "Ultra-fast Breton speech-to-text model (FastConformer 115M, 177.8 MB). "
-            "125.5x real-time on CPU and #1 on Public Gold (44.48% WER)."
+            "125.5x real-time on CPU and 44.48% WER on Public Gold."
         ),
     ),
     ModelSpec(

@@ -2,6 +2,15 @@
 // Adapted from design/sky/komz-sky.frag.glsl with Breton sea-glass, deep Iroise
 // ocean blue-teal, luminous sea-foam mist, warm coastal dawn/sand, and TPDF grain.
 
+export type SkyPalette = 'ocean' | 'cobalt' | 'sunset' | 'twilight';
+
+const SKY_PALETTE_INDEX: Record<SkyPalette, number> = {
+  ocean: 0.0,
+  cobalt: 1.0,
+  sunset: 2.0,
+  twilight: 3.0,
+};
+
 export const SKY_VERT_SRC = `#version 300 es
 const vec2 POSITIONS[3] = vec2[3](
   vec2(-1.0, -1.0),
@@ -26,6 +35,7 @@ uniform float uTime;
 uniform float uDark;
 uniform float uGrain;
 uniform float uMode; // 0.0 = atmospheric surface, 1.0 = luminous SkyWord text fill
+uniform float uPalette; // 0.0 = ocean, 1.0 = cobalt, 2.0 = sunset, 3.0 = twilight
 
 const mat2 OCTAVE_ROT = mat2(0.80, -0.60, 0.60, 0.80);
 
@@ -134,31 +144,72 @@ void main() {
   float field = clamp(mix(diag, cloud, 0.50) + (q.x - 0.5) * 0.20, 0.0, 1.0);
   float dawnRidge = smoothstep(0.56, 0.94, field + (r.y - 0.48) * 0.26);
 
-  // Light mode coastal sky: Breton Atlantic ocean & sea-glass transitioning to bright sky mist & warm Finistere dawn
+  // Palette selection: 0 = ocean (Hero), 1 = cobalt (STT), 2 = sunset (TTS), 3 = twilight (Troer)
   vec3 lightOcean = vec3(0.055, 0.220, 0.325); // #0E3853 Breton Atlantic depth
   vec3 lightDeep  = vec3(0.067, 0.408, 0.420); // #11686B Komz sea-glass teal
   vec3 lightMid   = vec3(0.149, 0.678, 0.643); // #26ADA4 luminous sea-glass aqua
   vec3 lightFoam  = vec3(0.569, 0.859, 0.875); // #91DBDF coastal sky & sea-foam
   vec3 lightDawn  = vec3(0.953, 0.741, 0.467); // #F3BD77 warm Breton sunrise amber-sand
 
+  vec3 darkInk    = vec3(0.047, 0.063, 0.082); // #0C1015 midnight ink
+  vec3 darkAbyss  = vec3(0.035, 0.145, 0.192); // #092531 abyssal Iroise ocean
+  vec3 darkTeal   = vec3(0.047, 0.345, 0.349); // #0C5859 deep sea-glass teal
+  vec3 darkAqua   = vec3(0.129, 0.667, 0.620); // #21AA9E luminous aqua band
+  vec3 darkDawn   = vec3(0.894, 0.690, 0.455); // #E4B074 soft warm horizon glow
+
+  if (uPalette > 0.5 && uPalette < 1.5) {
+    // Cobalt / Iroise sapphire & sky glacier (STT — distinctly cooler & bluer than ocean header)
+    lightOcean = vec3(0.051, 0.133, 0.345); // #0D2258 deep sapphire
+    lightDeep  = vec3(0.106, 0.298, 0.725); // #1B4CB9 royal cobalt
+    lightMid   = vec3(0.188, 0.533, 0.929); // #3088ED bright azure
+    lightFoam  = vec3(0.545, 0.835, 0.992); // #8BD5FD icy sky mist
+    lightDawn  = vec3(0.969, 0.804, 0.690); // #F7CDB0 soft pearl-peach sheen
+
+    darkInk    = vec3(0.039, 0.059, 0.125); // #0A0F20 midnight sapphire
+    darkAbyss  = vec3(0.067, 0.149, 0.365); // #11265D deep abyssal blue
+    darkTeal   = vec3(0.118, 0.329, 0.722); // #1E54B8 cobalt band
+    darkAqua   = vec3(0.247, 0.620, 0.961); // #3F9EF5 luminous sky glow
+    darkDawn   = vec3(0.894, 0.745, 0.659); // #E4BEA8 warm pearl highlight
+  } else if (uPalette >= 1.5 && uPalette < 2.5) {
+    // Sunset Sondine — warm coral, burnt amber, golden dawn & coastal lagoon touch (TTS)
+    lightOcean = vec3(0.412, 0.129, 0.086); // #692116 deep terracotta
+    lightDeep  = vec3(0.753, 0.286, 0.106); // #C0491B burnt copper
+    lightMid   = vec3(0.914, 0.506, 0.220); // #E98138 warm solar amber
+    lightFoam  = vec3(0.973, 0.761, 0.494); // #F8C27E sunlit apricot gold
+    lightDawn  = vec3(0.278, 0.651, 0.741); // #47A6BD coastal lagoon counterpoint
+
+    darkInk    = vec3(0.133, 0.051, 0.047); // #220D0C ember ink
+    darkAbyss  = vec3(0.388, 0.133, 0.082); // #632215 dark terracotta
+    darkTeal   = vec3(0.718, 0.302, 0.122); // #B74D1F rich copper glow
+    darkAqua   = vec3(0.910, 0.569, 0.286); // #E89149 warm amber light
+    darkDawn   = vec3(0.306, 0.659, 0.745); // #4EA8BE twilight lagoon mist
+  } else if (uPalette >= 2.5) {
+    // Twilight — indigo, royal violet, luminous amethyst & rose-opal aurora (Troer)
+    lightOcean = vec3(0.129, 0.078, 0.337); // #211456 deep indigo
+    lightDeep  = vec3(0.306, 0.184, 0.686); // #4E2FAF royal violet
+    lightMid   = vec3(0.514, 0.322, 0.969); // #8352F7 vibrant amethyst
+    lightFoam  = vec3(0.773, 0.561, 0.992); // #C58FFD lilac mist
+    lightDawn  = vec3(0.961, 0.678, 0.875); // #F5ADE0 rose-opal aurora
+
+    darkInk    = vec3(0.067, 0.047, 0.141); // #110C24 midnight violet
+    darkAbyss  = vec3(0.165, 0.098, 0.388); // #2A1963 deep dusk indigo
+    darkTeal   = vec3(0.357, 0.216, 0.722); // #5B37B8 amethyst band
+    darkAqua   = vec3(0.616, 0.435, 0.976); // #9D6FF9 luminous lavender
+    darkDawn   = vec3(0.922, 0.643, 0.863); // #EBA4DC soft rose shimmer
+  }
+
   vec3 colLight = mix(lightOcean, lightDeep, smoothstep(0.04, 0.36, field));
   colLight = mix(colLight, lightMid, smoothstep(0.28, 0.62, field));
   colLight = mix(colLight, lightFoam, smoothstep(0.52, 0.82, field) * 0.82);
-  colLight = mix(colLight, lightDawn, dawnRidge * 0.88);
+  colLight = mix(colLight, lightDawn, dawnRidge * 0.84);
 
-  // Dark mode coastal midnight tide: velvety ink -> abyssal ocean -> deep sea-glass -> aqua glow
-  float darkField = clamp(pow(field, 1.26) + (r.x - 0.5) * 0.14 - 0.03, 0.0, 1.0);
-  vec3 darkInk   = vec3(0.047, 0.063, 0.082); // #0C1015 midnight ink
-  vec3 darkAbyss = vec3(0.035, 0.145, 0.192); // #092531 abyssal Iroise ocean
-  vec3 darkTeal  = vec3(0.047, 0.345, 0.349); // #0C5859 deep sea-glass teal
-  vec3 darkAqua  = vec3(0.129, 0.667, 0.620); // #21AA9E luminous aqua band
-  vec3 darkDawn  = vec3(0.894, 0.690, 0.455); // #E4B074 soft warm horizon glow
-
+  // Dark mode velvety tide
+  float darkField = clamp(pow(field, 1.24) + (r.x - 0.5) * 0.14 - 0.03, 0.0, 1.0);
   vec3 colDark = mix(darkInk, darkAbyss, smoothstep(0.04, 0.30, darkField));
   colDark = mix(colDark, darkTeal, smoothstep(0.24, 0.60, darkField));
   colDark = mix(colDark, darkAqua, smoothstep(0.54, 0.88, darkField));
-  float darkCrest = smoothstep(0.68, 0.98, darkField) * smoothstep(0.52, 0.94, dawnRidge);
-  colDark = mix(colDark, darkDawn, darkCrest * 0.36);
+  float darkCrest = smoothstep(0.66, 0.98, darkField) * smoothstep(0.50, 0.94, dawnRidge);
+  colDark = mix(colDark, darkDawn, darkCrest * 0.42);
 
   vec3 rgb = mix(colLight, colDark, clamp(uDark, 0.0, 1.0));
 
@@ -184,6 +235,7 @@ export interface CompiledSkyProgram {
     dark: WebGLUniformLocation | null;
     grain: WebGLUniformLocation | null;
     mode: WebGLUniformLocation | null;
+    palette: WebGLUniformLocation | null;
   };
   destroy: () => void;
 }
@@ -247,6 +299,7 @@ export function createSkyProgram(canvas: HTMLCanvasElement): CompiledSkyProgram 
     dark: gl.getUniformLocation(program, 'uDark'),
     grain: gl.getUniformLocation(program, 'uGrain'),
     mode: gl.getUniformLocation(program, 'uMode'),
+    palette: gl.getUniformLocation(program, 'uPalette'),
   };
 
   return {
@@ -274,6 +327,7 @@ export function drawSkyFrame(
     dark: boolean;
     grain: number;
     mode: 'surface' | 'word';
+    palette?: SkyPalette;
   }
 ): void {
   const { gl, program, vao, uniforms } = compiled;
@@ -286,6 +340,9 @@ export function drawSkyFrame(
   gl.uniform1f(uniforms.dark, params.dark ? 1.0 : 0.0);
   gl.uniform1f(uniforms.grain, params.grain);
   gl.uniform1f(uniforms.mode, params.mode === 'word' ? 1.0 : 0.0);
+  if (uniforms.palette !== null) {
+    gl.uniform1f(uniforms.palette, SKY_PALETTE_INDEX[params.palette ?? 'ocean']);
+  }
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 

@@ -614,9 +614,10 @@ export function ModelsPage({
         </div>
       </section>
 
-      {/* Three Sondine-inspired animated grainy concept cards introducing STT, TTS & Translator */}
+      {/* Three Sondine-inspired WebGL2 SkySurface concept cards introducing STT, TTS & Translator */}
       <ModelsConceptCards
         locale={locale}
+        theme={theme}
         activePillar={activePillar}
         onSelect={(pillar) => handleSelectPillar(pillar)}
       />

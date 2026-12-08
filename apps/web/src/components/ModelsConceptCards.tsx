@@ -1,10 +1,14 @@
 import type { CSSProperties } from 'react';
 import { t, type Locale } from '../i18n/translations';
+import type { SkyPalette } from '../lib/skyShader';
+import type { ThemeMode } from '../lib/theme';
 import { ArrowRightIcon, MicIcon, SpeakerWaveIcon, TranslateIcon } from './Icons';
 import type { ModelPillar } from './ModelsPillarStage';
+import { SkySurface } from './SkySurface';
 
 export interface ModelsConceptCardsProps {
   locale: Locale;
+  theme: ThemeMode;
   activePillar: ModelPillar;
   onSelect: (pillar: ModelPillar) => void;
 }
@@ -29,21 +33,25 @@ const TTS_VOICE_BARS = [
 ] as const;
 
 /**
- * Three ultra-clean, Sondine-inspired animated grainy gradient cards introducing
- * the 3 Breton AI model families (STT, TTS, Translator) at the top of /models.
+ * Three ultra-clean concept cards introducing STT, TTS, and Translator at the top of /models.
+ * Uses the exact same WebGL2 fBm + TPDF film-grain SkySurface engine as the Hero,
+ * with 3 distinct Sondine palettes (cobalt, sunset, twilight) that contrast cleanly with the ocean Hero.
  */
 export function ModelsConceptCards({
   locale,
+  theme,
   activePillar,
   onSelect,
 }: ModelsConceptCardsProps) {
   const sttWords = t(locale, 'models.concept.stt.sample').split(' ');
   const ttsWords = t(locale, 'models.concept.tts.sample').split(' ');
+  const troerSourceWords = t(locale, 'models.concept.troer.source').split(' ');
+  const troerTargetWords = t(locale, 'models.concept.troer.target').split(' ');
 
   const cards: ReadonlyArray<{
     id: ModelPillar;
-    surfaceClass: string;
-    altDrift?: boolean;
+    palette: SkyPalette;
+    initialTime: number;
     dotColor: string;
     icon: typeof MicIcon;
     kicker: string;
@@ -52,8 +60,9 @@ export function ModelsConceptCards({
   }> = [
     {
       id: 'stt',
-      surfaceClass: 'komz-sondine-stt',
-      dotColor: 'bg-[#5FD4C4]',
+      palette: 'cobalt',
+      initialTime: 1.6,
+      dotColor: 'bg-[#60A5FA]',
       icon: MicIcon,
       kicker: t(locale, 'models.concept.stt.kicker'),
       title: t(locale, 'models.pillars.stt.title'),
@@ -61,8 +70,8 @@ export function ModelsConceptCards({
     },
     {
       id: 'tts',
-      surfaceClass: 'komz-sondine-tts',
-      altDrift: true,
+      palette: 'sunset',
+      initialTime: 5.2,
       dotColor: 'bg-[#F7C988]',
       icon: SpeakerWaveIcon,
       kicker: t(locale, 'models.concept.tts.kicker'),
@@ -71,8 +80,9 @@ export function ModelsConceptCards({
     },
     {
       id: 'troer',
-      surfaceClass: 'komz-sondine-troer',
-      dotColor: 'bg-[#B8A9FF]',
+      palette: 'twilight',
+      initialTime: 9.1,
+      dotColor: 'bg-[#C084FC]',
       icon: TranslateIcon,
       kicker: t(locale, 'models.concept.troer.kicker'),
       title: t(locale, 'models.pillars.troer.title'),
@@ -85,7 +95,7 @@ export function ModelsConceptCards({
       return (
         <div
           aria-hidden="true"
-          className="flex h-[96px] items-center justify-between gap-2.5 rounded-[18px] border border-white/20 bg-black/18 px-3.5 py-3 backdrop-blur-md"
+          className="flex h-[96px] items-center justify-between gap-2.5 rounded-[18px] border border-white/20 bg-black/20 px-3.5 py-3 backdrop-blur-md"
         >
           {/* Voice waveform */}
           <div className="flex h-10 shrink-0 items-center gap-[3px]">
@@ -120,7 +130,7 @@ export function ModelsConceptCards({
                   {word}
                 </span>
               ))}
-              <span className="komz-live-dot inline-block h-3 w-[2px] translate-y-[1px] rounded-full bg-[#7DF0E0]" />
+              <span className="komz-live-dot inline-block h-3 w-[2px] translate-y-[1px] rounded-full bg-[#93C5FD]" />
             </p>
             <div className="mt-1.5 flex items-center gap-1.5">
               <span className="h-1.5 w-12 rounded-full bg-white/35" />
@@ -135,7 +145,7 @@ export function ModelsConceptCards({
       return (
         <div
           aria-hidden="true"
-          className="flex h-[96px] items-center justify-between gap-2.5 rounded-[18px] border border-white/20 bg-black/18 px-3.5 py-3 backdrop-blur-md"
+          className="flex h-[96px] items-center justify-between gap-2.5 rounded-[18px] border border-white/20 bg-black/20 px-3.5 py-3 backdrop-blur-md"
         >
           {/* Breton text source */}
           <div className="min-w-0 flex-1 rounded-[12px] border border-white/15 bg-white/10 px-2.5 py-2">
@@ -186,36 +196,58 @@ export function ModelsConceptCards({
       );
     }
 
+    /* Translator (Troer): clean luminous beam + kinetic word-by-word translation (zero clunky arrows) */
     return (
       <div
         aria-hidden="true"
-        className="flex h-[96px] flex-col justify-between rounded-[18px] border border-white/20 bg-black/18 px-3 py-2.5 backdrop-blur-md"
+        className="flex h-[96px] flex-col justify-between rounded-[18px] border border-white/20 bg-black/20 px-3.5 py-2.5 backdrop-blur-md"
       >
-        {/* Source language pill */}
-        <div className="komz-concept-lang-a flex items-center gap-2 rounded-[10px] border border-white/14 bg-white/10 px-2.5 py-1.5">
-          <span className="shrink-0 rounded-md bg-white/20 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.04em] text-white">
+        {/* Source Breton line with gentle reading wave */}
+        <div className="flex items-center gap-2">
+          <span className="shrink-0 rounded-md bg-white/18 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.04em] text-white/95">
             BR
           </span>
-          <span className="truncate text-[12px] font-semibold text-white">
-            {t(locale, 'models.concept.troer.source')}
-          </span>
+          <p className="truncate text-[12px] font-medium tracking-[-0.01em] text-white/90">
+            {troerSourceWords.map((word, idx) => (
+              <span
+                key={idx}
+                className="komz-translate-source mr-1"
+                style={{ animationDelay: `${idx * 0.14}s` }}
+              >
+                {word}
+              </span>
+            ))}
+          </p>
         </div>
 
-        {/* Center swap bridge */}
-        <div className="relative -my-2 z-10 flex justify-center">
-          <span className="komz-concept-swap flex h-5 w-5 items-center justify-center rounded-full border border-white/30 bg-white/20 text-[10px] font-bold text-white shadow-xs backdrop-blur-md">
-            ⇄
-          </span>
+        {/* Hairline luminous translation beam sweeping smoothly across */}
+        <div className="relative h-[1.5px] w-full overflow-hidden rounded-full bg-white/15">
+          <span
+            className="komz-translate-beam absolute inset-y-0 left-0 w-2/5 rounded-full"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent 0%, rgba(245, 173, 224, 0.85) 45%, #ffffff 78%, transparent 100%)',
+            }}
+          />
         </div>
 
-        {/* Target language pill */}
-        <div className="komz-concept-lang-b flex items-center gap-2 rounded-[10px] border border-white/14 bg-white/12 px-2.5 py-1.5">
-          <span className="shrink-0 rounded-md bg-white/24 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.04em] text-white">
+        {/* Target translated line materializing word-by-word */}
+        <div className="flex items-center gap-2">
+          <span className="shrink-0 rounded-md bg-white/28 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.04em] text-white shadow-2xs">
             {t(locale, 'models.concept.troer.targetLang')}
           </span>
-          <span className="truncate text-[12px] font-semibold text-white/95">
-            {t(locale, 'models.concept.troer.target')}
-          </span>
+          <p className="truncate text-[12.5px] font-semibold tracking-[-0.01em] text-white">
+            {troerTargetWords.map((word, idx) => (
+              <span
+                key={idx}
+                className="komz-translate-word mr-1"
+                style={{ animationDelay: `${idx * 0.16}s` }}
+              >
+                {word}
+              </span>
+            ))}
+            <span className="komz-live-dot inline-block h-2.5 w-[2px] translate-y-[1px] rounded-full bg-[#F5ADE0]" />
+          </p>
         </div>
       </div>
     );
@@ -238,57 +270,57 @@ export function ModelsConceptCards({
               data-concept-card={card.id}
               aria-pressed={selected}
               onClick={() => onSelect(card.id)}
-              className={`komz-sondine-card group flex cursor-pointer flex-col justify-between rounded-[26px] p-5 text-left text-white shadow-[var(--shadow-md)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--signature)] ${
-                card.surfaceClass
-              } ${
+              className={`komz-sondine-card group block cursor-pointer rounded-[26px] text-left text-white shadow-[var(--shadow-md)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--signature)] ${
                 selected
                   ? 'ring-2 ring-[var(--text-primary)]/85 ring-offset-2 ring-offset-[var(--bg)] shadow-[var(--shadow-lg)]'
-                  : 'ring-1 ring-white/20 opacity-[0.94] hover:opacity-100 hover:ring-white/45'
+                  : 'ring-1 ring-white/20 opacity-[0.95] hover:opacity-100 hover:ring-white/45'
               }`}
             >
-              {/* Animated Sondine gradient aura + organic tactile grain + soft vignette */}
-              <span
-                aria-hidden="true"
-                className={`komz-sondine-aura ${card.altDrift ? 'komz-sondine-aura-alt' : ''}`}
-              />
-              <span aria-hidden="true" className="komz-sondine-grain" />
-              <span aria-hidden="true" className="komz-sondine-vignette" />
+              <SkySurface
+                theme={theme}
+                palette={card.palette}
+                maxFps={15}
+                grain={0.046}
+                initialTime={card.initialTime}
+                className="h-full rounded-[26px]"
+                contentClassName="flex h-full flex-col justify-between p-5"
+              >
+                {/* Top row: frosted pill tag + active indicator */}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/14 px-2.5 py-1 text-[11px] font-semibold tracking-[0.01em] text-white backdrop-blur-md">
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{card.kicker}</span>
+                  </span>
 
-              {/* Top row: frosted pill tag + active indicator */}
-              <div className="relative z-10 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/14 px-2.5 py-1 text-[11px] font-semibold tracking-[0.01em] text-white backdrop-blur-md">
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{card.kicker}</span>
-                </span>
-
-                {selected ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0A0A0B] shadow-xs">
+                  {selected ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0A0A0B] shadow-xs">
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 rounded-full ${card.dotColor}`}
+                      />
+                      <span>{t(locale, 'models.pillars.selectedLabel')}</span>
+                    </span>
+                  ) : (
                     <span
                       aria-hidden="true"
-                      className={`h-1.5 w-1.5 rounded-full ${card.dotColor}`}
-                    />
-                    <span>{t(locale, 'models.pillars.selectedLabel')}</span>
-                  </span>
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className="flex h-6 w-6 items-center justify-center rounded-full bg-white/12 text-white/85 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:bg-white/20"
-                  >
-                    <ArrowRightIcon className="h-3.5 w-3.5" />
-                  </span>
-                )}
-              </div>
+                      className="flex h-6 w-6 items-center justify-center rounded-full bg-white/12 text-white/85 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:bg-white/20"
+                    >
+                      <ArrowRightIcon className="h-3.5 w-3.5" />
+                    </span>
+                  )}
+                </div>
 
-              {/* Middle: animated conceptual mini-stage */}
-              <div className="relative z-10 my-4">{renderConceptVisual(card.id)}</div>
+                {/* Middle: animated conceptual mini-stage */}
+                <div className="my-4">{renderConceptVisual(card.id)}</div>
 
-              {/* Bottom: crisp minimal title & one-liner */}
-              <div className="relative z-10">
-                <h2 className="text-[19px] leading-[1.18] font-semibold tracking-[-0.024em] text-white sm:text-[20.5px]">
-                  {card.title}
-                </h2>
-                <p className="mt-1 text-[13px] leading-[1.45] text-white/88">{card.desc}</p>
-              </div>
+                {/* Bottom: crisp minimal title & one-liner */}
+                <div>
+                  <h2 className="text-[19px] leading-[1.18] font-semibold tracking-[-0.024em] text-white sm:text-[20.5px]">
+                    {card.title}
+                  </h2>
+                  <p className="mt-1 text-[13px] leading-[1.45] text-white/90">{card.desc}</p>
+                </div>
+              </SkySurface>
             </button>
           );
         })}

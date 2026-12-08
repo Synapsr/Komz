@@ -4,12 +4,15 @@ import {
   drawSkyFrame,
   getReducedMotionPreference,
   type CompiledSkyProgram,
+  type SkyPalette,
 } from '../lib/skyShader';
 import type { ThemeMode } from '../lib/theme';
 
 export interface SkySurfaceProps {
   theme: ThemeMode;
+  palette?: SkyPalette;
   className?: string;
+  contentClassName?: string;
   children?: ReactNode;
   maxFps?: number;
   grain?: number;
@@ -25,7 +28,9 @@ export interface SkySurfaceProps {
  */
 export function SkySurface({
   theme,
+  palette = 'ocean',
   className = '',
+  contentClassName = '',
   children,
   maxFps = 15,
   grain = 0.042,
@@ -35,11 +40,13 @@ export function SkySurface({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const themeRef = useRef<ThemeMode>(theme);
+  const paletteRef = useRef<SkyPalette>(palette);
   const renderNowRef = useRef<(() => void) | null>(null);
   const [skyState, setSkyState] = useState<'fallback' | 'webgl'>('fallback');
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
 
   themeRef.current = theme;
+  paletteRef.current = palette;
 
   useEffect(() => {
     setReducedMotion(getReducedMotionPreference());
@@ -90,6 +97,7 @@ export function SkySurface({
         dark: themeRef.current === 'dark',
         grain,
         mode: 'surface',
+        palette: paletteRef.current,
       });
     };
 
@@ -188,19 +196,23 @@ export function SkySurface({
     };
   }, [maxFps, grain, initialTime]);
 
-  // Trigger immediate repaint when theme flips (including static / reduced-motion mode)
+  // Trigger immediate repaint when theme or palette flips (including static / reduced-motion mode)
   useEffect(() => {
     renderNowRef.current?.();
-  }, [theme]);
+  }, [theme, palette]);
+
+  const fallbackPaletteClass =
+    palette === 'ocean' ? '' : `sky-surface-fallback-${palette}`;
 
   return (
     <div
       id={id}
       ref={containerRef}
       data-sky-surface=""
+      data-sky-palette={palette}
       data-sky-state={skyState}
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className={`sky-surface-fallback relative overflow-hidden ${className}`}
+      className={`sky-surface-fallback ${fallbackPaletteClass} relative overflow-hidden ${className}`}
     >
       <canvas
         ref={canvasRef}
@@ -216,11 +228,11 @@ export function SkySurface({
         style={{
           background:
             theme === 'dark'
-              ? 'linear-gradient(180deg, rgba(8, 12, 16, 0.36) 0%, rgba(8, 12, 16, 0.16) 58%, rgba(8, 12, 16, 0.24) 100%)'
-              : 'linear-gradient(180deg, rgba(6, 26, 36, 0.42) 0%, rgba(6, 26, 36, 0.24) 52%, rgba(6, 26, 36, 0.08) 100%)',
+              ? 'linear-gradient(180deg, rgba(8, 12, 16, 0.32) 0%, rgba(8, 12, 16, 0.14) 55%, rgba(8, 12, 16, 0.30) 100%)'
+              : 'linear-gradient(180deg, rgba(6, 18, 30, 0.30) 0%, rgba(6, 18, 30, 0.16) 52%, rgba(6, 18, 30, 0.24) 100%)',
         }}
       />
-      <div className="relative z-10">{children}</div>
+      <div className={`relative z-10 ${contentClassName}`}>{children}</div>
     </div>
   );
 }

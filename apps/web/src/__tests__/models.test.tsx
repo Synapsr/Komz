@@ -125,10 +125,39 @@ describe('routing and ModelsPage', () => {
     window.history.replaceState(null, '', '/fr/models/');
     const { container } = render(<App />);
 
-    // Single segmented control (zero duplicate sync bar, zero 340px card grid)
+    // Three Sondine-inspired animated grainy concept cards (STT, TTS, Translator) rendered before the stage
+    const conceptSection = container.querySelector('[data-models-concept-cards]');
+    const stageSection = container.querySelector('#models-stage-top');
+    expect(conceptSection).not.toBeNull();
+    expect(stageSection).not.toBeNull();
+    expect(
+      Boolean(
+        conceptSection &&
+          stageSection &&
+          conceptSection.compareDocumentPosition(stageSection) & Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    ).toBe(true);
+
+    const conceptCards = Array.from(container.querySelectorAll('[data-concept-card]'));
+    expect(conceptCards.map((el) => el.getAttribute('data-concept-card'))).toEqual([
+      'stt',
+      'tts',
+      'troer',
+    ]);
+    expect(conceptCards[0]?.getAttribute('aria-pressed')).toBe('true');
+    expect(conceptSection?.querySelectorAll('.komz-sondine-grain')).toHaveLength(3);
+    expect(conceptSection?.querySelectorAll('.komz-sondine-aura')).toHaveLength(3);
+
+    // Clicking a concept card switches the active pillar cleanly
+    fireEvent.click(conceptCards[1]!);
+    expect(container.querySelector('[data-active-pillar="tts"]')).not.toBeNull();
+    expect(conceptCards[1]?.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(conceptCards[0]!);
+    expect(container.querySelector('[data-active-pillar="stt"]')).not.toBeNull();
+
+    // Single segmented control (zero duplicate sync bar)
     expect(container.querySelector('[data-pillar-selector]')).not.toBeNull();
     expect(container.querySelector('[data-pillar-sync-bar]')).toBeNull();
-    expect(container.querySelector('[data-pillar-card]')).toBeNull();
     const pillarTabs = container.querySelectorAll('[data-pillar-tab]');
     expect(pillarTabs).toHaveLength(3);
     expect(container.textContent).toContain('L’IA bretonne, simple, rapide et libre.');

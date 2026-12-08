@@ -15,7 +15,7 @@ def test_transcriptions_all_models_and_formats(
     auth = {"Authorization": f"Bearer {api_key}"}
     wav_2s = make_wav_bytes(duration_seconds=2.4, sample_rate=16000, channels=1)
 
-    # 1. Default JSON format on komz-max-v4 (via alias komz-max)
+    # 1. Default JSON format on komz-max-v5 (via alias komz-max)
     r_json = client.post(
         "/v1/audio/transcriptions",
         headers=auth,
@@ -57,7 +57,7 @@ def test_transcriptions_all_models_and_formats(
     assert r_text.status_code == 200
     assert "Komz Pro v4" in r_text.text
 
-    # 4. SRT format
+    # 4. SRT format (legacy komz-max-v4 ID keeps working as an alias of komz-max-v5)
     r_srt = client.post(
         "/v1/audio/transcriptions",
         headers=auth,
@@ -72,7 +72,7 @@ def test_transcriptions_all_models_and_formats(
     r_vtt = client.post(
         "/v1/audio/transcriptions",
         headers=auth,
-        data={"model": "komz-max-v4", "response_format": "vtt"},
+        data={"model": "komz-max-v5", "response_format": "vtt"},
         files={"file": ("sample.wav", wav_2s, "audio/wav")},
     )
     assert r_vtt.status_code == 200
@@ -86,7 +86,7 @@ def test_transcriptions_all_models_and_formats(
     assert me_body["current_month"]["requests_count"] == 5
     assert me_body["current_month"]["audio_seconds_used"] > 12.0
     model_ids = {item["model_id"] for item in me_body["by_model"]}
-    assert model_ids == {"komz-max-v4", "komz-mini-v4", "komz-pro-v4"}
+    assert model_ids == {"komz-max-v5", "komz-mini-v4", "komz-pro-v4"}
 
     admin_usage = client.get("/v1/admin/usage", headers=admin_headers)
     assert admin_usage.status_code == 200
@@ -105,7 +105,7 @@ def test_transcription_validation_errors(
     # Unauthenticated -> 401
     unauth = client.post(
         "/v1/audio/transcriptions",
-        data={"model": "komz-max-v4"},
+        data={"model": "komz-max-v5"},
         files={"file": ("a.wav", wav_1s, "audio/wav")},
     )
     assert unauth.status_code == 401
@@ -125,7 +125,7 @@ def test_transcription_validation_errors(
     fmt_err = client.post(
         "/v1/audio/transcriptions",
         headers=auth,
-        data={"model": "komz-max-v4", "response_format": "xml"},
+        data={"model": "komz-max-v5", "response_format": "xml"},
         files={"file": ("a.wav", wav_1s, "audio/wav")},
     )
     assert fmt_err.status_code == 400
@@ -135,7 +135,7 @@ def test_transcription_validation_errors(
     ext_err = client.post(
         "/v1/audio/transcriptions",
         headers=auth,
-        data={"model": "komz-max-v4"},
+        data={"model": "komz-max-v5"},
         files={"file": ("notes.txt", b"hello", "text/plain")},
     )
     assert ext_err.status_code == 400
@@ -146,7 +146,7 @@ def test_transcription_validation_errors(
     size_err = client.post(
         "/v1/audio/transcriptions",
         headers=auth,
-        data={"model": "komz-max-v4"},
+        data={"model": "komz-max-v5"},
         files={"file": ("huge.wav", oversized, "audio/wav")},
     )
     assert size_err.status_code == 413
@@ -230,7 +230,7 @@ def test_hourly_rate_limit_and_monthly_quota_429(
     unlim_resp = client.post(
         "/v1/audio/transcriptions",
         headers={"Authorization": f"Bearer {unlimited_key}"},
-        data={"model": "komz-max-v4"},
+        data={"model": "komz-max-v5"},
         files={"file": ("clip.wav", wav_2s, "audio/wav")},
     )
     assert unlim_resp.status_code == 200
@@ -281,7 +281,7 @@ def test_speech_tts_roadmap_returns_clean_501(
     assert mini_body["huggingface_url"] == "https://huggingface.co/Synapsr/komz-tts-mini-v1"
 
     # ASR or translation model sent to /v1/audio/speech -> 400
-    for wrong_model in ("komz-max-v4", "troer-max-v3"):
+    for wrong_model in ("komz-max-v5", "troer-max-v3"):
         wrong_cap = client.post(
             "/v1/audio/speech",
             headers=auth,

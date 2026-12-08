@@ -1,4 +1,4 @@
-"""faster-whisper inference engine for Komz Max v4 (GPU FP16/INT8 + CPU INT8 fallback)."""
+"""faster-whisper inference engine for Komz Max v5 (GPU FP16/INT8 + CPU INT8 fallback)."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def _resolve_whisper_model_source(
 ) -> str:
     """Resolve local cache or Hugging Face repo for CTranslate2 Whisper checkpoints.
 
-    Synapsr/komz-max-v4 publishes FP16 files at repo root and pre-quantized INT8 files
+    Synapsr/komz-max-v5 publishes FP16 files at repo root and pre-quantized INT8 files
     under `int8/`. When running INT8, downloading `int8/*` avoids fetching the 1.62 GB FP16
     weights while keeping full fallback to the root repo.
     """

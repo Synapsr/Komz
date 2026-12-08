@@ -338,7 +338,7 @@ def test_self_serve_keys_limits_isolation_and_transparent_stt_studio(
             "/v1/audio/transcriptions",
             headers=headers_a,
             files={"file": ("clip.wav", wav_bytes, "audio/wav")},
-            data={"model": "komz-max-v4", "language": "br"},
+            data={"model": "komz-max-v5", "language": "br"},
         )
         assert no_key_stt.status_code == 403
         assert no_key_stt.json()["error"]["code"] == "no_active_api_key"
@@ -365,7 +365,7 @@ def test_self_serve_keys_limits_isolation_and_transparent_stt_studio(
             "/v1/audio/transcriptions",
             headers=headers_a,
             files={"file": ("clip.wav", wav_bytes, "audio/wav")},
-            data={"model": "komz-max-v4", "language": "br"},
+            data={"model": "komz-max-v5", "language": "br"},
         )
         assert stt_ok.status_code == 200
         assert "text" in stt_ok.json()

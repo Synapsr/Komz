@@ -57,7 +57,7 @@ class SpeechSynthesisRequest(BaseModel):
 async def create_transcription(
     request: Request,
     file: UploadFile = File(..., description="Audio file to transcribe (wav, mp3, ogg, m4a, etc.)"),
-    model: str = Form(..., description="Model ID or alias (e.g. komz-max-v4, komz-mini-v4)."),
+    model: str = Form(..., description="Model ID or alias (e.g. komz-max-v5, komz-mini-v4)."),
     language: str | None = Form(
         default=None,
         description="Optional ISO-639-1 language code (default: 'br' for Breton).",

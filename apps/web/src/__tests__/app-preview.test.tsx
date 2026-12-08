@@ -66,7 +66,7 @@ describe('AppPreview', () => {
     expect(root?.getAttribute('data-auto-play')).toBe('false');
     expect(getByTestId('app-preview')).toBeTruthy();
     expect(queryByTestId('keyboard-preview')).toBeNull();
-    expect(container.textContent).toContain('09:41');
+    expect(container.textContent).toContain('9:41');
     expect(container.textContent).toContain('Local');
 
     // Manual tab click switches to Desktop scene
@@ -131,54 +131,98 @@ describe('AppPreview', () => {
     expect(container.firstElementChild?.getAttribute('data-auto-play')).toBe('false');
   });
 
-  it('keeps constant desktop stage height while adapting mobile desktop-tab height cleanly', () => {
+  it('composes the whole device family on one stage and moves the camera to the selected device', () => {
     mockMedia({ mobile: false, reducedMotion: false });
-    const { getByRole, getByTestId } = render(<AppPreview locale="fr" />);
+    const { container, getByRole, getByTestId } = render(<AppPreview locale="fr" />);
 
     const stage = getByTestId('preview-stage');
-    expect(stage.classList.contains('komz-preview-stage')).toBe(true);
-    expect(stage.classList.contains('h-[596px]')).toBe(true);
-    expect(stage.classList.contains('sm:h-[600px]')).toBe(true);
+    expect(stage.classList.contains('komz-stage')).toBe(true);
+    expect(stage.getAttribute('data-focus')).toBe('keyboard');
 
-    const kbPhone = getByTestId('keyboard-preview');
-    expect(kbPhone.classList.contains('h-[584px]')).toBe(true);
+    // Laptop painted first (behind), then both phones
+    const devices = Array.from(stage.querySelectorAll('[data-device]'));
+    expect(devices.map((el) => el.getAttribute('data-device'))).toEqual(['desktop', 'keyboard', 'app']);
 
-    // Switch to Application: iPhone frame matches exact height
+    const focusOf = () =>
+      Object.fromEntries(
+        Array.from(stage.querySelectorAll('[data-device]')).map((el) => [
+          el.getAttribute('data-device'),
+          el.getAttribute('data-focused'),
+        ])
+      );
+    expect(focusOf()).toEqual({ desktop: 'false', keyboard: 'true', app: 'false' });
+
+    // Background devices are decorative: hidden from assistive tech and not focusable
+    const laptop = stage.querySelector('[data-device="desktop"]') as HTMLElement;
+    expect(laptop.getAttribute('aria-hidden')).toBe('true');
+    expect(laptop.querySelector('.komz-device-body')?.hasAttribute('inert')).toBe(true);
+    const kbDevice = stage.querySelector('[data-device="keyboard"]') as HTMLElement;
+    expect(kbDevice.hasAttribute('aria-hidden')).toBe(false);
+    expect(kbDevice.querySelector('.komz-device-body')?.hasAttribute('inert')).toBe(false);
+
+    // Real laptop + phone hardware
+    expect(stage.querySelectorAll('.komz-phone')).toHaveLength(2);
+    expect(stage.querySelectorAll('.komz-laptop')).toHaveLength(1);
+
+    // Tab selection moves the camera
     fireEvent.click(getByRole('tab', { name: 'Application' }));
-    expect(getByTestId('preview-stage').classList.contains('h-[596px]')).toBe(true);
-    expect(getByTestId('app-preview').classList.contains('h-[584px]')).toBe(true);
+    expect(stage.getAttribute('data-focus')).toBe('app');
+    expect(focusOf()).toEqual({ desktop: 'false', keyboard: 'false', app: 'true' });
 
-    // Switch to Ordinateur: desktop keeps sm:h-[600px], mobile uses adaptive min-h-[420px] (no vertical void)
-    fireEvent.click(getByRole('tab', { name: 'Ordinateur' }));
-    expect(getByTestId('preview-stage').classList.contains('sm:h-[600px]')).toBe(true);
-    expect(getByTestId('preview-stage').classList.contains('min-h-[420px]')).toBe(true);
+    // Clicking a background device brings it to the front too
+    fireEvent.click(laptop);
+    expect(stage.getAttribute('data-focus')).toBe('desktop');
+    expect(container.firstElementChild?.getAttribute('data-preview-mode')).toBe('desktop');
+    expect(getByRole('tab', { name: 'Ordinateur' }).getAttribute('aria-selected')).toBe('true');
     expect(getByTestId('desktop-preview')).toBeTruthy();
   });
 
-  it('displays the iPhone status bar local label in full without truncation across locales', () => {
+  it('shows an airplane-mode status bar on both phones and the on-device badge in every locale', () => {
     mockMedia({ mobile: false, reducedMotion: false });
 
-    const cases: Array<{ locale: 'fr' | 'br' | 'en'; expected: string; appTab: string }> = [
-      { locale: 'fr', expected: 'Local', appTab: 'Application' },
-      { locale: 'br', expected: 'Ezlinenn', appTab: 'Arload' },
-      { locale: 'en', expected: 'Offline', appTab: 'App' },
+    const cases: Array<{ locale: 'fr' | 'br' | 'en'; appTab: string }> = [
+      { locale: 'fr', appTab: 'Application' },
+      { locale: 'br', appTab: 'Arload' },
+      { locale: 'en', appTab: 'App' },
     ];
 
-    for (const { locale, expected, appTab } of cases) {
-      const { getByRole, getByTestId, unmount } = render(<AppPreview locale={locale} />);
+    for (const { locale, appTab } of cases) {
+      const { container, getByRole, getByTestId, unmount } = render(<AppPreview locale={locale} />);
 
-      for (const tabName of [null, appTab]) {
-        if (tabName) {
-          fireEvent.click(getByRole('tab', { name: tabName }));
-        }
-        const statusOffline = getByTestId('phone-status-offline');
-        expect(statusOffline.textContent).toBe(expected);
-        expect(statusOffline.classList.contains('whitespace-nowrap')).toBe(true);
-        expect(statusOffline.querySelector('.truncate')).toBeNull();
-      }
+      // Komz works fully offline: both phones show airplane mode, never a network label
+      expect(container.querySelectorAll('[data-phone-status="airplane"]')).toHaveLength(2);
+
+      fireEvent.click(getByRole('tab', { name: appTab }));
+      const badge = translations[locale]['preview.offlineBadge'];
+      expect(getByTestId('app-preview').textContent).toContain(badge);
 
       unmount();
     }
+  });
+
+  it('settles the laptop dictation on its own: mic back to Speak and Copy lights up briefly', () => {
+    vi.useFakeTimers();
+    mockMedia({ mobile: false, reducedMotion: false });
+
+    const { container, getByRole, getByTestId } = render(<AppPreview locale="fr" />);
+    fireEvent.click(getByRole('tab', { name: 'Ordinateur' }));
+    expect(getByTestId('preview-record-toggle').textContent).toContain('Arrêter');
+
+    for (let step = 0; step < 40; step += 1) {
+      if (getByTestId('preview-record-toggle').textContent?.includes('Parler')) break;
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+    }
+
+    expect(getByTestId('preview-record-toggle').textContent).toContain('Parler');
+    expect(container.textContent).toContain('Texte prêt');
+    expect(getByTestId('preview-copy-button').getAttribute('data-copied')).toBe('true');
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(getByTestId('preview-copy-button').getAttribute('data-copied')).toBe('false');
   });
 
   it('streams Breton words progressively and crystallizes provisional words into committed text', () => {

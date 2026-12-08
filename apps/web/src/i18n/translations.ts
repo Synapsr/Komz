@@ -84,7 +84,6 @@ export const translations = {
     'preview.history3.time': 'Lun.',
     'preview.offlineBadge': 'Local',
     'preview.offlineFull': '100 % sur l’appareil',
-    'preview.phoneStatusOffline': 'Local',
     'preview.statusRecording': 'Écoute en cours',
     'preview.statusReady': 'Texte prêt',
     'preview.sample1':
@@ -1170,7 +1169,6 @@ export const translations = {
     'preview.history3.time': 'Lun',
     'preview.offlineBadge': 'Lec’hel',
     'preview.offlineFull': '100 % war ho trevnad',
-    'preview.phoneStatusOffline': 'Ezlinenn',
     'preview.statusRecording': 'O selaou',
     'preview.statusReady': 'Testenn prest',
     'preview.sample1':
@@ -2255,7 +2253,6 @@ export const translations = {
     'preview.history3.time': 'Mon',
     'preview.offlineBadge': 'On-device',
     'preview.offlineFull': '100% on your device',
-    'preview.phoneStatusOffline': 'Offline',
     'preview.statusRecording': 'Listening',
     'preview.statusReady': 'Text ready',
     'preview.sample1':

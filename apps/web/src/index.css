@@ -361,10 +361,6 @@ body {
 }
 
 /* Smooth motion-design scene framing transition */
-.komz-preview-stage {
-  contain: layout style;
-}
-
 @keyframes komzSceneEnter {
   0% {
     opacity: 0;
@@ -537,6 +533,584 @@ body {
 .komz-island-bar {
   transform-origin: center;
   animation: komzIslandBar var(--island-duration, 0.9s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+/* ── Hero device family: realistic hardware + "camera" moves between devices ── */
+
+:root {
+  --kb-bg: #d1d4da;
+  --kb-key: #ffffff;
+  --kb-key-alt: #aeb3bd;
+  --kb-key-text: #0a0a0b;
+  --kb-key-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  --laptop-alu-top: #eceef1;
+  --laptop-alu-bottom: #b4b8bf;
+  --laptop-edge: #c4c7cd;
+  --laptop-wallpaper:
+    radial-gradient(120% 95% at 92% 108%, rgba(240, 213, 184, 0.95) 0%, rgba(240, 213, 184, 0) 52%),
+    radial-gradient(85% 75% at 6% -6%, rgba(17, 138, 128, 0.9) 0%, rgba(17, 138, 128, 0) 62%),
+    radial-gradient(70% 60% at 60% 40%, rgba(153, 230, 216, 0.75) 0%, rgba(153, 230, 216, 0) 70%),
+    linear-gradient(155deg, #0b4f4c 0%, #138b80 46%, #8fdccd 100%);
+  --menubar-bg: rgba(255, 255, 255, 0.42);
+  --menubar-text: #0a0a0b;
+  --screen-dim: rgba(255, 255, 255, 0.4);
+  --phone-home: rgba(10, 10, 11, 0.82);
+  --device-floor: rgba(6, 30, 30, 0.34);
+}
+
+[data-theme="dark"] {
+  --kb-bg: #2b2c30;
+  --kb-key: #5b5c61;
+  --kb-key-alt: #3c3d42;
+  --kb-key-text: #ffffff;
+  --kb-key-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+  --laptop-alu-top: #4b4e55;
+  --laptop-alu-bottom: #24262a;
+  --laptop-edge: #3d4046;
+  --laptop-wallpaper:
+    radial-gradient(120% 95% at 92% 108%, rgba(180, 122, 74, 0.55) 0%, rgba(180, 122, 74, 0) 52%),
+    radial-gradient(85% 75% at 6% -6%, rgba(17, 138, 128, 0.7) 0%, rgba(17, 138, 128, 0) 62%),
+    radial-gradient(70% 60% at 60% 40%, rgba(95, 212, 196, 0.22) 0%, rgba(95, 212, 196, 0) 70%),
+    linear-gradient(155deg, #04191b 0%, #0a3836 50%, #12504b 100%);
+  --menubar-bg: rgba(0, 0, 0, 0.32);
+  --menubar-text: #ffffff;
+  --screen-dim: rgba(8, 9, 11, 0.52);
+  --phone-home: rgba(255, 255, 255, 0.82);
+  --device-floor: rgba(0, 0, 0, 0.6);
+}
+
+/* Phone hardware */
+.komz-phone {
+  position: relative;
+  width: 300px;
+  max-width: 100%;
+  height: 620px;
+  flex-shrink: 0;
+  border-radius: 56px;
+  padding: 3px;
+  background: linear-gradient(150deg, #64676d 0%, #2b2d31 16%, #17181b 40%, #3b3d42 68%, #1a1b1e 86%, #4a4c51 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    inset 0 0 2px 1px rgba(0, 0, 0, 0.6),
+    0 50px 90px -34px rgba(3, 24, 24, 0.55),
+    0 22px 40px -22px rgba(0, 0, 0, 0.5);
+}
+
+.komz-phone-btn {
+  position: absolute;
+  width: 3px;
+  background: linear-gradient(90deg, #1c1d20 0%, #55585e 55%, #26272b 100%);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.4);
+}
+
+.komz-phone-btn-left {
+  left: -2.5px;
+  border-radius: 2px 0 0 2px;
+}
+
+.komz-phone-btn-right {
+  right: -2.5px;
+  border-radius: 0 2px 2px 0;
+}
+
+.komz-phone-bezel {
+  height: 100%;
+  border-radius: 53px;
+  padding: 9px;
+  background: #050506;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.komz-phone-screen {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 44px;
+  background: var(--bg);
+  color: var(--text-primary);
+}
+
+/* Soft glass reflection across the screen */
+.komz-phone-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 48;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(116deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.035) 24%, rgba(255, 255, 255, 0) 40%);
+}
+
+.komz-phone-home {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  z-index: 40;
+  width: 104px;
+  height: 4px;
+  margin-left: -52px;
+  border-radius: 999px;
+  background: var(--phone-home);
+  pointer-events: none;
+}
+
+/* Dynamic Island → Komz live activity */
+.komz-island {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 30;
+  width: 92px;
+  height: 27px;
+  border-radius: 999px;
+  background: #000;
+  transform: translateX(-50%);
+  transition:
+    width 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 520ms ease;
+}
+
+.komz-island[data-active="true"] {
+  width: 132px;
+  height: 31px;
+  box-shadow: 0 0 0 1px rgba(95, 212, 196, 0.22), 0 6px 16px -6px rgba(17, 138, 128, 0.55);
+}
+
+.komz-island-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 11px 0 7px;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.komz-island[data-active="true"] .komz-island-content {
+  opacity: 1;
+  transition-delay: 160ms;
+}
+
+/* iOS-style keyboard */
+.komz-ios-keyboard {
+  background: var(--kb-bg);
+  color: var(--kb-key-text);
+}
+
+.komz-ios-key {
+  display: flex;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  background: var(--kb-key);
+  color: var(--kb-key-text);
+  box-shadow: var(--kb-key-shadow);
+}
+
+.komz-ios-key-alt {
+  background: var(--kb-key-alt);
+}
+
+.komz-ios-key-go {
+  background: #118a80;
+  color: #ffffff;
+}
+
+.komz-mic-button {
+  background: radial-gradient(120% 120% at 30% 20%, #1fb3a5 0%, #118a80 42%, #0b5e58 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 22px -8px rgba(11, 94, 88, 0.65);
+}
+
+/* Horizontally scrolling chip row that fades out at the edge */
+.komz-chip-scroller {
+  padding-right: 18px;
+  -webkit-mask-image: linear-gradient(90deg, #000 78%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 78%, transparent 100%);
+}
+
+/* Laptop hardware */
+.komz-laptop {
+  position: relative;
+  width: 840px;
+  max-width: 100%;
+  container-type: inline-size;
+}
+
+.komz-laptop-lid {
+  position: relative;
+  width: 85.7%;
+  margin: 0 auto;
+  padding: 12px 10px 14px;
+  border-radius: 20px 20px 6px 6px;
+  background: #0a0a0c;
+  box-shadow:
+    0 0 0 1.5px var(--laptop-edge),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 40px 70px -40px rgba(0, 0, 0, 0.55);
+}
+
+.komz-laptop-cam {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #44566b 0%, #0b0d10 70%);
+}
+
+.komz-laptop-display {
+  position: relative;
+  display: flex;
+  aspect-ratio: 16 / 10;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 6px;
+  background: var(--laptop-wallpaper);
+  color: var(--text-primary);
+}
+
+/* Subtle screen reflection */
+.komz-laptop-display::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 44;
+  pointer-events: none;
+  background: linear-gradient(122deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 34%);
+}
+
+.komz-laptop-menubar {
+  background: var(--menubar-bg);
+  color: var(--menubar-text);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+}
+
+.komz-laptop-workspace {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 18px 38px 22px;
+}
+
+.komz-laptop-window {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 11px;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.28),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.12),
+    0 28px 50px -18px rgba(0, 0, 0, 0.5);
+}
+
+.komz-laptop-window-body {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: 168px minmax(0, 1fr);
+}
+
+.komz-laptop-sidebar {
+  display: flex;
+}
+
+.komz-laptop-main {
+  padding: 16px 20px 14px;
+}
+
+.komz-laptop-transcript {
+  font-size: 17px;
+}
+
+.komz-laptop-base {
+  position: relative;
+  height: 15px;
+  width: 100%;
+  border-radius: 3px 3px 22px 22px / 3px 3px 14px 14px;
+  background: linear-gradient(180deg, var(--laptop-alu-top) 0%, var(--laptop-alu-bottom) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.18),
+    0 26px 40px -20px rgba(0, 0, 0, 0.5);
+}
+
+.komz-laptop-base::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 15%;
+  height: 6px;
+  transform: translateX(-50%);
+  border-radius: 0 0 9px 9px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.06));
+}
+
+/* Narrow laptops (phones / small tablets): taller screen, no sidebar */
+@container (max-width: 600px) {
+  .komz-laptop-lid {
+    width: 91%;
+    padding: 8px 7px 10px;
+    border-radius: 14px 14px 5px 5px;
+  }
+
+  .komz-laptop-cam {
+    top: 2.5px;
+    width: 4px;
+    height: 4px;
+  }
+
+  .komz-laptop-display {
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+
+  .komz-laptop-workspace {
+    padding: 10px 10px 12px;
+  }
+
+  .komz-laptop-window-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .komz-laptop-sidebar,
+  .komz-laptop-chips {
+    display: none;
+  }
+
+  .komz-laptop-main {
+    padding: 12px 14px 12px;
+  }
+
+  .komz-laptop-transcript {
+    font-size: 14.5px;
+  }
+
+  .komz-laptop-base {
+    height: 11px;
+  }
+}
+
+@container (max-width: 420px) {
+  .komz-laptop-import {
+    display: none;
+  }
+}
+
+/* Dark theme: rim light so graphite hardware never melts into the page */
+[data-theme="dark"] .komz-phone {
+  background: linear-gradient(150deg, #80838a 0%, #36383d 16%, #1e1f23 40%, #4a4c52 68%, #232428 86%, #5f6167 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    inset 0 0 2px 1px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 0 70px -24px rgba(95, 212, 196, 0.22),
+    0 50px 90px -30px rgba(0, 0, 0, 0.85);
+}
+
+[data-theme="dark"] .komz-laptop-lid {
+  box-shadow:
+    0 0 0 1.5px var(--laptop-edge),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 0 90px -30px rgba(95, 212, 196, 0.24),
+    0 40px 70px -40px rgba(0, 0, 0, 0.8);
+}
+
+/* Device stage */
+.komz-stage {
+  position: relative;
+}
+
+/* Ambient ocean haze behind the device family (dark theme) */
+[data-theme="dark"] .komz-stage::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(1040px, 110%);
+  height: 80%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(17, 138, 128, 0.2), rgba(17, 138, 128, 0));
+  pointer-events: none;
+}
+
+.komz-device {
+  position: relative;
+}
+
+.komz-device-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 46;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--screen-dim);
+  opacity: 0;
+  transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.komz-device-floor {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: -26px;
+  z-index: -1;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--device-floor), transparent);
+  pointer-events: none;
+}
+
+.komz-device-desktop .komz-device-floor {
+  left: 4%;
+  right: 4%;
+  bottom: -22px;
+}
+
+/* < 1024px: only the selected device, full size, gliding in */
+@media (max-width: 1023.98px) {
+  .komz-device[data-focused="false"] {
+    display: none;
+  }
+
+  .komz-device[data-focused="true"] {
+    display: flex;
+    justify-content: center;
+    animation: komzSceneEnter 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .komz-device-body {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .komz-device-floor {
+    bottom: -20px;
+  }
+}
+
+/* ≥ 1024px: the whole device family on one stage, with camera moves */
+@media (min-width: 1024px) {
+  .komz-stage {
+    --stage-scale: 0.8333;
+    height: calc(660px * var(--stage-scale));
+  }
+
+  .komz-stage-canvas {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 1080px;
+    height: 660px;
+    margin-left: -540px;
+    transform: scale(var(--stage-scale));
+    transform-origin: 50% 0;
+  }
+
+  .komz-device {
+    --x: 0px;
+    --y: 0px;
+    --s: 1;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) translate3d(var(--x), var(--y), 0) scale(var(--s));
+    transition: transform 980ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .komz-device-desktop {
+    z-index: 10;
+  }
+
+  .komz-device-keyboard,
+  .komz-device-app {
+    z-index: 20;
+  }
+
+  .komz-device-keyboard[data-focused="true"],
+  .komz-device-app[data-focused="true"] {
+    z-index: 30;
+  }
+
+  .komz-device[data-focused="false"] {
+    cursor: pointer;
+  }
+
+  .komz-device[data-focused="false"] .komz-device-dim {
+    opacity: 1;
+  }
+
+  .komz-device[data-focused="false"]:hover .komz-device-dim {
+    opacity: 0.55;
+  }
+
+  /* Camera framings */
+  .komz-stage[data-focus="desktop"] .komz-device-desktop {
+    --y: -34px;
+  }
+  .komz-stage[data-focus="desktop"] .komz-device-keyboard {
+    --x: -424px;
+    --y: 112px;
+    --s: 0.68;
+  }
+  .komz-stage[data-focus="desktop"] .komz-device-app {
+    --x: 424px;
+    --y: 112px;
+    --s: 0.68;
+  }
+
+  .komz-stage[data-focus="keyboard"] .komz-device-keyboard {
+    --x: -230px;
+  }
+  .komz-stage[data-focus="keyboard"] .komz-device-desktop {
+    --x: 112px;
+    --y: -62px;
+    --s: 0.84;
+  }
+  .komz-stage[data-focus="keyboard"] .komz-device-app {
+    --x: 432px;
+    --y: 122px;
+    --s: 0.62;
+  }
+
+  .komz-stage[data-focus="app"] .komz-device-app {
+    --x: 230px;
+  }
+  .komz-stage[data-focus="app"] .komz-device-desktop {
+    --x: -112px;
+    --y: -62px;
+    --s: 0.84;
+  }
+  .komz-stage[data-focus="app"] .komz-device-keyboard {
+    --x: -432px;
+    --y: 122px;
+    --s: 0.62;
+  }
+}
+
+@media (min-width: 1280px) {
+  .komz-stage {
+    --stage-scale: 1;
+  }
 }
 
 /* ── Sondine-inspired editorial motion & interactive primitives ── */
@@ -1126,6 +1700,7 @@ body {
   .komz-caption-rise,
   .komz-copy-glow,
   .komz-island-bar,
+  .komz-device,
   .land-sky-in,
   .land-rise,
   .land-progress,

@@ -145,8 +145,10 @@ describe('routing and ModelsPage', () => {
       'troer',
     ]);
     expect(conceptCards[0]?.getAttribute('aria-pressed')).toBe('true');
-    expect(conceptSection?.querySelectorAll('.komz-sondine-grain')).toHaveLength(3);
-    expect(conceptSection?.querySelectorAll('.komz-sondine-aura')).toHaveLength(3);
+    const cardPalettes = Array.from(
+      conceptSection?.querySelectorAll('[data-sky-palette]') ?? []
+    ).map((el) => el.getAttribute('data-sky-palette'));
+    expect(cardPalettes).toEqual(['cobalt', 'sunset', 'twilight']);
 
     // Clicking a concept card switches the active pillar cleanly
     fireEvent.click(conceptCards[1]!);

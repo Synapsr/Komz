@@ -113,6 +113,51 @@ body {
     linear-gradient(135deg, #0c1015 0%, #092531 44%, #0c5859 78%, #1a8f86 100%);
 }
 
+.sky-surface-fallback-cobalt {
+  background-color: #0d2258;
+  background-image:
+    radial-gradient(ellipse 72% 68% at 86% 84%, rgba(247, 205, 176, 0.72) 0%, rgba(139, 213, 253, 0.36) 45%, transparent 74%),
+    radial-gradient(ellipse 68% 60% at 14% 16%, rgba(13, 34, 88, 0.92) 0%, rgba(27, 76, 185, 0.58) 54%, transparent 82%),
+    linear-gradient(135deg, #0d2258 0%, #1b4cb9 46%, #3088ed 78%, #8bd5fd 100%);
+}
+
+[data-theme="dark"] .sky-surface-fallback-cobalt {
+  background-color: #0a0f20;
+  background-image:
+    radial-gradient(ellipse 70% 62% at 84% 80%, rgba(63, 158, 245, 0.52) 0%, rgba(30, 84, 184, 0.36) 46%, transparent 74%),
+    linear-gradient(135deg, #0a0f20 0%, #11265d 44%, #1e54b8 78%, #3f9ef5 100%);
+}
+
+.sky-surface-fallback-sunset {
+  background-color: #692116;
+  background-image:
+    radial-gradient(ellipse 72% 68% at 86% 84%, rgba(71, 166, 189, 0.72) 0%, rgba(248, 194, 126, 0.42) 46%, transparent 74%),
+    radial-gradient(ellipse 68% 60% at 14% 16%, rgba(105, 33, 22, 0.92) 0%, rgba(192, 73, 27, 0.58) 54%, transparent 82%),
+    linear-gradient(135deg, #692116 0%, #c0491b 46%, #e98138 78%, #f8c27e 100%);
+}
+
+[data-theme="dark"] .sky-surface-fallback-sunset {
+  background-color: #220d0c;
+  background-image:
+    radial-gradient(ellipse 70% 62% at 84% 80%, rgba(232, 145, 73, 0.54) 0%, rgba(183, 77, 31, 0.36) 46%, transparent 74%),
+    linear-gradient(135deg, #220d0c 0%, #632215 44%, #b74d1f 78%, #e89149 100%);
+}
+
+.sky-surface-fallback-twilight {
+  background-color: #211456;
+  background-image:
+    radial-gradient(ellipse 72% 68% at 86% 84%, rgba(245, 173, 224, 0.72) 0%, rgba(197, 143, 253, 0.38) 46%, transparent 74%),
+    radial-gradient(ellipse 68% 60% at 14% 16%, rgba(33, 20, 86, 0.92) 0%, rgba(78, 47, 175, 0.58) 54%, transparent 82%),
+    linear-gradient(135deg, #211456 0%, #4e2faf 46%, #8352f7 78%, #c58ffd 100%);
+}
+
+[data-theme="dark"] .sky-surface-fallback-twilight {
+  background-color: #110c24;
+  background-image:
+    radial-gradient(ellipse 70% 62% at 84% 80%, rgba(157, 111, 249, 0.52) 0%, rgba(91, 55, 184, 0.36) 46%, transparent 74%),
+    linear-gradient(135deg, #110c24 0%, #2a1963 44%, #5b37b8 78%, #9d6ff9 100%);
+}
+
 /* Luminous coastal gradient text fallback for SkyWord */
 .sky-word-text {
   background-image: linear-gradient(
@@ -920,54 +965,72 @@ body {
   animation: komzConceptScan 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-@keyframes komzConceptSwap {
-  0%,
-  100% {
-    transform: scale(1) rotate(0deg);
+@keyframes komzTranslateBeam {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+    opacity: 0;
   }
-  50% {
-    transform: scale(1.1) rotate(180deg);
-  }
-}
-
-.komz-concept-swap {
-  animation: komzConceptSwap 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-@keyframes komzConceptLangA {
-  0%,
-  44%,
-  100% {
+  18% {
     opacity: 1;
-    transform: translateY(0);
   }
-  52%,
-  88% {
-    opacity: 0.72;
-    transform: translateY(-1px);
+  58% {
+    transform: translate3d(260%, 0, 0);
+    opacity: 0.95;
+  }
+  70%,
+  100% {
+    transform: translate3d(260%, 0, 0);
+    opacity: 0;
   }
 }
 
-@keyframes komzConceptLangB {
+.komz-translate-beam {
+  animation: komzTranslateBeam 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes komzTranslateSource {
   0%,
-  36%,
   100% {
     opacity: 0.72;
-    transform: translateY(1px);
   }
-  48%,
-  88% {
+  16%,
+  42% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.76;
+  }
+}
+
+.komz-translate-source {
+  display: inline-block;
+  animation: komzTranslateSource 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes komzTranslateWord {
+  0%,
+  22% {
+    opacity: 0.2;
+    transform: translateY(4px);
+    filter: blur(3px);
+  }
+  42%,
+  84% {
     opacity: 1;
     transform: translateY(0);
+    filter: blur(0);
+  }
+  96%,
+  100% {
+    opacity: 0.2;
+    transform: translateY(2px);
+    filter: blur(2px);
   }
 }
 
-.komz-concept-lang-a {
-  animation: komzConceptLangA 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.komz-concept-lang-b {
-  animation: komzConceptLangB 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+.komz-translate-word {
+  display: inline-block;
+  animation: komzTranslateWord 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 /* Apple-keynote gradient display numbers */
@@ -1076,9 +1139,9 @@ body {
   .komz-concept-ripple,
   .komz-concept-ripple-delay,
   .komz-concept-scan,
-  .komz-concept-swap,
-  .komz-concept-lang-a,
-  .komz-concept-lang-b {
+  .komz-translate-beam,
+  .komz-translate-source,
+  .komz-translate-word {
     animation: none !important;
   }
 

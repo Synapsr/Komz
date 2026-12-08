@@ -42,7 +42,7 @@ import type {
 type InputMode = 'upload' | 'record';
 
 interface SttModelCardDef {
-  id: 'komz-max-v4' | 'komz-mini-v4' | 'komz-pro-v4';
+  id: 'komz-max-v5' | 'komz-mini-v4' | 'komz-pro-v4';
   name: string;
   badgeKey: TranslationKey;
   metricKey: TranslationKey;
@@ -51,8 +51,8 @@ interface SttModelCardDef {
 
 const STT_MODELS: readonly SttModelCardDef[] = [
   {
-    id: 'komz-max-v4',
-    name: 'Komz Max v4',
+    id: 'komz-max-v5',
+    name: 'Komz Max v5',
     badgeKey: 'stt.model.max.badge',
     metricKey: 'stt.model.max.metric',
     icon: Sparkles,
@@ -84,7 +84,9 @@ const RESPONSE_FORMATS: readonly TranscriptionResponseFormat[] = [
 const ACCEPTED_AUDIO = '.wav,.mp3,.m4a,.flac,.ogg,.webm,audio/*';
 
 function normalizeRequestedSttModel(value: string | null): SttModelCardDef['id'] | null {
-  if (value === 'komz-max-v4' || value === 'komz-max') return 'komz-max-v4';
+  if (value === 'komz-max-v5' || value === 'komz-max' || value === 'komz-max-v4') {
+    return 'komz-max-v5';
+  }
   if (value === 'komz-mini-v4' || value === 'komz-mini') return 'komz-mini-v4';
   if (value === 'komz-pro-v4' || value === 'komz-pro-v3' || value === 'komz-pro') {
     return 'komz-pro-v4';
@@ -108,7 +110,7 @@ export function SttStudio() {
   const requestedModel = searchParams.get('model');
 
   const [model, setModel] = useState<SttModelCardDef['id']>(
-    normalizeRequestedSttModel(requestedModel) ?? 'komz-max-v4'
+    normalizeRequestedSttModel(requestedModel) ?? 'komz-max-v5'
   );
   const [inputMode, setInputMode] = useState<InputMode>('upload');
   const [language, setLanguage] = useState<TranscriptionLanguageOption>('br');

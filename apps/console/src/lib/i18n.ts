@@ -73,11 +73,11 @@ const fr = {
   'stt.header.codeApi': 'Code API',
   'stt.modelSection': 'Modèle de reconnaissance',
   'stt.model.max.badge': 'Précision max',
-  'stt.model.max.metric': 'GPU · 14,48 % WER Selaou',
+  'stt.model.max.metric': 'GPU · 14,42 % WER Selaou',
   'stt.model.max.desc': 'Whisper Large-v3-Turbo 809M — référence pour le breton parlé.',
-  'stt.model.mini.badge': '125× CPU · #1 Dialectes',
+  'stt.model.mini.badge': '125× CPU · Dialectes',
   'stt.model.mini.metric': 'CPU · 44,48 % WER',
-  'stt.model.mini.desc': 'FastConformer 115M — ultra-rapide et champion sur les dialectes.',
+  'stt.model.mini.desc': 'FastConformer 115M — ultra-rapide sur CPU, 44,48 % WER sur les dialectes.',
   'stt.model.pro.badge': '#1 non-Whisper',
   'stt.model.pro.metric': 'CPU · 49× RT · 18,15 % WER',
   'stt.model.pro.desc':
@@ -259,7 +259,7 @@ const fr = {
   'models.card.selaouWer': 'WER Selaou',
   'models.card.selaouCer': 'CER Selaou',
   'models.card.cv22Wer': 'WER CV22',
-  'models.card.publicGoldWer': 'WER Public Gold (#1)',
+  'models.card.publicGoldWer': 'WER Public Gold',
   'models.card.composite': 'Composite',
   'models.card.wer': 'WER',
   'models.card.cer': 'CER',
@@ -282,11 +282,11 @@ const fr = {
   'models.docs.translateTitle': 'Documentation API — POST /v1/translate',
   'models.docs.translateSubtitle':
     'Traduisez en direct avec troer-mini-v2 (fr ↔ br, br-oral, br-gwenedeg, galo) via votre clé API Komz.',
-  'models.item.komz-max-v4.desc':
-    'Modèle phare de reconnaissance du breton (Whisper Large-v3-Turbo CTranslate2, 809M). Référence en précision sur le breton parlé.',
-  'models.item.komz-max-v4.speed': '66,2× RT GPU',
+  'models.item.komz-max-v5.desc':
+    'Modèle phare de reconnaissance du breton et du français (Whisper Large-v3-Turbo CTranslate2, 809M) : 14,42 % WER Selaou, 12,62 % en gwenedeg à l’aveugle (prompt « Gwenedeg ») et 11,47 % sur la radio française (INT8).',
+  'models.item.komz-max-v5.speed': '65,8× RT GPU',
   'models.item.komz-mini-v4.desc':
-    'Modèle ultra-rapide sur CPU (FastConformer 115M, 177,8 Mo). 125,5× temps réel et n° 1 sur les dialectes bretons.',
+    'Modèle ultra-rapide sur CPU (FastConformer 115M, 177,8 Mo). 125,5× temps réel et 44,48 % WER sur les dialectes bretons (Public Gold).',
   'models.item.komz-mini-v4.speed': '125,5× RT CPU',
   'models.item.komz-pro-v4.desc':
     'Modèle Parakeet-TDT 627M (922,7 Mo) breton & français (br, fr) : n° 1 non-Whisper (18,15 % WER Selaou / 9,47 % CER, 0 boucle), 49,0× RT CPU et 610× RT GPU.',
@@ -576,11 +576,11 @@ const br: Record<TranslationKey, string> = {
   'stt.header.codeApi': 'Kod API',
   'stt.modelSection': 'Patrom anaout ar gomz',
   'stt.model.max.badge': 'Spisder uhelañ',
-  'stt.model.max.metric': 'GPU · 14,48 % WER Selaou',
+  'stt.model.max.metric': 'GPU · 14,42 % WER Selaou',
   'stt.model.max.desc': 'Whisper Large-v3-Turbo 809M — dave evit ar brezhoneg komzet.',
-  'stt.model.mini.badge': '125× CPU · #1 Rannyezhoù',
+  'stt.model.mini.badge': '125× CPU · Rannyezhoù',
   'stt.model.mini.metric': 'CPU · 44,48 % WER',
-  'stt.model.mini.desc': 'FastConformer 115M — herrek-kenañ ha kampion war ar rannyezhoù.',
+  'stt.model.mini.desc': 'FastConformer 115M — herrek-kenañ war CPU, 44,48 % WER war ar rannyezhoù.',
   'stt.model.pro.badge': '#1 hep Whisper',
   'stt.model.pro.metric': 'CPU · 49× RT · 18,15 % WER',
   'stt.model.pro.desc':
@@ -762,7 +762,7 @@ const br: Record<TranslationKey, string> = {
   'models.card.selaouWer': 'WER Selaou',
   'models.card.selaouCer': 'CER Selaou',
   'models.card.cv22Wer': 'WER CV22',
-  'models.card.publicGoldWer': 'WER Public Gold (#1)',
+  'models.card.publicGoldWer': 'WER Public Gold',
   'models.card.composite': 'Kevrennek',
   'models.card.wer': 'WER',
   'models.card.cer': 'CER',
@@ -785,11 +785,11 @@ const br: Record<TranslationKey, string> = {
   'models.docs.translateTitle': 'Teuliadur API — POST /v1/translate',
   'models.docs.translateSubtitle':
     'Troit war-eeun gant troer-mini-v2 (fr ↔ br, br-oral, br-gwenedeg, galo) dre hoc’h alc’hwez API Komz.',
-  'models.item.komz-max-v4.desc':
-    'Patrom penn evit anaout ar brezhoneg (Whisper Large-v3-Turbo CTranslate2, 809M). Dave evit spisder ar brezhoneg komzet.',
-  'models.item.komz-max-v4.speed': '66,2× RT GPU',
+  'models.item.komz-max-v5.desc':
+    'Patrom penn evit anaout ar brezhoneg hag ar galleg (Whisper Large-v3-Turbo CTranslate2, 809M) : 14,42 % WER Selaou, 12,62 % e gwenedeg dall (prompt « Gwenedeg ») ha 11,47 % war ar skingomz c’hallek (INT8).',
+  'models.item.komz-max-v5.speed': '65,8× RT GPU',
   'models.item.komz-mini-v4.desc':
-    'Patrom herrek-kenañ war CPU (FastConformer 115M, 177,8 Mo). 125,5× amzer wirion ha niverenn 1 war ar rannyezhoù brezhonek.',
+    'Patrom herrek-kenañ war CPU (FastConformer 115M, 177,8 Mo). 125,5× amzer wirion ha 44,48 % WER war ar rannyezhoù brezhonek (Public Gold).',
   'models.item.komz-mini-v4.speed': '125,5× RT CPU',
   'models.item.komz-pro-v4.desc':
     'Patrom Parakeet-TDT 627M (922,7 Mo) evit ar brezhoneg hag ar galleg (br, fr) : niverenn 1 hep Whisper (18,15 % WER Selaou / 9,47 % CER, 0 kelc’h), 49,0× RT CPU ha 610× RT GPU.',
@@ -1077,11 +1077,11 @@ const en: Record<TranslationKey, string> = {
   'stt.header.codeApi': 'API Code',
   'stt.modelSection': 'Recognition model',
   'stt.model.max.badge': 'Max accuracy',
-  'stt.model.max.metric': 'GPU · 14.48% Selaou WER',
+  'stt.model.max.metric': 'GPU · 14.42% Selaou WER',
   'stt.model.max.desc': 'Whisper Large-v3-Turbo 809M — flagship benchmark for spoken Breton.',
-  'stt.model.mini.badge': '125× CPU · #1 Dialects',
+  'stt.model.mini.badge': '125× CPU · Dialects',
   'stt.model.mini.metric': 'CPU · 44.48% WER',
-  'stt.model.mini.desc': 'FastConformer 115M — ultra-fast CPU speed and #1 on Breton dialects.',
+  'stt.model.mini.desc': 'FastConformer 115M — ultra-fast on CPU, 44.48% WER on Breton dialects.',
   'stt.model.pro.badge': '#1 non-Whisper',
   'stt.model.pro.metric': 'CPU · 49× RT · 18.15% WER',
   'stt.model.pro.desc':
@@ -1262,7 +1262,7 @@ const en: Record<TranslationKey, string> = {
   'models.card.selaouWer': 'Selaou WER',
   'models.card.selaouCer': 'Selaou CER',
   'models.card.cv22Wer': 'CV22 WER',
-  'models.card.publicGoldWer': 'Public Gold WER (#1)',
+  'models.card.publicGoldWer': 'Public Gold WER',
   'models.card.composite': 'Composite',
   'models.card.wer': 'WER',
   'models.card.cer': 'CER',
@@ -1285,11 +1285,11 @@ const en: Record<TranslationKey, string> = {
   'models.docs.translateTitle': 'API Reference — POST /v1/translate',
   'models.docs.translateSubtitle':
     'Translate live with troer-mini-v2 (fr ↔ br, br-oral, br-gwenedeg, galo) using your Komz API key.',
-  'models.item.komz-max-v4.desc':
-    'Flagship Breton speech-to-text model (Whisper Large-v3-Turbo CTranslate2, 809M). Top accuracy benchmark for spoken Breton.',
-  'models.item.komz-max-v4.speed': '66.2× RT GPU',
+  'models.item.komz-max-v5.desc':
+    'Flagship Breton & French speech-to-text model (Whisper Large-v3-Turbo CTranslate2, 809M): 14.42% Selaou WER, 12.62% on blind Gwenedeg (prompt “Gwenedeg”) and 11.47% on French radio (INT8).',
+  'models.item.komz-max-v5.speed': '65.8× RT GPU',
   'models.item.komz-mini-v4.desc':
-    'Ultra-fast CPU Breton speech-to-text model (FastConformer 115M, 177.8 MB). 125.5× real-time and #1 on Breton dialects.',
+    'Ultra-fast CPU Breton speech-to-text model (FastConformer 115M, 177.8 MB). 125.5× real-time and 44.48% WER on Breton dialects (Public Gold).',
   'models.item.komz-mini-v4.speed': '125.5× RT CPU',
   'models.item.komz-pro-v4.desc':
     'Parakeet-TDT 627M (922.7 MB) Breton & French (br, fr) model: #1 non-Whisper (18.15% Selaou WER / 9.47% CER, 0 hallucination loops), 49.0× RT CPU and 610× RT GPU.',

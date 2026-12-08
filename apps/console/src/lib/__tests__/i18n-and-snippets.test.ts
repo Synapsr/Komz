@@ -67,13 +67,13 @@ describe('snippet and formatting helpers', () => {
 
   it('builds STT curl, python, and js snippets pointing to /v1/audio/transcriptions', () => {
     const curl = buildSttSnippet('curl', {
-      model: 'komz-max-v4',
+      model: 'komz-max-v5',
       language: 'br',
       responseFormat: 'verbose_json',
       apiUrl: 'https://api.komz.bzh',
     });
     expect(curl).toContain('https://api.komz.bzh/v1/audio/transcriptions');
-    expect(curl).toContain('model="komz-max-v4"');
+    expect(curl).toContain('model="komz-max-v5"');
     expect(curl).toContain('language="br"');
     expect(curl).toContain('response_format="verbose_json"');
 
@@ -164,7 +164,7 @@ describe('snippet and formatting helpers', () => {
       name: 'Yann',
       email: 'yann@bzh.example',
       usage_type: 'open_source',
-      models: ['komz-max-v4', 'komz-tts-max-v1', 'troer-max-v4', 'troer-pro-v1'],
+      models: ['komz-max-v5', 'komz-tts-max-v1', 'troer-max-v4', 'troer-pro-v1'],
     });
     expect(mailto).toContain('mailto:contact@synapsr.io');
     expect(decodeURIComponent(mailto)).toContain('komz-tts-max-v1');

@@ -37,6 +37,7 @@ import {
   TranslateIcon,
 } from './Icons';
 import { ModelComparisonCharts, TroerComparisonCharts } from './ModelComparisonCharts';
+import { ModelsConceptCards } from './ModelsConceptCards';
 import {
   MODEL_PILLARS,
   ModelsPillarSelector,
@@ -587,7 +588,7 @@ export function ModelsPage({
               onNavigate={onNavigate}
             />
 
-            <div className="mx-auto max-w-[820px] px-4 pt-6 pb-10 text-center sm:px-8 sm:pt-9 sm:pb-12">
+            <div className="mx-auto max-w-[820px] px-4 pt-6 pb-12 text-center sm:px-8 sm:pt-9 sm:pb-15">
               <p className="land-rise inline-flex items-center gap-2 rounded-full border border-white/22 bg-black/20 px-3.5 py-1 text-[11px] font-semibold tracking-[0.09em] text-white/95 uppercase backdrop-blur-md sm:text-[12px]">
                 {t(locale, 'models.hero.eyebrow')}
               </p>
@@ -613,11 +614,18 @@ export function ModelsPage({
         </div>
       </section>
 
-      {/* Single active interactive narrative stage immediately visible above the fold */}
+      {/* Three Sondine-inspired animated grainy concept cards introducing STT, TTS & Translator */}
+      <ModelsConceptCards
+        locale={locale}
+        activePillar={activePillar}
+        onSelect={(pillar) => handleSelectPillar(pillar)}
+      />
+
+      {/* Single active interactive narrative stage below the conceptual trio */}
       <section
         id="models-stage-top"
         aria-label={pillarTitleMap[activePillar]}
-        className="relative z-20 mx-auto -mt-5 max-w-[1060px] scroll-mt-24 px-4 sm:-mt-7 sm:px-6"
+        className="relative z-10 mx-auto mt-6 max-w-[1060px] scroll-mt-24 px-4 sm:mt-8 sm:px-6"
       >
         <ModelsPillarStage
           locale={locale}

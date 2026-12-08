@@ -727,6 +727,249 @@ body {
   background-size: 6px 6px;
 }
 
+/* ── Sondine-style animated grainy concept cards (/models intro trio) ── */
+@keyframes komzSondineDrift {
+  0% {
+    transform: translate3d(-4%, -3%, 0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scale(1.09) rotate(4deg);
+  }
+  100% {
+    transform: translate3d(-2%, 4%, 0) scale(1.04) rotate(-3deg);
+  }
+}
+
+@keyframes komzSondineDriftAlt {
+  0% {
+    transform: translate3d(4%, 3%, 0) scale(1.04) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-4%, -2%, 0) scale(1.1) rotate(-5deg);
+  }
+  100% {
+    transform: translate3d(3%, -4%, 0) scale(1) rotate(3deg);
+  }
+}
+
+.komz-sondine-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.komz-sondine-card:hover {
+  transform: translateY(-3px);
+}
+
+.komz-sondine-aura {
+  position: absolute;
+  inset: -28%;
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform;
+  animation: komzSondineDrift 15s ease-in-out infinite alternate;
+}
+
+.komz-sondine-aura-alt {
+  animation: komzSondineDriftAlt 17s ease-in-out infinite alternate;
+}
+
+.komz-sondine-stt {
+  background-color: #083d3b;
+}
+
+.komz-sondine-stt .komz-sondine-aura {
+  background:
+    radial-gradient(ellipse 56% 56% at 82% 20%, rgba(125, 240, 224, 0.85) 0%, transparent 62%),
+    radial-gradient(ellipse 46% 48% at 88% 86%, rgba(242, 203, 141, 0.58) 0%, transparent 60%),
+    radial-gradient(ellipse 68% 66% at 16% 80%, rgba(7, 62, 60, 0.94) 0%, transparent 68%),
+    linear-gradient(132deg, #07383a 0%, #0f7671 52%, #2ec0b2 100%);
+}
+
+.komz-sondine-tts {
+  background-color: #8f3a15;
+}
+
+.komz-sondine-tts .komz-sondine-aura {
+  background:
+    radial-gradient(ellipse 58% 58% at 14% 22%, rgba(247, 179, 102, 0.9) 0%, transparent 60%),
+    radial-gradient(ellipse 56% 60% at 90% 82%, rgba(34, 152, 178, 0.86) 0%, transparent 62%),
+    radial-gradient(ellipse 58% 54% at 48% 56%, rgba(212, 92, 42, 0.78) 0%, transparent 66%),
+    linear-gradient(124deg, #c75320 0%, #e08d4b 48%, #1f7d99 100%);
+}
+
+.komz-sondine-troer {
+  background-color: #2b267d;
+}
+
+.komz-sondine-troer .komz-sondine-aura {
+  background:
+    radial-gradient(ellipse 56% 56% at 16% 18%, rgba(167, 151, 255, 0.86) 0%, transparent 60%),
+    radial-gradient(ellipse 56% 58% at 86% 84%, rgba(62, 205, 194, 0.84) 0%, transparent 62%),
+    radial-gradient(ellipse 60% 60% at 74% 18%, rgba(92, 74, 212, 0.78) 0%, transparent 64%),
+    linear-gradient(134deg, #2d2984 0%, #6352d9 52%, #29a8a6 100%);
+}
+
+/* Fine organic photographic grain layer (Sondine tactile finish) */
+.komz-sondine-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.34;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+/* Subtle bottom readability vignette so white copy stays crisp AA+ */
+.komz-sondine-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 12, 16, 0.08) 0%,
+    rgba(6, 12, 16, 0.14) 50%,
+    rgba(6, 12, 16, 0.42) 100%
+  );
+}
+
+/* Conceptual mini-animations inside the 3 intro cards */
+@keyframes komzConceptWave {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+    opacity: 0.58;
+  }
+  35% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  70% {
+    transform: scaleY(0.5);
+    opacity: 0.82;
+  }
+}
+
+.komz-concept-wave-bar {
+  transform-origin: center;
+  animation: komzConceptWave var(--c-dur, 1.35s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes komzConceptWord {
+  0%,
+  10% {
+    opacity: 0.28;
+    transform: translateY(3px);
+  }
+  26%,
+  80% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  94%,
+  100% {
+    opacity: 0.28;
+    transform: translateY(2px);
+  }
+}
+
+.komz-concept-word {
+  display: inline-block;
+  animation: komzConceptWord 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes komzConceptRipple {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+.komz-concept-ripple {
+  animation: komzConceptRipple 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.komz-concept-ripple-delay {
+  animation: komzConceptRipple 2.2s cubic-bezier(0.22, 1, 0.36, 1) 1.1s infinite;
+}
+
+@keyframes komzConceptScan {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  30%,
+  55% {
+    opacity: 1;
+  }
+}
+
+.komz-concept-scan {
+  animation: komzConceptScan 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes komzConceptSwap {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.1) rotate(180deg);
+  }
+}
+
+.komz-concept-swap {
+  animation: komzConceptSwap 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes komzConceptLangA {
+  0%,
+  44%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  52%,
+  88% {
+    opacity: 0.72;
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes komzConceptLangB {
+  0%,
+  36%,
+  100% {
+    opacity: 0.72;
+    transform: translateY(1px);
+  }
+  48%,
+  88% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.komz-concept-lang-a {
+  animation: komzConceptLangA 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.komz-concept-lang-b {
+  animation: komzConceptLangB 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 /* Apple-keynote gradient display numbers */
 .komz-stat-ocean {
   background-image: linear-gradient(125deg, #0b4f4c 0%, #118a80 48%, #2dc9b8 100%);
@@ -825,8 +1068,22 @@ body {
   .land-progress,
   .komz-bar-rise,
   .komz-bar-expand,
-  .komz-point-pulse {
+  .komz-point-pulse,
+  .komz-sondine-aura,
+  .komz-sondine-aura-alt,
+  .komz-concept-wave-bar,
+  .komz-concept-word,
+  .komz-concept-ripple,
+  .komz-concept-ripple-delay,
+  .komz-concept-scan,
+  .komz-concept-swap,
+  .komz-concept-lang-a,
+  .komz-concept-lang-b {
     animation: none !important;
+  }
+
+  .komz-sondine-card:hover {
+    transform: none;
   }
 
   [data-reveal],

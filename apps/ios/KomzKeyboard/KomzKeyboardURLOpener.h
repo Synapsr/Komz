@@ -1,3 +1,4 @@
+#import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -6,24 +7,45 @@ NS_ASSUME_NONNULL_BEGIN
 /// and invoking `openURL:options:completionHandler:` via native Objective-C
 /// message dispatch (`objc_msgSend`) rather than casting an `IMP`.
 ///
-/// Using `objc_msgSend` instead of `method(for:)` + `unsafeBitCast` is required
-/// on ARM64e devices with Pointer Authentication (PAC), where calling a
-/// bit-cast `IMP` as a C function pointer crashes with `EXC_BAD_ACCESS`.
-NS_SWIFT_UI_ACTOR
+/// Key safety invariants:
+/// 1. Strict class separation (`UIApplication` vs `UIScene`): in an extension's
+///    responder chain, `UIWindowScene` (`UIScene`) precedes `UIApplication` and
+///    responds to the same selector `openURL:options:completionHandler:`, but
+///    expects a `UISceneOpenExternalURLOptions *` (nullable) instead of an
+///    `NSDictionary *`. Passing `@{}` to `UIWindowScene` throws
+///    `NSInvalidArgumentException` (`-[__NSDictionary0 universalLinksOnly]`).
+/// 2. No UI-actor annotation and no Swift closure parameters: LaunchServices /
+///    FrontBoard may invoke the completion block on a background XPC queue.
+///    All fallback hops stay in pure Objective-C and dispatch back to the main
+///    queue with `dispatch_async(dispatch_get_main_queue(), ...)` so Swift 6
+///    `@MainActor` executor assertions can never abort the keyboard extension.
+/// 3. 100% compatible with `APPLICATION_EXTENSION_API_ONLY = YES` (uses
+///    `NSClassFromString`, never references shared application APIs directly)
+///    and ARM64e Pointer Authentication (PAC).
 @interface KomzKeyboardURLOpener : NSObject
 
-/// Walks `responder` and its `nextResponder` chain until it finds a responder
-/// implementing `openURL:options:completionHandler:` and invokes it.
+/// Attempts to open `url` from `responder` using a 3-pass strategy:
+///   1. First `UIApplication` in the responder chain (`options:@{}`).
+///   2. First `UIScene` in the responder chain (`options:nil`, never `@{}`).
+///   3. Fallback to `[extensionContext openURL:url completionHandler:nil]` on the main thread.
 ///
-/// @param url        The URL to open (e.g. `komz://keyboard/dictate`).
-/// @param responder  The starting `UIResponder` (typically the keyboard's `UIInputViewController`).
-/// @param completion Optional Objective-C completion block forwarded directly to
-///                   `openURL:options:completionHandler:`.
-/// @return `YES` if a responder in the chain accepted the message, `NO` otherwise.
+/// @param url              The URL to open (e.g. `komz://keyboard/dictate`).
+/// @param responder        The starting `UIResponder` (typically the keyboard's `UIInputViewController`).
+/// @param extensionContext Optional `NSExtensionContext` used as the final fallback.
+/// @return `YES` if an open attempt was dispatched, `NO` otherwise.
 + (BOOL)openURL:(NSURL *)url
   fromResponder:(UIResponder *)responder
-     completion:(void (^ _Nullable)(BOOL success))completion
-    NS_SWIFT_NAME(openURL(_:from:completion:));
+extensionContext:(NSExtensionContext * _Nullable)extensionContext
+    NS_SWIFT_NAME(openURL(_:from:extensionContext:));
+
+/// Testable entry point allowing unit tests to inject mock `UIApplication` and
+/// `UIScene` responder classes as well as a mock extension context object.
++ (BOOL)openURL:(NSURL *)url
+  fromResponder:(UIResponder *)responder
+extensionContext:(NSObject * _Nullable)extensionContext
+applicationClass:(Class _Nullable)applicationClass
+     sceneClass:(Class _Nullable)sceneClass
+    NS_SWIFT_NAME(openURL(_:from:extensionContext:applicationClass:sceneClass:));
 
 @end
 

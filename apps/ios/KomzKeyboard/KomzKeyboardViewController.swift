@@ -77,14 +77,6 @@ final class KomzKeyboardViewController: UIInputViewController {
     /// Opens `komz://...` from inside a keyboard extension while remaining 100% compatible
     /// with `APPLICATION_EXTENSION_API_ONLY = YES`, ARM64e PAC, and iOS 17/18/26.
     private func openContainerURL(_ url: URL) {
-        let dispatched = KomzKeyboardURLOpener.openURL(url, from: self) { [weak self] success in
-            guard !success else { return }
-            Task { @MainActor [weak self] in
-                self?.extensionContext?.open(url, completionHandler: nil)
-            }
-        }
-        if !dispatched {
-            extensionContext?.open(url, completionHandler: nil)
-        }
+        _ = KomzKeyboardURLOpener.openURL(url, from: self, extensionContext: extensionContext)
     }
 }

@@ -99,6 +99,7 @@ targets:
         PRODUCT_NAME: KomzKeyboard
         INFOPLIST_FILE: KomzKeyboard/Info.plist
         CODE_SIGN_ENTITLEMENTS: KomzKeyboard/KomzKeyboard.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: KomzKeyboard/KomzKeyboard-Bridging-Header.h
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: ""
         SWIFT_EMIT_LOC_STRINGS: "NO"
@@ -114,12 +115,14 @@ targets:
     platform: iOS
     sources:
       - path: KomzTests
+      - path: KomzKeyboard/KomzKeyboardURLOpener.m
     dependencies:
       - target: Komz
       - package: KomzCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.synapsr.komz.tests
+        SWIFT_OBJC_BRIDGING_HEADER: KomzKeyboard/KomzKeyboard-Bridging-Header.h
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: ""
       configs:

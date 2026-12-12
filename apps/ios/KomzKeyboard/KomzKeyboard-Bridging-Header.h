@@ -1,0 +1,6 @@
+#ifndef KOMZ_KEYBOARD_BRIDGING_HEADER_H_
+#define KOMZ_KEYBOARD_BRIDGING_HEADER_H_
+
+#import "KomzKeyboardURLOpener.h"
+
+#endif  // KOMZ_KEYBOARD_BRIDGING_HEADER_H_

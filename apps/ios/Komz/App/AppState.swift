@@ -122,6 +122,8 @@ public final class AppState {
     public var importedFileName: String?
 
     private var activeRecordingTask: Task<Void, Never>?
+    private var activeRecordingToken: UUID?
+    private var isOwningForegroundMicrophone = false
     private var activeImportTask: Task<Void, Never>?
     private var timerTask: Task<Void, Never>?
     private var activeVADIngestTask: Task<Void, Never>?
@@ -353,6 +355,9 @@ public final class AppState {
         recordedSamples.removeAll()
         phase = .loadingModel
 
+        let sessionToken = UUID()
+        activeRecordingToken = sessionToken
+
         activeRecordingTask = Task {
             let (vadStream, vadContinuation) = AsyncStream<[Float]>.makeStream(bufferingPolicy: .unbounded)
             let (uiStream, uiContinuation) = AsyncStream<LiveTranscriptSnapshot>.makeStream(bufferingPolicy: .bufferingNewest(1))
@@ -389,15 +394,43 @@ public final class AppState {
                 vadIngestTask = ingestTask
                 self.activeVADIngestTask = ingestTask
 
+                try Task.checkCancellation()
+                guard self.activeRecordingToken == sessionToken else {
+                    throw CancellationError()
+                }
+
                 self.keyboardController.pauseKeepAliveForForegroundCapture()
+                if self.keyboardController.isWarmSessionActive {
+                    let granted = await self.micService.requestPermission()
+                    self.keyboardController.refreshStatus()
+                    guard granted else {
+                        throw MicrophoneCaptureError.permissionDenied
+                    }
+                    self.keyboardController.ensureWarmStandbyRunning()
+                }
+
+                try Task.checkCancellation()
+                guard self.activeRecordingToken == sessionToken else {
+                    throw CancellationError()
+                }
+
+                self.isOwningForegroundMicrophone = true
                 let captureStream = try await micService.startCapture(mixWithOthers: self.keyboardController.isWarmSessionActive)
+                if Task.isCancelled || self.activeRecordingToken != sessionToken {
+                    if self.isOwningForegroundMicrophone {
+                        self.isOwningForegroundMicrophone = false
+                        self.micService.stopCapture(deactivateSession: !self.keyboardController.isWarmSessionActive)
+                    }
+                    throw CancellationError()
+                }
+
                 self.recordingStartDate = Date()
                 self.phase = .recording
                 self.startTimer()
 
                 // Hot capture loop: zero ASR or VAD awaits — updates audio level & buffer synchronously.
                 for await event in captureStream {
-                    if Task.isCancelled { break }
+                    if Task.isCancelled || self.activeRecordingToken != sessionToken { break }
                     switch event {
                     case .chunk(let chunk):
                         self.liveAudioLevel = chunk.level
@@ -409,7 +442,11 @@ public final class AppState {
                     }
                 }
 
+                self.isOwningForegroundMicrophone = false
                 try Task.checkCancellation()
+                guard self.activeRecordingToken == sessionToken else {
+                    throw CancellationError()
+                }
 
                 self.stopTimer()
                 self.liveAudioLevel = 0
@@ -429,10 +466,16 @@ public final class AppState {
                 uiContinuation.finish()
                 await updateTask.value
 
+                guard self.activeRecordingToken == sessionToken else {
+                    throw CancellationError()
+                }
+
                 self.committedTranscript = finalText
                 self.provisionalTranscript = ""
                 self.currentTranscript = finalText
                 self.isSpeechActive = false
+                self.activeRecordingToken = nil
+                self.activeRecordingTask = nil
                 self.activeLivePipeline = nil
                 self.activeVADIngestTask = nil
                 self.activeLiveUIUpdateTask = nil
@@ -458,17 +501,24 @@ public final class AppState {
                 if let livePipeline {
                     await livePipeline.cancel()
                 }
-                self.stopTimer()
-                self.micService.stopCapture(deactivateSession: !self.keyboardController.isWarmSessionActive)
-                self.keyboardController.resumeKeepAliveAfterForegroundCapture()
-                self.liveAudioLevel = 0
-                self.isSpeechActive = false
-                self.provisionalTranscript = ""
-                self.activeLivePipeline = nil
-                self.activeVADIngestTask = nil
-                self.activeLiveUIUpdateTask = nil
-                self.shouldPublishNextRecordingToKeyboard = false
-                self.phase = .idle
+                if self.activeRecordingToken == sessionToken {
+                    self.activeRecordingToken = nil
+                    self.activeRecordingTask = nil
+                    self.stopTimer()
+                    if self.isOwningForegroundMicrophone {
+                        self.isOwningForegroundMicrophone = false
+                        self.micService.stopCapture(deactivateSession: !self.keyboardController.isWarmSessionActive)
+                    }
+                    self.keyboardController.resumeKeepAliveAfterForegroundCapture()
+                    self.liveAudioLevel = 0
+                    self.isSpeechActive = false
+                    self.provisionalTranscript = ""
+                    self.activeLivePipeline = nil
+                    self.activeVADIngestTask = nil
+                    self.activeLiveUIUpdateTask = nil
+                    self.shouldPublishNextRecordingToKeyboard = false
+                    self.phase = .idle
+                }
             } catch {
                 vadContinuation.finish()
                 uiContinuation.finish()
@@ -477,24 +527,34 @@ public final class AppState {
                 if let livePipeline {
                     await livePipeline.cancel()
                 }
-                self.stopTimer()
-                self.micService.stopCapture(deactivateSession: !self.keyboardController.isWarmSessionActive)
-                self.keyboardController.resumeKeepAliveAfterForegroundCapture()
-                self.liveAudioLevel = 0
-                self.isSpeechActive = false
-                self.provisionalTranscript = ""
-                self.activeLivePipeline = nil
-                self.activeVADIngestTask = nil
-                self.activeLiveUIUpdateTask = nil
-                self.shouldPublishNextRecordingToKeyboard = false
-                self.phase = .error(error.localizedDescription)
+                if self.activeRecordingToken == sessionToken {
+                    self.activeRecordingToken = nil
+                    self.activeRecordingTask = nil
+                    self.stopTimer()
+                    if self.isOwningForegroundMicrophone {
+                        self.isOwningForegroundMicrophone = false
+                        self.micService.stopCapture(deactivateSession: !self.keyboardController.isWarmSessionActive)
+                    }
+                    self.keyboardController.resumeKeepAliveAfterForegroundCapture()
+                    self.liveAudioLevel = 0
+                    self.isSpeechActive = false
+                    self.provisionalTranscript = ""
+                    self.activeLivePipeline = nil
+                    self.activeVADIngestTask = nil
+                    self.activeLiveUIUpdateTask = nil
+                    self.shouldPublishNextRecordingToKeyboard = false
+                    self.phase = .error(error.localizedDescription)
+                }
             }
         }
     }
 
     public func stopRecording() {
         guard phase == .recording else { return }
-        micService.stopCapture(deactivateSession: !keyboardController.isWarmSessionActive)
+        if isOwningForegroundMicrophone {
+            isOwningForegroundMicrophone = false
+            micService.stopCapture(deactivateSession: !keyboardController.isWarmSessionActive)
+        }
     }
 
     public func importAudioFile(url: URL) {
@@ -574,8 +634,13 @@ public final class AppState {
     }
 
     public func cancelOngoingWork() {
+        let hadActiveRecording = activeRecordingTask != nil || isOwningForegroundMicrophone
         stopTimer()
-        micService.stopCapture(deactivateSession: !keyboardController.isWarmSessionActive)
+        if isOwningForegroundMicrophone {
+            isOwningForegroundMicrophone = false
+            micService.stopCapture(deactivateSession: !keyboardController.isWarmSessionActive)
+        }
+        activeRecordingToken = nil
         activeRecordingTask?.cancel()
         activeRecordingTask = nil
         activeImportTask?.cancel()
@@ -591,6 +656,9 @@ public final class AppState {
             }
         }
         activeBatchPipeline = nil
+        if hadActiveRecording {
+            keyboardController.resumeKeepAliveAfterForegroundCapture(allowStart: false)
+        }
     }
 
     public func switchActivePack(id: String) {
@@ -632,7 +700,8 @@ public final class AppState {
     }
 
     public func onScenePhaseChanged(_ scenePhase: ScenePhase) {
-        if scenePhase == .active {
+        switch scenePhase {
+        case .active:
             feedbackService.onAppDidBecomeActive()
             keyboardController.refreshStatus()
             keyboardController.syncModelMetadata()
@@ -646,6 +715,47 @@ public final class AppState {
                     await modelManager.refreshCatalogIfConfigured()
                 }
             }
+
+        case .background:
+            // When the user returns to another app before stopping a deep-link-launched
+            // foreground dictation, detach the foreground capture stream while leaving
+            // the warm standby microphone engine running so keyboard dictation works immediately.
+            if shouldPublishNextRecordingToKeyboard && (phase == .loadingModel || phase == .recording) {
+                shouldPublishNextRecordingToKeyboard = false
+                stopTimer()
+                if isOwningForegroundMicrophone {
+                    isOwningForegroundMicrophone = false
+                    if micService.isWarmStandbyRunning {
+                        micService.detachWarmCaptureStream()
+                    } else {
+                        micService.stopCapture(deactivateSession: !keyboardController.isWarmSessionActive)
+                    }
+                }
+                activeRecordingToken = nil
+                activeRecordingTask?.cancel()
+                activeRecordingTask = nil
+                activeVADIngestTask?.cancel()
+                activeVADIngestTask = nil
+                activeLiveUIUpdateTask?.cancel()
+                activeLiveUIUpdateTask = nil
+                if let livePipeline = activeLivePipeline {
+                    activeLivePipeline = nil
+                    Task {
+                        await livePipeline.cancel()
+                    }
+                }
+                liveAudioLevel = 0
+                isSpeechActive = false
+                provisionalTranscript = ""
+                phase = .idle
+                keyboardController.resumeKeepAliveAfterForegroundCapture(allowStart: false)
+            }
+
+        case .inactive:
+            break
+
+        @unknown default:
+            break
         }
     }
 

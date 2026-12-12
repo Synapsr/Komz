@@ -195,7 +195,8 @@ struct KomzKeyboardRootView: View {
                         ? KomzTheme.Colors.danger
                         : KomzTheme.Colors.textSecondary
                 )
-                .lineLimit(2)
+                .lineLimit(3)
+                .minimumScaleFactor(0.85)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 16)
         }

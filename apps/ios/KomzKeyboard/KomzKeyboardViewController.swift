@@ -75,20 +75,16 @@ final class KomzKeyboardViewController: UIInputViewController {
     }
 
     /// Opens `komz://...` from inside a keyboard extension while remaining 100% compatible
-    /// with `APPLICATION_EXTENSION_API_ONLY = YES` and iOS 17/18/26.
+    /// with `APPLICATION_EXTENSION_API_ONLY = YES`, ARM64e PAC, and iOS 17/18/26.
     private func openContainerURL(_ url: URL) {
-        let openSelector = sel_registerName("openURL:options:completionHandler:")
-        var responder: UIResponder? = self
-        while let current = responder {
-            if current.responds(to: openSelector) {
-                typealias OpenURLFunc = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, AnyObject?) -> Void
-                let imp = current.method(for: openSelector)
-                let fn = unsafeBitCast(imp, to: OpenURLFunc.self)
-                fn(current, openSelector, url as NSURL, [:] as NSDictionary, nil)
-                return
+        let dispatched = KomzKeyboardURLOpener.openURL(url, from: self) { [weak self] success in
+            guard !success else { return }
+            Task { @MainActor [weak self] in
+                self?.extensionContext?.open(url, completionHandler: nil)
             }
-            responder = current.next
         }
-        extensionContext?.open(url, completionHandler: nil)
+        if !dispatched {
+            extensionContext?.open(url, completionHandler: nil)
+        }
     }
 }

@@ -64,8 +64,37 @@ final class KomzUITests: XCTestCase {
             primaryCTA.label.contains("Komz Mini"),
             "Onboarding primary CTA should propose 'Komz Mini', got '\(primaryCTA.label)'"
         )
+        XCTAssertTrue(
+            primaryCTA.label.contains("~177 Mo"),
+            "Onboarding primary CTA must disclose download size (~177 Mo), got '\(primaryCTA.label)'"
+        )
+
+        let sizeHint = app.staticTexts["onboarding_download_size_hint"]
+        XCTAssertTrue(sizeHint.waitForExistence(timeout: 5), "Onboarding download size hint must be visible")
+        XCTAssertTrue(
+            sizeHint.label.contains("~177 Mo"),
+            "Onboarding size hint must disclose '~177 Mo', got '\(sizeHint.label)'"
+        )
+
+        let laterButton = app.buttons["onboarding_later_button"]
+        XCTAssertTrue(laterButton.waitForExistence(timeout: 5), "Onboarding hero must expose a 'Plus tard' skip button")
+        XCTAssertTrue(laterButton.isHittable)
+
         sleep(1)
         attachScreenshot(name: "onboarding-choose-pack-\(suffix)", app: app)
+
+        // App Review 4.2.3(ii): tapping install shows a native confirmation prompt with size and Cancel
+        primaryCTA.tap()
+        let confirmAlert = app.alerts.firstMatch
+        XCTAssertTrue(confirmAlert.waitForExistence(timeout: 5), "Tapping install must show a download confirmation alert")
+        XCTAssertTrue(
+            confirmAlert.buttons["Télécharger (~177 Mo)"].exists,
+            "Download confirmation alert must disclose size on Download button"
+        )
+        let cancelAlertButton = confirmAlert.buttons["Annuler"]
+        XCTAssertTrue(cancelAlertButton.exists, "Download confirmation alert must offer a Cancel button")
+        cancelAlertButton.tap()
+        XCTAssertTrue(primaryCTA.waitForExistence(timeout: 5), "Cancelling confirmation must not start download")
 
         let otherModelButton = app.buttons["onboarding_other_model_button"]
         XCTAssertTrue(otherModelButton.waitForExistence(timeout: 5))
@@ -73,6 +102,10 @@ final class KomzUITests: XCTestCase {
 
         let sheetInstallButton = app.buttons["other_model_install_button"]
         XCTAssertTrue(sheetInstallButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            sheetInstallButton.label.contains("~177 Mo"),
+            "Other model sheet install CTA must disclose size, got '\(sheetInstallButton.label)'"
+        )
         XCTAssertFalse(app.buttons["import_model_folder_button"].exists, "Custom model folder import must not be shown")
         XCTAssertEqual(app.textFields.count, 0, "Model selector must not expose any catalog URL text field")
         sleep(1)
@@ -86,6 +119,22 @@ final class KomzUITests: XCTestCase {
         XCTAssertTrue(infoCloseButton.waitForExistence(timeout: 5))
         infoCloseButton.tap()
         XCTAssertTrue(sheetInstallButton.waitForExistence(timeout: 5))
+
+        // Close sheet and verify "Plus tard" enters the app with a size-disclosed download prompt
+        let closeOtherModelButton = app.buttons["other_model_close_button"]
+        XCTAssertTrue(closeOtherModelButton.waitForExistence(timeout: 5))
+        closeOtherModelButton.tap()
+        XCTAssertTrue(laterButton.waitForExistence(timeout: 5))
+        laterButton.tap()
+
+        let tabSettings = app.buttons["tab_settings"]
+        XCTAssertTrue(tabSettings.waitForExistence(timeout: 5), "Tapping 'Plus tard' must enter the main app")
+        let recordInstallButton = app.buttons["record_install_model_button"]
+        XCTAssertTrue(recordInstallButton.waitForExistence(timeout: 5), "Record tab without model must show download card")
+        recordInstallButton.tap()
+        XCTAssertTrue(confirmAlert.waitForExistence(timeout: 5), "Record tab download CTA must show confirmation alert")
+        XCTAssertTrue(confirmAlert.buttons["Télécharger (~177 Mo)"].exists)
+        confirmAlert.buttons["Annuler"].tap()
 
         app.terminate()
     }

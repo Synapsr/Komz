@@ -1372,4 +1372,57 @@ final class KomzAppUnitTests: XCTestCase {
         XCTAssertFalse(KomzStrings.override("keyboard.setup.step1.cta", language: .fr).localizedCaseInsensitiveContains("autoriser"))
         XCTAssertFalse(KomzStrings.override("keyboard.setup.step1.cta", language: .en).localizedCaseInsensitiveContains("allow"))
     }
+
+    func testDownloadDisclosureAndConfirmationCopyCompliance() throws {
+        // App Review 4.2.3(ii): disclose model download size and prompt users explicitly
+        // before starting any additional resource download, across FR, BR, and EN.
+        let mini = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-mini-v4" }))
+        let pro = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-pro-v4" }))
+
+        let expectedLaterByLang: [AppLanguage: String] = [
+            .fr: "Plus tard",
+            .br: "Diwezhatoc’h",
+            .en: "Later",
+        ]
+
+        for lang in AppLanguage.allCases {
+            let expectedMiniSize = lang == .en ? "~177 MB" : "~177 Mo"
+            let expectedProSize = lang == .en ? "~922 MB" : "~922 Mo"
+
+            let miniCopy = ModelDownloadConfirmationCopy(pack: mini, language: lang)
+            XCTAssertEqual(miniCopy.sizeLabel, expectedMiniSize)
+            XCTAssertTrue(miniCopy.title.contains("Komz Mini"), "Confirmation title must name Komz Mini for \(lang.rawValue)")
+            XCTAssertTrue(miniCopy.message.contains("Komz Mini"), "Confirmation body must name Komz Mini for \(lang.rawValue)")
+            XCTAssertTrue(miniCopy.message.contains(expectedMiniSize), "Confirmation body must disclose \(expectedMiniSize) for \(lang.rawValue)")
+            XCTAssertTrue(miniCopy.message.contains("100"), "Confirmation body must note offline operation for \(lang.rawValue)")
+            XCTAssertTrue(miniCopy.confirmLabel.contains(expectedMiniSize), "Confirm CTA must disclose \(expectedMiniSize) for \(lang.rawValue)")
+            XCTAssertFalse(miniCopy.cancelLabel.isEmpty)
+            XCTAssertNotEqual(miniCopy.cancelLabel, "packs.action.cancel")
+
+            let proCopy = ModelDownloadConfirmationCopy(pack: pro, language: lang)
+            XCTAssertEqual(proCopy.sizeLabel, expectedProSize)
+            XCTAssertTrue(proCopy.title.contains("Komz Pro"))
+            XCTAssertTrue(proCopy.message.contains("Komz Pro"))
+            XCTAssertTrue(proCopy.message.contains(expectedProSize))
+            XCTAssertTrue(proCopy.confirmLabel.contains(expectedProSize))
+
+            let installCTA = KomzStrings.format("onboarding.install_cta_with_size", "Komz Mini", expectedMiniSize, language: lang)
+            XCTAssertTrue(installCTA.contains("Komz Mini"))
+            XCTAssertTrue(installCTA.contains(expectedMiniSize))
+
+            let laterLabel = KomzStrings.text("onboarding.choose_pack.later", language: lang)
+            XCTAssertEqual(laterLabel, expectedLaterByLang[lang])
+
+            let noModelTitle = KomzStrings.text("main.no_model.title", language: lang)
+            XCTAssertFalse(noModelTitle.isEmpty)
+            XCTAssertNotEqual(noModelTitle, "main.no_model.title")
+
+            let noModelSubtitle = KomzStrings.format("main.no_model.subtitle", "Komz Mini", expectedMiniSize, language: lang)
+            XCTAssertTrue(noModelSubtitle.contains("Komz Mini"))
+            XCTAssertTrue(noModelSubtitle.contains(expectedMiniSize))
+
+            let updateCTA = KomzStrings.format("packs.action.update_with_size", expectedMiniSize, language: lang)
+            XCTAssertTrue(updateCTA.contains(expectedMiniSize))
+        }
+    }
 }

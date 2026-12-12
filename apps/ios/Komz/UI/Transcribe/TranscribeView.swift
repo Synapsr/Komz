@@ -15,6 +15,23 @@ struct TranscribeView: View {
     @State private var isSubmittingFeedback = false
     @State private var feedbackErrorMessage: String?
     @State private var showModelSheet = false
+    @State private var packPendingDownloadConfirmation: ModelPackDescriptor?
+
+    private var defaultDownloadPack: ModelPackDescriptor? {
+        appState.modelManager.defaultPack ?? appState.modelManager.catalog.packs.first
+    }
+
+    private var activeDownloadPack: ModelPackDescriptor? {
+        for pack in appState.modelManager.catalog.packs {
+            switch appState.modelManager.state(for: pack.id) {
+            case .downloading, .paused, .installing:
+                return pack
+            case .idle, .failed:
+                continue
+            }
+        }
+        return nil
+    }
 
     var body: some View {
         Group {
@@ -99,6 +116,9 @@ struct TranscribeView: View {
             }
             .presentationCornerRadius(KomzTheme.Radius.lg)
         }
+        .komzDownloadConfirmationAlert(pack: $packPendingDownloadConfirmation) { confirmedPack in
+            appState.modelManager.startOrResumeDownload(for: confirmedPack, activateOnCompletion: true)
+        }
     }
 
     // MARK: - Idle (main-idle)
@@ -107,7 +127,17 @@ struct TranscribeView: View {
         VStack(spacing: KomzTheme.Spacing.space0) {
             KomzBrandHeader()
 
-            if appState.keyboardController.isWarmSessionActive {
+            if appState.modelManager.activePack == nil {
+                if let downloadingPack = activeDownloadPack {
+                    activeDownloadBanner(for: downloadingPack)
+                        .padding(.horizontal, KomzTheme.Spacing.space5)
+                        .padding(.top, KomzTheme.Spacing.space2)
+                } else if let defaultPack = defaultDownloadPack {
+                    noModelBanner(for: defaultPack)
+                        .padding(.horizontal, KomzTheme.Spacing.space5)
+                        .padding(.top, KomzTheme.Spacing.space2)
+                }
+            } else if appState.keyboardController.isWarmSessionActive {
                 warmSessionActivePill
                     .padding(.horizontal, KomzTheme.Spacing.space5)
                     .padding(.top, KomzTheme.Spacing.space2)
@@ -127,15 +157,28 @@ struct TranscribeView: View {
                     isDisabled: false,
                     audioLevel: 0
                 ) {
-                    appState.toggleRecording()
+                    if appState.modelManager.activePack == nil {
+                        promptForRequiredModelDownload()
+                    } else {
+                        appState.toggleRecording()
+                    }
                 }
 
-                Text(KomzStrings.text("main.idle.hint"))
+                Text(
+                    appState.modelManager.activePack == nil
+                        ? KomzStrings.override("main.tap_to_install_pack")
+                        : KomzStrings.text("main.idle.hint")
+                )
                     .font(KomzTheme.Typography.callout)
                     .foregroundStyle(KomzTheme.Colors.textSecondary)
+                    .multilineTextAlignment(.center)
 
                 Button {
-                    isImportingFile = true
+                    if appState.modelManager.activePack == nil {
+                        promptForRequiredModelDownload()
+                    } else {
+                        isImportingFile = true
+                    }
                 } label: {
                     HStack(spacing: KomzTheme.Spacing.space2) {
                         KomzIcon(.fileArrowUp, size: KomzTheme.Sizes.iconSm)
@@ -157,6 +200,150 @@ struct TranscribeView: View {
 
             Spacer()
         }
+    }
+
+    private func promptForRequiredModelDownload() {
+        if activeDownloadPack != nil {
+            showModelSheet = true
+        } else if let pack = defaultDownloadPack {
+            packPendingDownloadConfirmation = pack
+        } else {
+            showModelSheet = true
+        }
+    }
+
+    private func noModelBanner(for pack: ModelPackDescriptor) -> some View {
+        let packName = PackDisplayHelper.displayName(for: pack)
+        let sizeText = KomzFormatters.approximateSize(pack.downloadSize)
+
+        return VStack(alignment: .leading, spacing: KomzTheme.Spacing.space3) {
+            VStack(alignment: .leading, spacing: KomzTheme.Spacing.space1) {
+                Text(KomzStrings.text("main.no_model.title"))
+                    .font(KomzTheme.Typography.callout)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(KomzTheme.Colors.textPrimary)
+
+                Text(KomzStrings.format("main.no_model.subtitle", packName, sizeText))
+                    .font(KomzTheme.Typography.caption)
+                    .foregroundStyle(KomzTheme.Colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: KomzTheme.Spacing.space2) {
+                    noModelDownloadButton(pack: pack, sizeText: sizeText)
+                    noModelOtherVoiceButton
+                }
+                VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
+                    noModelDownloadButton(pack: pack, sizeText: sizeText)
+                    noModelOtherVoiceButton
+                }
+            }
+        }
+        .padding(KomzTheme.Spacing.space4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            KomzTheme.Colors.surfaceVariant,
+            in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+        )
+    }
+
+    private func noModelDownloadButton(pack: ModelPackDescriptor, sizeText: String) -> some View {
+        Button {
+            packPendingDownloadConfirmation = pack
+        } label: {
+            HStack(spacing: KomzTheme.Spacing.space2) {
+                KomzIcon(.downloadSimple, size: KomzTheme.Sizes.iconSm)
+                Text(KomzStrings.format("packs.download.confirm_cta", sizeText))
+                    .lineLimit(1)
+            }
+            .font(KomzTheme.Typography.caption)
+            .fontWeight(.semibold)
+            .foregroundStyle(KomzTheme.Colors.textOnAccent)
+            .padding(.horizontal, KomzTheme.Spacing.space4)
+            .frame(minHeight: 40)
+            .background(KomzTheme.Colors.accent, in: Capsule())
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .buttonStyle(KomzPressButtonStyle())
+        .accessibilityIdentifier("record_install_model_button")
+    }
+
+    private var noModelOtherVoiceButton: some View {
+        Button {
+            showModelSheet = true
+        } label: {
+            Text(KomzStrings.override("onboarding.choose_pack.other_model"))
+                .font(KomzTheme.Typography.caption)
+                .fontWeight(.medium)
+                .foregroundStyle(KomzTheme.Colors.textSecondary)
+                .lineLimit(1)
+                .padding(.horizontal, KomzTheme.Spacing.space2)
+                .frame(minHeight: 40)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("record_manage_models_button")
+    }
+
+    private func activeDownloadBanner(for pack: ModelPackDescriptor) -> some View {
+        let state = appState.modelManager.state(for: pack.id)
+        let packName = PackDisplayHelper.displayName(for: pack)
+
+        return Button {
+            showModelSheet = true
+        } label: {
+            VStack(alignment: .leading, spacing: KomzTheme.Spacing.space2) {
+                HStack(spacing: KomzTheme.Spacing.space2) {
+                    Text(packName)
+                        .font(KomzTheme.Typography.callout)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(KomzTheme.Colors.textPrimary)
+
+                    Spacer()
+
+                    switch state {
+                    case .downloading(let progress, _, _):
+                        let pct = Int((progress * 100.0).rounded())
+                        Text(KomzStrings.percent("packs.status.downloading", pct))
+                            .font(KomzTheme.Typography.caption)
+                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+                            .monospacedDigit()
+                    case .paused(let progress, _):
+                        let pct = Int((progress * 100.0).rounded())
+                        Text("\(KomzStrings.text("onboarding.downloading.paused")) · \(pct) %")
+                            .font(KomzTheme.Typography.caption)
+                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+                            .monospacedDigit()
+                    case .installing:
+                        Text(KomzStrings.text("onboarding.downloading.verifying"))
+                            .font(KomzTheme.Typography.caption)
+                            .foregroundStyle(KomzTheme.Colors.textSecondary)
+                    case .idle, .failed:
+                        EmptyView()
+                    }
+                }
+
+                switch state {
+                case .downloading(let progress, _, _):
+                    KomzProgressBar(value: progress)
+                case .paused(let progress, _):
+                    KomzProgressBar(value: progress)
+                case .installing:
+                    KomzProgressBar(value: 1.0)
+                case .idle, .failed:
+                    EmptyView()
+                }
+            }
+            .padding(KomzTheme.Spacing.space4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                KomzTheme.Colors.surfaceVariant,
+                in: RoundedRectangle(cornerRadius: KomzTheme.Radius.md, style: .continuous)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("record_active_download_banner")
     }
 
     private var warmSessionActivePill: some View {

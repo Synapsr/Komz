@@ -100,9 +100,12 @@
     <string name="main_nav_history">History</string>
     <string name="main_nav_record">Record</string>
     <string name="main_nav_settings">Settings</string>
+    <string name="main_no_model_subtitle">Download %1$s (%2$s) once to transcribe offline.</string>
+    <string name="main_no_model_title">Breton voice required</string>
     <string name="main_offline_badge">Offline</string>
     <string name="main_record_button">Record</string>
     <string name="onboarding_choose_pack_download_cta">Install %1$s pack · %2$s</string>
+    <string name="onboarding_choose_pack_later">Later</string>
     <string name="onboarding_choose_pack_other_model">Choose another model</string>
     <string name="onboarding_choose_pack_subtitle">Download once. After that, everything works offline.</string>
     <string name="onboarding_choose_pack_title">Choose another model</string>
@@ -118,6 +121,7 @@
     <string name="onboarding_downloading_subtitle">Setting up the %1$s pack on your device…</string>
     <string name="onboarding_downloading_title">Installing</string>
     <string name="onboarding_downloading_verifying">Verifying files…</string>
+    <string name="onboarding_install_cta_with_size">Install %1$s (%2$s)</string>
     <string name="onboarding_welcome_subtitle">Your voice turns into text right on your device, even without an internet connection.</string>
     <string name="onboarding_welcome_temp_model_note" formatted="false">Breton · 100% offline</string>
     <string name="onboarding_welcome_title">Speak, it’s written.</string>
@@ -126,10 +130,14 @@
     <string name="packs_action_download">Install (%1$s)</string>
     <string name="packs_action_retry">Retry</string>
     <string name="packs_action_set_active">Use</string>
+    <string name="packs_action_update_with_size">Update (%1$s)</string>
     <string name="packs_delete_cancel">Cancel</string>
     <string name="packs_delete_confirm_body">This frees %1$s on your device. You can reinstall it later.</string>
     <string name="packs_delete_confirm_cta">Delete</string>
     <string name="packs_delete_confirm_title">Delete the %1$s pack?</string>
+    <string name="packs_download_confirm_body">The %1$s voice model requires a one-time download of %2$s. After that, Komz works 100%% offline on your device.</string>
+    <string name="packs_download_confirm_cta">Download (%1$s)</string>
+    <string name="packs_download_confirm_title">Download %1$s?</string>
     <string name="packs_import_folder_cta">Choose a folder</string>
     <string name="packs_import_folder_description">Load a custom model from a local folder.</string>
     <string name="packs_import_folder_title">Import a model folder</string>

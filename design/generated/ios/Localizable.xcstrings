@@ -2212,6 +2212,52 @@
         }
       }
     },
+    "main.no_model.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargez %1$@ (%2$@) une seule fois pour transcrire hors ligne."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pellgargit %1$@ (%2$@) ur wech hepken evit treuzskrivañ ezlinenn."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download %1$@ (%2$@) once to transcribe offline."
+          }
+        }
+      }
+    },
+    "main.no_model.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voix bretonne requise"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouezh vrezhonek rekis"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breton voice required"
+          }
+        }
+      }
+    },
     "main.offline_badge": {
       "extractionState": "manual",
       "localizations": {
@@ -2277,6 +2323,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Install %1$@ pack · %2$@"
+          }
+        }
+      }
+    },
+    "onboarding.choose_pack.later": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus tard"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diwezhatoc’h"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
           }
         }
       }
@@ -2626,6 +2695,29 @@
         }
       }
     },
+    "onboarding.install_cta_with_size": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installer %1$@ (%2$@)"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staliañ %1$@ (%2$@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install %1$@ (%2$@)"
+          }
+        }
+      }
+    },
     "onboarding.welcome.subtitle": {
       "extractionState": "manual",
       "localizations": {
@@ -2810,6 +2902,29 @@
         }
       }
     },
+    "packs.action.update_with_size": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre à jour (%@)"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hizivaat (%@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update (%@)"
+          }
+        }
+      }
+    },
     "packs.delete.cancel": {
       "extractionState": "manual",
       "localizations": {
@@ -2898,6 +3013,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete the %@ pack?"
+          }
+        }
+      }
+    },
+    "packs.download.confirm_body": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modèle vocal %1$@ nécessite un téléchargement unique de %2$@. Ensuite, Komz fonctionne 100 %% hors ligne sur votre appareil."
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ar patrom mouezh %1$@ a c’houlenn ur pellgargadur ur wech hepken (%2$@). Goude-se ez a Komz en-dro 100 %% ezlinenn war ho trevnad."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The %1$@ voice model requires a one-time download of %2$@. After that, Komz works 100%% offline on your device."
+          }
+        }
+      }
+    },
+    "packs.download.confirm_cta": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger (%@)"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pellgargañ (%@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download (%@)"
+          }
+        }
+      }
+    },
+    "packs.download.confirm_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger %@ ?"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pellgargañ %@ ?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download %@?"
           }
         }
       }

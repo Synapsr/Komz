@@ -116,6 +116,7 @@
 "keyboard.setup.shortcut_tip.body" = "Dans Réglages → Bouton Action → Raccourci, choisissez « Dicter en breton » pour lancer Komz instantanément.";
 
 "keyboard.error.no_model" = "Installez d’abord la voix bretonne dans Komz pour utiliser la dictée.";
+"keyboard.error.session_expired" = "Session vocale expirée — touchez le micro pour réactiver Komz.";
 
 "privacy.point_keyboard.title" = "Clavier iOS Komz et accès complet";
 "privacy.point_keyboard.body" = "L’accès complet sert uniquement à relier le clavier Komz au moteur vocal hors ligne installé sur votre iPhone. Aucune frappe ni aucun enregistrement n’est jamais envoyé sur Internet.";

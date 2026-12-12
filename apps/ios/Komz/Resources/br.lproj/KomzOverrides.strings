@@ -116,6 +116,7 @@
 "keyboard.setup.shortcut_tip.body" = "En Arventennoù → Bouton Ober → Berradenn, dibabit « Dicter en breton » evit loc’hañ Komz diouzhtu.";
 
 "keyboard.error.no_model" = "Staliit ar vouezh vrezhonek e Komz da gentañ evit implijout an diktañ.";
+"keyboard.error.session_expired" = "Dalc’h mouezh echuet — stokit ouzh ar mikro evit adenaouiñ Komz.";
 
 "privacy.point_keyboard.title" = "Klavier iOS Komz ha moned klok";
 "privacy.point_keyboard.body" = "Ar moned klok a dalvez hepken da liammañ klavier Komz ouzh al lusker mouezh ezlinenn staliet war ho iPhone. Biken ne vez kaset lizherenn pe enrolladenn ebet war Internet.";

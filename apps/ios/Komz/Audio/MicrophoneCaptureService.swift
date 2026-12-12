@@ -42,29 +42,37 @@ public enum MicrophoneCaptureError: Error, LocalizedError, Sendable {
 ///
 /// The tap block is constructed strictly outside `@MainActor` so Swift 6 never attaches
 /// a MainActor executor check (`_swift_task_checkIsolatedSwift`) to the callback that
-/// AVFAudio invokes on its realtime audio thread. On that realtime thread we perform only
-/// a lightweight PCM copy and hand resampling/level metering off to a dedicated serial
-/// background processing queue.
+/// AVFAudio invokes on its realtime audio thread.
+///
+/// Supports a zero-cost warm standby mode (`activeContinuation == nil`): when no capture
+/// stream is attached, the realtime callback returns immediately without copying PCM,
+/// converting samples, allocating buffers, or recording anything.
 internal final class AudioTapProcessor: @unchecked Sendable {
     private let processingQueue: DispatchQueue
     private let converter: AVAudioConverter
     private let targetFormat: AVAudioFormat
     private let ratio: Double
-    private let continuation: AsyncStream<AudioCaptureEvent>.Continuation
     private let stateLock = NSLock()
-    private var isAcceptingBuffers = true
+    private var activeContinuation: AsyncStream<AudioCaptureEvent>.Continuation?
+    private var isClosed = false
 
     init(
         converter: AVAudioConverter,
         targetFormat: AVAudioFormat,
         sourceSampleRate: Double,
-        continuation: AsyncStream<AudioCaptureEvent>.Continuation
+        continuation: AsyncStream<AudioCaptureEvent>.Continuation? = nil
     ) {
         self.processingQueue = DispatchQueue(label: "io.synapsr.komz.audioprocessing", qos: .userInitiated)
         self.converter = converter
         self.targetFormat = targetFormat
         self.ratio = targetFormat.sampleRate / max(1.0, sourceSampleRate)
-        self.continuation = continuation
+        self.activeContinuation = continuation
+    }
+
+    nonisolated var hasActiveStream: Bool {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return !isClosed && activeContinuation != nil
     }
 
     /// Creates a strictly non-isolated tap block safe for AVFAudio's realtime audio thread.
@@ -89,24 +97,61 @@ internal final class AudioTapProcessor: @unchecked Sendable {
         node.installTap(onBus: bus, bufferSize: bufferSize, format: format, block: makeTapBlock())
     }
 
-    /// Stops accepting new buffers and finishes the stream only after all already-accepted
-    /// buffers have been processed and yielded in FIFO order.
-    nonisolated func finish() {
+    /// Attaches a fresh capture stream continuation while the tap is already running.
+    /// Any previously attached stream is drained and finished in FIFO order first.
+    nonisolated func attach(continuation: AsyncStream<AudioCaptureEvent>.Continuation) {
         stateLock.lock()
-        guard isAcceptingBuffers else {
+        guard !isClosed else {
+            stateLock.unlock()
+            continuation.finish()
+            return
+        }
+        let previous = activeContinuation
+        activeContinuation = continuation
+        processingQueue.async { [self] in
+            previous?.finish()
+            self.converter.reset()
+        }
+        stateLock.unlock()
+    }
+
+    /// Detaches and finishes the current capture stream after all already-accepted buffers
+    /// drain on `processingQueue`, while keeping the tap processor alive in standby mode.
+    nonisolated func detach() {
+        stateLock.lock()
+        guard !isClosed, let previous = activeContinuation else {
             stateLock.unlock()
             return
         }
-        isAcceptingBuffers = false
-        processingQueue.async { [self] in
-            self.continuation.finish()
+        activeContinuation = nil
+        processingQueue.async {
+            previous.finish()
+        }
+        stateLock.unlock()
+    }
+
+    /// Permanently stops accepting new buffers and finishes any active stream only after all
+    /// already-accepted buffers have been processed and yielded in FIFO order.
+    nonisolated func finish() {
+        stateLock.lock()
+        guard !isClosed else {
+            stateLock.unlock()
+            return
+        }
+        isClosed = true
+        let previous = activeContinuation
+        activeContinuation = nil
+        if let previous {
+            processingQueue.async {
+                previous.finish()
+            }
         }
         stateLock.unlock()
     }
 
     private nonisolated func enqueueRealtimeBuffer(_ buffer: AVAudioPCMBuffer) {
         stateLock.lock()
-        guard isAcceptingBuffers else {
+        guard !isClosed, let continuation = activeContinuation else {
             stateLock.unlock()
             return
         }
@@ -115,7 +160,7 @@ internal final class AudioTapProcessor: @unchecked Sendable {
             return
         }
         processingQueue.async { [self] in
-            self.processOnQueue(buffer: copied)
+            self.processOnQueue(buffer: copied, continuation: continuation)
         }
         stateLock.unlock()
     }
@@ -146,7 +191,10 @@ internal final class AudioTapProcessor: @unchecked Sendable {
         return copy
     }
 
-    private nonisolated func processOnQueue(buffer: AVAudioPCMBuffer) {
+    private nonisolated func processOnQueue(
+        buffer: AVAudioPCMBuffer,
+        continuation: AsyncStream<AudioCaptureEvent>.Continuation
+    ) {
         let estimatedFrames = AVAudioFrameCount(ceil(Double(buffer.frameLength) * ratio)) + 64
         guard let outputBuffer = AVAudioPCMBuffer(
             pcmFormat: targetFormat,
@@ -204,7 +252,19 @@ public final class MicrophoneCaptureService {
     private var continuation: AsyncStream<AudioCaptureEvent>.Continuation?
     private var interruptionObserver: NSObjectProtocol?
     private var routeChangeObserver: NSObjectProtocol?
+    private var engineConfigChangeObserver: NSObjectProtocol?
     private var isCapturing = false
+    private var isWarmStandbyActive = false
+
+    /// Invoked on `@MainActor` when iOS interrupts or stops an active warm standby engine
+    /// so callers can expire warm-session UI state cleanly.
+    public var onWarmStandbyInterrupted: (@MainActor () -> Void)?
+
+    /// True while the persistent warm microphone input engine is running and ready to
+    /// attach capture streams from the background with zero `AVAudioSession` reconfiguration.
+    public var isWarmStandbyRunning: Bool {
+        isWarmStandbyActive && (engine?.isRunning == true) && tapProcessor != nil
+    }
 
     public init() {}
 
@@ -221,8 +281,92 @@ public final class MicrophoneCaptureService {
         }
     }
 
+    /// Starts a persistent warm microphone input engine while the app is in the foreground.
+    ///
+    /// While in standby (`continuation == nil`), the realtime `inputNode` tap returns
+    /// immediately with zero PCM copy, zero conversion, and zero recording, keeping iOS's
+    /// input pipeline active so background keyboard dictation can attach a stream without
+    /// calling `AVAudioSession` or restarting `AVAudioEngine`.
+    public func startWarmStandby() throws {
+        guard AVAudioApplication.shared.recordPermission == .granted else {
+            throw MicrophoneCaptureError.permissionDenied
+        }
+
+        if isWarmStandbyRunning {
+            return
+        }
+
+        if isWarmStandbyActive {
+            stopWarmStandby(deactivateSession: false)
+        } else if engine != nil {
+            tearDownEngine(deactivateSession: false)
+        }
+
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(
+            .playAndRecord,
+            mode: .measurement,
+            options: [.defaultToSpeaker, .allowBluetooth, .mixWithOthers]
+        )
+        try session.setPreferredSampleRate(16_000)
+        try session.setActive(true, options: [])
+
+        let (audioEngine, processor) = try makeAndStartInputEngine(initialContinuation: nil)
+
+        self.engine = audioEngine
+        self.tapProcessor = processor
+        self.continuation = nil
+        self.isWarmStandbyActive = true
+        self.isCapturing = false
+        installSessionObservers(for: audioEngine)
+    }
+
+    /// Attaches a new 16 kHz capture stream to an already-running warm standby engine.
+    ///
+    /// Safe to invoke from the background: never touches `AVAudioSession` and never restarts
+    /// `AVAudioEngine`.
+    public func attachWarmCaptureStream() -> AsyncStream<AudioCaptureEvent> {
+        let (stream, cont) = AsyncStream<AudioCaptureEvent>.makeStream(bufferingPolicy: .unbounded)
+        guard isWarmStandbyRunning, let processor = tapProcessor else {
+            cont.finish()
+            return stream
+        }
+        processor.attach(continuation: cont)
+        self.continuation = cont
+        self.isCapturing = true
+        return stream
+    }
+
+    /// Detaches and finishes the active capture stream (draining queued buffers in FIFO order)
+    /// while leaving the warm standby input engine running in zero-cost standby mode.
+    public func detachWarmCaptureStream() {
+        if let processor = tapProcessor {
+            processor.detach()
+        } else {
+            continuation?.finish()
+        }
+        continuation = nil
+        isCapturing = false
+    }
+
+    /// Stops the warm standby input engine, removes its tap, and optionally deactivates
+    /// `AVAudioSession`.
+    public func stopWarmStandby(deactivateSession: Bool = true) {
+        let hadActiveSession = isWarmStandbyActive || isCapturing || engine != nil
+        isWarmStandbyActive = false
+        tearDownEngine(deactivateSession: deactivateSession, hadActiveAudioSession: hadActiveSession)
+    }
+
     public func startCapture(mixWithOthers: Bool = false) async throws -> AsyncStream<AudioCaptureEvent> {
-        stopCapture(deactivateSession: false)
+        if isWarmStandbyRunning {
+            return attachWarmCaptureStream()
+        }
+
+        if isWarmStandbyActive {
+            stopWarmStandby(deactivateSession: false)
+        } else {
+            tearDownEngine(deactivateSession: false)
+        }
 
         let granted = await requestPermission()
         guard granted else {
@@ -242,6 +386,33 @@ public final class MicrophoneCaptureService {
         try session.setPreferredSampleRate(16_000)
         try session.setActive(true, options: [])
 
+        let (stream, cont) = AsyncStream<AudioCaptureEvent>.makeStream(bufferingPolicy: .unbounded)
+        let (audioEngine, processor) = try makeAndStartInputEngine(initialContinuation: cont)
+
+        self.engine = audioEngine
+        self.tapProcessor = processor
+        self.continuation = cont
+        self.isCapturing = true
+        installSessionObservers(for: audioEngine)
+
+        return stream
+    }
+
+    public func stopCapture(deactivateSession: Bool = true) {
+        if isWarmStandbyActive {
+            if isWarmStandbyRunning {
+                detachWarmCaptureStream()
+            } else {
+                stopWarmStandby(deactivateSession: deactivateSession)
+            }
+            return
+        }
+        tearDownEngine(deactivateSession: deactivateSession)
+    }
+
+    private func makeAndStartInputEngine(
+        initialContinuation: AsyncStream<AudioCaptureEvent>.Continuation?
+    ) throws -> (AVAudioEngine, AudioTapProcessor) {
         let audioEngine = AVAudioEngine()
         let inputNode = audioEngine.inputNode
         let inputFormat = inputNode.outputFormat(forBus: 0)
@@ -262,13 +433,11 @@ public final class MicrophoneCaptureService {
             throw MicrophoneCaptureError.converterCreationFailed
         }
 
-        let (stream, cont) = AsyncStream<AudioCaptureEvent>.makeStream(bufferingPolicy: .unbounded)
-
         let processor = AudioTapProcessor(
             converter: converter,
             targetFormat: targetFormat,
             sourceSampleRate: inputFormat.sampleRate,
-            continuation: cont
+            continuation: initialContinuation
         )
         processor.installTap(on: inputNode, bus: 0, bufferSize: 2048, format: inputFormat)
 
@@ -278,19 +447,21 @@ public final class MicrophoneCaptureService {
         } catch {
             inputNode.removeTap(onBus: 0)
             processor.finish()
+            let nsError = error as NSError
+            if nsError.domain == NSOSStatusErrorDomain || nsError.domain == "com.apple.coreaudio.avfaudio" {
+                throw error
+            }
             throw MicrophoneCaptureError.engineStartFailed(error.localizedDescription)
         }
 
-        self.engine = audioEngine
-        self.tapProcessor = processor
-        self.continuation = cont
-        self.isCapturing = true
-        installSessionObservers()
-
-        return stream
+        return (audioEngine, processor)
     }
 
-    public func stopCapture(deactivateSession: Bool = true) {
+    private func tearDownEngine(
+        deactivateSession: Bool,
+        hadActiveAudioSession: Bool? = nil
+    ) {
+        let shouldDeactivate = deactivateSession && (hadActiveAudioSession ?? (isCapturing || engine != nil))
         removeSessionObservers()
         if let engine {
             engine.inputNode.removeTap(onBus: 0)
@@ -304,15 +475,13 @@ public final class MicrophoneCaptureService {
             continuation?.finish()
         }
         continuation = nil
-        if isCapturing {
-            isCapturing = false
-            if deactivateSession {
-                try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
-            }
+        isCapturing = false
+        if shouldDeactivate {
+            try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
         }
     }
 
-    private func installSessionObservers() {
+    private func installSessionObservers(for audioEngine: AVAudioEngine) {
         removeSessionObservers()
         let center = NotificationCenter.default
         let session = AVAudioSession.sharedInstance()
@@ -338,13 +507,32 @@ public final class MicrophoneCaptureService {
                 }
             }
         )
+
+        engineConfigChangeObserver = center.addObserver(
+            forName: .AVAudioEngineConfigurationChange,
+            object: audioEngine,
+            queue: .main,
+            using: Self.makeEngineConfigurationChangeObserverBlock { [weak self] in
+                Task { @MainActor [weak self] in
+                    self?.handleEngineConfigurationChange()
+                }
+            }
+        )
     }
 
     private func handleInterruption(typeRaw: UInt) {
         guard let type = AVAudioSession.InterruptionType(rawValue: typeRaw) else { return }
         if type == .began {
             continuation?.yield(.interrupted)
-            stopCapture()
+            if isWarmStandbyActive {
+                stopWarmStandby(deactivateSession: false)
+                onWarmStandbyInterrupted?()
+            } else {
+                stopCapture()
+            }
+        } else if type == .ended, isWarmStandbyActive, !isWarmStandbyRunning {
+            stopWarmStandby(deactivateSession: false)
+            onWarmStandbyInterrupted?()
         }
     }
 
@@ -352,8 +540,24 @@ public final class MicrophoneCaptureService {
         guard let reason = AVAudioSession.RouteChangeReason(rawValue: reasonRaw) else { return }
         if reason == .oldDeviceUnavailable {
             continuation?.yield(.routeChanged)
-            stopCapture()
+            if isWarmStandbyActive {
+                if !isWarmStandbyRunning {
+                    stopWarmStandby(deactivateSession: false)
+                    onWarmStandbyInterrupted?()
+                } else {
+                    detachWarmCaptureStream()
+                }
+            } else {
+                stopCapture()
+            }
         }
+    }
+
+    private func handleEngineConfigurationChange() {
+        guard isWarmStandbyActive, !isWarmStandbyRunning else { return }
+        continuation?.yield(.routeChanged)
+        stopWarmStandby(deactivateSession: false)
+        onWarmStandbyInterrupted?()
     }
 
     internal nonisolated static func makeInterruptionObserverBlock(
@@ -378,6 +582,14 @@ public final class MicrophoneCaptureService {
         }
     }
 
+    internal nonisolated static func makeEngineConfigurationChangeObserverBlock(
+        onChange: @escaping @Sendable () -> Void
+    ) -> @Sendable (Notification) -> Void {
+        { _ in
+            onChange()
+        }
+    }
+
     private func removeSessionObservers() {
         if let interruptionObserver {
             NotificationCenter.default.removeObserver(interruptionObserver)
@@ -386,6 +598,10 @@ public final class MicrophoneCaptureService {
         if let routeChangeObserver {
             NotificationCenter.default.removeObserver(routeChangeObserver)
             self.routeChangeObserver = nil
+        }
+        if let engineConfigChangeObserver {
+            NotificationCenter.default.removeObserver(engineConfigChangeObserver)
+            self.engineConfigChangeObserver = nil
         }
     }
 }

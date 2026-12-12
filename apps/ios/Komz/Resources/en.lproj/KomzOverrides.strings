@@ -116,6 +116,7 @@
 "keyboard.setup.shortcut_tip.body" = "In Settings → Action Button → Shortcut, pick “Dictate in Breton” to start Komz instantly.";
 
 "keyboard.error.no_model" = "Install the Breton voice in Komz first to use dictation.";
+"keyboard.error.session_expired" = "Voice session expired — tap the mic to reactivate Komz.";
 
 "privacy.point_keyboard.title" = "Komz iOS Keyboard & Full Access";
 "privacy.point_keyboard.body" = "Full Access is only used to connect the Komz keyboard to the offline voice engine installed on your iPhone. No keystrokes or audio ever leave your device.";

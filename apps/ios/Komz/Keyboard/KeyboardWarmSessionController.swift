@@ -53,11 +53,10 @@ public final class KeyboardWarmSessionController {
     public var onHistoryUpdated: (() async -> Void)?
 
     private var activeDictationTask: Task<Void, Never>?
+    private var activeDictationToken: UUID?
     private var activeVADIngestTask: Task<Void, Never>?
     private var activeLivePipeline: LiveTranscriptionPipeline?
     private var warmTickerTask: Task<Void, Never>?
-    private var keepAliveEngine: AVAudioEngine?
-    private var keepAlivePlayer: AVAudioPlayerNode?
     private var lastLevelPublishUptime: TimeInterval = 0
     private var isOwningMicrophone: Bool = false
     private var isForegroundCaptureActive: Bool = false
@@ -108,6 +107,10 @@ public final class KeyboardWarmSessionController {
 
         refreshStatus()
         syncModelMetadata()
+
+        self.micService.onWarmStandbyInterrupted = { [weak self] in
+            self?.handleWarmStandbyInterrupted()
+        }
 
         if !isUITest {
             KeyboardDarwinNotifier.post(.stateChanged)
@@ -193,6 +196,9 @@ public final class KeyboardWarmSessionController {
         syncModelMetadata()
 
         if warmSessionDuration != .off {
+            if !isUITest {
+                try? micService.startWarmStandby()
+            }
             let expires = Date().addingTimeInterval(warmSessionDuration.seconds)
             warmSessionExpiresAt = expires
             warmSessionRemainingSeconds = warmSessionDuration.seconds
@@ -206,8 +212,16 @@ public final class KeyboardWarmSessionController {
 
         if andStartDictation {
             startKeyboardDictation()
-        } else if warmSessionDuration != .off {
-            startSilentKeepAliveIfNeeded()
+        }
+    }
+
+    /// Starts the warm standby input engine if a warm session is active and the engine
+    /// is not yet running (e.g. immediately after first-time microphone permission grant
+    /// while the app is in the foreground).
+    public func ensureWarmStandbyRunning() {
+        guard isWarmSessionActive, !isUITest else { return }
+        if !micService.isWarmStandbyRunning {
+            try? micService.startWarmStandby()
         }
     }
 
@@ -217,13 +231,10 @@ public final class KeyboardWarmSessionController {
         }
         warmTickerTask?.cancel()
         warmTickerTask = nil
-        stopSilentKeepAlive()
+        micService.stopWarmStandby(deactivateSession: !isForegroundCaptureActive)
         warmSessionExpiresAt = nil
         warmSessionRemainingSeconds = 0
         dictationState = .idle
-        if !isForegroundCaptureActive {
-            try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
-        }
         bridgeStore.updateSessionState { state in
             state.status = .idle
             state.warmSessionExpiresAt = nil
@@ -235,13 +246,14 @@ public final class KeyboardWarmSessionController {
 
     public func pauseKeepAliveForForegroundCapture() {
         isForegroundCaptureActive = true
-        stopSilentKeepAlive()
+        // Keep the warm standby microphone engine running so foreground capture
+        // attaches to the same engine without restarting AVAudioSession or AVAudioEngine.
     }
 
-    public func resumeKeepAliveAfterForegroundCapture() {
+    public func resumeKeepAliveAfterForegroundCapture(allowStart: Bool = true) {
         isForegroundCaptureActive = false
-        if isWarmSessionActive {
-            startSilentKeepAliveIfNeeded()
+        if allowStart && isWarmSessionActive {
+            ensureWarmStandbyRunning()
         }
     }
 
@@ -261,9 +273,11 @@ public final class KeyboardWarmSessionController {
         }
 
         cancelKeyboardDictation(restartKeepAlive: false)
-        stopSilentKeepAlive()
         extendWarmSessionDeadline()
         pendingStopRequested = false
+
+        let sessionToken = UUID()
+        activeDictationToken = sessionToken
 
         dictationState = .starting
         bridgeStore.updateSessionState { state in
@@ -306,15 +320,22 @@ public final class KeyboardWarmSessionController {
                 vadIngestTask = ingestTask
                 self.activeVADIngestTask = ingestTask
 
-                if self.pendingStopRequested || Task.isCancelled {
+                if self.pendingStopRequested || Task.isCancelled || self.activeDictationToken != sessionToken {
                     throw CancellationError()
                 }
 
                 self.isOwningMicrophone = true
-                let captureStream = try await self.micService.startCapture(mixWithOthers: self.isWarmSessionActive)
-                if self.pendingStopRequested || Task.isCancelled {
+                let captureStream: AsyncStream<AudioCaptureEvent>
+                if self.micService.isWarmStandbyRunning {
+                    // Zero AVAudioSession calls, zero AVAudioEngine restart: instant background capture.
+                    captureStream = self.micService.attachWarmCaptureStream()
+                } else {
+                    captureStream = try await self.micService.startCapture(mixWithOthers: self.isWarmSessionActive)
+                }
+
+                if self.pendingStopRequested || Task.isCancelled || self.activeDictationToken != sessionToken {
                     self.isOwningMicrophone = false
-                    self.micService.stopCapture(deactivateSession: !self.isWarmSessionActive)
+                    self.releaseMicrophoneCapture()
                     throw CancellationError()
                 }
 
@@ -326,7 +347,7 @@ public final class KeyboardWarmSessionController {
                 KeyboardDarwinNotifier.post(.stateChanged)
 
                 for await event in captureStream {
-                    if Task.isCancelled { break }
+                    if Task.isCancelled || self.activeDictationToken != sessionToken { break }
                     switch event {
                     case .chunk(let chunk):
                         recordedSamples.append(contentsOf: chunk.samples)
@@ -339,6 +360,9 @@ public final class KeyboardWarmSessionController {
 
                 self.isOwningMicrophone = false
                 try Task.checkCancellation()
+                guard self.activeDictationToken == sessionToken else {
+                    throw CancellationError()
+                }
 
                 self.dictationState = .transcribing
                 self.bridgeStore.updateSessionState { state in
@@ -355,6 +379,10 @@ public final class KeyboardWarmSessionController {
                 let pipelineInferenceMs = await pipeline.totalInferenceDurationMs
                 let fallbackInferenceMs = max(0, Int(((ProcessInfo.processInfo.systemUptime - finishStart) * 1000.0).rounded()))
                 let inferenceDurationMs = pipelineInferenceMs > 0 ? pipelineInferenceMs : fallbackInferenceMs
+
+                guard self.activeDictationToken == sessionToken else {
+                    throw CancellationError()
+                }
 
                 self.activeLivePipeline = nil
                 self.activeVADIngestTask = nil
@@ -402,14 +430,13 @@ public final class KeyboardWarmSessionController {
                 )
 
                 self.pendingStopRequested = false
+                self.activeDictationToken = nil
                 self.activeDictationTask = nil
 
                 KeyboardDarwinNotifier.post(.stateChanged)
 
-                if self.isWarmSessionActive && !self.isForegroundCaptureActive {
-                    self.startSilentKeepAliveIfNeeded()
-                } else if !self.isForegroundCaptureActive {
-                    try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+                if !self.isWarmSessionActive && !self.isForegroundCaptureActive {
+                    self.micService.stopCapture(deactivateSession: true)
                 }
             } catch is CancellationError {
                 vadContinuation.finish()
@@ -417,23 +444,23 @@ public final class KeyboardWarmSessionController {
                 if let livePipeline {
                     await livePipeline.cancel()
                 }
-                if self.isOwningMicrophone {
-                    self.isOwningMicrophone = false
-                    self.micService.stopCapture(deactivateSession: !self.isWarmSessionActive)
-                }
-                self.pendingStopRequested = false
-                self.activeDictationTask = nil
-                self.activeLivePipeline = nil
-                self.activeVADIngestTask = nil
-                self.dictationState = .idle
-                self.bridgeStore.updateSessionState { state in
-                    state.status = .idle
-                    state.audioLevel = 0
-                    state.errorMessage = nil
-                }
-                KeyboardDarwinNotifier.post(.stateChanged)
-                if self.isWarmSessionActive && !self.isForegroundCaptureActive {
-                    self.startSilentKeepAliveIfNeeded()
+                if self.activeDictationToken == sessionToken {
+                    if self.isOwningMicrophone {
+                        self.isOwningMicrophone = false
+                        self.releaseMicrophoneCapture()
+                    }
+                    self.pendingStopRequested = false
+                    self.activeDictationToken = nil
+                    self.activeDictationTask = nil
+                    self.activeLivePipeline = nil
+                    self.activeVADIngestTask = nil
+                    self.dictationState = .idle
+                    self.bridgeStore.updateSessionState { state in
+                        state.status = .idle
+                        state.audioLevel = 0
+                        state.errorMessage = nil
+                    }
+                    KeyboardDarwinNotifier.post(.stateChanged)
                 }
             } catch {
                 vadContinuation.finish()
@@ -441,23 +468,17 @@ public final class KeyboardWarmSessionController {
                 if let livePipeline {
                     await livePipeline.cancel()
                 }
-                if self.isOwningMicrophone {
-                    self.isOwningMicrophone = false
-                    self.micService.stopCapture(deactivateSession: !self.isWarmSessionActive)
-                }
-                self.pendingStopRequested = false
-                self.activeDictationTask = nil
-                self.activeLivePipeline = nil
-                self.activeVADIngestTask = nil
-                self.dictationState = .error
-                self.bridgeStore.updateSessionState { state in
-                    state.status = .error
-                    state.audioLevel = 0
-                    state.errorMessage = error.localizedDescription
-                }
-                KeyboardDarwinNotifier.post(.stateChanged)
-                if self.isWarmSessionActive && !self.isForegroundCaptureActive {
-                    self.startSilentKeepAliveIfNeeded()
+                if self.activeDictationToken == sessionToken {
+                    if self.isOwningMicrophone {
+                        self.isOwningMicrophone = false
+                        self.releaseMicrophoneCapture()
+                    }
+                    self.pendingStopRequested = false
+                    self.activeDictationToken = nil
+                    self.activeDictationTask = nil
+                    self.activeLivePipeline = nil
+                    self.activeVADIngestTask = nil
+                    self.handleDictationFailure(error)
                 }
             }
         }
@@ -467,12 +488,12 @@ public final class KeyboardWarmSessionController {
         switch dictationState {
         case .starting:
             pendingStopRequested = true
-            cancelKeyboardDictation(restartKeepAlive: true)
+            cancelKeyboardDictation(restartKeepAlive: false)
         case .listening:
             pendingStopRequested = true
             if isOwningMicrophone {
                 isOwningMicrophone = false
-                micService.stopCapture(deactivateSession: !isWarmSessionActive)
+                releaseMicrophoneCapture()
             }
         case .idle, .transcribing, .ready, .error:
             break
@@ -480,10 +501,12 @@ public final class KeyboardWarmSessionController {
     }
 
     public func cancelKeyboardDictation(restartKeepAlive: Bool = true) {
+        _ = restartKeepAlive
         pendingStopRequested = false
+        activeDictationToken = nil
         if isOwningMicrophone {
             isOwningMicrophone = false
-            micService.stopCapture(deactivateSession: !isWarmSessionActive)
+            releaseMicrophoneCapture()
         }
         activeDictationTask?.cancel()
         activeDictationTask = nil
@@ -502,12 +525,102 @@ public final class KeyboardWarmSessionController {
             state.errorMessage = nil
         }
         KeyboardDarwinNotifier.post(.stateChanged)
-        if restartKeepAlive && isWarmSessionActive && !isForegroundCaptureActive {
-            startSilentKeepAliveIfNeeded()
+    }
+
+    // MARK: - Interruption & Error Classification
+
+    internal static let backgroundAudioSessionOSStatusCodes: Set<Int> = [
+        561_015_905, // '!pla' AVAudioSession.ErrorCode.cannotStartPlaying
+        561_145_187, // '!rec' AVAudioSession.ErrorCode.cannotStartRecording
+        560_557_684, // '!int' AVAudioSession.ErrorCode.cannotInterruptOthers
+        561_017_449, // '!pri' AVAudioSession.ErrorCode.insufficientPriority
+        560_030_580, // '!act' AVAudioSession.ErrorCode.sessionNotActive
+        1_651_864_441, // 'busy' AVAudioSession.ErrorCode.isBusy
+        1_936_290_409, // 'siri' AVAudioSession.ErrorCode.siriIsRecording
+    ]
+
+    /// Returns true when an error indicates iOS blocked or interrupted background audio capture
+    /// (such as `OSStatus 561015905`, `561145187`, `560557684`, or an AVFAudio start error).
+    internal static func isBackgroundAudioSessionError(_ error: Error) -> Bool {
+        if let micError = error as? MicrophoneCaptureError {
+            switch micError {
+            case .audioFormatUnavailable, .engineStartFailed:
+                return true
+            case .permissionDenied, .converterCreationFailed:
+                return false
+            }
         }
+
+        let nsError = error as NSError
+        if backgroundAudioSessionOSStatusCodes.contains(nsError.code) {
+            return true
+        }
+        if nsError.domain == NSOSStatusErrorDomain || nsError.domain == "com.apple.coreaudio.avfaudio" {
+            return true
+        }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
+            return isBackgroundAudioSessionError(underlying)
+        }
+        return false
+    }
+
+    /// Maps a keyboard dictation error to concise user-facing copy and reports whether the
+    /// warm session must be invalidated so the next keyboard mic tap reopens Komz.
+    internal static func userFacingError(
+        for error: Error,
+        language: AppLanguage = KomzStrings.activeLanguage
+    ) -> (message: String, shouldInvalidateWarmSession: Bool) {
+        if isBackgroundAudioSessionError(error) {
+            return (
+                KomzStrings.override("keyboard.error.session_expired", language: language),
+                true
+            )
+        }
+        return (error.localizedDescription, false)
+    }
+
+    internal func handleDictationFailure(_ error: Error) {
+        let mapped = Self.userFacingError(for: error)
+        if mapped.shouldInvalidateWarmSession {
+            warmTickerTask?.cancel()
+            warmTickerTask = nil
+            warmSessionExpiresAt = nil
+            warmSessionRemainingSeconds = 0
+            micService.stopWarmStandby(deactivateSession: false)
+        }
+
+        dictationState = .error
+        bridgeStore.updateSessionState { state in
+            state.status = .error
+            state.audioLevel = 0
+            state.errorMessage = mapped.message
+            if mapped.shouldInvalidateWarmSession {
+                state.warmSessionExpiresAt = nil
+            }
+        }
+        KeyboardDarwinNotifier.post(.stateChanged)
+    }
+
+    internal func handleWarmStandbyInterrupted() {
+        warmTickerTask?.cancel()
+        warmTickerTask = nil
+        warmSessionExpiresAt = nil
+        warmSessionRemainingSeconds = 0
+        bridgeStore.updateSessionState { state in
+            state.warmSessionExpiresAt = nil
+        }
+        KeyboardDarwinNotifier.post(.stateChanged)
     }
 
     // MARK: - Private Helpers
+
+    private func releaseMicrophoneCapture() {
+        if micService.isWarmStandbyRunning && isWarmSessionActive {
+            micService.detachWarmCaptureStream()
+        } else {
+            micService.stopCapture(deactivateSession: !isWarmSessionActive && !isForegroundCaptureActive)
+        }
+    }
 
     private func startObservingKeyboardSignals() {
         darwinNotifier.stopObservingAll()
@@ -563,57 +676,6 @@ public final class KeyboardWarmSessionController {
                 try? await Task.sleep(for: .seconds(1))
             }
         }
-    }
-
-    private func startSilentKeepAliveIfNeeded() {
-        guard isWarmSessionActive, keepAliveEngine == nil else { return }
-
-        do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(
-                .playAndRecord,
-                mode: .measurement,
-                options: [.defaultToSpeaker, .allowBluetooth, .mixWithOthers]
-            )
-            try session.setActive(true, options: [])
-
-            guard let format = AVAudioFormat(
-                commonFormat: .pcmFormatFloat32,
-                sampleRate: 16_000,
-                channels: 1,
-                interleaved: false
-            ),
-            let silentBuffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 16_000) else {
-                return
-            }
-            silentBuffer.frameLength = 16_000
-            if let data = silentBuffer.floatChannelData?[0] {
-                memset(data, 0, Int(silentBuffer.frameLength) * MemoryLayout<Float>.size)
-            }
-
-            let engine = AVAudioEngine()
-            let player = AVAudioPlayerNode()
-            player.volume = 0
-            engine.attach(player)
-            engine.connect(player, to: engine.mainMixerNode, format: format)
-            engine.mainMixerNode.outputVolume = 0
-            engine.prepare()
-            try engine.start()
-            player.scheduleBuffer(silentBuffer, at: nil, options: .loops, completionHandler: nil)
-            player.play()
-
-            self.keepAliveEngine = engine
-            self.keepAlivePlayer = player
-        } catch {
-            stopSilentKeepAlive()
-        }
-    }
-
-    private func stopSilentKeepAlive() {
-        keepAlivePlayer?.stop()
-        keepAlivePlayer = nil
-        keepAliveEngine?.stop()
-        keepAliveEngine = nil
     }
 
     private func publishAudioLevelThrottled(_ level: Float) {

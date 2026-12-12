@@ -915,6 +915,123 @@ final class KomzAppUnitTests: XCTestCase {
         XCTAssertTrue(receivedSamples.allSatisfy { $0 >= -1.0 && $0 <= 1.0 })
     }
 
+    /// Verifies `AudioTapProcessor` warm standby mode:
+    /// - ignores realtime buffers with zero emissions while `continuation == nil`
+    /// - streams resampled 16 kHz chunks as soon as a continuation is attached
+    /// - drains & finishes cleanly on `detach()` without closing the tap
+    /// - supports re-attaching a second stream on the same tap processor
+    @MainActor
+    func testAudioTapProcessorWarmStandbyAttachDetachLifecycle() async throws {
+        let sourceFormat = try XCTUnwrap(
+            AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48_000, channels: 2, interleaved: false)
+        )
+        let targetFormat = try XCTUnwrap(
+            AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)
+        )
+        let converter = try XCTUnwrap(AVAudioConverter(from: sourceFormat, to: targetFormat))
+
+        let processor = AudioTapProcessor(
+            converter: converter,
+            targetFormat: targetFormat,
+            sourceSampleRate: sourceFormat.sampleRate,
+            continuation: nil
+        )
+        XCTAssertFalse(processor.hasActiveStream)
+
+        let frameCount: AVAudioFrameCount = 4_800
+        let pcmBuffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: sourceFormat, frameCapacity: frameCount))
+        pcmBuffer.frameLength = frameCount
+        let left = try XCTUnwrap(pcmBuffer.floatChannelData?[0])
+        let right = try XCTUnwrap(pcmBuffer.floatChannelData?[1])
+        for i in 0..<Int(frameCount) {
+            let value = sin(2.0 * Float.pi * 440.0 * Float(i) / 48_000.0) * 0.5
+            left[i] = value
+            right[i] = value
+        }
+
+        let tapBlockBox = UncheckedSendableBox(processor.makeTapBlock())
+        let bufferBox = UncheckedSendableBox(pcmBuffer)
+        let timeBox = UncheckedSendableBox(AVAudioTime(sampleTime: 0, atRate: 48_000))
+
+        // 1. Standby phase (continuation == nil): realtime tap ignores buffers safely with zero emissions.
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global(qos: .userInitiated).async {
+                dispatchPrecondition(condition: .notOnQueue(.main))
+                tapBlockBox.value(bufferBox.value, timeBox.value)
+                tapBlockBox.value(bufferBox.value, timeBox.value)
+                tapBlockBox.value(bufferBox.value, timeBox.value)
+                done.resume()
+            }
+        }
+        XCTAssertFalse(processor.hasActiveStream)
+
+        // 2. First attach -> receives 16 kHz chunks -> detach drains & finishes stream without closing tap.
+        let (stream1, cont1) = AsyncStream<AudioCaptureEvent>.makeStream(bufferingPolicy: .unbounded)
+        processor.attach(continuation: cont1)
+        XCTAssertTrue(processor.hasActiveStream)
+
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global(qos: .userInitiated).async {
+                dispatchPrecondition(condition: .notOnQueue(.main))
+                tapBlockBox.value(bufferBox.value, timeBox.value)
+                tapBlockBox.value(bufferBox.value, timeBox.value)
+                processor.detach()
+                // Buffers arriving right after detach must be ignored without crashing.
+                tapBlockBox.value(bufferBox.value, timeBox.value)
+                done.resume()
+            }
+        }
+        XCTAssertFalse(processor.hasActiveStream)
+
+        var firstStreamSamples: [Float] = []
+        var firstMaxLevel: Float = 0
+        for await event in stream1 {
+            if case .chunk(let chunk) = event {
+                firstStreamSamples.append(contentsOf: chunk.samples)
+                firstMaxLevel = max(firstMaxLevel, chunk.level)
+            }
+        }
+        XCTAssertGreaterThan(firstStreamSamples.count, 2_800)
+        XCTAssertLessThan(firstStreamSamples.count, 3_300)
+        XCTAssertGreaterThan(firstMaxLevel, 0.05)
+
+        // 3. Second attach on the exact same running processor succeeds with fresh audio chunks.
+        let (stream2, cont2) = AsyncStream<AudioCaptureEvent>.makeStream(bufferingPolicy: .unbounded)
+        processor.attach(continuation: cont2)
+        XCTAssertTrue(processor.hasActiveStream)
+
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global(qos: .userInitiated).async {
+                dispatchPrecondition(condition: .notOnQueue(.main))
+                tapBlockBox.value(bufferBox.value, timeBox.value)
+                tapBlockBox.value(bufferBox.value, timeBox.value)
+                processor.detach()
+                done.resume()
+            }
+        }
+        XCTAssertFalse(processor.hasActiveStream)
+
+        var secondStreamSamples: [Float] = []
+        for await event in stream2 {
+            if case .chunk(let chunk) = event {
+                secondStreamSamples.append(contentsOf: chunk.samples)
+            }
+        }
+        XCTAssertGreaterThan(secondStreamSamples.count, 2_800)
+        XCTAssertLessThan(secondStreamSamples.count, 3_300)
+
+        // 4. Permanent finish closes the processor; any subsequent attach finishes immediately.
+        processor.finish()
+        let (stream3, cont3) = AsyncStream<AudioCaptureEvent>.makeStream(bufferingPolicy: .unbounded)
+        processor.attach(continuation: cont3)
+        XCTAssertFalse(processor.hasActiveStream)
+        var thirdCount = 0
+        for await _ in stream3 {
+            thirdCount += 1
+        }
+        XCTAssertEqual(thirdCount, 0)
+    }
+
     /// Regression test exercising all audited system callbacks (NotificationCenter observers,
     /// URLSession download delegate & resume-data cancel block, AVAudioConverter input block,
     /// and AudioFileImporter progress callback) from a background queue while constructed on `@MainActor`.
@@ -933,6 +1050,12 @@ final class KomzAppUnitTests: XCTestCase {
         let routeBlock = MicrophoneCaptureService.makeRouteChangeObserverBlock { reasonRaw in
             XCTAssertEqual(reasonRaw, AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue)
             routeExpBox.value.fulfill()
+        }
+
+        let engineConfigExp = expectation(description: "engine configuration change callback")
+        let engineConfigExpBox = UncheckedSendableBox(engineConfigExp)
+        let engineConfigBlock = MicrophoneCaptureService.makeEngineConfigurationChangeObserverBlock {
+            engineConfigExpBox.value.fulfill()
         }
 
         // 2. ModelDownloadManager pause/cancel resumeData block
@@ -987,6 +1110,9 @@ final class KomzAppUnitTests: XCTestCase {
             )
             routeBlock(routeNotif)
 
+            let engineConfigNotif = Notification(name: .AVAudioEngineConfigurationChange, object: nil)
+            engineConfigBlock(engineConfigNotif)
+
             resumeBlock(Data("resume".utf8))
             bridge.urlSession(
                 URLSession.shared,
@@ -1006,7 +1132,7 @@ final class KomzAppUnitTests: XCTestCase {
             converterExpBox.value.fulfill()
         }
 
-        await fulfillment(of: [interruptionExp, routeExp, resumeExp, progressExp, converterExp], timeout: 5.0)
+        await fulfillment(of: [interruptionExp, routeExp, engineConfigExp, resumeExp, progressExp, converterExp], timeout: 5.0)
 
         // 5. AudioFileImporter progress callback invoked off MainActor when called from @MainActor
         let sine: [Float] = (0..<16_000).map { i in
@@ -1321,6 +1447,92 @@ final class KomzAppUnitTests: XCTestCase {
         XCTAssertEqual(bridgeStore.readSessionState().status, .idle)
     }
 
+    @MainActor
+    func testKeyboardBackgroundAudioOSStatusErrorMapsToUserMessageAndInvalidatesWarmSession() throws {
+        let appSuite = "io.synapsr.komz.osstatus.app.\(UUID().uuidString)"
+        let bridgeSuite = "io.synapsr.komz.osstatus.bridge.\(UUID().uuidString)"
+        let appDefaults = try XCTUnwrap(UserDefaults(suiteName: appSuite))
+        let bridgeDefaults = try XCTUnwrap(UserDefaults(suiteName: bridgeSuite))
+        defer {
+            appDefaults.removePersistentDomain(forName: appSuite)
+            bridgeDefaults.removePersistentDomain(forName: bridgeSuite)
+        }
+
+        let osStatus561015905 = NSError(domain: NSOSStatusErrorDomain, code: 561_015_905, userInfo: nil)
+        let osStatus561145187 = NSError(domain: NSOSStatusErrorDomain, code: 561_145_187, userInfo: nil)
+        let osStatus560557684 = NSError(domain: NSOSStatusErrorDomain, code: 560_557_684, userInfo: nil)
+        let engineStartErr = MicrophoneCaptureError.engineStartFailed("Cannot start recording in background")
+
+        for error in [osStatus561015905, osStatus561145187, osStatus560557684, engineStartErr] as [Error] {
+            XCTAssertTrue(KeyboardWarmSessionController.isBackgroundAudioSessionError(error))
+            for lang in AppLanguage.allCases {
+                let mapped = KeyboardWarmSessionController.userFacingError(for: error, language: lang)
+                XCTAssertTrue(mapped.shouldInvalidateWarmSession)
+                XCTAssertEqual(mapped.message, KomzStrings.override("keyboard.error.session_expired", language: lang))
+                XCTAssertFalse(mapped.message.localizedCaseInsensitiveContains("OSStatus"))
+                XCTAssertFalse(mapped.message.contains("561015905"))
+                XCTAssertFalse(mapped.message.contains("561145187"))
+            }
+        }
+
+        let nonAudioError = URLError(.timedOut)
+        XCTAssertFalse(KeyboardWarmSessionController.isBackgroundAudioSessionError(nonAudioError))
+        XCTAssertFalse(KeyboardWarmSessionController.userFacingError(for: nonAudioError, language: .fr).shouldInvalidateWarmSession)
+        XCTAssertFalse(KeyboardWarmSessionController.isBackgroundAudioSessionError(MicrophoneCaptureError.permissionDenied))
+
+        let bridgeStore = KeyboardBridgeStore(userDefaults: bridgeDefaults)
+        let config = AppConfiguration(
+            infoDictionary: [
+                "KOMZ_FEEDBACK_URL": "https://feedback.komz.bzh",
+                "KOMZ_CATALOG_URL": "https://komz.bzh/catalog.json",
+                "CFBundleShortVersionString": "0.1.0",
+            ],
+            applicationSupportDirectory: tempRoot
+        )
+        let appState = AppState(
+            configuration: config,
+            userDefaults: appDefaults,
+            telemetryTransport: CountingMockTransport(statusCode: 204),
+            keyboardBridgeStore: bridgeStore
+        )
+
+        // Activate warm session, then simulate OSStatus 561015905 failure:
+        // warmSessionExpiresAt must be cleared so the next keyboard mic tap reopens Komz.
+        appState.keyboardController.activateWarmSession(andStartDictation: false)
+        XCTAssertTrue(appState.keyboardController.isWarmSessionActive)
+        XCTAssertTrue(bridgeStore.readSessionState().isWarmSessionActive())
+
+        appState.keyboardController.handleDictationFailure(osStatus561015905)
+        XCTAssertFalse(appState.keyboardController.isWarmSessionActive)
+        XCTAssertNil(appState.keyboardController.warmSessionExpiresAt)
+        XCTAssertEqual(appState.keyboardController.dictationState, .error)
+
+        let stateAfter561015905 = bridgeStore.readSessionState()
+        XCTAssertNil(stateAfter561015905.warmSessionExpiresAt)
+        XCTAssertFalse(stateAfter561015905.isWarmSessionActive())
+        XCTAssertEqual(stateAfter561015905.status, .error)
+        XCTAssertEqual(stateAfter561015905.errorMessage, KomzStrings.override("keyboard.error.session_expired"))
+
+        // Re-activate and simulate OSStatus 561145187 failure.
+        appState.keyboardController.activateWarmSession(andStartDictation: false)
+        XCTAssertTrue(bridgeStore.readSessionState().isWarmSessionActive())
+
+        appState.keyboardController.handleDictationFailure(osStatus561145187)
+        let stateAfter561145187 = bridgeStore.readSessionState()
+        XCTAssertNil(stateAfter561145187.warmSessionExpiresAt)
+        XCTAssertFalse(stateAfter561145187.isWarmSessionActive())
+        XCTAssertEqual(stateAfter561145187.status, .error)
+        XCTAssertEqual(stateAfter561145187.errorMessage, KomzStrings.override("keyboard.error.session_expired"))
+
+        // Re-activate and simulate an iOS audio session interruption while in standby.
+        appState.keyboardController.activateWarmSession(andStartDictation: false)
+        XCTAssertTrue(appState.keyboardController.isWarmSessionActive)
+        appState.keyboardController.handleWarmStandbyInterrupted()
+        XCTAssertFalse(appState.keyboardController.isWarmSessionActive)
+        XCTAssertNil(appState.keyboardController.warmSessionExpiresAt)
+        XCTAssertNil(bridgeStore.readSessionState().warmSessionExpiresAt)
+    }
+
     func testKeyboardURLSchemeBackgroundAudioAndLocalizationCompliance() throws {
         // Verify Info.plist declares komz:// URL scheme and audio background mode
         let urlTypes = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]])
@@ -1355,6 +1567,8 @@ final class KomzAppUnitTests: XCTestCase {
             "keyboard.setup.step3.title",
             "keyboard.setup.step3.guide",
             "keyboard.setup.step3.placeholder",
+            "keyboard.error.no_model",
+            "keyboard.error.session_expired",
             "privacy.point_keyboard.title",
             "privacy.point_keyboard.body",
         ]

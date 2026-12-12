@@ -3,9 +3,9 @@ import SwiftUI
 
 struct OnboardingView: View {
     @Environment(AppState.self) private var appState
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var selectedPackID: String = PackDisplayHelper.lightPackID
     @State private var showOtherModelSheet = false
+    @State private var packPendingDownloadConfirmation: ModelPackDescriptor?
 
     private var selectedPack: ModelPackDescriptor? {
         appState.modelManager.catalog.packs.first(where: { $0.id == selectedPackID })
@@ -59,6 +59,9 @@ struct OnboardingView: View {
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(KomzTheme.Radius.lg)
             .preferredColorScheme(appState.appearance.colorScheme)
+        }
+        .komzDownloadConfirmationAlert(pack: $packPendingDownloadConfirmation) { confirmedPack in
+            appState.modelManager.startOrResumeDownload(for: confirmedPack)
         }
     }
 
@@ -127,6 +130,8 @@ struct OnboardingView: View {
             .padding(.horizontal, KomzTheme.Spacing.space5)
             .padding(.top, KomzTheme.Spacing.space4)
             .padding(.bottom, KomzTheme.Spacing.space6)
+            .frame(maxWidth: 560, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom, spacing: KomzTheme.Spacing.space0) {
             onboardingStickyFooter
@@ -137,15 +142,16 @@ struct OnboardingView: View {
         VStack(spacing: KomzTheme.Spacing.space2) {
             if let pack = selectedPack {
                 let packName = PackDisplayHelper.displayName(for: pack)
+                let approximateSize = KomzFormatters.approximateSize(pack.downloadSize)
 
                 Button {
-                    appState.modelManager.startOrResumeDownload(for: pack)
+                    packPendingDownloadConfirmation = pack
                 } label: {
                     HStack(spacing: KomzTheme.Spacing.space2) {
                         KomzIcon(.downloadSimple, size: KomzTheme.Sizes.iconSm)
-                        Text(KomzStrings.overrideFormat("onboarding.install_cta", packName))
+                        Text(KomzStrings.format("onboarding.install_cta_with_size", packName, approximateSize))
                             .lineLimit(1)
-                            .minimumScaleFactor(0.85)
+                            .minimumScaleFactor(0.82)
                     }
                     .font(KomzTheme.Typography.callout)
                     .fontWeight(.semibold)
@@ -159,20 +165,19 @@ struct OnboardingView: View {
                 .accessibilityIdentifier("onboarding_primary_cta_button")
             }
 
-            Button {
-                showOtherModelSheet = true
-            } label: {
-                Text(KomzStrings.override("onboarding.choose_pack.other_model"))
-                    .font(KomzTheme.Typography.callout)
-                    .fontWeight(.medium)
-                    .foregroundStyle(KomzTheme.Colors.textSecondary)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("onboarding_other_model_button")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: KomzTheme.Spacing.space5) {
+                    otherModelButton(compact: true)
+                    laterButton(compact: true)
+                }
 
-            if horizontalSizeClass != .regular, let pack = selectedPack {
+                VStack(spacing: KomzTheme.Spacing.space1) {
+                    otherModelButton(compact: false)
+                    laterButton(compact: false)
+                }
+            }
+
+            if let pack = selectedPack {
                 Text(
                     KomzStrings.overrideFormat(
                         "onboarding.wifi_hint_size",
@@ -182,13 +187,55 @@ struct OnboardingView: View {
                 .font(KomzTheme.Typography.allo(12, weight: .regular, relativeTo: .caption2))
                 .foregroundStyle(KomzTheme.Colors.textSecondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, KomzTheme.Spacing.space1)
+                .accessibilityIdentifier("onboarding_download_size_hint")
             }
         }
         .padding(.horizontal, KomzTheme.Spacing.space5)
         .padding(.top, KomzTheme.Spacing.space3)
         .padding(.bottom, KomzTheme.Spacing.space4)
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
         .background(KomzTheme.Colors.background)
+    }
+
+    private func otherModelButton(compact: Bool) -> some View {
+        Button {
+            showOtherModelSheet = true
+        } label: {
+            Text(KomzStrings.override("onboarding.choose_pack.other_model"))
+                .font(KomzTheme.Typography.callout)
+                .fontWeight(.medium)
+                .foregroundStyle(KomzTheme.Colors.textSecondary)
+                .lineLimit(compact ? 1 : 2)
+                .fixedSize(horizontal: compact, vertical: false)
+                .padding(.horizontal, compact ? KomzTheme.Spacing.space2 : KomzTheme.Spacing.space0)
+                .frame(maxWidth: compact ? nil : .infinity)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("onboarding_other_model_button")
+    }
+
+    private func laterButton(compact: Bool) -> some View {
+        Button {
+            appState.hasCompletedOnboarding = true
+        } label: {
+            Text(KomzStrings.text("onboarding.choose_pack.later"))
+                .font(KomzTheme.Typography.callout)
+                .fontWeight(.medium)
+                .foregroundStyle(KomzTheme.Colors.textSecondary)
+                .lineLimit(compact ? 1 : 2)
+                .fixedSize(horizontal: compact, vertical: false)
+                .padding(.horizontal, compact ? KomzTheme.Spacing.space2 : KomzTheme.Spacing.space0)
+                .frame(maxWidth: compact ? nil : .infinity)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("onboarding_later_button")
     }
 
     // MARK: - Downloading / Paused / Verifying
@@ -415,6 +462,7 @@ private struct OtherModelSheetView: View {
     let onSkip: () -> Void
 
     @State private var infoSheetPack: ModelPackDescriptor?
+    @State private var packPendingDownloadConfirmation: ModelPackDescriptor?
 
     private var selectedPack: ModelPackDescriptor? {
         appState.modelManager.catalog.packs.first(where: { $0.id == selectedPackID })
@@ -476,15 +524,16 @@ private struct OtherModelSheetView: View {
             VStack(spacing: KomzTheme.Spacing.space2) {
                 if let pack = selectedPack {
                     let packName = PackDisplayHelper.displayName(for: pack)
+                    let approximateSize = KomzFormatters.approximateSize(pack.downloadSize)
 
                     Button {
-                        onStartInstall(pack)
+                        packPendingDownloadConfirmation = pack
                     } label: {
                         HStack(spacing: KomzTheme.Spacing.space2) {
                             KomzIcon(.downloadSimple, size: KomzTheme.Sizes.iconSm)
-                            Text(KomzStrings.overrideFormat("onboarding.install_cta", packName))
+                            Text(KomzStrings.format("onboarding.install_cta_with_size", packName, approximateSize))
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.85)
+                                .minimumScaleFactor(0.82)
                         }
                         .font(KomzTheme.Typography.callout)
                         .fontWeight(.semibold)
@@ -521,6 +570,9 @@ private struct OtherModelSheetView: View {
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(KomzTheme.Radius.lg)
                 .preferredColorScheme(appState.appearance.colorScheme)
+        }
+        .komzDownloadConfirmationAlert(pack: $packPendingDownloadConfirmation) { confirmedPack in
+            onStartInstall(confirmedPack)
         }
     }
 }

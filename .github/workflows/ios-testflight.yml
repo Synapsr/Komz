@@ -179,6 +179,24 @@ jobs:
           [[ "${ICON_NAME}" == "AppIcon" ]]
           lipo -info "${APP_PATH}/Komz" | grep -q "arm64"
 
+          APPEX_PATH="${APP_PATH}/PlugIns/KomzKeyboard.appex"
+          test -d "${APPEX_PATH}"
+          plutil -lint "${APPEX_PATH}/Info.plist"
+          test -f "${APPEX_PATH}/PrivacyInfo.xcprivacy"
+          plutil -lint "${APPEX_PATH}/PrivacyInfo.xcprivacy"
+
+          EXT_BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "${APPEX_PATH}/Info.plist")"
+          EXT_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${APPEX_PATH}/Info.plist")"
+          EXT_BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "${APPEX_PATH}/Info.plist")"
+          echo "Extension Bundle ID: ${EXT_BUNDLE_ID}"
+          echo "Extension Version: ${EXT_VERSION} (${EXT_BUILD})"
+          lipo -info "${APPEX_PATH}/KomzKeyboard"
+
+          [[ "${EXT_BUNDLE_ID}" == "io.synapsr.komz.keyboard" ]]
+          [[ "${EXT_VERSION}" == "${VERSION}" ]]
+          [[ "${EXT_BUILD}" == "${BUILD}" ]]
+          lipo -info "${APPEX_PATH}/KomzKeyboard" | grep -q "arm64"
+
   upload-testflight:
     name: Archive & Upload to TestFlight
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
@@ -292,13 +310,23 @@ jobs:
           printf '%s\n' "${APP_STORE_CONNECT_PRIVATE_KEY}" | tr -d '\r' > "${RUNNER_TEMP}/AuthKey.p8"
           chmod 600 "${RUNNER_TEMP}/AuthKey.p8"
 
+      - name: Snapshot existing App Store Connect Development certificates
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          set +x
+          set -euo pipefail
+          python3 apps/ios/scripts/asc-dev-certs.py snapshot \
+            --key-path "${RUNNER_TEMP}/AuthKey.p8" \
+            --output "${RUNNER_TEMP}/asc-dev-certs-before.json"
+
       - name: Archive Release build (cloud signing)
         working-directory: apps/ios
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
-          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
         run: |
           set +x
           set -euo pipefail
@@ -310,12 +338,20 @@ jobs:
             -archivePath "${RUNNER_TEMP}/Komz.xcarchive" \
             CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
             DEVELOPMENT_TEAM="${APPLE_TEAM_ID}" \
-            PRODUCT_BUNDLE_IDENTIFIER="${IOS_BUNDLE_ID}" \
             CODE_SIGN_STYLE=Automatic \
             -allowProvisioningUpdates \
             -authenticationKeyPath "${RUNNER_TEMP}/AuthKey.p8" \
             -authenticationKeyID "${APP_STORE_CONNECT_KEY_ID}" \
             -authenticationKeyIssuerID "${APP_STORE_CONNECT_ISSUER_ID}"
+
+          APP_PATH="${RUNNER_TEMP}/Komz.xcarchive/Products/Applications/Komz.app"
+          APPEX_PATH="${APP_PATH}/PlugIns/KomzKeyboard.appex"
+          APP_BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "${APP_PATH}/Info.plist")"
+          EXT_BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "${APPEX_PATH}/Info.plist")"
+          echo "Archived Komz bundle ID: ${APP_BUNDLE_ID}"
+          echo "Archived KomzKeyboard bundle ID: ${EXT_BUNDLE_ID}"
+          [[ "${APP_BUNDLE_ID}" == "io.synapsr.komz" ]]
+          [[ "${EXT_BUNDLE_ID}" == "io.synapsr.komz.keyboard" ]]
 
       - name: Export and upload to App Store Connect / TestFlight
         env:
@@ -355,7 +391,19 @@ jobs:
             -authenticationKeyID "${APP_STORE_CONNECT_KEY_ID}" \
             -authenticationKeyIssuerID "${APP_STORE_CONNECT_ISSUER_ID}"
 
+      - name: Revoke ephemeral Development certificates created during this run
+        if: always()
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          set +x
+          set -euo pipefail
+          python3 apps/ios/scripts/asc-dev-certs.py cleanup \
+            --key-path "${RUNNER_TEMP}/AuthKey.p8" \
+            --snapshot "${RUNNER_TEMP}/asc-dev-certs-before.json"
+
       - name: Remove temporary App Store Connect key
         if: always()
         run: |
-          rm -f "${RUNNER_TEMP}/AuthKey.p8" "${RUNNER_TEMP}/ExportOptions.plist"
+          rm -f "${RUNNER_TEMP}/AuthKey.p8" "${RUNNER_TEMP}/ExportOptions.plist" "${RUNNER_TEMP}/asc-dev-certs-before.json"

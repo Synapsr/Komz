@@ -100,9 +100,12 @@
     <string name="main_nav_history">Historique</string>
     <string name="main_nav_record">Enregistrer</string>
     <string name="main_nav_settings">Réglages</string>
+    <string name="main_no_model_subtitle">Téléchargez %1$s (%2$s) une seule fois pour transcrire hors ligne.</string>
+    <string name="main_no_model_title">Voix bretonne requise</string>
     <string name="main_offline_badge">Hors ligne</string>
     <string name="main_record_button">Enregistrer</string>
     <string name="onboarding_choose_pack_download_cta">Installer le pack %1$s · %2$s</string>
+    <string name="onboarding_choose_pack_later">Plus tard</string>
     <string name="onboarding_choose_pack_other_model">Choisir un autre modèle</string>
     <string name="onboarding_choose_pack_subtitle">Téléchargé une seule fois. Ensuite, tout fonctionne hors ligne.</string>
     <string name="onboarding_choose_pack_title">Choisir un autre modèle</string>
@@ -118,6 +121,7 @@
     <string name="onboarding_downloading_subtitle">Préparation du pack %1$s sur votre appareil…</string>
     <string name="onboarding_downloading_title">Installation en cours</string>
     <string name="onboarding_downloading_verifying">Vérification des fichiers…</string>
+    <string name="onboarding_install_cta_with_size">Installer %1$s (%2$s)</string>
     <string name="onboarding_welcome_subtitle">Votre voix devient du texte directement sur votre appareil, même sans Internet.</string>
     <string name="onboarding_welcome_temp_model_note" formatted="false">Breton · 100 % hors ligne</string>
     <string name="onboarding_welcome_title">Parlez, c’est écrit.</string>
@@ -126,10 +130,14 @@
     <string name="packs_action_download">Installer (%1$s)</string>
     <string name="packs_action_retry">Réessayer</string>
     <string name="packs_action_set_active">Utiliser</string>
+    <string name="packs_action_update_with_size">Mettre à jour (%1$s)</string>
     <string name="packs_delete_cancel">Annuler</string>
     <string name="packs_delete_confirm_body">Cela libérera %1$s sur votre appareil. Vous pourrez le réinstaller plus tard.</string>
     <string name="packs_delete_confirm_cta">Supprimer</string>
     <string name="packs_delete_confirm_title">Supprimer le pack %1$s ?</string>
+    <string name="packs_download_confirm_body">Le modèle vocal %1$s nécessite un téléchargement unique de %2$s. Ensuite, Komz fonctionne 100 %% hors ligne sur votre appareil.</string>
+    <string name="packs_download_confirm_cta">Télécharger (%1$s)</string>
+    <string name="packs_download_confirm_title">Télécharger %1$s ?</string>
     <string name="packs_import_folder_cta">Choisir un dossier</string>
     <string name="packs_import_folder_description">Installer un modèle personnalisé depuis un dossier local.</string>
     <string name="packs_import_folder_title">Importer un dossier de modèle</string>

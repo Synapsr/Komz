@@ -6,6 +6,7 @@ struct ModelManagerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var packPendingDeletion: InstalledModelPack?
     @State private var infoSheetPack: ModelPackDescriptor?
+    @State private var packPendingDownloadConfirmation: ModelPackDescriptor?
 
     private var legacyInstalledPacks: [InstalledModelPack] {
         let catalogIDs = Set(appState.modelManager.catalog.packs.map(\.id))
@@ -80,6 +81,9 @@ struct ModelManagerView: View {
                             },
                             onShowInfo: {
                                 infoSheetPack = pack
+                            },
+                            onRequestDownload: { requestedPack in
+                                packPendingDownloadConfirmation = requestedPack
                             }
                         )
                     }
@@ -140,10 +144,14 @@ struct ModelManagerView: View {
                 )
             }
         }
+        .komzDownloadConfirmationAlert(pack: $packPendingDownloadConfirmation) { confirmedPack in
+            appState.modelManager.startOrResumeDownload(for: confirmedPack, activateOnCompletion: true)
+        }
     }
 
     private func updateAvailableBanner(for pack: ModelPackDescriptor) -> some View {
         let packName = PackDisplayHelper.displayName(for: pack)
+        let approximateSize = KomzFormatters.approximateSize(pack.downloadSize)
         let isLegacyMigration = appState.modelManager.hasLegacyPackOnly
         let title = isLegacyMigration
             ? KomzStrings.override("packs.legacy_banner.title")
@@ -164,11 +172,11 @@ struct ModelManagerView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             Button {
-                appState.modelManager.startOrResumeDownload(for: pack, activateOnCompletion: true)
+                packPendingDownloadConfirmation = pack
             } label: {
                 HStack(spacing: KomzTheme.Spacing.space2) {
                     KomzIcon(.downloadSimple, size: KomzTheme.Sizes.iconSm)
-                    Text(KomzStrings.override("packs.update_banner.cta"))
+                    Text(KomzStrings.format("packs.action.update_with_size", approximateSize))
                 }
                 .font(KomzTheme.Typography.callout)
                 .fontWeight(.semibold)
@@ -198,6 +206,7 @@ private struct UnifiedPackCard: View {
     let onActivate: () -> Void
     let onDelete: (InstalledModelPack) -> Void
     let onShowInfo: () -> Void
+    let onRequestDownload: (ModelPackDescriptor) -> Void
 
     var body: some View {
         let state = appState.modelManager.state(for: pack.id)
@@ -267,11 +276,11 @@ private struct UnifiedPackCard: View {
             case .idle:
                 if hasUpdate {
                     Button {
-                        appState.modelManager.startOrResumeDownload(for: pack, activateOnCompletion: true)
+                        onRequestDownload(pack)
                     } label: {
                         HStack(spacing: KomzTheme.Spacing.space2) {
                             KomzIcon(.downloadSimple, size: KomzTheme.Sizes.iconSm)
-                            Text(KomzStrings.override("packs.action.update"))
+                            Text(KomzStrings.format("packs.action.update_with_size", subtleSize))
                         }
                         .font(KomzTheme.Typography.callout)
                         .fontWeight(.semibold)
@@ -333,11 +342,11 @@ private struct UnifiedPackCard: View {
                     .buttonStyle(KomzPressButtonStyle())
                 } else if installedPack == nil {
                     Button {
-                        appState.modelManager.startOrResumeDownload(for: pack, activateOnCompletion: true)
+                        onRequestDownload(pack)
                     } label: {
                         HStack(spacing: KomzTheme.Spacing.space2) {
                             KomzIcon(.downloadSimple, size: KomzTheme.Sizes.iconSm)
-                            Text(KomzStrings.override("packs.action.install"))
+                            Text(KomzStrings.format("packs.action.download", subtleSize))
                         }
                         .font(KomzTheme.Typography.callout)
                         .fontWeight(.semibold)
@@ -431,7 +440,7 @@ private struct UnifiedPackCard: View {
                         .font(KomzTheme.Typography.caption)
                         .foregroundStyle(KomzTheme.Colors.danger)
                     Button {
-                        appState.modelManager.startOrResumeDownload(for: pack, activateOnCompletion: true)
+                        onRequestDownload(pack)
                     } label: {
                         Text(KomzStrings.text("packs.action.retry"))
                             .font(KomzTheme.Typography.callout)

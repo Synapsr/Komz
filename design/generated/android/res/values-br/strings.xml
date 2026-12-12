@@ -106,9 +106,12 @@
     <string name="main_nav_history">Roll istor</string>
     <string name="main_nav_record">Enrollañ</string>
     <string name="main_nav_settings">Arventennoù</string>
+    <string name="main_no_model_subtitle">Pellgargit %1$s (%2$s) ur wech hepken evit treuzskrivañ ezlinenn.</string>
+    <string name="main_no_model_title">Mouezh vrezhonek rekis</string>
     <string name="main_offline_badge">Ezlinenn</string>
     <string name="main_record_button">Enrollañ</string>
     <string name="onboarding_choose_pack_download_cta">Staliañ ar pakad %1$s · %2$s</string>
+    <string name="onboarding_choose_pack_later">Diwezhatoc’h</string>
     <string name="onboarding_choose_pack_other_model">Dibab ur patrom all</string>
     <string name="onboarding_choose_pack_subtitle">Pellgarget ur wech hepken. Goude-se ez a pep tra en-dro ezlinenn.</string>
     <string name="onboarding_choose_pack_title">Dibab ur patrom all</string>
@@ -124,6 +127,7 @@
     <string name="onboarding_downloading_subtitle">O prientiñ ar pakad %1$s war ho trevnad…</string>
     <string name="onboarding_downloading_title">O staliañ</string>
     <string name="onboarding_downloading_verifying">O wiriañ ar restroù…</string>
+    <string name="onboarding_install_cta_with_size">Staliañ %1$s (%2$s)</string>
     <string name="onboarding_welcome_subtitle">Dont a ra ho mouezh da vezañ testenn war-eeun war ho trevnad, zoken hep Internet.</string>
     <string name="onboarding_welcome_temp_model_note" formatted="false">Brezhoneg · 100 % ezlinenn</string>
     <string name="onboarding_welcome_title">Komzit, skrivet eo.</string>
@@ -132,10 +136,14 @@
     <string name="packs_action_download">Staliañ (%1$s)</string>
     <string name="packs_action_retry">Klask en-dro</string>
     <string name="packs_action_set_active">Implijout</string>
+    <string name="packs_action_update_with_size">Hizivaat (%1$s)</string>
     <string name="packs_delete_cancel">Nullañ</string>
     <string name="packs_delete_confirm_body">Dieubiñ a raio %1$s war ho trevnad. Gallout a reot adstaliañ anezhañ diwezhatoc’h.</string>
     <string name="packs_delete_confirm_cta">Dilemel</string>
     <string name="packs_delete_confirm_title">Dilemel ar pakad %1$s ?</string>
+    <string name="packs_download_confirm_body">Ar patrom mouezh %1$s a c’houlenn ur pellgargadur ur wech hepken (%2$s). Goude-se ez a Komz en-dro 100 %% ezlinenn war ho trevnad.</string>
+    <string name="packs_download_confirm_cta">Pellgargañ (%1$s)</string>
+    <string name="packs_download_confirm_title">Pellgargañ %1$s ?</string>
     <string name="packs_import_folder_cta">Dibab un teuliad</string>
     <string name="packs_import_folder_description">Staliañ ur patrom personelaet diwar un teuliad lec’hel.</string>
     <string name="packs_import_folder_title">Enporzhiañ un teuliad patrom</string>

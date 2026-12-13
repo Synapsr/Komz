@@ -1,0 +1,311 @@
+---
+import KomzSky from './KomzSky.astro';
+import { HOME_CONTENT, LINKS, type Locale } from '../i18n/content';
+
+export interface Props {
+  lang: Locale;
+  currentPage: 'home' | 'privacy';
+}
+
+const { lang, currentPage } = Astro.props;
+const t = HOME_CONTENT[lang].footer;
+const homeHref = lang === 'fr' ? '/' : '/en/';
+const privacyHref = lang === 'fr' ? '/privacy/' : '/en/privacy/';
+const downloadHref = currentPage === 'home' ? '#download' : `${homeHref}#download`;
+const frHref = currentPage === 'home' ? '/' : '/privacy/';
+const enHref = currentPage === 'home' ? '/en/' : '/en/privacy/';
+---
+
+<footer class="sky-footer-wrap">
+  <div class="sky-footer-card">
+    <KomzSky initialTime={7.8} />
+    <div class="sky-footer-scrim" aria-hidden="true"></div>
+
+    <div class="sky-footer-inner">
+      <div class="sky-footer-top">
+        <h2 class="sky-footer-promise">{t.promise}</h2>
+        <div class="sky-footer-actions">
+          <a href={downloadHref} class="pill pill-lg pill-sky-light">
+            {t.ctaDownload}
+          </a>
+          <a
+            href={LINKS.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pill pill-lg pill-sky-glass"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.94 10.94 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"
+              />
+            </svg>
+            {t.ctaGithub}
+          </a>
+        </div>
+      </div>
+
+      <div class="sky-footer-divider" aria-hidden="true"></div>
+
+      <div class="sky-footer-bottom">
+        <div class="footer-brand-links">
+          <a href={homeHref} class="footer-brand">
+            <img src="/images/komz-icon.svg" alt="" width="28" height="28" class="footer-icon" />
+            <span>Komz</span>
+          </a>
+
+          <nav class="footer-links" aria-label="Footer">
+            <a href={LINKS.github} target="_blank" rel="noopener noreferrer">{t.links.github}</a>
+            <a href={privacyHref}>{t.links.privacy}</a>
+            <a href={LINKS.githubLicense} target="_blank" rel="noopener noreferrer">
+              {t.links.license}
+            </a>
+            <a href={LINKS.githubContributing} target="_blank" rel="noopener noreferrer">
+              {t.links.contributing}
+            </a>
+            <a href={LINKS.synapsr} target="_blank" rel="noopener noreferrer">{t.links.studio}</a>
+          </nav>
+        </div>
+
+        <div class="footer-controls">
+          <div class="sky-segmented" role="group" aria-label={t.langGroupLabel}>
+            <a
+              href={frHref}
+              class:list={['seg-item', { 'is-active': lang === 'fr' }]}
+              aria-current={lang === 'fr' ? 'page' : undefined}
+              hreflang="fr"
+            >
+              FR
+            </a>
+            <a
+              href={enHref}
+              class:list={['seg-item', { 'is-active': lang === 'en' }]}
+              aria-current={lang === 'en' ? 'page' : undefined}
+              hreflang="en"
+            >
+              EN
+            </a>
+          </div>
+
+          <div class="sky-segmented" role="group" aria-label={t.themeGroupLabel}>
+            <button type="button" class="seg-item" data-theme-choice="light" aria-pressed="false">
+              {t.themeLight}
+            </button>
+            <button type="button" class="seg-item" data-theme-choice="dark" aria-pressed="false">
+              {t.themeDark}
+            </button>
+            <button
+              type="button"
+              class="seg-item is-active"
+              data-theme-choice="system"
+              aria-pressed="true"
+            >
+              {t.themeSystem}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .sky-footer-wrap {
+    width: 100%;
+    max-width: 1380px;
+    margin: 96px auto 18px;
+    padding-inline: 16px;
+  }
+
+  .sky-footer-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--komz-radius-xl);
+    color: #FFFFFF;
+  }
+
+  /* Subtle dark coastal veil ensuring >= 7:1 WCAG AAA contrast on light & dark Komz Sky */
+  .sky-footer-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      linear-gradient(
+        165deg,
+        rgba(5, 30, 30, 0.36) 0%,
+        rgba(5, 36, 36, 0.28) 50%,
+        rgba(5, 24, 24, 0.56) 100%
+      ),
+      radial-gradient(
+        ellipse 66% 56% at 50% 34%,
+        rgba(5, 30, 30, 0.42) 0%,
+        transparent 75%
+      );
+    pointer-events: none;
+  }
+
+  .sky-footer-inner {
+    position: relative;
+    z-index: 2;
+    max-width: 1120px;
+    margin-inline: auto;
+    padding: 72px 36px 36px;
+  }
+
+  .sky-footer-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 28px;
+  }
+
+  .sky-footer-promise {
+    max-width: 680px;
+    font-size: clamp(1.9rem, 4vw, 3rem);
+    line-height: 1.08;
+    letter-spacing: -0.032em;
+    text-wrap: balance;
+    color: #FFFFFF;
+    text-shadow: 0 2px 24px rgba(4, 24, 24, 0.28);
+  }
+
+  .sky-footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .sky-footer-divider {
+    height: 1px;
+    margin: 56px 0 28px;
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  .sky-footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 28px;
+  }
+
+  .footer-brand-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px 28px;
+  }
+
+  .footer-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--komz-font-display);
+    font-size: 1.15rem;
+    font-weight: 640;
+    letter-spacing: -0.025em;
+    color: #FFFFFF;
+  }
+
+  .footer-brand:focus-visible,
+  .footer-links a:focus-visible,
+  .seg-item:focus-visible {
+    outline-color: #FFFFFF;
+  }
+
+  .footer-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.24);
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .footer-links a {
+    padding: 4px 0;
+    transition: opacity var(--komz-duration-fast) var(--komz-easing-standard);
+  }
+
+  .footer-links a:hover {
+    opacity: 0.78;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .footer-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sky-segmented {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 9999px;
+    background: rgba(5, 24, 24, 0.44);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .seg-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 30px;
+    padding: 0 12px;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.88);
+    transition:
+      background-color var(--komz-duration-fast) var(--komz-easing-standard),
+      color var(--komz-duration-fast) var(--komz-easing-standard);
+  }
+
+  .seg-item:hover {
+    color: #FFFFFF;
+  }
+
+  .seg-item.is-active {
+    background: #FFFFFF;
+    color: #0A0A0B;
+  }
+
+  @media (max-width: 720px) {
+    .sky-footer-wrap {
+      margin-top: 72px;
+      padding-inline: 10px;
+    }
+
+    .sky-footer-card {
+      border-radius: var(--komz-radius-lg);
+    }
+
+    .sky-footer-inner {
+      padding: 52px 22px 28px;
+    }
+
+    .sky-footer-divider {
+      margin: 40px 0 22px;
+    }
+
+    .sky-footer-bottom {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>

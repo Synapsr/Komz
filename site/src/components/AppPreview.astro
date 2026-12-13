@@ -1,0 +1,603 @@
+---
+import type { HomeContent } from '../i18n/content';
+
+export interface Props {
+  preview: HomeContent['preview'];
+}
+
+const { preview } = Astro.props;
+const waveformHeights = [14, 22, 46, 36, 62, 50, 78, 92, 68, 100, 84, 72, 90, 56, 66, 42, 30, 18, 14];
+---
+
+<div
+  class="app-preview-shell"
+  role="region"
+  aria-label={preview.ariaLabel}
+  data-app-preview
+  data-demo-steps={JSON.stringify(preview.demoSteps)}
+>
+  <div class="app-window">
+    <!-- Desktop Sidebar -->
+    <aside class="app-sidebar" aria-hidden="true">
+      <div class="app-brand">
+        <img src="/images/komz-icon.svg" alt="" width="28" height="28" class="app-brand-icon" />
+        <span class="app-brand-name">Komz</span>
+      </div>
+
+      <div class="app-nav">
+        <div class="app-nav-item is-active">
+          <svg width="17" height="17" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+            <path
+              d="M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM208,128a8,8,0,0,0-16,0,64,64,0,0,1-128,0,8,8,0,0,0-16,0,80.11,80.11,0,0,0,72,79.6V240a8,8,0,0,0,16,0V207.6A80.11,80.11,0,0,0,208,128Z"
+            />
+          </svg>
+          <span>{preview.navRecord}</span>
+        </div>
+        <div class="app-nav-item">
+          <svg width="17" height="17" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+            <path
+              d="M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z"
+            />
+          </svg>
+          <span>{preview.navHistory}</span>
+        </div>
+        <div class="app-nav-item">
+          <svg width="17" height="17" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+            <path
+              d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm88-29.84q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.6,107.6,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.29,107.29,0,0,0-26.25-10.86,8,8,0,0,0-7.06,1.48L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.6,107.6,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06Zm-16.1-6.5a73.93,73.93,0,0,1,0,8.68,8,8,0,0,0,1.74,5.48l14.19,17.73a91.57,91.57,0,0,1-6.23,15L187,173.11a8,8,0,0,0-5.1,2.64,74.11,74.11,0,0,1-6.14,6.14,8,8,0,0,0-2.64,5.1l-2.51,22.58a91.32,91.32,0,0,1-15,6.23l-17.74-14.19a8,8,0,0,0-5-1.75h-.48a73.93,73.93,0,0,1-8.68,0,8.06,8.06,0,0,0-5.48,1.74L100.45,215.8a91.57,91.57,0,0,1-15-6.23L82.89,187a8,8,0,0,0-2.64-5.1,74.11,74.11,0,0,1-6.14-6.14,8,8,0,0,0-5.1-2.64L46.43,170.6a91.32,91.32,0,0,1-6.23-15l14.19-17.74a8,8,0,0,0,1.74-5.48,73.93,73.93,0,0,1,0-8.68,8,8,0,0,0-1.74-5.48L40.2,100.45a91.57,91.57,0,0,1,6.23-15L69,82.89a8,8,0,0,0,5.1-2.64,74.11,74.11,0,0,1,6.14-6.14A8,8,0,0,0,82.89,69L85.4,46.43a91.32,91.32,0,0,1,15-6.23l17.74,14.19a8,8,0,0,0,5.48,1.74,73.93,73.93,0,0,1,8.68,0,8,8,0,0,0,5.48-1.74L155.55,40.2a91.57,91.57,0,0,1,15,6.23L173.11,69a8,8,0,0,0,2.64,5.1,74.11,74.11,0,0,1,6.14,6.14,8,8,0,0,0,5.1,2.64l22.58,2.51a91.32,91.32,0,0,1,6.23,15l-14.19,17.74A8,8,0,0,0,199.87,123.66Z"
+            />
+          </svg>
+          <span>{preview.navSettings}</span>
+        </div>
+      </div>
+
+      <div class="app-sidebar-foot">
+        <span class="offline-pill">
+          <span class="offline-dot"></span>
+          {preview.statusOffline}
+        </span>
+      </div>
+    </aside>
+
+    <!-- Main Recording Canvas -->
+    <div class="app-canvas">
+      <div class="app-topbar">
+        <div class="app-timer">
+          <span class="rec-dot" aria-hidden="true"></span>
+          <span class="rec-time" data-preview-timer>00:14</span>
+        </div>
+        <div class="app-topbar-right">
+          <span class="mobile-offline-tag">{preview.statusOffline}</span>
+          <button
+            type="button"
+            class="demo-toggle"
+            data-preview-toggle
+            aria-label={preview.pauseLabel}
+            data-pause-label={preview.pauseLabel}
+            data-play-label={preview.playLabel}
+            aria-pressed="false"
+          >
+            <svg class="icon-pause" width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+              <path d="M200,32H152a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,176H152V48h48ZM104,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V48A16,16,0,0,0,104,32Zm0,176H56V48h48Z" />
+            </svg>
+            <svg class="icon-play" width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+              <path d="M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="app-transcript" aria-live="off">
+        <span class="transcript-committed" data-preview-committed>{preview.staticCommitted}</span><span
+          class="transcript-provisional"
+          data-preview-provisional
+        >{preview.staticProvisional}</span><span class="transcript-caret" aria-hidden="true"></span>
+      </div>
+
+      <div class="app-controls" aria-hidden="true">
+        <div class="waveform" data-preview-waveform>
+          {waveformHeights.map((h, i) => (
+            <span
+              class:list={['wave-bar', { 'is-edge': i < 2 || i > waveformHeights.length - 3 }]}
+              style={`--bar-h: ${h}%; --bar-delay: ${(i * 0.08).toFixed(2)}s;`}
+            />
+          ))}
+        </div>
+
+        <div class="stop-orb-wrap">
+          <div class="stop-orb-halo"></div>
+          <div class="stop-orb">
+            <span class="stop-square"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile bottom tab bar (visible < 680px) -->
+    <div class="app-mobile-tabs" aria-hidden="true">
+      <div class="mobile-tab is-active">{preview.navRecord}</div>
+      <div class="mobile-tab">{preview.navHistory}</div>
+      <div class="mobile-tab">{preview.navSettings}</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const shell = document.querySelector<HTMLElement>('[data-app-preview]');
+  if (shell) {
+    const raw = shell.dataset.demoSteps;
+    const steps: Array<{ committed: string; provisional: string; time: string }> = raw
+      ? JSON.parse(raw)
+      : [];
+    const committedEl = shell.querySelector<HTMLElement>('[data-preview-committed]');
+    const provisionalEl = shell.querySelector<HTMLElement>('[data-preview-provisional]');
+    const timerEl = shell.querySelector<HTMLElement>('[data-preview-timer]');
+    const toggleBtn = shell.querySelector<HTMLButtonElement>('[data-preview-toggle]');
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let stepIndex = 2; // Start on the rich mid-dictation frame
+    let paused = reducedMotion.matches;
+    let visible = true;
+    let intervalId: number | undefined;
+
+    function syncVisualState() {
+      const active = !paused && !reducedMotion.matches && visible;
+      shell?.classList.toggle('is-paused', !active);
+      if (toggleBtn) {
+        toggleBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+        const label = paused
+          ? (toggleBtn.dataset.playLabel ?? 'Resume')
+          : (toggleBtn.dataset.pauseLabel ?? 'Pause');
+        toggleBtn.setAttribute('aria-label', label);
+        toggleBtn.setAttribute('title', label);
+      }
+    }
+
+    function renderStep(index: number) {
+      const step = steps[index];
+      if (!step) return;
+      if (committedEl) committedEl.textContent = step.committed;
+      if (provisionalEl) provisionalEl.textContent = step.provisional;
+      if (timerEl) timerEl.textContent = step.time;
+    }
+
+    function stopTimer() {
+      if (intervalId !== undefined) {
+        window.clearInterval(intervalId);
+        intervalId = undefined;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      if (paused || reducedMotion.matches || !visible || steps.length < 2) return;
+      intervalId = window.setInterval(() => {
+        stepIndex = (stepIndex + 1) % steps.length;
+        renderStep(stepIndex);
+      }, 3400);
+    }
+
+    toggleBtn?.addEventListener('click', () => {
+      paused = !paused;
+      syncVisualState();
+      if (paused) stopTimer();
+      else startTimer();
+    });
+
+    reducedMotion.addEventListener?.('change', () => {
+      if (reducedMotion.matches) {
+        paused = true;
+        renderStep(2);
+      }
+      syncVisualState();
+      if (paused) stopTimer();
+      else startTimer();
+    });
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          visible = entries.some((entry) => entry.isIntersecting);
+          syncVisualState();
+          if (visible) startTimer();
+          else stopTimer();
+        },
+        { threshold: 0.1 }
+      );
+      observer.observe(shell);
+    }
+
+    renderStep(stepIndex);
+    syncVisualState();
+    startTimer();
+  }
+</script>
+
+<style>
+  .app-preview-shell {
+    position: relative;
+    z-index: 4;
+    width: 100%;
+    max-width: 960px;
+    margin: -136px auto 0;
+    padding-inline: 24px;
+  }
+
+  .app-window {
+    display: grid;
+    grid-template-columns: 204px 1fr;
+    min-height: 410px;
+    background: var(--komz-color-background);
+    border-radius: 26px;
+    box-shadow: var(--komz-shadow-lg);
+    overflow: hidden;
+    border: 1px solid var(--komz-color-border);
+  }
+
+  .app-sidebar {
+    display: flex;
+    flex-direction: column;
+    padding: 22px 14px 18px;
+    background: var(--komz-color-surface);
+    border-right: 1px solid var(--komz-color-border);
+  }
+
+  .app-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 8px 20px;
+  }
+
+  .app-brand-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(11, 88, 85, 0.24);
+  }
+
+  .app-brand-name {
+    font-family: var(--komz-font-display);
+    font-size: 1.125rem;
+    font-weight: 640;
+    letter-spacing: -0.025em;
+    color: var(--komz-color-text-primary);
+  }
+
+  .app-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .app-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--komz-color-text-secondary);
+  }
+
+  .app-nav-item.is-active {
+    background: var(--komz-color-surface-variant);
+    color: var(--komz-color-text-primary);
+    font-weight: 600;
+  }
+
+  .app-sidebar-foot {
+    margin-top: auto;
+    padding: 12px 8px 0;
+  }
+
+  .offline-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--komz-color-text-secondary);
+  }
+
+  .offline-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--komz-color-signature);
+  }
+
+  .app-canvas {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 26px 40px 30px;
+    background: var(--komz-color-background);
+  }
+
+  .app-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .app-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .rec-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    background: var(--komz-color-recording-dot);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--komz-color-recording-dot) 20%, transparent);
+  }
+
+  .rec-time {
+    font-family: var(--komz-font-display);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.45rem;
+    font-weight: 580;
+    letter-spacing: -0.025em;
+    color: var(--komz-color-text-primary);
+  }
+
+  .app-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mobile-offline-tag {
+    display: none;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--komz-color-text-secondary);
+  }
+
+  .demo-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    background: var(--komz-color-surface-variant);
+    color: var(--komz-color-text-secondary);
+    transition: background-color var(--komz-duration-fast) var(--komz-easing-standard),
+      color var(--komz-duration-fast) var(--komz-easing-standard);
+  }
+
+  .demo-toggle:hover {
+    background: var(--komz-color-surface-pressed);
+    color: var(--komz-color-text-primary);
+  }
+
+  .demo-toggle .icon-play {
+    display: none;
+  }
+
+  .app-preview-shell.is-paused .demo-toggle .icon-pause {
+    display: none;
+  }
+
+  .app-preview-shell.is-paused .demo-toggle .icon-play {
+    display: block;
+  }
+
+  .app-transcript {
+    min-height: 112px;
+    margin: 26px 0 28px;
+    max-width: 580px;
+    font-family: var(--komz-font-display);
+    font-size: clamp(1.18rem, 2vw, 1.42rem);
+    line-height: 1.56;
+    letter-spacing: -0.012em;
+    font-weight: 420;
+  }
+
+  .transcript-committed {
+    color: var(--komz-color-text-primary);
+  }
+
+  .transcript-provisional {
+    color: var(--komz-color-text-secondary);
+    transition: opacity 220ms ease;
+  }
+
+  .transcript-caret {
+    display: inline-block;
+    width: 2.5px;
+    height: 1.1em;
+    margin-left: 3px;
+    vertical-align: -0.15em;
+    border-radius: 9999px;
+    background: var(--komz-color-signature);
+    animation: komz-caret 1.15s ease-in-out infinite;
+  }
+
+  .app-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .waveform {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 40px;
+  }
+
+  .wave-bar {
+    width: 4.5px;
+    height: var(--bar-h);
+    border-radius: 9999px;
+    background: linear-gradient(180deg, var(--komz-color-signature-mid), var(--komz-color-signature));
+    transform-origin: center;
+    animation: komz-wave 1.5s ease-in-out infinite alternate;
+    animation-delay: var(--bar-delay);
+  }
+
+  .wave-bar.is-edge {
+    background: var(--komz-color-meter-inactive);
+    animation: none;
+  }
+
+  .stop-orb-wrap {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 108px;
+    height: 108px;
+  }
+
+  .stop-orb-halo {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--komz-color-signature-mid) 34%, transparent) 0%,
+      color-mix(in srgb, var(--komz-color-signature-mist) 18%, transparent) 46%,
+      transparent 74%
+    );
+    animation: komz-halo 2.6s ease-in-out infinite;
+  }
+
+  .stop-orb {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 9999px;
+    background: var(--komz-color-signature);
+    box-shadow: 0 12px 26px -8px color-mix(in srgb, var(--komz-color-signature) 55%, transparent);
+  }
+
+  .stop-square {
+    width: 21px;
+    height: 21px;
+    border-radius: 6px;
+    background: var(--komz-color-text-on-signature);
+  }
+
+  .app-mobile-tabs {
+    display: none;
+  }
+
+  .app-preview-shell.is-paused .wave-bar,
+  .app-preview-shell.is-paused .stop-orb-halo,
+  .app-preview-shell.is-paused .transcript-caret {
+    animation-play-state: paused;
+  }
+
+  @keyframes komz-wave {
+    0% {
+      transform: scaleY(0.58);
+    }
+    100% {
+      transform: scaleY(1.06);
+    }
+  }
+
+  @keyframes komz-halo {
+    0%,
+    100% {
+      transform: scale(0.94);
+      opacity: 0.78;
+    }
+    50% {
+      transform: scale(1.08);
+      opacity: 1;
+    }
+  }
+
+  @keyframes komz-caret {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.25;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wave-bar,
+    .stop-orb-halo,
+    .transcript-caret {
+      animation: none !important;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .app-preview-shell {
+      margin-top: -78px;
+      padding-inline: 18px;
+    }
+
+    .app-window {
+      grid-template-columns: 1fr;
+      min-height: 0;
+      border-radius: 22px;
+    }
+
+    .app-sidebar {
+      display: none;
+    }
+
+    .app-canvas {
+      padding: 22px 22px 24px;
+    }
+
+    .mobile-offline-tag {
+      display: inline-block;
+    }
+
+    .app-transcript {
+      min-height: 108px;
+      margin: 20px 0 22px;
+      font-size: 1.15rem;
+    }
+
+    .stop-orb-wrap {
+      width: 96px;
+      height: 96px;
+    }
+
+    .stop-orb {
+      width: 64px;
+      height: 64px;
+    }
+
+    .stop-square {
+      width: 18px;
+      height: 18px;
+    }
+
+    .app-mobile-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--komz-color-border);
+      background: var(--komz-color-surface);
+      padding: 11px 8px;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--komz-color-text-secondary);
+    }
+
+    .mobile-tab.is-active {
+      color: var(--komz-color-text-primary);
+      font-weight: 600;
+    }
+  }
+</style>

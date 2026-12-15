@@ -2,11 +2,11 @@ import { useId, useState, type FormEvent, type MouseEvent } from 'react';
 import {
   CATALOG_METRICS,
   LINEUP_SPECS,
-  TROER_MAX_V4,
-  TROER_MINI_V2,
-  TROER_PRO_V1,
+  TROER_MAX_V05,
+  TROER_MINI_V02,
+  TROER_PRO_V02,
   TTS_MAX_V1,
-  TTS_MINI_V1,
+  TTS_MINI_V02,
 } from '../data/modelsData';
 import { LINKS, t, type Locale } from '../i18n/translations';
 import { getLocalizedPath, scrollToTarget, type AppRoute } from '../lib/router';
@@ -39,9 +39,9 @@ export interface CloudPageProps {
 type CodeTabId = 'curl' | 'python' | 'javascript';
 type AccessUsageType = 'open_source' | 'non_commercial' | 'commercial';
 type CloudModelChoice =
-  | 'komz-max-v5'
-  | 'komz-mini-v4'
-  | 'komz-pro-v4'
+  | 'komz-max'
+  | 'komz-mini'
+  | 'komz-pro'
   | 'komz-tts-v1'
   | 'troer-mini-v2'
   | 'troer-pro-v1'
@@ -57,18 +57,18 @@ const CODE_SNIPPETS: Record<CodeTabId, string> = {
   curl: `curl -X POST https://api.komz.bzh/v1/audio/transcriptions \\
   -H "Authorization: Bearer $KOMZ_API_KEY" \\
   -F "file=@brezhoneg.wav" \\
-  -F "model=komz-max-v5" \\
+  -F "model=komz-max" \\
   -F "language=br"`,
   python: `from openai import OpenAI
 
 client = OpenAI(base_url="https://api.komz.bzh/v1", api_key="kmz_...")
 transcript = client.audio.transcriptions.create(
-    model="komz-max-v5", file=open("brezhoneg.wav", "rb"), language="br"
+    model="komz-max", file=open("brezhoneg.wav", "rb"), language="br"
 )
 print(transcript.text)`,
   javascript: `const form = new FormData();
 form.append("file", audioBlob, "brezhoneg.wav");
-form.append("model", "komz-max-v5");
+form.append("model", "komz-max");
 form.append("language", "br");
 
 const res = await fetch("https://api.komz.bzh/v1/audio/transcriptions", {
@@ -170,7 +170,7 @@ function buildMailtoHref(params: {
     `Email: ${params.email}`,
     ...(params.organization ? [`Organization / Project: ${params.organization}`] : []),
     ...(params.projectUrl ? [`URL: ${params.projectUrl}`] : []),
-    `Models: ${params.models.join(', ') || 'komz-max-v5'}`,
+    `Models: ${params.models.join(', ') || 'komz-max'}`,
     ...(params.expectedMonthlyMinutes
       ? [`Expected monthly minutes: ${params.expectedMonthlyMinutes}`]
       : []),
@@ -201,8 +201,8 @@ export function CloudPage({
   const [projectUrl, setProjectUrl] = useState('');
   const [expectedMonthlyMinutes, setExpectedMonthlyMinutes] = useState('');
   const [selectedModels, setSelectedModels] = useState<CloudModelChoice[]>([
-    'komz-max-v5',
-    'komz-mini-v4',
+    'komz-max',
+    'komz-mini',
   ]);
   const [notes, setNotes] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -425,10 +425,10 @@ export function CloudPage({
       id: LINEUP_SPECS.max.catalogId,
       name: LINEUP_SPECS.max.name,
       role: t(locale, 'cloud.models.max.tag'),
-      metric: `${CATALOG_METRICS.maxSelaouWer[locale]} · ${CATALOG_METRICS.maxGpuFp16Speed[locale]} GPU`,
+      metric: `${CATALOG_METRICS.maxSelaouExpertWer[locale]} · ${CATALOG_METRICS.maxGpuSpeed[locale]} RTX 5090`,
       status: t(locale, 'cloud.models.statusAvailable'),
       isLive: true,
-      endpoint: LINEUP_SPECS.max.catalogId,
+      endpoint: 'komz-max',
       hfLinks: LINEUP_SPECS.max.huggingfaceUrl
         ? [{ label: 'HF', href: LINEUP_SPECS.max.huggingfaceUrl }]
         : [],
@@ -440,7 +440,7 @@ export function CloudPage({
       metric: `${CATALOG_METRICS.miniPublicGoldWer[locale]} · ${CATALOG_METRICS.miniCpuSpeed[locale]} CPU`,
       status: t(locale, 'cloud.models.statusAvailable'),
       isLive: true,
-      endpoint: LINEUP_SPECS.mini.catalogId,
+      endpoint: 'komz-mini',
       hfLinks: LINEUP_SPECS.mini.huggingfaceUrl
         ? [{ label: 'HF', href: LINEUP_SPECS.mini.huggingfaceUrl }]
         : [],
@@ -449,16 +449,16 @@ export function CloudPage({
       id: LINEUP_SPECS.pro.catalogId,
       name: LINEUP_SPECS.pro.name,
       role: t(locale, 'cloud.models.pro.tag'),
-      metric: `${CATALOG_METRICS.proSelaouWer[locale]} · ${CATALOG_METRICS.proGpuSpeed[locale]} GPU`,
+      metric: `${CATALOG_METRICS.proSelaouExpertWer[locale]} · ${CATALOG_METRICS.proGpuSpeed[locale]} GPU`,
       status: t(locale, 'cloud.models.statusAvailable'),
       isLive: true,
-      endpoint: LINEUP_SPECS.pro.catalogId,
+      endpoint: 'komz-pro',
       hfLinks: LINEUP_SPECS.pro.huggingfaceUrl
         ? [{ label: 'HF', href: LINEUP_SPECS.pro.huggingfaceUrl }]
         : [],
     },
     {
-      id: 'komz-tts-v1 · /v1/audio/speech',
+      id: 'komz-tts-max-v1 · /v1/audio/speech',
       name: t(locale, 'cloud.models.tts.name'),
       role: t(locale, 'cloud.models.tts.tag'),
       metric: t(locale, 'cloud.models.tts.m1'),
@@ -467,30 +467,30 @@ export function CloudPage({
       endpoint: 'komz-tts-v1 · /v1/audio/speech',
       hfLinks: [
         { label: TTS_MAX_V1.name, href: TTS_MAX_V1.huggingface_url },
-        { label: TTS_MINI_V1.name, href: TTS_MINI_V1.huggingface_url },
+        { label: TTS_MINI_V02.name, href: TTS_MINI_V02.huggingface_url },
       ],
     },
     {
-      id: 'troer-mini-v2 · /v1/translate',
+      id: 'troer-mini-v0.2 · /v1/translate',
       name: t(locale, 'cloud.models.troerMini.name'),
       role: t(locale, 'cloud.models.troerMini.tag'),
       metric: t(locale, 'cloud.models.troerMini.m1'),
       status: t(locale, 'cloud.models.statusAvailable'),
       isLive: true,
       endpoint: 'POST /v1/translate · troer-mini-v2',
-      hfLinks: [{ label: TROER_MINI_V2.name, href: TROER_MINI_V2.huggingface_url }],
+      hfLinks: [{ label: TROER_MINI_V02.name, href: TROER_MINI_V02.huggingface_url }],
     },
     {
-      id: 'troer-max-v4 · troer-pro-v1',
+      id: 'troer-max-v0.5 · troer-pro-v0.2',
       name: t(locale, 'cloud.models.troer.name'),
       role: t(locale, 'cloud.models.troer.tag'),
       metric: t(locale, 'cloud.models.troer.m1'),
       status: t(locale, 'cloud.models.statusOpenWeights'),
       isLive: false,
-      endpoint: 'troer-max-v4 · troer-pro-v1',
+      endpoint: 'Synapsr/troer-max-v0.5 · troer-pro-v0.2',
       hfLinks: [
-        { label: TROER_MAX_V4.name, href: TROER_MAX_V4.huggingface_url },
-        { label: TROER_PRO_V1.name, href: TROER_PRO_V1.huggingface_url },
+        { label: TROER_MAX_V05.name, href: TROER_MAX_V05.huggingface_url },
+        { label: TROER_PRO_V02.name, href: TROER_PRO_V02.huggingface_url },
       ],
     },
   ];
@@ -502,9 +502,9 @@ export function CloudPage({
   ];
 
   const modelCheckboxes: ReadonlyArray<{ id: CloudModelChoice; label: string }> = [
-    { id: 'komz-max-v5', label: LINEUP_SPECS.max.name },
-    { id: 'komz-mini-v4', label: LINEUP_SPECS.mini.name },
-    { id: 'komz-pro-v4', label: LINEUP_SPECS.pro.name },
+    { id: 'komz-max', label: LINEUP_SPECS.max.name },
+    { id: 'komz-mini', label: LINEUP_SPECS.mini.name },
+    { id: 'komz-pro', label: LINEUP_SPECS.pro.name },
     { id: 'komz-tts-v1', label: t(locale, 'cloud.form.modelTts') },
     { id: 'troer-mini-v2', label: t(locale, 'cloud.form.modelTroerMini') },
     { id: 'troer-pro-v1', label: t(locale, 'cloud.form.modelTroerPro') },

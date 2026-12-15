@@ -106,14 +106,14 @@ describe('Sondine-inspired interactive redesign', () => {
     expect(deviceCards).toEqual(['mini', 'pro', 'max']);
     expect(container.textContent).toContain(CATALOG_METRICS.miniSize.fr);
     expect(container.textContent).toContain(CATALOG_METRICS.proCpuSpeed.fr);
-    expect(container.textContent).toContain('Komz Max v5');
+    expect(container.textContent).toContain('Komz Max v1.0');
 
     expect(container.querySelector('[data-ai-suite]')).not.toBeNull();
     expect(container.querySelectorAll('[data-suite-pillar]')).toHaveLength(3);
-    expect(container.textContent).toContain('Komz STT v4');
-    expect(container.textContent).toContain('Komz-TTS v1');
-    expect(container.textContent).toContain('Troer v4, Pro v1 & Mini v2');
-    expect(container.textContent).toContain('N° 1 · Essayer en direct');
+    expect(container.textContent).toContain('Komz STT v1 & v0.5');
+    expect(container.textContent).toContain('Komz-TTS v1 & v0.2');
+    expect(container.textContent).toContain('Troer Max v0.5, Pro & Mini v0.2');
+    expect(container.textContent).toContain('N° 1 Open-Weights · Essayer');
     expect(container.textContent).not.toContain('Bientôt disponible');
     expect(container.querySelector('[data-home-cloud-cta]')?.getAttribute('href')).toBe('/fr/cloud/');
   });

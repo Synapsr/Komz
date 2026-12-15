@@ -7,7 +7,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
-import { TROER_MAX_V4, TROER_MINI_V2, TROER_PRO_V1 } from '../data/modelsData';
+import { TROER_MAX_V05, TROER_MINI_V02, TROER_PRO_V02 } from '../data/modelsData';
 import { LINKS, t, type Locale, type TranslationKey } from '../i18n/translations';
 import { getLocalizedPath } from '../lib/router';
 import {
@@ -107,16 +107,16 @@ const INITIAL_MODEL_AVAILABILITY: Record<TranslatorModelId, boolean> = {
 const MODEL_META: ReadonlyArray<Omit<TranslatorModelOption, 'available'>> = [
   {
     id: 'troer-mini-v2',
-    name: TROER_MINI_V2.name,
-    huggingfaceUrl: TROER_MINI_V2.huggingface_url,
+    name: TROER_MINI_V02.name,
+    huggingfaceUrl: TROER_MINI_V02.huggingface_url,
     summaryKey: 'translate.model.mini.summary',
     badgeLiveKey: 'translate.model.mini.badgeLive',
     tone: 'emerald',
   },
   {
     id: 'troer-pro-v1',
-    name: TROER_PRO_V1.name,
-    huggingfaceUrl: TROER_PRO_V1.huggingface_url,
+    name: TROER_PRO_V02.name,
+    huggingfaceUrl: TROER_PRO_V02.huggingface_url,
     summaryKey: 'translate.model.pro.summary',
     badgeLiveKey: 'translate.model.pro.badgeLive',
     badgeSoonKey: 'translate.model.pro.badgeSoon',
@@ -124,8 +124,8 @@ const MODEL_META: ReadonlyArray<Omit<TranslatorModelOption, 'available'>> = [
   },
   {
     id: 'troer-max-v4',
-    name: TROER_MAX_V4.name,
-    huggingfaceUrl: TROER_MAX_V4.huggingface_url,
+    name: TROER_MAX_V05.name,
+    huggingfaceUrl: TROER_MAX_V05.huggingface_url,
     summaryKey: 'translate.model.max.summary',
     badgeLiveKey: 'translate.model.max.badgeLive',
     badgeSoonKey: 'translate.model.max.badgeSoon',
@@ -800,7 +800,9 @@ export function PublicTranslator({
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
                 <div className="flex flex-wrap items-center gap-2 text-[11.5px] text-[var(--text-secondary)] tabular-nums">
                   <span className="font-semibold text-[var(--signature)]">
-                    {resultModel ?? activeModel.name}
+                    {MODEL_META.find((m) => m.id === resultModel)?.name ??
+                      resultModel ??
+                      activeModel.name}
                   </span>
                   {latencyMs !== null && (
                     <span

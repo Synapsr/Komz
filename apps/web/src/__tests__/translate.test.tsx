@@ -48,7 +48,7 @@ describe('PublicTranslator and /translate route', () => {
     });
   });
 
-  it('renders model selector with Troer Mini v2 live by default, Pro v1 & Max v4 selectable with info card and switch-back CTA', async () => {
+  it('renders model selector with Troer Mini v0.2 live by default (API ID troer-mini-v2), Pro v0.2 & Max v0.5 selectable with info card and switch-back CTA', async () => {
     const fetchMock = vi.fn().mockRejectedValue(new TypeError('offline'));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -58,31 +58,34 @@ describe('PublicTranslator and /translate route', () => {
     const proBtn = container.querySelector('[data-translator-model="troer-pro-v1"]');
     const maxBtn = container.querySelector('[data-translator-model="troer-max-v4"]');
 
+    expect(miniBtn?.textContent).toContain('Troer Mini v0.2');
+    expect(proBtn?.textContent).toContain('Troer Pro v0.2');
+    expect(maxBtn?.textContent).toContain('Troer Max v0.5');
     expect(miniBtn?.getAttribute('aria-checked')).toBe('true');
     expect(miniBtn?.getAttribute('data-model-available')).toBe('true');
     expect(proBtn?.getAttribute('data-model-available')).toBe('false');
     expect(maxBtn?.getAttribute('data-model-available')).toBe('false');
 
-    // Select Troer Pro v1 -> shows Apache-2.0 info panel with HF link and "Utiliser Troer Mini v2" CTA
+    // Select Troer Pro v0.2 -> shows Apache-2.0 info panel with HF link and "Utiliser Troer Mini v0.2" CTA
     fireEvent.click(proBtn!);
     expect(proBtn?.getAttribute('aria-checked')).toBe('true');
     const proCard = container.querySelector('[data-translator-unavailable="troer-pro-v1"]');
     expect(proCard).not.toBeNull();
     expect(proCard?.textContent).toContain('Apache-2.0');
     expect(proCard?.querySelector('a')?.getAttribute('href')).toBe(
-      'https://huggingface.co/Synapsr/troer-pro-v1'
+      'https://huggingface.co/Synapsr/troer-pro-v0.2'
     );
 
-    // Select Troer Max v4 -> shows #1 BrezhBench info panel with HF link
+    // Select Troer Max v0.5 -> shows #1 BOUQuET-200 info panel with HF link
     fireEvent.click(maxBtn!);
     const maxCard = container.querySelector('[data-translator-unavailable="troer-max-v4"]');
     expect(maxCard).not.toBeNull();
-    expect(maxCard?.textContent).toContain('63,73');
+    expect(maxCard?.textContent).toContain('44,86');
     expect(maxCard?.querySelector('a')?.getAttribute('href')).toBe(
-      'https://huggingface.co/Synapsr/troer-max-v4'
+      'https://huggingface.co/Synapsr/troer-max-v0.5'
     );
 
-    // Click "Utiliser Troer Mini v2" -> switches back to live Mini v2
+    // Click "Utiliser Troer Mini v0.2" -> switches back to live Mini v0.2
     const useMiniBtn = container.querySelector('[data-translator-use-mini]');
     expect(useMiniBtn).not.toBeNull();
     fireEvent.click(useMiniBtn!);
@@ -118,7 +121,7 @@ describe('PublicTranslator and /translate route', () => {
       ).toBe('true');
     });
 
-    // Selecting Troer Max v4 now allows direct translation without unavailable card
+    // Selecting Troer Max v0.5 (API ID troer-max-v4) now allows direct translation without unavailable card
     fireEvent.click(container.querySelector('[data-translator-model="troer-max-v4"]')!);
     expect(container.querySelector('[data-translator-unavailable]')).toBeNull();
   });

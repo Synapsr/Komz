@@ -67,7 +67,9 @@ export function HomeModelComparator({ locale, onNavigate }: HomeModelComparatorP
       name: LINEUP_SPECS.pro.name,
       icon: DesktopIcon,
       role: t(locale, 'comparator.role.pro'),
-      stat: t(locale, 'comparator.card.pro.stat'),
+      stat: t(locale, 'comparator.card.pro.stat', {
+        ratio: String(CATALOG_METRICS.proCpuRatio),
+      }),
       sub: t(locale, 'comparator.card.pro.sub', {
         size: CATALOG_METRICS.proSize[locale],
         speed: CATALOG_METRICS.proCpuSpeed[locale],

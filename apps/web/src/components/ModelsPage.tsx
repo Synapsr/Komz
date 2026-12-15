@@ -13,6 +13,7 @@ import {
   ROADMAP_CATALOG_MODELS,
   TROER_ARCHIVE_ROWS,
   TROER_LINEUP_SPECS,
+  TTS_ARCHIVE_ROWS,
   TTS_BENCHMARK_ROWS,
   TTS_LINEUP_SPECS,
 } from '../data/modelsData';
@@ -178,7 +179,7 @@ export function ModelsPage({
         value: t(locale, 'models.layerA.stt.s3.value'),
         label: t(locale, 'models.layerA.stt.s3.label'),
         detail: t(locale, 'models.layerA.stt.s3.detail', {
-          maxWer: CATALOG_METRICS.maxSelaouWer[locale],
+          maxWer: CATALOG_METRICS.maxSelaouExpertWer[locale],
         }),
         statClass: 'komz-stat-twilight',
         barClass: 'komz-frame-twilight',
@@ -188,7 +189,7 @@ export function ModelsPage({
     tts: [
       {
         id: 'tts-quality',
-        value: locale === 'en' ? '86.3 / 100' : '86,3 / 100',
+        value: locale === 'en' ? '85.2 / 100' : '85,2 / 100',
         label: t(locale, 'models.layerA.tts.s1.label'),
         detail: t(locale, 'models.layerA.tts.s1.detail'),
         statClass: 'komz-stat-sunset',
@@ -206,7 +207,7 @@ export function ModelsPage({
       },
       {
         id: 'tts-cpu',
-        value: locale === 'en' ? '418 MB' : '418 Mo',
+        value: locale === 'en' ? '4.41× RT' : '4,41× RT',
         label: t(locale, 'models.layerA.tts.s3.label'),
         detail: t(locale, 'models.layerA.tts.s3.detail'),
         statClass: 'komz-stat-emerald',
@@ -226,7 +227,7 @@ export function ModelsPage({
       },
       {
         id: 'troer-grammar',
-        value: locale === 'en' ? '99.52%' : '99,52 %',
+        value: locale === 'en' ? '99.64%' : '99,64 %',
         label: t(locale, 'models.layerA.troer.s2.label'),
         detail: t(locale, 'models.layerA.troer.s2.detail'),
         statClass: 'komz-stat-ocean',
@@ -264,12 +265,21 @@ export function ModelsPage({
         t(locale, 'models.mini.kpi3.label'),
       ],
       points: [
-        t(locale, 'models.mini.p1'),
-        t(locale, 'models.mini.p2', { radioFr: CATALOG_METRICS.miniRadioFr[locale] }),
-        t(locale, 'models.mini.p3'),
-        t(locale, 'models.mini.p4', {
-          delta: CATALOG_METRICS.miniDialectDelta[locale],
+        t(locale, 'models.mini.p1', {
           publicGold: CATALOG_METRICS.miniPublicGoldWer[locale],
+          delta: CATALOG_METRICS.miniDialectDelta[locale],
+        }),
+        t(locale, 'models.mini.p2', {
+          selaouExpert: CATALOG_METRICS.miniSelaouExpertWer[locale],
+          gwenedegWer: CATALOG_METRICS.miniGwenedegWer[locale],
+        }),
+        t(locale, 'models.mini.p3', {
+          hardNegs: CATALOG_METRICS.miniHardNegs[locale],
+        }),
+        t(locale, 'models.mini.p4', {
+          cv22Wer: CATALOG_METRICS.miniCv22Wer[locale],
+          cv22Cer: CATALOG_METRICS.miniCv22Cer[locale],
+          radioFr: CATALOG_METRICS.miniRadioFr[locale],
         }),
       ],
     },
@@ -280,7 +290,9 @@ export function ModelsPage({
       badge: t(locale, 'models.pro.badge'),
       status: t(locale, 'models.pro.status'),
       meta: t(locale, 'models.pro.meta', { params: LINEUP_SPECS.pro.params }),
-      summary: t(locale, 'models.pro.summary'),
+      summary: t(locale, 'models.pro.summary', {
+        proCpuRatio: String(CATALOG_METRICS.proCpuRatio),
+      }),
       kpiLabels: [
         t(locale, 'models.pro.kpi1.label'),
         t(locale, 'models.pro.kpi2.label'),
@@ -288,17 +300,20 @@ export function ModelsPage({
       ],
       points: [
         t(locale, 'models.pro.p1', {
-          selaouWer: CATALOG_METRICS.proSelaouWer[locale],
+          selaouExpert: CATALOG_METRICS.proSelaouExpertWer[locale],
           selaouCer: CATALOG_METRICS.proSelaouCer[locale],
         }),
         t(locale, 'models.pro.p2', {
+          publicGold: CATALOG_METRICS.proPublicGoldWer[locale],
           delta: CATALOG_METRICS.proDialectDelta[locale],
-          publicGoldCerBf16: CATALOG_METRICS.proPublicGoldCerBf16[locale],
         }),
-        t(locale, 'models.pro.p3', { radioFr: CATALOG_METRICS.proRadioFr[locale] }),
-        t(locale, 'models.pro.p4', {
+        t(locale, 'models.pro.p3', {
+          gwenedegWer: CATALOG_METRICS.proGwenedegWer[locale],
           cv22Wer: CATALOG_METRICS.proCv22Wer[locale],
-          cv22Cer: CATALOG_METRICS.proCv22Cer[locale],
+        }),
+        t(locale, 'models.pro.p4', {
+          radioFr: CATALOG_METRICS.proRadioFr[locale],
+          hardNegs: CATALOG_METRICS.proHardNegs[locale],
         }),
       ],
     },
@@ -317,21 +332,20 @@ export function ModelsPage({
       ],
       points: [
         t(locale, 'models.max.p1', {
-          selaouWer: CATALOG_METRICS.maxSelaouWer[locale],
-          selaouCer: CATALOG_METRICS.maxSelaouCer[locale],
-          selaouFp16: CATALOG_METRICS.maxSelaouWerFp16[locale],
-        }),
-        t(locale, 'models.max.p2', {
           publicGoldWer: CATALOG_METRICS.maxPublicGoldWer[locale],
           delta: CATALOG_METRICS.maxDialectDelta[locale],
+        }),
+        t(locale, 'models.max.p2', {
+          selaouExpert: CATALOG_METRICS.maxSelaouExpertWer[locale],
           gwenedegWer: CATALOG_METRICS.maxGwenedegWer[locale],
         }),
         t(locale, 'models.max.p3', {
           cv22Wer: CATALOG_METRICS.maxCv22Wer[locale],
-          delta: CATALOG_METRICS.maxCv22Delta[locale],
+          cv22Cer: CATALOG_METRICS.maxCv22Cer[locale],
+          radioFr: CATALOG_METRICS.maxRadioFr[locale],
         }),
         t(locale, 'models.max.p4', {
-          gpuInt8: CATALOG_METRICS.maxGpuInt8Speed[locale],
+          hardNegs: CATALOG_METRICS.maxHardNegsRaw[locale],
         }),
       ],
     },
@@ -485,7 +499,7 @@ export function ModelsPage({
   const roadmapSteps = [
     {
       number: '01',
-      title: ROADMAP_CATALOG_MODELS.maxV5.name,
+      title: ROADMAP_CATALOG_MODELS.maxV1.name,
       status: t(locale, 'models.roadmap.step1.status'),
       spec: t(locale, 'models.roadmap.step1.spec', {
         params: CATALOG_METRICS.maxParams,
@@ -493,47 +507,45 @@ export function ModelsPage({
         sizeFp16: CATALOG_METRICS.maxSizeFp16Gb[locale],
       }),
       body: t(locale, 'models.roadmap.step1.body', {
-        selaouWer: CATALOG_METRICS.maxSelaouWer[locale],
         publicGoldWer: CATALOG_METRICS.maxPublicGoldWer[locale],
-        cv22Wer: CATALOG_METRICS.maxCv22Wer[locale],
+        selaouExpert: CATALOG_METRICS.maxSelaouExpertWer[locale],
+        gwenedegWer: CATALOG_METRICS.maxGwenedegWer[locale],
+        hardNegs: CATALOG_METRICS.maxHardNegsRaw[locale],
       }),
-      huggingfaceUrl: ROADMAP_CATALOG_MODELS.maxV5.huggingface_url,
+      huggingfaceUrl: ROADMAP_CATALOG_MODELS.maxV1.huggingface_url,
     },
     {
       number: '02',
-      title: ROADMAP_CATALOG_MODELS.miniV4.name,
+      title: ROADMAP_CATALOG_MODELS.proV05.name,
       status: t(locale, 'models.roadmap.step2.status'),
       spec: t(locale, 'models.roadmap.step2.spec', {
-        params: CATALOG_METRICS.miniV4Params,
-        sizeInt8: CATALOG_METRICS.miniV4Size[locale],
+        params: CATALOG_METRICS.proParams,
+        sizeInt8: CATALOG_METRICS.proSize[locale],
       }),
       body: t(locale, 'models.roadmap.step2.body', {
-        selaouWer: CATALOG_METRICS.miniSelaouWer[locale],
-        selaouCer: CATALOG_METRICS.miniSelaouCer[locale],
-        publicGoldWer: CATALOG_METRICS.miniPublicGoldWer[locale],
-        cv22Wer: CATALOG_METRICS.miniCv22Wer[locale],
-        cv22Cer: CATALOG_METRICS.miniCv22Cer[locale],
-        cpuSpeed: CATALOG_METRICS.miniCpuSpeed[locale],
-      }),
-      huggingfaceUrl: ROADMAP_CATALOG_MODELS.miniV4.huggingface_url,
-    },
-    {
-      number: '03',
-      title: ROADMAP_CATALOG_MODELS.proV4.name,
-      status: t(locale, 'models.roadmap.step3.status'),
-      spec: t(locale, 'models.roadmap.step3.spec', {
-        params: CATALOG_METRICS.proV4Params,
-        sizeInt8: CATALOG_METRICS.proV4Size[locale],
-      }),
-      body: t(locale, 'models.roadmap.step3.body', {
-        selaouWer: CATALOG_METRICS.proSelaouWer[locale],
-        selaouCer: CATALOG_METRICS.proSelaouCer[locale],
-        publicGoldCerBf16: CATALOG_METRICS.proPublicGoldCerBf16[locale],
+        selaouExpert: CATALOG_METRICS.proSelaouExpertWer[locale],
+        publicGoldWer: CATALOG_METRICS.proPublicGoldWer[locale],
         cv22Wer: CATALOG_METRICS.proCv22Wer[locale],
         cpuSpeed: CATALOG_METRICS.proCpuSpeed[locale],
         gpuSpeed: CATALOG_METRICS.proGpuSpeed[locale],
       }),
-      huggingfaceUrl: ROADMAP_CATALOG_MODELS.proV4.huggingface_url,
+      huggingfaceUrl: ROADMAP_CATALOG_MODELS.proV05.huggingface_url,
+    },
+    {
+      number: '03',
+      title: ROADMAP_CATALOG_MODELS.miniV05.name,
+      status: t(locale, 'models.roadmap.step3.status'),
+      spec: t(locale, 'models.roadmap.step3.spec', {
+        params: CATALOG_METRICS.miniParams,
+        sizeInt8: CATALOG_METRICS.miniSize[locale],
+      }),
+      body: t(locale, 'models.roadmap.step3.body', {
+        publicGoldWer: CATALOG_METRICS.miniPublicGoldWer[locale],
+        selaouExpert: CATALOG_METRICS.miniSelaouExpertWer[locale],
+        hardNegs: CATALOG_METRICS.miniHardNegs[locale],
+        cpuSpeed: CATALOG_METRICS.miniCpuSpeed[locale],
+      }),
+      huggingfaceUrl: ROADMAP_CATALOG_MODELS.miniV05.huggingface_url,
     },
   ];
 
@@ -555,15 +567,12 @@ export function ModelsPage({
     mutations: 'models.troer.track.mutations',
     terminology: 'models.troer.track.terminology',
     peurunvan: 'models.troer.track.peurunvan',
-    oral: 'models.troer.track.oral',
-    gwenedeg: 'models.troer.track.gwenedeg',
     gallo: 'models.troer.track.gallo',
   };
 
   const troerTrackNoteKey: Partial<
     Record<(typeof TROER_TRACK_BENCHMARKS)[number]['id'], TranslationKey>
   > = {
-    oral: 'models.troer.track.oralNote',
     gallo: 'models.troer.track.galloNote',
   };
 
@@ -1259,12 +1268,14 @@ export function ModelsPage({
                               {row.radioFr[locale]}
                             </td>
                             <td className="py-3.5 pr-4 pl-2 whitespace-nowrap">
-                              {row.hallucinations === 'zero' ? (
+                              {!row.isBaseline ? (
                                 <span className="inline-flex items-center rounded-full bg-[var(--signature-subtle)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-on-signature-subtle)]">
-                                  {t(locale, 'models.table.hallucinationsZero')}
+                                  {row.hardNegs[locale]}
                                 </span>
                               ) : (
-                                <span className="text-[var(--text-secondary)]">—</span>
+                                <span className="text-[var(--text-secondary)]">
+                                  {row.hardNegs[locale]}
+                                </span>
                               )}
                             </td>
                           </tr>
@@ -1586,6 +1597,67 @@ export function ModelsPage({
                 <p className="mt-3 text-[12.5px] leading-[1.55] text-[var(--text-secondary)]">
                   {t(locale, 'models.tts.table.footnote')}
                 </p>
+
+                {TTS_ARCHIVE_ROWS.length > 0 && (
+                  <div className="mt-6 border-t border-[var(--border)] pt-6">
+                    <h4 className="text-[16px] font-semibold text-[var(--text-primary)]">
+                      {t(locale, 'models.tts.archives.title')}
+                    </h4>
+                    <p className="mt-1 text-[13px] leading-[1.55] text-[var(--text-secondary)]">
+                      {t(locale, 'models.tts.archives.subtitle')}
+                    </p>
+                    <div
+                      data-tts-archives=""
+                      className="mt-3 overflow-x-auto rounded-[18px] border border-[var(--border)] bg-[var(--bg)]"
+                    >
+                      <table className="w-full min-w-[540px] border-collapse text-left text-[13px] tabular-nums">
+                        <thead>
+                          <tr className="border-b border-[var(--border)] text-[11px] font-semibold text-[var(--text-secondary)]">
+                            <th scope="col" className="px-4 py-2.5">
+                              {t(locale, 'models.table.model')}
+                            </th>
+                            <th scope="col" className="px-4 py-2.5">
+                              {t(locale, 'models.tts.table.composite')}
+                            </th>
+                            <th scope="col" className="px-4 py-2.5">
+                              {t(locale, 'models.tts.table.mode')}
+                            </th>
+                            <th scope="col" className="px-4 py-2.5">
+                              {t(locale, 'models.table.repository')}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--border)] text-[var(--text-secondary)]">
+                          {TTS_ARCHIVE_ROWS.map((row) => (
+                            <tr key={row.id}>
+                              <th
+                                scope="row"
+                                className="px-4 py-3 font-semibold text-[var(--text-primary)]"
+                              >
+                                {row.name}
+                              </th>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                {row.composite[locale]}
+                              </td>
+                              <td className="px-4 py-3">{row.note[locale]}</td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <a
+                                  href={row.huggingfaceUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="group inline-flex items-center gap-1 font-semibold text-[var(--signature)] transition-opacity hover:opacity-80"
+                                >
+                                  <span>{t(locale, 'models.lineup.huggingfaceCta')}</span>
+                                  <ArrowUpRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                                </a>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1595,12 +1667,15 @@ export function ModelsPage({
                   {t(locale, 'models.troer.table.caption')}
                 </h3>
                 <div className="mt-3 overflow-x-auto rounded-[20px] border border-[var(--border)] bg-[var(--surface)]">
-                  <table className="w-full min-w-[680px] border-collapse text-left text-[12.5px] tabular-nums">
+                  <table className="w-full min-w-[720px] border-collapse text-left text-[12.5px] tabular-nums">
                     <caption className="sr-only">{t(locale, 'models.troer.table.caption')}</caption>
                     <thead>
                       <tr className="border-b border-[var(--border)] bg-[var(--surface-variant)] text-[11px] font-semibold text-[var(--text-secondary)]">
                         <th scope="col" className="py-3.5 pr-2 pl-4">
                           {t(locale, 'models.troer.table.system')}
+                        </th>
+                        <th scope="col" className="px-2 py-3.5">
+                          {t(locale, 'models.troer.table.bouquet')}
                         </th>
                         <th scope="col" className="px-2 py-3.5">
                           {t(locale, 'models.troer.table.global')}
@@ -1621,7 +1696,7 @@ export function ModelsPage({
                     </thead>
                     <tbody className="divide-y divide-[var(--border)]">
                       {TROER_COMPARISON_SYSTEMS.map((sys) => {
-                        const isTop = sys.id === 'troer-max-v4-peak';
+                        const isTop = sys.id === 'troer-max-v0.5';
                         const isSynapsr = sys.family === 'synapsr';
                         return (
                           <tr
@@ -1654,11 +1729,22 @@ export function ModelsPage({
                                 )}
                                 {isTop && (
                                   <span className="rounded-full bg-[var(--signature)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-on-signature)]">
-                                    #1
+                                    #1 BOUQuET
                                   </span>
                                 )}
                               </div>
                             </th>
+                            <td
+                              className={`px-2 py-3.5 font-semibold whitespace-nowrap ${
+                                isSynapsr
+                                  ? 'text-[var(--signature)]'
+                                  : 'text-[var(--text-primary)]'
+                              }`}
+                            >
+                              {sys.bouquetChrf !== undefined && sys.bouquetChrf !== null
+                                ? formatChartNumber(sys.bouquetChrf, locale, 2)
+                                : '—'}
+                            </td>
                             <td
                               className={`px-2 py-3.5 font-semibold whitespace-nowrap ${
                                 isSynapsr
@@ -1693,7 +1779,7 @@ export function ModelsPage({
                               }`}
                             >
                               {sys.galloChrf !== null
-                                ? formatChartNumber(sys.galloChrf, locale, 1)
+                                ? formatChartNumber(sys.galloChrf, locale, 2)
                                 : '—'}
                             </td>
                           </tr>
@@ -1706,7 +1792,7 @@ export function ModelsPage({
                   {t(locale, 'models.troer.compare.methodology')}
                 </p>
 
-                {/* 6 BrezhBench tracks breakdown (researcher detail) */}
+                {/* BrezhBench tracks breakdown (researcher detail) */}
                 <div className="mt-6 border-t border-[var(--border)] pt-6">
                   <h4 className="text-[16px] font-semibold text-[var(--text-primary)]">
                     {t(locale, 'models.troer.compare.tab.tracks')} · BrezhBench v1
@@ -1715,11 +1801,11 @@ export function ModelsPage({
                     {TROER_TRACK_BENCHMARKS.map((track) => {
                       const noteKey = troerTrackNoteKey[track.id];
                       const subParts: string[] = [];
-                      if (track.proV1 !== null) {
-                        subParts.push(`Pro v1 : ${formatChartNumber(track.proV1, locale, 2)}`);
+                      if (track.proV02 !== null) {
+                        subParts.push(`Pro v0.2 : ${formatChartNumber(track.proV02, locale, 2)}`);
                       }
-                      if (track.miniV2 !== null) {
-                        subParts.push(`Mini v2 : ${formatChartNumber(track.miniV2, locale, 2)}`);
+                      if (track.miniV02 !== null) {
+                        subParts.push(`Mini v0.2 : ${formatChartNumber(track.miniV02, locale, 2)}`);
                       }
                       return (
                         <div
@@ -1731,18 +1817,18 @@ export function ModelsPage({
                               {t(locale, troerTrackLabelKey[track.id])}
                             </span>
                             <span className="text-[14px] font-semibold text-[var(--signature)] tabular-nums">
-                              {formatChartNumber(track.maxV4, locale, 2)} chrF++
+                              {formatChartNumber(track.maxV05, locale, 2)} chrF++
                             </span>
                           </div>
                           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--surface-variant)]">
                             <div
                               className="h-full rounded-full bg-gradient-to-r from-[var(--signature)] to-[var(--signature-mid)]"
-                              style={{ width: `${Math.min(100, track.maxV4)}%` }}
+                              style={{ width: `${Math.min(100, track.maxV05)}%` }}
                             />
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--text-secondary)] tabular-nums">
                             <span>
-                              {subParts.length > 0 ? subParts.join(' · ') : 'Troer Max v4'}
+                              {subParts.length > 0 ? subParts.join(' · ') : 'Troer Max v0.5'}
                             </span>
                             {noteKey && (
                               <span className="font-medium text-[var(--signature)]">
@@ -1756,7 +1842,7 @@ export function ModelsPage({
                   </div>
                 </div>
 
-                {/* Troer legacy archives (Troer Max v3) */}
+                {/* Troer legacy archives (v0.1 – v0.4) */}
                 {TROER_ARCHIVE_ROWS.length > 0 && (
                   <div className="mt-6 border-t border-[var(--border)] pt-6">
                     <h4 className="text-[16px] font-semibold text-[var(--text-primary)]">
@@ -1776,16 +1862,13 @@ export function ModelsPage({
                               {t(locale, 'models.table.model')}
                             </th>
                             <th scope="col" className="px-4 py-2.5">
+                              {t(locale, 'models.troer.table.bouquet')}
+                            </th>
+                            <th scope="col" className="px-4 py-2.5">
                               {t(locale, 'models.troer.table.global')}
                             </th>
                             <th scope="col" className="px-4 py-2.5">
                               {t(locale, 'models.troer.table.breton')}
-                            </th>
-                            <th scope="col" className="px-4 py-2.5">
-                              BR → FR
-                            </th>
-                            <th scope="col" className="px-4 py-2.5">
-                              FR → BR
                             </th>
                             <th scope="col" className="px-4 py-2.5">
                               {t(locale, 'models.troer.table.gallo')}
@@ -1808,16 +1891,13 @@ export function ModelsPage({
                                 {row.name}
                               </th>
                               <td className="px-4 py-3 whitespace-nowrap">
+                                {row.bouquetChrf[locale]}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
                                 {row.globalChrf[locale]}
                               </td>
                               <td className="px-4 py-3 whitespace-nowrap">
                                 {row.bretonChrf[locale]}
-                              </td>
-                              <td className="px-4 py-3 whitespace-nowrap">
-                                {row.brFrChrf[locale]}
-                              </td>
-                              <td className="px-4 py-3 whitespace-nowrap">
-                                {row.frBrChrf[locale]}
                               </td>
                               <td className="px-4 py-3 whitespace-nowrap">
                                 {row.galloChrf[locale]}

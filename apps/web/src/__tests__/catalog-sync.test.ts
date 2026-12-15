@@ -47,49 +47,66 @@ describe('catalog synchronization and static serving config', () => {
 
     const parsed = JSON.parse(publicModelsCatalogRaw) as {
       brand: string;
+      updated_at: string;
       huggingface_collection: string;
       huggingface_org: string;
       models: Array<{ id: string; status: string; recommended: boolean; huggingface_url?: string }>;
       tts_models: Array<{ id: string; status: string; huggingface_url: string }>;
       translation_models: Array<{ id: string; status: string; huggingface_url: string }>;
-      translation_benchmark_suite: { leaderboard: Array<{ id: string; global_chrf: number }> };
+      bouquet_benchmark_suite: { leaderboard: Array<{ id: string; chrf: number }> };
+      translation_benchmark_suite: {
+        leaderboard: Array<{ id: string; global_chrf: number }>;
+      };
     };
     expect(parsed.brand).toBe('Komz');
+    expect(parsed.updated_at).toBe('2026-12-15');
     expect(parsed.huggingface_collection).toMatch(/^https:\/\/huggingface\.co\/collections\/Synapsr\//);
     expect(parsed.huggingface_org).toBe('https://huggingface.co/Synapsr');
+    expect(publicModelsCatalogRaw).not.toMatch(/DeepL/i);
 
     const available = parsed.models.filter((m) => m.status === 'available');
-    expect(available.map((m) => m.id)).toEqual(['komz-mini-v4', 'komz-pro-v4', 'komz-max-v5']);
+    expect(available.map((m) => m.id)).toEqual(['komz-mini-v0.5', 'komz-pro-v0.5', 'komz-max-v1']);
     for (const model of available) {
       expect(model.huggingface_url).toMatch(/^https:\/\/huggingface\.co\/Synapsr\/komz-/);
     }
 
-    expect(parsed.tts_models.map((m) => m.id)).toEqual(['komz-tts-max-v1', 'komz-tts-mini-v1']);
+    const availableTts = parsed.tts_models.filter((m) => m.status === 'available');
+    expect(availableTts.map((m) => m.id)).toEqual(['komz-tts-max-v1', 'komz-tts-mini-v0.2']);
+    const legacyTts = parsed.tts_models.filter((m) => m.status === 'legacy');
+    expect(legacyTts.map((m) => m.id)).toEqual(['komz-tts-max-v0.1', 'komz-tts-mini-v0.1']);
     for (const tts of parsed.tts_models) {
-      expect(tts.status).toBe('available');
       expect(tts.huggingface_url).toMatch(/^https:\/\/huggingface\.co\/Synapsr\/komz-tts-/);
     }
 
     const availableTroer = parsed.translation_models.filter((m) => m.status === 'available');
     expect(availableTroer.map((m) => m.id)).toEqual([
-      'troer-max-v4',
-      'troer-pro-v1',
-      'troer-mini-v2',
+      'troer-max-v0.5',
+      'troer-pro-v0.2',
+      'troer-mini-v0.2',
     ]);
     const legacyTroer = parsed.translation_models.filter((m) => m.status === 'legacy');
-    expect(legacyTroer.map((m) => m.id)).toEqual(['troer-max-v3']);
+    expect(legacyTroer.map((m) => m.id)).toEqual([
+      'troer-max-v0.4',
+      'troer-pro-v0.1',
+      'troer-max-v0.3',
+    ]);
     for (const tr of parsed.translation_models) {
       expect(tr.huggingface_url).toMatch(/^https:\/\/huggingface\.co\/Synapsr\/troer-/);
     }
-    expect(parsed.translation_benchmark_suite.leaderboard[0]?.id).toBe('troer-max-v4-peak');
-    expect(parsed.translation_benchmark_suite.leaderboard[0]?.global_chrf).toBe(63.73);
+    expect(parsed.bouquet_benchmark_suite.leaderboard[0]?.id).toBe('troer-max-v0.5');
+    expect(parsed.bouquet_benchmark_suite.leaderboard[0]?.chrf).toBe(44.86);
+    expect(parsed.translation_benchmark_suite.leaderboard[0]?.id).toBe('troer-max-v0.5');
+    expect(parsed.translation_benchmark_suite.leaderboard[0]?.global_chrf).toBe(59.42);
 
     const legacy = parsed.models.filter((m) => m.status === 'legacy');
-    expect(legacy.map((m) => m.id)).toContain('komz-mini-v3');
-    expect(legacy.map((m) => m.id)).toContain('komz-pro-v3');
-    expect(legacy.find((m) => m.id === 'komz-mini-v3')?.recommended).toBe(false);
-    expect(legacy.find((m) => m.id === 'komz-pro-v3')?.recommended).toBe(false);
-    expect(legacy.find((m) => m.id === 'komz-max-v4')?.recommended).toBe(false);
+    expect(legacy.map((m) => m.id)).toContain('komz-max-v0.5');
+    expect(legacy.map((m) => m.id)).toContain('komz-pro-v0.4');
+    expect(legacy.map((m) => m.id)).toContain('komz-mini-v0.4');
+    expect(legacy.map((m) => m.id)).toContain('komz-mini-v0.3');
+    expect(legacy.map((m) => m.id)).toContain('komz-pro-v0.3');
+    for (const oldModel of legacy) {
+      expect(oldModel.recommended).toBe(false);
+    }
   });
 
   it('never creates apps/web/public/models/ (would collide with /models SPA route)', () => {

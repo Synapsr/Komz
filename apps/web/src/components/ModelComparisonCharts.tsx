@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  BOUQUET_COMPARISON_SYSTEMS,
   COMPARISON_MODELS,
   TROER_COMPARISON_SYSTEMS,
   formatChartNumber,
@@ -7,11 +8,15 @@ import {
   formatChartSize,
   formatChartSpeed,
   getCpuSpeedModels,
-  getEffectiveSelaouCer,
+  getEffectiveSelaouExpertWer,
   getEffectiveSelaouWer,
+  getHardNegsRankedModels,
   getParetoFrontierModels,
+  getParetoPlottedModels,
+  getPublicGoldRankedModels,
   getSelaouRankedModels,
   getTroerRankedSystems,
+  type BouquetComparisonSystem,
   type ComparisonModel,
   type TroerComparisonSystem,
 } from '../data/benchmarksComparison';
@@ -22,8 +27,8 @@ export interface ModelComparisonChartsProps {
   locale: Locale;
 }
 
-type ComparisonTab = 'selaou' | 'cpu' | 'size' | 'pareto';
-type ErrorMetric = 'wer' | 'cer';
+type ComparisonTab = 'selaou' | 'dialects' | 'hardnegs' | 'cpu' | 'size' | 'pareto';
+type SelaouDataset = 'selaouGold' | 'selaouExpert';
 
 interface RankedBarItem {
   id: string;
@@ -168,24 +173,25 @@ const PARETO_VIEWBOX = {
   padTop: 40,
   padBottom: 58,
   minLog: Math.log10(60),
-  maxLog: Math.log10(2400),
+  maxLog: Math.log10(2600),
   minWer: 10,
-  maxWer: 60,
+  maxWer: 75,
 } as const;
 
 /**
  * Max 5 permanent labels spread across the scatter plot with guaranteed zero
- * pairwise overlap; the other 3 appear on hover/click and in the inspector.
+ * pairwise overlap; the other plotted models appear on hover/click and in the inspector.
  */
 const PARETO_LABEL_PLACEMENTS: Record<string, ParetoLabelPlacement> = {
   'vosk-br': { dx: 12, dy: 4, anchor: 'start', permanent: true },
-  'komz-mini-v4': { dx: 12, dy: 16, anchor: 'start', permanent: true },
-  'komz-max-v5': { dx: -14, dy: -6, anchor: 'end', permanent: true },
-  'bretagne-whisper-ct2': { dx: -12, dy: 24, anchor: 'end', permanent: true },
-  'wav2vec2-xlsr-br': { dx: -14, dy: 4, anchor: 'end', permanent: true },
-  'komz-pro-v4': { dx: -12, dy: 22, anchor: 'end', permanent: false },
+  'komz-mini-v0.5': { dx: 12, dy: 14, anchor: 'start', permanent: true },
+  'komz-max-v1': { dx: -14, dy: -6, anchor: 'end', permanent: true },
+  'bretagne-whisper-ct2': { dx: -12, dy: 28, anchor: 'end', permanent: true },
+  'mms-1b-br': { dx: -14, dy: 4, anchor: 'end', permanent: true },
+  'komz-pro-v0.5': { dx: -12, dy: 22, anchor: 'end', permanent: false },
   'whisper-small-br': { dx: 12, dy: 4, anchor: 'start', permanent: false },
   'w2v-bert-br': { dx: -12, dy: -10, anchor: 'end', permanent: false },
+  'mhubert-br': { dx: -12, dy: -10, anchor: 'end', permanent: false },
 };
 
 export interface LabelBoundingBox {
@@ -220,7 +226,7 @@ function paretoToY(wer: number): number {
  */
 export function computeParetoPermanentLabelBoxes(): LabelBoundingBox[] {
   const boxes: LabelBoundingBox[] = [];
-  for (const model of COMPARISON_MODELS) {
+  for (const model of getParetoPlottedModels()) {
     const placement = PARETO_LABEL_PLACEMENTS[model.id];
     if (!placement?.permanent) continue;
 
@@ -268,8 +274,8 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
     { val: 1000, label: locale === 'en' ? '1 GB' : '1 Go' },
     { val: 2000, label: locale === 'en' ? '2 GB' : '2 Go' },
   ];
-  const yTicks = [10, 20, 30, 40, 50, 60];
-
+  const yTicks = [10, 20, 30, 40, 50, 60, 70];
+  const plottedModels = getParetoPlottedModels();
   const frontier = getParetoFrontierModels();
   const frontierPoints = frontier
     .map((m) => `${paretoToX(m.sizeMb).toFixed(1)},${paretoToY(getEffectiveSelaouWer(m)).toFixed(1)}`)
@@ -400,12 +406,12 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
         />
 
         {/* Data points (max 5 permanent labels, others revealed on hover/click) */}
-        {COMPARISON_MODELS.map((model) => {
+        {plottedModels.map((model) => {
           const wer = getEffectiveSelaouWer(model);
           const cx = paretoToX(model.sizeMb);
           const cy = paretoToY(wer);
           const isKomz = model.family === 'komz';
-          const isFrontierStar = model.id === 'komz-mini-v4' || model.id === 'komz-max-v5';
+          const isFrontierStar = model.id === 'komz-mini-v0.5' || model.id === 'komz-max-v1';
           const isSelected = model.id === selectedId;
           const placement = PARETO_LABEL_PLACEMENTS[model.id] ?? {
             dx: 10,
@@ -483,7 +489,7 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--text-secondary)]">
         <div className="flex flex-wrap items-center gap-1.5">
-          {COMPARISON_MODELS.filter((m) => !PARETO_LABEL_PLACEMENTS[m.id]?.permanent).map((m) => (
+          {plottedModels.filter((m) => !PARETO_LABEL_PLACEMENTS[m.id]?.permanent).map((m) => (
             <button
               key={m.id}
               type="button"
@@ -512,38 +518,64 @@ function ParetoScatterPlot({ locale, selectedId, onSelect }: ParetoScatterPlotPr
 
 export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
   const [activeTab, setActiveTab] = useState<ComparisonTab>('selaou');
-  const [selaouMetric, setSelaouMetric] = useState<ErrorMetric>('wer');
-  const [selectedModelId, setSelectedModelId] = useState<string>('komz-max-v5');
+  const [selaouDataset, setSelaouDataset] = useState<SelaouDataset>('selaouGold');
+  const [selectedModelId, setSelectedModelId] = useState<string>('komz-max-v1');
 
   const selectedModel =
     COMPARISON_MODELS.find((m) => m.id === selectedModelId) ?? COMPARISON_MODELS[0];
 
   const tabs: ReadonlyArray<{ id: ComparisonTab; labelKey: TranslationKey }> = [
     { id: 'selaou', labelKey: 'models.compare.tab.selaou' },
+    { id: 'dialects', labelKey: 'models.compare.tab.dialects' },
+    { id: 'hardnegs', labelKey: 'models.compare.tab.hardnegs' },
     { id: 'cpu', labelKey: 'models.compare.tab.cpu' },
     { id: 'size', labelKey: 'models.compare.tab.size' },
     { id: 'pareto', labelKey: 'models.compare.tab.pareto' },
   ];
 
-  // 1. Précision · Radio réelle (Selaou Gold) — strictly proportional to 60% WER / 30% CER
-  const selaouMax = selaouMetric === 'wer' ? 60 : 30;
-  const selaouItems: RankedBarItem[] = getSelaouRankedModels(selaouMetric).map((model, idx) => {
+  // 1. Précision · Selaou-Gold (410) / Selaou-Expert (365) — proportional to 100% WER
+  const selaouMax = 100;
+  const selaouItems: RankedBarItem[] = getSelaouRankedModels(selaouDataset).map((model, idx) => {
     const val =
-      selaouMetric === 'wer' ? getEffectiveSelaouWer(model) : getEffectiveSelaouCer(model);
+      selaouDataset === 'selaouExpert'
+        ? getEffectiveSelaouExpertWer(model)
+        : getEffectiveSelaouWer(model);
     return {
       id: model.id,
       name: model.name,
       isOurs: model.family === 'komz',
       value: val,
-      widthPct: (val / selaouMax) * 100,
-      displayValue: formatChartPercent(val, locale, 1),
+      widthPct: Math.min(100, (val / selaouMax) * 100),
+      displayValue: formatChartPercent(val, locale, 2),
       badge: idx === 0 ? t(locale, 'models.compare.bestBadge') : undefined,
     };
   });
 
-  // 2. Vitesse sans GPU (CPU) — only 4 real CPU-measured models, strictly proportional to 125.5x
+  // 2. Public Gold Full (2 725 extraits) — proportional to 100% WER
+  const dialectsItems: RankedBarItem[] = getPublicGoldRankedModels().map((model, idx) => ({
+    id: model.id,
+    name: model.name,
+    isOurs: model.family === 'komz',
+    value: model.publicGoldWer,
+    widthPct: Math.min(100, model.publicGoldWer),
+    displayValue: formatChartPercent(model.publicGoldWer, locale, 2),
+    badge: idx === 0 ? t(locale, 'models.compare.bestBadge') : undefined,
+  }));
+
+  // 3. HardNegs-100 RAW (anti-bruit / musique) — proportional to 100%
+  const hardNegsItems: RankedBarItem[] = getHardNegsRankedModels().map((model, idx) => ({
+    id: model.id,
+    name: model.name,
+    isOurs: model.family === 'komz',
+    value: model.hardNegsRawPct,
+    widthPct: Math.min(100, model.hardNegsRawPct),
+    displayValue: formatChartPercent(model.hardNegsRawPct, locale, 1),
+    badge: idx === 0 ? t(locale, 'models.compare.bestBadge') : undefined,
+  }));
+
+  // 4. Vitesse sans GPU (CPU) — real CPU-measured models
   const cpuModels = getCpuSpeedModels();
-  const maxCpu = cpuModels[0]?.speedCpuX ?? 125.5;
+  const maxCpu = cpuModels[0]?.speedCpuX ?? 144;
   const whisperCpu =
     COMPARISON_MODELS.find((m) => m.id === 'bretagne-whisper-ct2')?.speedCpuX ?? 2.6;
   const cpuItems: RankedBarItem[] = cpuModels.map((model) => {
@@ -563,7 +595,7 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
     };
   });
 
-  // 3. Taille sur l'appareil — all 8 models sorted smallest to largest, proportional to 1620 MB
+  // 5. Taille sur l'appareil — all 10 models sorted smallest to largest
   const sizeModels: readonly ComparisonModel[] = [...COMPARISON_MODELS].sort(
     (a, b) => a.sizeMb - b.sizeMb
   );
@@ -589,6 +621,14 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
   const calloutByTab: Record<ComparisonTab, { badge: string; direction: string }> = {
     selaou: {
       badge: t(locale, 'models.compare.selaouCallout'),
+      direction: t(locale, 'models.compare.lowerBetter'),
+    },
+    dialects: {
+      badge: t(locale, 'models.compare.dialectsCallout'),
+      direction: t(locale, 'models.compare.lowerBetter'),
+    },
+    hardnegs: {
+      badge: t(locale, 'models.compare.hardnegsCallout'),
       direction: t(locale, 'models.compare.lowerBetter'),
     },
     cpu: {
@@ -685,15 +725,15 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
           {activeTab === 'selaou' && (
             <div
               role="group"
-              aria-label="WER / CER"
+              aria-label="Selaou Gold / Expert"
               className="inline-flex items-center rounded-full bg-[var(--surface-variant)] p-0.5 text-[11.5px] font-semibold"
             >
               <button
                 type="button"
-                onClick={() => setSelaouMetric('wer')}
-                aria-pressed={selaouMetric === 'wer'}
+                onClick={() => setSelaouDataset('selaouGold')}
+                aria-pressed={selaouDataset === 'selaouGold'}
                 className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
-                  selaouMetric === 'wer'
+                  selaouDataset === 'selaouGold'
                     ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
@@ -702,10 +742,10 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
               </button>
               <button
                 type="button"
-                onClick={() => setSelaouMetric('cer')}
-                aria-pressed={selaouMetric === 'cer'}
+                onClick={() => setSelaouDataset('selaouExpert')}
+                aria-pressed={selaouDataset === 'selaouExpert'}
                 className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
-                  selaouMetric === 'cer'
+                  selaouDataset === 'selaouExpert'
                     ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
@@ -727,6 +767,26 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
         {activeTab === 'selaou' && (
           <ProportionalHorizontalBars
             items={selaouItems}
+            selectedId={selectedModel.id}
+            onSelect={setSelectedModelId}
+            oursLabel={t(locale, 'models.compare.badgeKomz')}
+            barAttr="comparison"
+          />
+        )}
+
+        {activeTab === 'dialects' && (
+          <ProportionalHorizontalBars
+            items={dialectsItems}
+            selectedId={selectedModel.id}
+            onSelect={setSelectedModelId}
+            oursLabel={t(locale, 'models.compare.badgeKomz')}
+            barAttr="comparison"
+          />
+        )}
+
+        {activeTab === 'hardnegs' && (
+          <ProportionalHorizontalBars
+            items={hardNegsItems}
             selectedId={selectedModel.id}
             onSelect={setSelectedModelId}
             oursLabel={t(locale, 'models.compare.badgeKomz')}
@@ -842,7 +902,7 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
             </dt>
             <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
               {formatChartPercent(getEffectiveSelaouWer(selectedModel), locale, 2)} ·{' '}
-              {formatChartPercent(getEffectiveSelaouCer(selectedModel), locale, 2)}
+              {formatChartPercent(getEffectiveSelaouExpertWer(selectedModel), locale, 2)}
             </dd>
           </div>
         </dl>
@@ -855,27 +915,50 @@ export function ModelComparisonCharts({ locale }: ModelComparisonChartsProps) {
   );
 }
 
-type TroerCompareTab = 'global' | 'brFr' | 'gallo';
+type TroerCompareTab = 'bouquet' | 'global' | 'gallo';
 
 export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
-  const [activeTab, setActiveTab] = useState<TroerCompareTab>('global');
-  const [selectedSystemId, setSelectedSystemId] = useState<string>('troer-max-v4-peak');
+  const [activeTab, setActiveTab] = useState<TroerCompareTab>('bouquet');
+  const [selectedSystemId, setSelectedSystemId] = useState<string>('troer-max-v0.5');
 
-  const selectedSystem =
-    TROER_COMPARISON_SYSTEMS.find((s) => s.id === selectedSystemId) ?? TROER_COMPARISON_SYSTEMS[0];
+  const selectedBouquet: BouquetComparisonSystem | undefined = BOUQUET_COMPARISON_SYSTEMS.find(
+    (s) => s.id === selectedSystemId
+  );
+  const selectedBrezhBench: TroerComparisonSystem | undefined = TROER_COMPARISON_SYSTEMS.find(
+    (s) => s.id === selectedSystemId
+  );
+  const selectedSystem = selectedBrezhBench ?? TROER_COMPARISON_SYSTEMS[0];
 
   const tabs: ReadonlyArray<{ id: TroerCompareTab; labelKey: TranslationKey }> = [
+    { id: 'bouquet', labelKey: 'models.troer.compare.tab.bouquet' },
     { id: 'global', labelKey: 'models.troer.compare.tab.global' },
-    { id: 'brFr', labelKey: 'models.troer.compare.tab.brFr' },
     { id: 'gallo', labelKey: 'models.troer.compare.tab.gallo' },
   ];
 
-  const formatScore = (val: number | null, decimals = 2): string => {
-    if (val === null) return '—';
+  const formatScore = (val: number | null | undefined, decimals = 2): string => {
+    if (val === null || val === undefined) return '—';
     return formatChartNumber(val, locale, decimals);
   };
 
   const buildItems = (axis: TroerCompareTab): RankedBarItem[] => {
+    if (axis === 'bouquet') {
+      const maxVal = 60;
+      return BOUQUET_COMPARISON_SYSTEMS.map((sys, idx): RankedBarItem => ({
+        id: sys.id,
+        name: sys.name,
+        isOurs: sys.family === 'synapsr',
+        value: sys.chrf,
+        widthPct: Math.min(100, (sys.chrf / maxVal) * 100),
+        displayValue: `${formatChartNumber(sys.chrf, locale, 2)} chrF++`,
+        badge:
+          idx === 0
+            ? locale === 'en'
+              ? '#1 Open-Weights · +16.15 vs base'
+              : '#1 Open-Weights · +16,15 vs base'
+            : undefined,
+      }));
+    }
+
     if (axis === 'gallo') {
       const supported = getTroerRankedSystems('gallo')
         .filter((s) => s.galloChrf !== null)
@@ -885,12 +968,12 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
           isOurs: system.family === 'synapsr',
           value: system.galloChrf!,
           widthPct: system.galloChrf!,
-          displayValue: `${formatChartNumber(system.galloChrf!, locale, 1)} / 100`,
+          displayValue: `${formatChartNumber(system.galloChrf!, locale, 2)} / 100`,
           badge: idx === 0 ? t(locale, 'models.compare.bestBadge') : undefined,
         }));
 
       const unsupported = TROER_COMPARISON_SYSTEMS.filter((s) =>
-        ['opab-2026', 'google-translate', 'madlad-400-3b', 'deepl-nllb'].includes(s.id)
+        ['opab-2026', 'google-translate', 'madlad-400-3b', 'nllb-200'].includes(s.id)
       ).map(
         (system): RankedBarItem => ({
           id: system.id,
@@ -906,22 +989,15 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
       return [...supported, ...unsupported];
     }
 
-    const decimals = axis === 'global' ? 2 : 1;
-    return getTroerRankedSystems(axis).map((system: TroerComparisonSystem, idx): RankedBarItem => {
-      const rawVal = axis === 'global' ? system.globalChrf : system.brFrChrf;
-      const val = rawVal ?? 0;
-      const isUnsupported = Boolean(system.unsupported) || rawVal === null;
+    return getTroerRankedSystems('global').map((system: TroerComparisonSystem, idx): RankedBarItem => {
+      const val = system.globalChrf;
+      const isUnsupported = Boolean(system.unsupported);
 
       let badge: string | undefined;
-      if (idx === 0 && (system.id === 'troer-max-v4-peak' || system.id === 'troer-max-v4-fast')) {
-        badge =
-          axis === 'global'
-            ? locale === 'en'
-              ? '+9.4 pts vs OPAB · +13.6 vs Google'
-              : '+9,4 pts vs OPAB · +13,6 vs Google'
-            : locale === 'en'
-              ? '+17.7 pts vs OPAB · +26.8 vs Google'
-              : '+17,7 pts vs OPAB · +26,8 vs Google';
+      if (idx === 0) {
+        badge = t(locale, 'models.compare.bestBadge');
+      } else if (system.id === 'troer-max-v0.5') {
+        badge = locale === 'en' ? '#1 BOUQuET · 99.64% grammar' : '#1 BOUQuET · 99,64 % grammaire';
       }
 
       return {
@@ -932,7 +1008,7 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
         widthPct: isUnsupported ? 0 : val,
         displayValue: isUnsupported
           ? t(locale, 'models.troer.compare.unsupportedShort')
-          : `${formatChartNumber(val, locale, decimals)} / 100`,
+          : `${formatChartNumber(val, locale, 2)} / 100`,
         badge,
         unsupported: isUnsupported,
       };
@@ -940,12 +1016,12 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
   };
 
   const calloutByTab: Record<TroerCompareTab, { badge: string; direction: string }> = {
-    global: {
-      badge: t(locale, 'models.troer.compare.callout.global'),
+    bouquet: {
+      badge: t(locale, 'models.troer.compare.callout.bouquet'),
       direction: t(locale, 'models.troer.compare.higherBetter'),
     },
-    brFr: {
-      badge: t(locale, 'models.troer.compare.callout.brFr'),
+    global: {
+      badge: t(locale, 'models.troer.compare.callout.global'),
       direction: t(locale, 'models.troer.compare.higherBetter'),
     },
     gallo: {
@@ -953,6 +1029,13 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
       direction: t(locale, 'models.troer.compare.higherBetter'),
     },
   };
+
+  const inspectorName = selectedBouquet?.name ?? selectedSystem.name;
+  const inspectorFamily = selectedBouquet?.family ?? selectedSystem.family;
+  const inspectorHfUrl = selectedBouquet?.huggingfaceUrl ?? selectedSystem.huggingfaceUrl;
+  const inspectorBouquet = selectedBouquet?.chrf ?? selectedBrezhBench?.bouquetChrf ?? null;
+  const inspectorBrFr = selectedBouquet?.brFrChrf ?? selectedBrezhBench?.brFrChrf ?? null;
+  const inspectorFrBr = selectedBouquet?.frBrChrf ?? selectedBrezhBench?.frBrChrf ?? null;
 
   return (
     <div
@@ -1036,7 +1119,7 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
       >
         <ProportionalHorizontalBars
           items={buildItems(activeTab)}
-          selectedId={selectedSystem.id}
+          selectedId={selectedSystemId}
           onSelect={setSelectedSystemId}
           oursLabel={t(locale, 'models.troer.compare.badgeSynapsr')}
           barAttr="troer"
@@ -1053,25 +1136,25 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[15px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-                {selectedSystem.name}
+                {inspectorName}
               </span>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  selectedSystem.family === 'synapsr'
+                  inspectorFamily === 'synapsr'
                     ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]'
                     : 'bg-[var(--bg)] text-[var(--text-secondary)] ring-1 ring-[var(--border)]'
                 }`}
               >
-                {selectedSystem.family === 'synapsr'
+                {inspectorFamily === 'synapsr'
                   ? t(locale, 'models.troer.compare.badgeSynapsr')
                   : t(locale, 'models.troer.compare.badgeExternal')}
               </span>
             </div>
           </div>
 
-          {selectedSystem.huggingfaceUrl && (
+          {inspectorHfUrl && (
             <a
-              href={selectedSystem.huggingfaceUrl}
+              href={inspectorHfUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="group inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-[var(--bg)] px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--text-primary)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--surface-pressed)] sm:self-center"
@@ -1085,34 +1168,32 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
         <dl className="mt-3.5 grid grid-cols-2 gap-2.5 border-t border-[var(--border)] pt-3.5 text-[12.5px] tabular-nums sm:grid-cols-5">
           <div>
             <dt className="text-[11px] font-medium text-[var(--text-secondary)]">
-              {t(locale, 'models.troer.table.global')}
+              {t(locale, 'models.troer.table.bouquet')}
             </dt>
             <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
-              {selectedSystem.unsupported
-                ? t(locale, 'models.troer.compare.unsupportedShort')
-                : formatScore(selectedSystem.globalChrf, 2)}
+              {formatScore(inspectorBouquet, 2)}
             </dd>
           </div>
           <div>
             <dt className="text-[11px] font-medium text-[var(--text-secondary)]">
-              {t(locale, 'models.troer.table.breton')}
+              {t(locale, 'models.troer.table.global')}
             </dt>
             <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
-              {selectedSystem.unsupported
+              {selectedBrezhBench?.unsupported
                 ? t(locale, 'models.troer.compare.unsupportedShort')
-                : formatScore(selectedSystem.bretonChrf, 2)}
+                : formatScore(selectedBrezhBench?.globalChrf, 2)}
             </dd>
           </div>
           <div>
             <dt className="text-[11px] font-medium text-[var(--text-secondary)]">BR → FR</dt>
             <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
-              {formatScore(selectedSystem.brFrChrf, 1)}
+              {formatScore(inspectorBrFr, 2)}
             </dd>
           </div>
           <div>
             <dt className="text-[11px] font-medium text-[var(--text-secondary)]">FR → BR</dt>
             <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
-              {formatScore(selectedSystem.frBrChrf, 1)}
+              {formatScore(inspectorFrBr, 2)}
             </dd>
           </div>
           <div>
@@ -1120,8 +1201,8 @@ export function TroerComparisonCharts({ locale }: ModelComparisonChartsProps) {
               {t(locale, 'models.troer.table.gallo')}
             </dt>
             <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
-              {selectedSystem.galloChrf !== null
-                ? formatScore(selectedSystem.galloChrf, 1)
+              {selectedBrezhBench?.galloChrf !== undefined && selectedBrezhBench?.galloChrf !== null
+                ? formatScore(selectedBrezhBench.galloChrf, 2)
                 : t(locale, 'models.troer.compare.unsupportedShort')}
             </dd>
           </div>

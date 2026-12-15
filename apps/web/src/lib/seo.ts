@@ -1,12 +1,14 @@
 import {
   HUGGINGFACE_COLLECTION_URL,
   HUGGINGFACE_ORG_URL,
+  HUGGINGFACE_TROER_COLLECTION_URL,
+  HUGGINGFACE_TTS_COLLECTION_URL,
   MODELS_CATALOG,
-  TROER_MAX_V4,
-  TROER_MINI_V2,
-  TROER_PRO_V1,
+  TROER_MAX_V05,
+  TROER_MINI_V02,
+  TROER_PRO_V02,
   TTS_MAX_V1,
-  TTS_MINI_V1,
+  TTS_MINI_V02,
 } from '../data/modelsData';
 import { LINKS, SUPPORTED_LOCALES, t, type Locale, type TranslationKey } from '../i18n/translations';
 import { DOWNLOAD_URLS } from './downloads';
@@ -63,7 +65,7 @@ const FAQ_KEYS: ReadonlyArray<{ q: TranslationKey; a: TranslationKey }> = [
 const FEATURE_LIST: Record<Locale, readonly string[]> = {
   fr: [
     'Transcription vocale bretonne 100 % hors ligne sur l’appareil',
-    'Modèles bretons ouverts Komz Mini v4 (177,8 Mo, 125,5× RT CPU, #1 dialectes) et Komz Pro v4 (922,7 Mo, 49× RT CPU, #1 non-Whisper)',
+    'Modèles bretons ouverts Komz Max v1.0 (premier v1, 777 Mo INT8, 0 % fuite CV22), Komz Mini v0.5 (193,7 Mo, 96–144× RT CPU, #1 HardNegs-100) et Komz Pro v0.5 (922,7 Mo, #1 non-Whisper)',
     'Gratuit, open source Apache-2.0, sans compte ni cloud',
     'Compatible iPhone, Android, macOS, Windows et Linux',
     'Dictée en direct au microphone et import de fichiers audio',
@@ -71,7 +73,7 @@ const FEATURE_LIST: Record<Locale, readonly string[]> = {
   ],
   br: [
     'Treuzskrivadur dre gomz e brezhoneg 100 % ezlinenn war ho trevnad',
-    'Patromoù brezhonek digor Komz Mini v4 (177,8 Mo, 125,5× RT CPU, #1 rannyezhoù) ha Komz Pro v4 (922,7 Mo, 49× RT CPU, #1 e-maez Whisper)',
+    'Patromoù brezhonek digor Komz Max v1.0 (v1 kentañ, 777 Mo INT8, 0 % beradur CV22), Komz Mini v0.5 (193,7 Mo, 96–144× RT CPU, #1 HardNegs-100) ha Komz Pro v0.5 (922,7 Mo, #1 e-maez Whisper)',
     'Digoust, tarzh digor Apache-2.0, hep kont na kload',
     'Hegerz war iPhone, Android, macOS, Windows ha Linux',
     'Diktañ war-eeun er mikro hag enporzhiañ restroù son',
@@ -79,7 +81,7 @@ const FEATURE_LIST: Record<Locale, readonly string[]> = {
   ],
   en: [
     '100% offline on-device Breton speech-to-text',
-    'Open Breton models Komz Mini v4 (177.8 MB, 125.5× CPU RT, #1 dialects) and Komz Pro v4 (922.7 MB, 49× CPU RT, #1 non-Whisper)',
+    'Open Breton models Komz Max v1.0 (first v1 flagship, 777 MB INT8, 0% CV22 leak), Komz Mini v0.5 (193.7 MB, 96–144× CPU RT, #1 HardNegs-100) and Komz Pro v0.5 (922.7 MB, #1 non-Whisper)',
     'Free, Apache-2.0 open source, no account and no cloud',
     'Available for iPhone, Android, macOS, Windows, and Linux',
     'Live microphone dictation and audio file import',
@@ -110,6 +112,8 @@ function buildOrganizationNode() {
       LINKS.synapseBreton,
       LINKS.selaou,
       HUGGINGFACE_COLLECTION_URL,
+      HUGGINGFACE_TTS_COLLECTION_URL,
+      HUGGINGFACE_TROER_COLLECTION_URL,
     ],
   };
 }
@@ -140,7 +144,7 @@ function buildHomeJsonLd(locale: Locale, canonicalUrl: string, description: stri
         image: OG_IMAGE_URL,
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'iOS, Android, macOS, Windows, Linux',
-        softwareVersion: '4.0',
+        softwareVersion: '1.0',
         isAccessibleForFree: true,
         license: 'https://www.apache.org/licenses/LICENSE-2.0',
         inLanguage: ['br', 'fr', 'en'],
@@ -180,9 +184,9 @@ function buildModelsJsonLd(
   description: string
 ) {
   const homeUrl = `${SITE_ORIGIN}${getLocalizedPath(locale, 'home')}`;
-  const miniV4 = MODELS_CATALOG.models.find((m) => m.id === 'komz-mini-v4');
-  const proV4 = MODELS_CATALOG.models.find((m) => m.id === 'komz-pro-v4');
-  const maxV5 = MODELS_CATALOG.models.find((m) => m.id === 'komz-max-v5');
+  const miniV05 = MODELS_CATALOG.models.find((m) => m.id === 'komz-mini-v0.5');
+  const proV05 = MODELS_CATALOG.models.find((m) => m.id === 'komz-pro-v0.5');
+  const maxV1 = MODELS_CATALOG.models.find((m) => m.id === 'komz-max-v1');
 
   return {
     '@context': 'https://schema.org',
@@ -229,14 +233,14 @@ function buildModelsJsonLd(
         author: { '@id': `${SITE_ORIGIN}/#organization` },
         publisher: { '@id': `${SITE_ORIGIN}/#organization` },
         about: [
-          miniV4?.name ?? 'Komz Mini v4',
-          proV4?.name ?? 'Komz Pro v4',
-          maxV5?.name ?? 'Komz Max v5',
+          maxV1?.name ?? 'Komz Max v1.0',
+          proV05?.name ?? 'Komz Pro v0.5',
+          miniV05?.name ?? 'Komz Mini v0.5',
           TTS_MAX_V1.name,
-          TTS_MINI_V1.name,
-          TROER_MAX_V4.name,
-          TROER_PRO_V1.name,
-          TROER_MINI_V2.name,
+          TTS_MINI_V02.name,
+          TROER_MAX_V05.name,
+          TROER_PRO_V02.name,
+          TROER_MINI_V02.name,
           'Breton speech recognition (ASR)',
           'Breton text-to-speech (TTS)',
           'Breton and Gallo neural machine translation',
@@ -245,7 +249,7 @@ function buildModelsJsonLd(
       {
         '@type': 'SoftwareSourceCode',
         '@id': `${canonicalUrl}#source`,
-        name: 'Synapsr Open Breton AI Suite (Komz STT v4, Komz-TTS v1, Troer #1)',
+        name: 'Synapsr Open Breton AI Suite (Komz STT v1 / v0.5, Komz-TTS v1 / v0.2, Troer v0.5 / v0.2)',
         description,
         codeRepository: LINKS.github,
         license: 'https://www.apache.org/licenses/LICENSE-2.0',
@@ -253,22 +257,24 @@ function buildModelsJsonLd(
         sameAs: [
           HUGGINGFACE_ORG_URL,
           HUGGINGFACE_COLLECTION_URL,
-          ...(miniV4?.huggingface_url ? [miniV4.huggingface_url] : []),
-          ...(proV4?.huggingface_url ? [proV4.huggingface_url] : []),
-          ...(maxV5?.huggingface_url ? [maxV5.huggingface_url] : []),
+          HUGGINGFACE_TTS_COLLECTION_URL,
+          HUGGINGFACE_TROER_COLLECTION_URL,
+          ...(maxV1?.huggingface_url ? [maxV1.huggingface_url] : []),
+          ...(proV05?.huggingface_url ? [proV05.huggingface_url] : []),
+          ...(miniV05?.huggingface_url ? [miniV05.huggingface_url] : []),
           TTS_MAX_V1.huggingface_url,
-          TTS_MINI_V1.huggingface_url,
-          TROER_MAX_V4.huggingface_url,
-          TROER_PRO_V1.huggingface_url,
-          TROER_MINI_V2.huggingface_url,
+          TTS_MINI_V02.huggingface_url,
+          TROER_MAX_V05.huggingface_url,
+          TROER_PRO_V02.huggingface_url,
+          TROER_MINI_V02.huggingface_url,
         ],
         author: { '@id': `${SITE_ORIGIN}/#organization` },
       },
       {
         '@type': 'Dataset',
         '@id': `${canonicalUrl}#benchmarks`,
-        name: 'Synapsr Breton AI Benchmarks Catalog (Komz STT v4, Komz-TTS v1, Troer BrezhBench v1)',
-        description: `Verified benchmarks for Komz STT v4 — Komz Mini v4 (${miniV4?.size_mb_int8 ?? 177.8} MB INT8, ${miniV4?.speed_cpu_sherpa_x ?? 125.5}x CPU RT, 18.26% Selaou Gold WER / 9.84% CER, 44.48% Public Gold WER, 18.47% WER / 7.79% CER CV22, 0 hallucination loops), Komz Pro v4 (${proV4?.size_mb_int8 ?? 922.7} MB INT8, ${proV4?.speed_cpu_sherpa_x ?? 49.0}x CPU RT, ${proV4?.speed_gpu_bf16_x ?? 610.2}x GPU RT, 18.15% Selaou Gold WER / 9.47% CER #1 non-Whisper), and Komz Max v5 (${maxV5?.size_mb_int8 ?? 819.1} MB INT8 / ${maxV5?.size_mb_fp16 ?? 1622.9} MB FP16, MIT, 14.42% Selaou Gold WER INT8 / 14.11% FP16, 39.44% Public Gold WER #1 overall, 12.62% blind Gwenedeg WER with the "Gwenedeg" prompt, 11.47% French radio WER, 65.8x GPU RT FP16 / 72.2x INT8); Komz-TTS v1 — Komz-TTS Max v1 (86.3/100 composite, 10.29% WER / 3.85% CER x-vector, SECS 0.826, 24 kHz, 5 KLTG dialects, Apache-2.0) and Komz-TTS Mini v1 (100M / 418 MB, 2.15x CPU RT, 96x GPU RT, 81.8/100 composite, CC-BY-4.0); and Troer translation on BrezhBench v1 — Troer Max v4 (#1 Global 63.73 chrF++, #1 Breton 68.74, BR->FR 72.4, FR->BR 67.1, Gallo 36.4, 99.52% fidelity, beating Portail OPAB 2026 by +9.4 pts and Google Translate by +13.6 pts), Troer Pro v1 (3B T5, 400 MB, 100% Apache-2.0, 49.30 chrF++, Mutations 75.01, < 4 GB VRAM), and Troer Mini v2 (484M MIT, 48.44 chrF++, live on api.komz.bzh).`,
+        name: 'Synapsr Breton AI Benchmarks Catalog (Komz STT v1/v0.5 unified, Komz-TTS v1/v0.2, Troer BOUQuET-200 & BrezhBench v1)',
+        description: `Verified unified benchmarks (benchmark_v1_unified.py) for Komz STT — Komz Max v1.0 (first v1 flagship, 809M MIT, 777 MB INT8 / 1,620 MB FP16, 84–131x RTX 5090 RT, 0% Common Voice leak, Calm-Whisper, 33.84% Public Gold Full 2,725, 13.55% Selaou-Expert 365, 13.56% Selaou-Gold v1, 10.09% Vannetais Blind FP16 Gw, 14.28% CV22 Full, 9.18% FR Radio, 31.0% HardNegs-100 RAW), Komz Pro v0.5 (627M Parakeet-TDT CC-BY-4.0, 922.7 MB INT8, 31–46x CPU RT / 420x GPU RT, #1 non-Whisper: 42.50% Public Gold Full, 16.93% Selaou-Expert, 16.98% Vannetais, 15.87% CV22 Full, 9.75% FR Radio, 46.0% HardNegs-100), and Komz Mini v0.5 (115M FastConformer CC-BY-4.0, 193.7 MB INT8, 96–144x CPU RT, 41.49% Public Gold Full, 17.77% Selaou-Expert, 20.78% Vannetais, 16.23% CV22 Full, #1 HardNegs-100 RAW 30.0%); Komz-TTS — Komz-TTS Max v1 (v1.1.0, 1.92B Apache-2.0, 85.2/100 composite, 9.66% x-vector / 9.90% ICL WER, 6 expressive emotions via Codec-0 Prosody DPO, 5 KLTG dialects, SECS 0.812, DNSMOS 3.30/4.05) and Komz-TTS Mini v0.2 (v0.2.0, 100M / 418 MB CC-BY-4.0, 4.41x CPU RT RTF 0.227 / ~100x GPU, 84.2/100 composite, 9.94% WER / 4.08% CER); and Troer translation on BOUQuET-200 & BrezhBench v1 — Troer Max v0.5 (#1 Open-Weights BOUQuET-200 44.86 chrF++ / 22.07 BLEU, BrezhBench v1 59.42 chrF++, Gallo 38.40 record, 99.64% grammar), Troer Pro v0.2 (MADLAD-3B QLoRA 400 MB Apache-2.0, BrezhBench 50.02, BOUQuET-200 40.31), and Troer Mini v0.2 (484M MIT, BrezhBench 48.44, BOUQuET-200 34.80, live on komz.bzh/translate).`,
         url: canonicalUrl,
         inLanguage: ['br', 'fr', 'en'],
         license: 'https://www.apache.org/licenses/LICENSE-2.0',

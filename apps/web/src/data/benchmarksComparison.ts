@@ -14,120 +14,114 @@ export interface ComparisonModel {
   sizeMb: number;
   sizeMbFp16?: number;
   speedCpuX: number | null;
+  speedCpuRange?: string;
   speedGpuX: number | null;
-  speedGpuInt8X?: number;
+  speedGpuRange?: string;
   selaouWer: number;
-  selaouCer: number;
-  selaouWerBf16?: number;
-  selaouCerBf16?: number;
+  selaouExpertWer: number;
+  selaouCer: number | null;
   selaouWerFp16?: number;
-  selaouCerFp16?: number;
-  publicGoldWer: number | null;
+  publicGoldWer: number;
   publicGoldCer: number | null;
-  publicGoldWerBf16?: number;
-  publicGoldCerBf16?: number;
-  publicGoldWerFp16?: number;
-  publicGoldCerFp16?: number;
-  cv22Wer: number | null;
+  gwenedegWer: number;
+  cv22Wer: number;
   cv22Cer: number | null;
-  cv22WerBf16?: number;
-  cv22CerBf16?: number;
-  cv22WerFp16?: number;
-  cv22CerFp16?: number;
+  cv22Leak?: boolean;
+  frenchRadioWer: number;
+  hardNegsRawPct: number;
   hallucinationLoops?: number;
-  silenceMusicVad?: string;
-  /** When true, BF16 metrics are used as the primary comparison score. */
-  preferBf16?: boolean;
 }
 
 export const BENCHMARK_DATASETS = {
   selaouGold: { n: 410 },
-  publicGold: { n: 600 },
-  cv22Test: { n: 1000 },
+  selaouExpert: { n: 365 },
+  publicGold: { n: 2725 },
+  vannetaisBlind: { n: 559 },
+  cv22Test: { n: 2865 },
+  hardNegs: { n: 100 },
 } as const;
 
+/**
+ * All 10 Breton ASR models audited under the exact same unified protocol
+ * (`benchmark_v1_unified.py`). Lower WER / HardNegs % = better.
+ */
 export const COMPARISON_MODELS: readonly ComparisonModel[] = [
   {
-    // Komz Max v5 model card (beam=5): Selaou Gold 410 clips, Public Gold 600-clip and
-    // CV22 1,000-clip v4-parity subsets (no CER stated on those two subsets).
-    id: 'komz-max-v5',
-    name: 'Komz Max v5',
-    shortName: 'Komz Max v5',
+    id: 'komz-max-v1',
+    name: 'Komz Max v1.0',
+    shortName: 'Komz Max v1.0',
     family: 'komz',
     paramsM: 809,
-    architecture: 'Whisper Large-v3-Turbo (CT2 INT8 / FP16)',
-    repo: 'Synapsr/komz-max-v5',
-    huggingfaceUrl: 'https://huggingface.co/Synapsr/komz-max-v5',
-    sizeMb: 819.1,
-    sizeMbFp16: 1622.9,
+    architecture: 'Whisper Large-v3-Turbo vanilla (0 % CV leak, Calm-Whisper)',
+    repo: 'Synapsr/komz-max-v1',
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/komz-max-v1',
+    sizeMb: 777,
+    sizeMbFp16: 1620,
     speedCpuX: null,
-    speedGpuX: 65.8,
-    speedGpuInt8X: 72.2,
-    selaouWer: 14.42,
-    selaouCer: 7.72,
-    selaouWerFp16: 14.11,
-    selaouCerFp16: 7.54,
-    publicGoldWer: 39.44,
+    speedGpuX: 131,
+    speedGpuRange: '84–131×',
+    selaouWer: 13.56,
+    selaouExpertWer: 13.55,
+    selaouCer: null,
+    selaouWerFp16: 13.6,
+    publicGoldWer: 33.84,
     publicGoldCer: null,
-    publicGoldWerFp16: 39.15,
-    cv22Wer: 6.3,
-    cv22Cer: null,
-    cv22WerFp16: 6.58,
+    gwenedegWer: 10.09,
+    cv22Wer: 14.28,
+    cv22Cer: 4.68,
+    frenchRadioWer: 9.18,
+    hardNegsRawPct: 31.0,
     hallucinationLoops: 0,
   },
   {
-    id: 'komz-mini-v4',
-    name: 'Komz Mini v4',
-    shortName: 'Komz Mini v4',
-    family: 'komz',
-    paramsM: 115,
-    architecture: 'FastConformer Hybrid INT8',
-    repo: 'Synapsr/komz-mini-v4',
-    huggingfaceUrl: 'https://huggingface.co/Synapsr/komz-mini-v4',
-    sizeMb: 177.8,
-    speedCpuX: 125.5,
-    speedGpuX: 1376.5,
-    selaouWer: 18.26,
-    selaouCer: 9.84,
-    selaouWerBf16: 18.03,
-    selaouCerBf16: 9.57,
-    publicGoldWer: 44.48,
-    publicGoldCer: 24.49,
-    publicGoldWerBf16: 44.66,
-    publicGoldCerBf16: 24.36,
-    cv22Wer: 18.47,
-    cv22Cer: 7.79,
-    cv22WerBf16: 18.51,
-    cv22CerBf16: 7.82,
-    hallucinationLoops: 0,
-    silenceMusicVad: 'PASS',
-  },
-  {
-    id: 'komz-pro-v4',
-    name: 'Komz Pro v4',
-    shortName: 'Komz Pro v4',
+    id: 'komz-pro-v0.5',
+    name: 'Komz Pro v0.5',
+    shortName: 'Komz Pro v0.5',
     family: 'komz',
     paramsM: 627,
-    architecture: 'Parakeet-TDT INT8 (BPE-2048)',
-    repo: 'Synapsr/komz-pro-v4',
-    huggingfaceUrl: 'https://huggingface.co/Synapsr/komz-pro-v4',
+    architecture: 'Parakeet-TDT INT8 (BPE-2048 BR+FR)',
+    repo: 'Synapsr/komz-pro-v0.5',
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/komz-pro-v0.5',
     sizeMb: 922.7,
-    speedCpuX: 49.0,
-    speedGpuX: 610.2,
-    selaouWer: 18.15,
-    selaouCer: 9.47,
-    selaouWerBf16: 17.82,
-    selaouCerBf16: 9.22,
-    publicGoldWer: 46.25,
-    publicGoldCer: 24.36,
-    publicGoldWerBf16: 45.49,
-    publicGoldCerBf16: 23.79,
-    cv22Wer: 20.25,
-    cv22Cer: 8.5,
-    cv22WerBf16: 19.67,
-    cv22CerBf16: 8.13,
+    speedCpuX: 46,
+    speedCpuRange: '31–46×',
+    speedGpuX: 420,
+    selaouWer: 17.08,
+    selaouExpertWer: 16.93,
+    selaouCer: 8.88,
+    publicGoldWer: 42.5,
+    publicGoldCer: 23.71,
+    gwenedegWer: 16.98,
+    cv22Wer: 15.87,
+    cv22Cer: 6.38,
+    frenchRadioWer: 9.75,
+    hardNegsRawPct: 46.0,
     hallucinationLoops: 0,
-    silenceMusicVad: 'PASS',
+  },
+  {
+    id: 'komz-mini-v0.5',
+    name: 'Komz Mini v0.5',
+    shortName: 'Komz Mini v0.5',
+    family: 'komz',
+    paramsM: 115,
+    architecture: 'FastConformer Hybrid INT8 (BPE-1024 BR+FR)',
+    repo: 'Synapsr/komz-mini-v0.5',
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/komz-mini-v0.5',
+    sizeMb: 193.7,
+    speedCpuX: 144,
+    speedCpuRange: '96–144×',
+    speedGpuX: null,
+    selaouWer: 17.68,
+    selaouExpertWer: 17.77,
+    selaouCer: 9.54,
+    publicGoldWer: 41.49,
+    publicGoldCer: 23.59,
+    gwenedegWer: 20.78,
+    cv22Wer: 16.23,
+    cv22Cer: 6.79,
+    frenchRadioWer: 11.85,
+    hardNegsRawPct: 30.0,
+    hallucinationLoops: 0,
   },
   {
     id: 'bretagne-whisper-ct2',
@@ -141,12 +135,17 @@ export const COMPARISON_MODELS: readonly ComparisonModel[] = [
     sizeMb: 1620,
     speedCpuX: 2.6,
     speedGpuX: 54.9,
-    selaouWer: 15.1,
+    selaouWer: 14.25,
+    selaouExpertWer: 13.96,
     selaouCer: 8.51,
-    publicGoldWer: 52.21,
+    publicGoldWer: 56.21,
     publicGoldCer: 29.79,
-    cv22Wer: 17.14,
-    cv22Cer: 11.79,
+    gwenedegWer: 33.25,
+    cv22Wer: 1.6,
+    cv22Cer: null,
+    cv22Leak: true,
+    frenchRadioWer: 94.07,
+    hardNegsRawPct: 100.0,
   },
   {
     id: 'vosk-br',
@@ -155,17 +154,21 @@ export const COMPARISON_MODELS: readonly ComparisonModel[] = [
     family: 'external',
     paramsM: null,
     architecture: 'Kaldi CPU',
-    repo: 'gweltou/vosk-model-br-26.01',
+    repo: 'gweltou/vosk-model-br',
     huggingfaceUrl: 'https://huggingface.co/gweltou/vosk-model-br-26.01',
     sizeMb: 88,
     speedCpuX: 8.4,
     speedGpuX: null,
-    selaouWer: 31.35,
+    selaouWer: 31.25,
+    selaouExpertWer: 31.21,
     selaouCer: 17.98,
-    publicGoldWer: null,
+    publicGoldWer: 49.03,
     publicGoldCer: null,
-    cv22Wer: null,
+    gwenedegWer: 44.06,
+    cv22Wer: 28.17,
     cv22Cer: null,
+    frenchRadioWer: 98.85,
+    hardNegsRawPct: 97.0,
   },
   {
     id: 'whisper-small-br',
@@ -174,17 +177,21 @@ export const COMPARISON_MODELS: readonly ComparisonModel[] = [
     family: 'external',
     paramsM: 244,
     architecture: 'Whisper Small',
-    repo: 'gweltou/whisper-small-br_260315',
+    repo: 'gweltou/whisper-small-br',
     huggingfaceUrl: 'https://huggingface.co/gweltou/whisper-small-br_260315',
     sizeMb: 488,
     speedCpuX: null,
     speedGpuX: 39.7,
-    selaouWer: 36.29,
+    selaouWer: 36.31,
+    selaouExpertWer: 37.01,
     selaouCer: 20.45,
-    publicGoldWer: null,
+    publicGoldWer: 40.43,
     publicGoldCer: null,
-    cv22Wer: null,
+    gwenedegWer: 39.56,
+    cv22Wer: 27.66,
     cv22Cer: null,
+    frenchRadioWer: 106.12,
+    hardNegsRawPct: 90.0,
   },
   {
     id: 'w2v-bert-br',
@@ -193,82 +200,117 @@ export const COMPARISON_MODELS: readonly ComparisonModel[] = [
     family: 'external',
     paramsM: 600,
     architecture: 'W2V-BERT 2.0 CTC',
-    repo: 'gweltou/w2v-bert-2.0-br',
+    repo: 'gweltou/w2v-bert-br',
     huggingfaceUrl: 'https://huggingface.co/gweltou/w2v-bert-2.0-br',
     sizeMb: 1200,
     speedCpuX: null,
     speedGpuX: 152.2,
-    selaouWer: 50.28,
+    selaouWer: 50.18,
+    selaouExpertWer: 50.09,
     selaouCer: 22.39,
-    publicGoldWer: null,
+    publicGoldWer: 77.85,
     publicGoldCer: null,
-    cv22Wer: null,
+    gwenedegWer: 50.83,
+    cv22Wer: 36.04,
     cv22Cer: null,
+    frenchRadioWer: 99.43,
+    hardNegsRawPct: 65.0,
   },
   {
-    id: 'wav2vec2-xlsr-br',
-    name: 'Wav2Vec2 XLS-R BR',
-    shortName: 'Wav2Vec2 XLS-R',
+    id: 'mhubert-br',
+    name: 'mHuBERT BR',
+    shortName: 'mHuBERT BR',
     family: 'external',
-    paramsM: 300,
-    architecture: 'Wav2Vec2 XLS-R CTC',
-    repo: 'gweltou/wav2vec2-xls-r-300m-br',
-    huggingfaceUrl: 'https://huggingface.co/gweltou/wav2vec2-xls-r-300m-br',
-    sizeMb: 600,
+    paramsM: 95,
+    architecture: 'mHuBERT-147 CTC',
+    repo: 'gweltou/mhubert-br',
+    huggingfaceUrl: 'https://huggingface.co/gweltou/mhubert-br',
+    sizeMb: 380,
     speedCpuX: null,
-    speedGpuX: 551.4,
-    selaouWer: 54.15,
-    selaouCer: 23.13,
-    publicGoldWer: null,
+    speedGpuX: null,
+    selaouWer: 61.14,
+    selaouExpertWer: 60.76,
+    selaouCer: null,
+    publicGoldWer: 82.49,
     publicGoldCer: null,
-    cv22Wer: null,
+    gwenedegWer: 62.94,
+    cv22Wer: 47.46,
     cv22Cer: null,
+    frenchRadioWer: 98.47,
+    hardNegsRawPct: 92.0,
+  },
+  {
+    id: 'mms-1b-br',
+    name: 'Meta MMS 1B (bre)',
+    shortName: 'MMS 1B',
+    family: 'external',
+    paramsM: 1000,
+    architecture: 'MMS-1B-all Adapter (bre)',
+    repo: 'facebook/mms-1b-all',
+    huggingfaceUrl: 'https://huggingface.co/facebook/mms-1b-all',
+    sizeMb: 2000,
+    speedCpuX: null,
+    speedGpuX: null,
+    selaouWer: 69.21,
+    selaouExpertWer: 69.08,
+    selaouCer: null,
+    publicGoldWer: 87.62,
+    publicGoldCer: null,
+    gwenedegWer: 73.85,
+    cv22Wer: 52.86,
+    cv22Cer: null,
+    frenchRadioWer: 88.53,
+    hardNegsRawPct: 99.0,
+  },
+  {
+    id: 'whisper-large-v3-turbo',
+    name: 'Whisper Large-v3-Turbo (vanilla)',
+    shortName: 'Whisper v3-Turbo',
+    family: 'external',
+    paramsM: 809,
+    architecture: 'OpenAI Whisper Large-v3-Turbo (vanilla)',
+    repo: 'openai/whisper-large-v3-turbo',
+    huggingfaceUrl: 'https://huggingface.co/openai/whisper-large-v3-turbo',
+    sizeMb: 1620,
+    speedCpuX: null,
+    speedGpuX: null,
+    selaouWer: 128.43,
+    selaouExpertWer: 124.94,
+    selaouCer: null,
+    publicGoldWer: 156.65,
+    publicGoldCer: null,
+    gwenedegWer: 124.14,
+    cv22Wer: 103.25,
+    cv22Cer: null,
+    frenchRadioWer: 4.59,
+    hardNegsRawPct: 100.0,
   },
 ] as const;
 
-/** Primary Selaou WER (uses BF16 only when preferBf16 is set, consistent with the main benchmark table). */
 export function getEffectiveSelaouWer(model: ComparisonModel): number {
-  return model.preferBf16 && model.selaouWerBf16 !== undefined
-    ? model.selaouWerBf16
-    : model.selaouWer;
+  return model.selaouWer;
 }
 
-export function getEffectiveSelaouCer(model: ComparisonModel): number {
-  return model.preferBf16 && model.selaouCerBf16 !== undefined
-    ? model.selaouCerBf16
-    : model.selaouCer;
+export function getEffectiveSelaouExpertWer(model: ComparisonModel): number {
+  return model.selaouExpertWer;
 }
 
-export function getEffectivePublicGoldWer(model: ComparisonModel): number | null {
-  return model.preferBf16 && model.publicGoldWerBf16 !== undefined
-    ? model.publicGoldWerBf16
-    : model.publicGoldWer;
-}
-
-export function getEffectivePublicGoldCer(model: ComparisonModel): number | null {
-  return model.preferBf16 && model.publicGoldCerBf16 !== undefined
-    ? model.publicGoldCerBf16
-    : model.publicGoldCer;
-}
-
-export function getEffectiveCv22Wer(model: ComparisonModel): number | null {
-  return model.preferBf16 && model.cv22WerBf16 !== undefined
-    ? model.cv22WerBf16
-    : model.cv22Wer;
-}
-
-export function getEffectiveCv22Cer(model: ComparisonModel): number | null {
-  return model.preferBf16 && model.cv22CerBf16 !== undefined
-    ? model.cv22CerBf16
-    : model.cv22Cer;
-}
-
-export function getSelaouRankedModels(metric: 'wer' | 'cer'): readonly ComparisonModel[] {
+export function getSelaouRankedModels(
+  dataset: 'selaouGold' | 'selaouExpert' = 'selaouGold'
+): readonly ComparisonModel[] {
   return [...COMPARISON_MODELS].sort((a, b) => {
-    const valA = metric === 'wer' ? getEffectiveSelaouWer(a) : getEffectiveSelaouCer(a);
-    const valB = metric === 'wer' ? getEffectiveSelaouWer(b) : getEffectiveSelaouCer(b);
+    const valA = dataset === 'selaouExpert' ? a.selaouExpertWer : a.selaouWer;
+    const valB = dataset === 'selaouExpert' ? b.selaouExpertWer : b.selaouWer;
     return valA - valB;
   });
+}
+
+export function getPublicGoldRankedModels(): readonly ComparisonModel[] {
+  return [...COMPARISON_MODELS].sort((a, b) => a.publicGoldWer - b.publicGoldWer);
+}
+
+export function getHardNegsRankedModels(): readonly ComparisonModel[] {
+  return [...COMPARISON_MODELS].sort((a, b) => a.hardNegsRawPct - b.hardNegsRawPct);
 }
 
 export function getCpuSpeedModels(): readonly ComparisonModel[] {
@@ -284,9 +326,15 @@ export function getGpuSpeedModels(): readonly ComparisonModel[] {
 }
 
 export function getDialectModels(): readonly ComparisonModel[] {
-  return COMPARISON_MODELS.filter(
-    (m) => m.publicGoldWer !== null && m.cv22Wer !== null
-  );
+  return COMPARISON_MODELS.filter((m) => m.publicGoldWer <= 100);
+}
+
+/**
+ * Returns Breton-trained models plotted on the 2D Pareto scatter plot (excludes
+ * vanilla Whisper Large-v3-Turbo at 128.43% WER to keep the 10–75% WER scale legible).
+ */
+export function getParetoPlottedModels(): readonly ComparisonModel[] {
+  return COMPARISON_MODELS.filter((m) => m.selaouWer <= 80);
 }
 
 /**
@@ -294,7 +342,7 @@ export function getDialectModels(): readonly ComparisonModel[] {
  * A model is Pareto-optimal if no smaller model achieves an equal or lower WER.
  */
 export function getParetoFrontierModels(): readonly ComparisonModel[] {
-  const bySize = [...COMPARISON_MODELS].sort((a, b) => a.sizeMb - b.sizeMb);
+  const bySize = [...getParetoPlottedModels()].sort((a, b) => a.sizeMb - b.sizeMb);
   const frontier: ComparisonModel[] = [];
   let bestWerSoFar = Infinity;
 
@@ -344,6 +392,89 @@ export function formatChartSize(sizeMb: number, locale: Locale): string {
 
 export type TroerSystemFamily = 'synapsr' | 'external';
 
+export interface BouquetComparisonSystem {
+  id: string;
+  name: string;
+  shortName: string;
+  family: TroerSystemFamily;
+  chrf: number;
+  bleu?: number;
+  brFrChrf: number | null;
+  frBrChrf: number | null;
+  huggingfaceUrl?: string;
+}
+
+export const BOUQUET_COMPARISON_SYSTEMS: readonly BouquetComparisonSystem[] = [
+  {
+    id: 'troer-max-v0.5',
+    name: 'Synapsr Troer Max v0.5',
+    shortName: 'Troer Max v0.5',
+    family: 'synapsr',
+    chrf: 44.86,
+    bleu: 22.07,
+    brFrChrf: 47.03,
+    frBrChrf: 42.54,
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-max-v0.5',
+  },
+  {
+    id: 'troer-max-v0.4',
+    name: 'Synapsr Troer Max v0.4 (Archive)',
+    shortName: 'Troer Max v0.4',
+    family: 'synapsr',
+    chrf: 43.2,
+    brFrChrf: null,
+    frBrChrf: null,
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-max-v0.4',
+  },
+  {
+    id: 'troer-pro-v0.2',
+    name: 'Synapsr Troer Pro v0.2 (3B Apache-2.0)',
+    shortName: 'Troer Pro v0.2',
+    family: 'synapsr',
+    chrf: 40.31,
+    brFrChrf: 44.55,
+    frBrChrf: 35.73,
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-pro-v0.2',
+  },
+  {
+    id: 'troer-mini-v0.2',
+    name: 'Synapsr Troer Mini v0.2 (484M MIT)',
+    shortName: 'Troer Mini v0.2',
+    family: 'synapsr',
+    chrf: 34.8,
+    brFrChrf: 42.17,
+    frBrChrf: 26.79,
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-mini-v0.2',
+  },
+  {
+    id: 'translategemma-12b-base',
+    name: 'TranslateGemma 12B (base)',
+    shortName: 'TranslateGemma base',
+    family: 'external',
+    chrf: 28.71,
+    brFrChrf: null,
+    frBrChrf: null,
+  },
+  {
+    id: 'madlad-400-3b',
+    name: 'Google MADLAD-400 3B (base)',
+    shortName: 'MADLAD-3B base',
+    family: 'external',
+    chrf: 27.43,
+    brFrChrf: null,
+    frBrChrf: null,
+  },
+  {
+    id: 'apertium',
+    name: 'Apertium',
+    shortName: 'Apertium',
+    family: 'external',
+    chrf: 21.07,
+    brFrChrf: null,
+    frBrChrf: null,
+  },
+] as const;
+
 export interface TroerComparisonSystem {
   id: string;
   name: string;
@@ -352,6 +483,7 @@ export interface TroerComparisonSystem {
   architecture: string;
   globalChrf: number;
   bretonChrf: number;
+  bouquetChrf?: number;
   brFrChrf: number | null;
   frBrChrf: number | null;
   galloChrf: number | null;
@@ -363,32 +495,34 @@ export interface TroerComparisonSystem {
 
 export const TROER_COMPARISON_SYSTEMS: readonly TroerComparisonSystem[] = [
   {
-    id: 'troer-max-v4-peak',
-    name: 'Synapsr Troer Max v4 (Peak)',
-    shortName: 'Troer Max v4',
+    id: 'troer-max-v0.5',
+    name: 'Synapsr Troer Max v0.5',
+    shortName: 'Troer Max v0.5',
+    family: 'synapsr',
+    architecture: 'TranslateGemma 12B + QLoRA 48L + TEaR-v2 (1 176 Mo)',
+    globalChrf: 59.42,
+    bretonChrf: 63.3,
+    bouquetChrf: 44.86,
+    brFrChrf: null,
+    frBrChrf: null,
+    galloChrf: 38.4,
+    grammarPct: 99.64,
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-max-v0.5',
+  },
+  {
+    id: 'troer-max-v0.4',
+    name: 'Synapsr Troer Max v0.4 (Archive)',
+    shortName: 'Troer Max v0.4',
     family: 'synapsr',
     architecture: 'PEFT LoRA · TranslateGemma 12B (588 Mo)',
     globalChrf: 63.73,
     bretonChrf: 68.74,
+    bouquetChrf: 43.2,
     brFrChrf: 72.4,
     frBrChrf: 67.1,
     galloChrf: 36.4,
     grammarPct: 99.52,
-    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-max-v4',
-  },
-  {
-    id: 'troer-max-v4-fast',
-    name: 'Synapsr Troer Max v4 (Fast)',
-    shortName: 'Troer Max v4 Fast',
-    family: 'synapsr',
-    architecture: 'PEFT LoRA · TranslateGemma 12B (Fast)',
-    globalChrf: 62.26,
-    bretonChrf: 66.93,
-    brFrChrf: 72.5,
-    frBrChrf: 64.4,
-    galloChrf: 36.9,
-    grammarPct: 98.73,
-    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-max-v4',
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-max-v0.4',
   },
   {
     id: 'opab-2026',
@@ -415,33 +549,35 @@ export const TROER_COMPARISON_SYSTEMS: readonly TroerComparisonSystem[] = [
     galloChrf: null,
   },
   {
-    id: 'troer-pro-v1',
-    name: 'Synapsr Troer Pro v1 (3B Apache-2.0)',
-    shortName: 'Troer Pro v1',
+    id: 'troer-pro-v0.2',
+    name: 'Synapsr Troer Pro v0.2 (3B Apache-2.0)',
+    shortName: 'Troer Pro v0.2',
     family: 'synapsr',
-    architecture: '3B T5 · 400 Mo · < 4 Go VRAM · Apache-2.0',
-    globalChrf: 49.3,
-    bretonChrf: 51.69,
-    brFrChrf: 46.1,
-    frBrChrf: 54.1,
-    galloChrf: 36.2,
-    grammarPct: 99.19,
-    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-pro-v1',
+    architecture: 'MADLAD-400 3B QLoRA · 400 Mo · < 4 Go VRAM · Apache-2.0',
+    globalChrf: 50.02,
+    bretonChrf: 52.6,
+    bouquetChrf: 40.31,
+    brFrChrf: null,
+    frBrChrf: null,
+    galloChrf: 35.83,
+    grammarPct: 99.17,
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-pro-v0.2',
   },
   {
-    id: 'troer-mini-v2',
-    name: 'Synapsr Troer Mini v2 (484M MIT)',
-    shortName: 'Troer Mini v2',
+    id: 'troer-mini-v0.2',
+    name: 'Synapsr Troer Mini v0.2 (484M MIT)',
+    shortName: 'Troer Mini v0.2',
     family: 'synapsr',
     architecture: 'M2M-100 484M · 975 Mo · 0,04 s GPU · MIT',
     globalChrf: 48.44,
     bretonChrf: 52.46,
+    bouquetChrf: 34.8,
     brFrChrf: 67.4,
     frBrChrf: 45.7,
     galloChrf: 26.5,
     bleu: 30.28,
     grammarPct: 95.95,
-    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-mini-v2',
+    huggingfaceUrl: 'https://huggingface.co/Synapsr/troer-mini-v0.2',
   },
   {
     id: 'lgrobol-m2m100',
@@ -463,6 +599,7 @@ export const TROER_COMPARISON_SYSTEMS: readonly TroerComparisonSystem[] = [
     architecture: 'T5 3B multilingue (400 langues)',
     globalChrf: 26.73,
     bretonChrf: 26.65,
+    bouquetChrf: 27.43,
     brFrChrf: 29.7,
     frBrChrf: 25.2,
     galloChrf: null,
@@ -475,14 +612,15 @@ export const TROER_COMPARISON_SYSTEMS: readonly TroerComparisonSystem[] = [
     architecture: 'Traduction à règles (BR → FR)',
     globalChrf: 12.63,
     bretonChrf: 14.71,
+    bouquetChrf: 21.07,
     brFrChrf: 39.6,
     frBrChrf: null,
     galloChrf: null,
   },
   {
-    id: 'deepl-nllb',
-    name: 'DeepL / Meta NLLB-200',
-    shortName: 'DeepL / NLLB',
+    id: 'nllb-200',
+    name: 'Meta NLLB-200',
+    shortName: 'Meta NLLB-200',
     family: 'external',
     architecture: 'Breton & Gallo non supportés',
     globalChrf: 0,
@@ -495,20 +633,18 @@ export const TROER_COMPARISON_SYSTEMS: readonly TroerComparisonSystem[] = [
 ] as const;
 
 export interface TroerTrackBenchmark {
-  id: 'mutations' | 'terminology' | 'peurunvan' | 'oral' | 'gwenedeg' | 'gallo';
-  maxV4: number;
-  proV1: number | null;
-  miniV2: number | null;
+  id: 'mutations' | 'terminology' | 'peurunvan' | 'gallo';
+  maxV05: number;
+  proV02: number | null;
+  miniV02: number | null;
   highlight?: boolean;
 }
 
 export const TROER_TRACK_BENCHMARKS: readonly TroerTrackBenchmark[] = [
-  { id: 'mutations', maxV4: 78.11, proV1: 75.01, miniV2: null, highlight: true },
-  { id: 'terminology', maxV4: 76.53, proV1: 60.45, miniV2: null, highlight: true },
-  { id: 'peurunvan', maxV4: 76.5, proV1: 63.6, miniV2: 66.07, highlight: true },
-  { id: 'oral', maxV4: 58.31, proV1: null, miniV2: 51.99, highlight: true },
-  { id: 'gwenedeg', maxV4: 53.94, proV1: null, miniV2: 33.04, highlight: true },
-  { id: 'gallo', maxV4: 36.4, proV1: 36.2, miniV2: 26.52, highlight: true },
+  { id: 'mutations', maxV05: 81.29, proV02: 72.41, miniV02: null, highlight: true },
+  { id: 'terminology', maxV05: 78.31, proV02: 65.76, miniV02: null, highlight: true },
+  { id: 'peurunvan', maxV05: 69.21, proV02: 63.2, miniV02: 66.07, highlight: true },
+  { id: 'gallo', maxV05: 38.4, proV02: 35.83, miniV02: 26.5, highlight: true },
 ] as const;
 
 export function getTroerRankedSystems(

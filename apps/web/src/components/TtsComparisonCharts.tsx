@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { formatChartNumber } from '../data/benchmarksComparison';
-import { MODELS_CATALOG, TTS_MAX_V1, TTS_MINI_V1 } from '../data/modelsData';
+import { MODELS_CATALOG, TTS_MAX_V1, TTS_MINI_V02 } from '../data/modelsData';
 import { t, type Locale, type TranslationKey } from '../i18n/translations';
 import { ArrowUpRightIcon } from './Icons';
 
@@ -34,7 +34,7 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
   const baselineComposite = MODELS_CATALOG.tts_benchmark_suite.baseline.composite_score;
   const maxIcl = TTS_MAX_V1.benchmarks.composite_icl!;
   const maxXvec = TTS_MAX_V1.benchmarks.composite_xvector!;
-  const miniComp = TTS_MINI_V1.benchmarks.composite!;
+  const miniComp = TTS_MINI_V02.benchmarks.composite!;
 
   const formatDelta = (val: number) =>
     `+${formatChartNumber(val - baselineComposite, locale, 1)} pts`;
@@ -45,10 +45,10 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
       id: 'komz-tts-max-v1-icl',
       name:
         locale === 'en'
-          ? 'Komz-TTS Max v1 (3 s voice cloning)'
+          ? 'Komz-TTS Max v1 (3–8 s voice cloning)'
           : locale === 'br'
-            ? 'Komz-TTS Max v1 (klonañ 3 s)'
-            : 'Komz-TTS Max v1 (clonage 3 s)',
+            ? 'Komz-TTS Max v1 (klonañ 3–8 s)'
+            : 'Komz-TTS Max v1 (clonage 3–8 s)',
       isOurs: true,
       value: maxIcl,
       widthPct: maxIcl,
@@ -56,20 +56,20 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
       badge: formatDelta(maxIcl),
       detail:
         locale === 'en'
-          ? 'Studio 24 kHz · 5 dialects · Apache-2.0'
+          ? 'Studio 24 kHz · 6 DPO emotions · 5 dialects · Apache-2.0'
           : locale === 'br'
-            ? 'Studio 24 kHz · 5 rannyezh · Apache-2.0'
-            : 'Studio 24 kHz · 5 dialectes · Apache-2.0',
+            ? 'Studio 24 kHz · 6 fromm DPO · 5 rannyezh · Apache-2.0'
+            : 'Studio 24 kHz · 6 émotions DPO · 5 dialectes · Apache-2.0',
       huggingfaceUrl: TTS_MAX_V1.huggingface_url,
     },
     {
       id: 'komz-tts-max-v1-xvec',
       name:
         locale === 'en'
-          ? 'Komz-TTS Max v1 (direct voice)'
+          ? 'Komz-TTS Max v1 (x-vector direct voice)'
           : locale === 'br'
-            ? 'Komz-TTS Max v1 (mouezh eeun)'
-            : 'Komz-TTS Max v1 (voix directe)',
+            ? 'Komz-TTS Max v1 (mouezh eeun x-vector)'
+            : 'Komz-TTS Max v1 (voix directe x-vector)',
       isOurs: true,
       value: maxXvec,
       widthPct: maxXvec,
@@ -77,18 +77,18 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
       badge: formatDelta(maxXvec),
       detail:
         locale === 'en'
-          ? 'Studio 24 kHz · high pronunciation fidelity'
+          ? 'Studio 24 kHz · 9.66% WER / 3.16% CER · 100% Pace Sane'
           : locale === 'br'
-            ? 'Studio 24 kHz · distagadur feal'
-            : 'Studio 24 kHz · prononciation haute fidélité',
+            ? 'Studio 24 kHz · 9,66 % WER / 3,16 % CER · 100 % Pace Sane'
+            : 'Studio 24 kHz · 9,66 % WER / 3,16 % CER · 100 % Pace Sane',
       huggingfaceUrl: TTS_MAX_V1.huggingface_url,
     },
     {
-      id: 'komz-tts-mini-v1',
+      id: 'komz-tts-mini-v0.2',
       name:
         locale === 'en'
-          ? 'Komz-TTS Mini v1 (418 MB CPU)'
-          : 'Komz-TTS Mini v1 (418 Mo CPU)',
+          ? 'Komz-TTS Mini v0.2 (418 MB CPU)'
+          : 'Komz-TTS Mini v0.2 (418 Mo CPU)',
       isOurs: true,
       value: miniComp,
       widthPct: miniComp,
@@ -96,11 +96,11 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
       badge: formatDelta(miniComp),
       detail:
         locale === 'en'
-          ? '418 MB · 2.15× real-time without GPU · CC-BY-4.0'
+          ? '418 MB · 4.41× real-time on 4 CPU cores · beats 24L teacher · CC-BY-4.0'
           : locale === 'br'
-            ? '418 Mo · 2,15× amzer wirion hep GPU · CC-BY-4.0'
-            : '418 Mo · 2,15× temps réel sans GPU · CC-BY-4.0',
-      huggingfaceUrl: TTS_MINI_V1.huggingface_url,
+            ? '418 Mo · 4,41× amzer wirion CPU 4 c’halon · trec’h war teacher 24L · CC-BY-4.0'
+            : '418 Mo · 4,41× temps réel 4 cœurs CPU · bat le teacher 24L · CC-BY-4.0',
+      huggingfaceUrl: TTS_MINI_V02.huggingface_url,
     },
     {
       id: 'tts-baseline',
@@ -118,34 +118,34 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
     },
   ];
 
-  // Transparent proportional real-time CPU speed comparison (exact ratio to 2.15x RT)
-  const miniCpuRt = TTS_MINI_V1.speed_cpu_4c_x!;
+  // Transparent proportional real-time CPU speed comparison (exact ratio to 4.41x RT)
+  const miniCpuRt = TTS_MINI_V02.speed_cpu_4c_x!;
   const speedEntries: readonly TtsBarEntry[] = [
     {
       id: 'komz-tts-mini-cpu',
       name:
         locale === 'en'
-          ? 'Komz-TTS Mini v1 (4-core CPU, 418 MB)'
+          ? 'Komz-TTS Mini v0.2 (4-core CPU, 418 MB)'
           : locale === 'br'
-            ? 'Komz-TTS Mini v1 (CPU 4 c’halon, 418 Mo)'
-            : 'Komz-TTS Mini v1 (CPU 4 cœurs, 418 Mo)',
+            ? 'Komz-TTS Mini v0.2 (CPU 4 c’halon, 418 Mo)'
+            : 'Komz-TTS Mini v0.2 (CPU 4 cœurs, 418 Mo)',
       isOurs: true,
       value: miniCpuRt,
       widthPct: 100,
       displayValue: `${formatChartNumber(miniCpuRt, locale, 2)}× RT`,
       badge:
         locale === 'en'
-          ? '2.15× faster than real-time'
+          ? '4.41× faster than real-time (RTF 0.227)'
           : locale === 'br'
-            ? '2,15× buanoc’h eget an amzer wirion'
-            : '2,15× plus rapide que le temps réel',
+            ? '4,41× buanoc’h eget an amzer wirion (RTF 0,227)'
+            : '4,41× plus rapide que le temps réel (RTF 0,227)',
       detail:
         locale === 'en'
-          ? 'Generates 10 s of 24 kHz Breton audio in 4.6 s without GPU.'
+          ? 'Generates 10 s of 24 kHz Breton audio in 2.3 s without GPU.'
           : locale === 'br'
-            ? 'Krouiñ a ra 10 s a glevet 24 kHz e 4,6 s hep GPU.'
-            : 'Génère 10 s de voix bretonne 24 kHz en 4,6 s sans carte graphique.',
-      huggingfaceUrl: TTS_MINI_V1.huggingface_url,
+            ? 'Krouiñ a ra 10 s a glevet 24 kHz e 2,3 s hep GPU.'
+            : 'Génère 10 s de voix bretonne 24 kHz en 2,3 s sans carte graphique.',
+      huggingfaceUrl: TTS_MINI_V02.huggingface_url,
     },
     {
       id: 'realtime-threshold',
@@ -297,32 +297,32 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-[18px] bg-[var(--surface-variant)] p-4">
             <p className="text-[11.5px] font-semibold text-[var(--text-secondary)] uppercase">
-              Komz-TTS Mini v1 · GPU
+              Komz-TTS Mini v0.2 · GPU
             </p>
             <p className="komz-stat-sunset mt-1 text-[24px] leading-none font-semibold tabular-nums">
-              {formatChartNumber(TTS_MINI_V1.speed_gpu_rtx5080_x!, locale, 0)}× RT
+              ~{formatChartNumber(TTS_MINI_V02.speed_gpu_rtx5080_x!, locale, 0)}× RT
             </p>
             <p className="mt-1.5 text-[12px] text-[var(--text-secondary)]">
               {locale === 'en'
-                ? 'Measured on RTX 5080 · 418 MB · 24 kHz audio.'
+                ? 'GPU throughput · 418 MB · 24 kHz Mimi codec.'
                 : locale === 'br'
-                  ? 'Muzuliet war RTX 5080 · 418 Mo · klevet 24 kHz.'
-                  : 'Mesuré sur RTX 5080 · 418 Mo · audio 24 kHz.'}
+                  ? 'Tizh GPU · 418 Mo · kodek Mimi 24 kHz.'
+                  : 'Débit GPU · 418 Mo · codec Mimi 24 kHz.'}
             </p>
           </div>
           <div className="rounded-[18px] bg-[var(--surface-variant)] p-4">
             <p className="text-[11.5px] font-semibold text-[var(--text-secondary)] uppercase">
-              Komz-TTS Max v1 · Studio
+              Komz-TTS Max v1 · Studio (v1.1.0)
             </p>
             <p className="komz-stat-sunset mt-1 text-[24px] leading-none font-semibold tabular-nums">
-              24 kHz
+              6 {locale === 'en' ? 'emotions' : locale === 'br' ? 'fromm' : 'émotions'}
             </p>
             <p className="mt-1.5 text-[12px] text-[var(--text-secondary)]">
               {locale === 'en'
-                ? '3 s voice cloning (even from French) · 5 KLTG dialects · Apache-2.0.'
+                ? 'Codec-0 Prosody DPO · 3–8 s FR→BR cloning · 5 KLTG dialects · Apache-2.0.'
                 : locale === 'br'
-                  ? 'Klonañ mouezh e 3 s (zoken eus ar galleg) · 5 rannyezh KLTG · Apache-2.0.'
-                  : 'Clonage vocal en 3 s (même depuis le français) · 5 dialectes · Apache-2.0.'}
+                  ? 'Codec-0 Prosody DPO · klonañ 3–8 s FR→BR · 5 rannyezh KLTG · Apache-2.0.'
+                  : 'Codec-0 Prosody DPO · clonage 3–8 s FR→BR · 5 dialectes KLTG · Apache-2.0.'}
             </p>
           </div>
         </div>

@@ -249,7 +249,7 @@ function SttNarrativeStage({
       <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
         <div className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-[var(--signature)]">
           <MicIcon className="h-4 w-4" />
-          <span>{t(locale, 'models.pillars.stt.title')} · Komz STT v4</span>
+          <span>{t(locale, 'models.pillars.stt.title')} · Komz STT v1 / v0.5</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -672,7 +672,7 @@ function TtsNarrativeStage({
   );
 }
 
-/* ── SCENE 3: Traduire — Real Live Public Translator (Troer Mini v2 / Pro v1 / Max v4) ── */
+/* ── SCENE 3: Traduire — Real Live Public Translator (Troer Mini v0.2 / Pro v0.2 / Max v0.5) ── */
 function TroerLiveStage({
   locale,
   onNavigate,

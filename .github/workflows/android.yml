@@ -139,7 +139,7 @@ jobs:
               "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/${f}"
           done
           cat > /tmp/komz-light-model/config.json <<'EOF'
-          {"id":"komz-mini-v4","name":"Komz Mini v4 — Breton (Recommended)","names":{"fr":"Komz Mini v4 — Breton (Recommandé)","en":"Komz Mini v4 — Breton (Recommended)","br":"Komz Mini v4 — Brezhoneg (Erbedet)"},"language":"br","tier":"mini","version":"4.0","featureDim":80,"sampleRate":16000,"modelType":"nemo_transducer"}
+          {"id":"komz-mini-v4","name":"Komz Mini v4 — Breton (Recommended)","names":{"fr":"Komz Mini v4 — Breton (Recommandé)","en":"Komz Mini v4 — Breton (Recommended)"},"language":"br","tier":"mini","version":"4.0","featureDim":80,"sampleRate":16000,"modelType":"nemo_transducer"}
           EOF
 
       - name: Run instrumented tests on Android emulator (debug E2E + release R8 smoke)

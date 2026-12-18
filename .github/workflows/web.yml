@@ -62,10 +62,9 @@ jobs:
           test -f dist/og-image.png
           test -f dist/index.html
           test -f dist/fr/index.html
-          test -f dist/br/index.html
+          test ! -e dist/br
           test -f dist/en/index.html
           test -f dist/models/index.html
           test -f dist/modeles/index.html
           test -f dist/fr/models/index.html
-          test -f dist/br/models/index.html
           test -f dist/en/models/index.html

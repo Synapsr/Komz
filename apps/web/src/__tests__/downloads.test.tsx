@@ -59,19 +59,19 @@ describe('direct downloads', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 
     const desktopCases = [
-      { platform: 'macos' as const, url: DOWNLOAD_URLS.macosDmg, label: 'Pellgargañ evit macOS' },
-      { platform: 'linux' as const, url: DOWNLOAD_URLS.linuxDeb, label: 'Pellgargañ evit Linux' },
+      { platform: 'macos' as const, url: DOWNLOAD_URLS.macosDmg, label: 'Télécharger pour macOS' },
+      { platform: 'linux' as const, url: DOWNLOAD_URLS.linuxDeb, label: 'Télécharger pour Linux' },
       {
         platform: 'windows' as const,
         url: DOWNLOAD_URLS.windowsExe,
-        label: 'Pellgargañ evit Windows',
+        label: 'Télécharger pour Windows',
       },
     ];
 
     for (const testCase of desktopCases) {
       const { container } = render(
         <Hero
-          locale="br"
+          locale="fr"
           setLocale={() => {}}
           theme="light"
           toggleTheme={() => {}}
@@ -107,12 +107,12 @@ describe('direct downloads', () => {
   });
 
   it('renders 1-click direct desktop downloads, Google Play for Android, and zero GitHub links in download cards', () => {
-    const { container } = render(<DownloadSection locale="br" platform="linux" />);
+    const { container } = render(<DownloadSection locale="fr" platform="linux" />);
 
     const desktopPrimary = container.querySelector('[data-desktop-primary-download]');
     expect(desktopPrimary?.getAttribute('href')).toBe(DOWNLOAD_URLS.linuxDeb);
     expect(desktopPrimary?.hasAttribute('download')).toBe(true);
-    expect(desktopPrimary?.textContent).toContain('Pellgargañ evit Linux');
+    expect(desktopPrimary?.textContent).toContain('Télécharger pour Linux');
 
     const macPill = container.querySelector('[data-direct-download="macos-dmg"]');
     const winPill = container.querySelector('[data-direct-download="windows-exe"]');
@@ -136,7 +136,7 @@ describe('direct downloads', () => {
 
     const iosCard = container.querySelector('[data-platform-card="ios"]');
     expect(iosCard?.querySelectorAll('a')).toHaveLength(0);
-    expect(iosCard?.textContent).toContain('TestFlight & App Store a-benn nebeut');
+    expect(iosCard?.textContent).toContain('TestFlight & App Store bientôt');
 
     // Ensure no consumer card redirects to the GitHub Releases web page or repo tree
     const cardLinks = Array.from(container.querySelectorAll('[data-platform-card] a')).map((a) =>

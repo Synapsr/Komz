@@ -582,16 +582,6 @@
             <button
               type="button"
               role="radio"
-              aria-checked={settings.uiLanguage === "br"}
-              class="segmented-item"
-              class:active={settings.uiLanguage === "br"}
-              onclick={() => onChangeLanguage("br")}
-            >
-              {i18n.t("settings.language.br")}
-            </button>
-            <button
-              type="button"
-              role="radio"
               aria-checked={settings.uiLanguage === "en"}
               class="segmented-item"
               class:active={settings.uiLanguage === "en"}

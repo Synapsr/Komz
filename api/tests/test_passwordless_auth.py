@@ -134,7 +134,7 @@ def test_legacy_sqlite_migration_adds_user_id_and_links_existing_keys(tmp_path: 
 def test_passwordless_code_and_magic_link_login_flow_multilingual(tmp_path: Path) -> None:
     client, transport, _settings = _make_auth_app(tmp_path)
     with client:
-        # 1. Request login code in Breton
+        # 1. Request login code with legacy "br" locale -> gracefully normalized to "fr" (no 422)
         req = client.post(
             "/v1/auth/request",
             json={"email": "Nolwenn@Breizh.BZH", "locale": "br"},
@@ -153,8 +153,8 @@ def test_passwordless_code_and_magic_link_login_flow_multilingual(tmp_path: Path
         assert len(transport.calls) == 1
         email_call = transport.calls[0]
         assert email_call.payload["to"] == ["nolwenn@breizh.bzh"]
-        assert "Ho kod kevreañ" in email_call.payload["subject"]
-        assert "15 munutenn" in email_call.payload["html"]
+        assert "Votre code de connexion" in email_call.payload["subject"]
+        assert "15 minutes" in email_call.payload["html"]
         code, magic_token = _extract_code_and_token(email_call.payload["text"])
 
         # 2. Wrong code -> 401
@@ -166,7 +166,7 @@ def test_passwordless_code_and_magic_link_login_flow_multilingual(tmp_path: Path
         assert bad_verify.status_code == 401
         assert bad_verify.json()["error"]["code"] == "invalid_auth_code"
 
-        # 3. Valid 6-digit code -> creates user & 30-day session + cookie
+        # 3. Valid 6-digit code -> creates user & 30-day session + cookie (normalized locale = "fr")
         verified = client.post(
             "/v1/auth/verify",
             json={"email": "nolwenn@breizh.bzh", "code": f"{code[:3]} {code[3:]}"},
@@ -176,7 +176,7 @@ def test_passwordless_code_and_magic_link_login_flow_multilingual(tmp_path: Path
         assert v_body["session_token"].startswith("kmz_sess_")
         assert v_body["needs_onboarding"] is True
         assert v_body["user"]["email"] == "nolwenn@breizh.bzh"
-        assert v_body["user"]["locale"] == "br"
+        assert v_body["user"]["locale"] == "fr"
         assert v_body["keys"] == []
         assert "komz_session" in verified.cookies
 
@@ -502,3 +502,29 @@ def test_access_requests_legacy_aliases_and_cors_headers(tmp_path: Path) -> None
         assert "x-komz-key-id" in allowed
         assert "authorization" in allowed
         assert "content-type" in allowed
+
+
+def test_legacy_breton_locale_in_db_and_patch_normalizes_to_fr(tmp_path: Path) -> None:
+    db_path = tmp_path / "legacy_br.db"
+    repo = SQLiteRepository(db_path)
+    repo.initialize()
+    try:
+        user = repo.upsert_user(email="legacy@bzh.org", locale="en")
+        assert user.locale == "en"
+
+        # Simulate a pre-existing database row containing legacy locale='br'
+        with repo._lock:
+            conn = repo._connect()
+            conn.execute("UPDATE users SET locale = 'br' WHERE id = ?", (user.id,))
+            conn.commit()
+
+        reloaded = repo.get_user_by_id(user.id)
+        assert reloaded is not None
+        assert reloaded.locale == "fr"
+
+        updated = repo.update_user(user.id, locale="br")
+        assert updated is not None
+        assert updated.locale == "fr"
+    finally:
+        repo.close()
+

@@ -143,8 +143,7 @@ object ModelCatalogRepository {
               "name": "Komz Mini v4 — Breton (Recommended)",
               "names": {
                 "fr": "Komz Mini v4 — Breton (Recommandé)",
-                "en": "Komz Mini v4 — Breton (Recommended)",
-                "br": "Komz Mini v4 — Brezhoneg (Erbedet)"
+                "en": "Komz Mini v4 — Breton (Recommended)"
               },
               "language": "br",
               "tier": "mini",
@@ -188,8 +187,7 @@ object ModelCatalogRepository {
               "name": "Komz Pro v4 — Breton (Parakeet-TDT)",
               "names": {
                 "fr": "Komz Pro v4 — Breton (Parakeet-TDT)",
-                "en": "Komz Pro v4 — Breton (Parakeet-TDT)",
-                "br": "Komz Pro v4 — Brezhoneg (Parakeet-TDT)"
+                "en": "Komz Pro v4 — Breton (Parakeet-TDT)"
               },
               "language": "br",
               "tier": "pro",

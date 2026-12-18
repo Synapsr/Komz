@@ -65,7 +65,6 @@ class ModelCatalogTest {
         assertTrue(mini.files!!.all { !it.sha256.isNullOrBlank() && it.sha256!!.length == 64 })
         assertEquals("Komz Mini v4 — Breton (Recommandé)", mini.localizedName("fr"))
         assertEquals("Komz Mini v4 — Breton (Recommended)", mini.localizedName("en"))
-        assertEquals("Komz Mini v4 — Brezhoneg (Erbedet)", mini.localizedName("br"))
 
         val pro = catalog.packs.first { it.id == ModelCatalogRepository.PRO_PACK_ID }
         assertEquals("komz-pro-v4", pro.id)
@@ -89,7 +88,6 @@ class ModelCatalogTest {
         )
         assertEquals("Komz Pro v4 — Breton (Parakeet-TDT)", pro.localizedName("fr"))
         assertEquals("Komz Pro v4 — Breton (Parakeet-TDT)", pro.localizedName("en"))
-        assertEquals("Komz Pro v4 — Brezhoneg (Parakeet-TDT)", pro.localizedName("br"))
     }
 
     @Test

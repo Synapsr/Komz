@@ -523,7 +523,6 @@ fun SettingsScreen(
                                     KomzSegmentedControl(
                                         options = listOf(
                                             AppLanguageResolver.LANG_FR to stringResource(R.string.settings_language_fr),
-                                            AppLanguageResolver.LANG_BR to stringResource(R.string.settings_language_br),
                                             AppLanguageResolver.LANG_EN to stringResource(R.string.settings_language_en)
                                         ),
                                         selected = selectedLang,

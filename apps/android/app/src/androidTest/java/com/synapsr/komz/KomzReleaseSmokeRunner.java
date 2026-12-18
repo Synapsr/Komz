@@ -55,7 +55,7 @@ public final class KomzReleaseSmokeRunner extends Instrumentation {
 
     private static final String TAG = "KomzReleaseSmoke";
     private static final String EXPECTED_APP_ID = "io.synapsr.komz";
-    private static final String EXPECTED_VERSION_NAME = "0.1.0";
+    private static final String EXPECTED_VERSION_NAME = "0.1.1";
     private static final String LIGHT_PACK_ID = "komz-mini-v4";
     private static final int VAD_WINDOW_SIZE = 512;
     private static final String[] REQUIRED_MODEL_FILES = {

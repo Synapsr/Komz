@@ -9,12 +9,10 @@ const STRINGS_DIR = path.resolve(__dirname, '../strings');
 
 const fr = JSON.parse(fs.readFileSync(path.join(STRINGS_DIR, 'fr.json'), 'utf8'));
 const en = JSON.parse(fs.readFileSync(path.join(STRINGS_DIR, 'en.json'), 'utf8'));
-const br = JSON.parse(fs.readFileSync(path.join(STRINGS_DIR, 'br.json'), 'utf8'));
 
 const LOCALES = [
   ['fr', fr],
   ['en', en],
-  ['br', br],
 ];
 
 const REQUIRED_AREAS = [
@@ -43,7 +41,16 @@ function extractPlaceholders(entry) {
   return [...found].sort();
 }
 
-test('All required string areas are covered in fr.json, en.json, and br.json', () => {
+test('Only fr.json and en.json exist in design/strings (no br.json)', () => {
+  const files = fs
+    .readdirSync(STRINGS_DIR)
+    .filter((f) => f.endsWith('.json'))
+    .sort();
+  assert.deepEqual(files, ['en.json', 'fr.json']);
+  assert.ok(!fs.existsSync(path.join(STRINGS_DIR, 'br.json')));
+});
+
+test('All required string areas are covered in fr.json and en.json', () => {
   for (const [lang, dict] of LOCALES) {
     const keys = Object.keys(dict);
     for (const prefix of REQUIRED_AREAS) {
@@ -55,12 +62,9 @@ test('All required string areas are covered in fr.json, en.json, and br.json', (
   }
 });
 
-test('fr.json, en.json, and br.json have identical keys, shapes, and placeholders', () => {
+test('fr.json and en.json have identical keys, shapes, and placeholders', () => {
   const frKeys = Object.keys(fr).sort();
-  for (const [lang, dict] of [
-    ['en', en],
-    ['br', br],
-  ]) {
+  for (const [lang, dict] of [['en', en]]) {
     const keys = Object.keys(dict).sort();
     assert.deepEqual(keys, frKeys, `Key sets in fr.json and ${lang}.json must match exactly`);
 
@@ -86,11 +90,11 @@ test('fr.json, en.json, and br.json have identical keys, shapes, and placeholder
   }
 });
 
-test('Language autonyms stay identical across fr, en, and br', () => {
+test('Language autonyms stay identical across fr and en (and no br UI option)', () => {
   for (const [lang, dict] of LOCALES) {
     assert.equal(dict['settings.language.fr'], 'Français', `Autonym mismatch for fr in ${lang}.json`);
     assert.equal(dict['settings.language.en'], 'English', `Autonym mismatch for en in ${lang}.json`);
-    assert.equal(dict['settings.language.br'], 'Brezhoneg', `Autonym mismatch for br in ${lang}.json`);
+    assert.equal(dict['settings.language.br'], undefined, `settings.language.br must be absent in ${lang}.json`);
   }
 });
 
@@ -103,14 +107,10 @@ test('Consent sentence matches the product spec verbatim', () => {
     fr['feedback.consent.label'],
     'J’accepte d’envoyer cet enregistrement et sa transcription au projet Komz pour améliorer le modèle breton ouvert. Ils pourront être publiés dans un jeu de données ouvert.'
   );
-  assert.equal(
-    br['feedback.consent.label'],
-    'Asantiñ a ran kas an enrolladenn-mañ hag he zreuzskrivadur d’ar raktres Komz evit gwellaat ar patrom brezhoneg digor. Gallout a raint bezañ embannet en ur strollad roadennoù digor.'
-  );
 });
 
 test('User-facing copy avoids colour-only UI instructions (WCAG 1.3.3)', () => {
-  const forbidden = /\b(bleu|bleue|rouge|vert|verte|jaune|blue|red|green|yellow|glas|ruz|gwer|melen)\b/i;
+  const forbidden = /\b(bleu|bleue|rouge|vert|verte|jaune|blue|red|green|yellow)\b/i;
   for (const [lang, dict] of LOCALES) {
     for (const [key, val] of Object.entries(dict)) {
       const texts = typeof val === 'string' ? [val] : Object.values(val);

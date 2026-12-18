@@ -84,7 +84,17 @@ class MainActivity : AppCompatActivity() {
             ?.preferences
             ?.appLanguage
             .orEmpty()
-        if (savedLanguage.isNotBlank() && AppCompatDelegate.getApplicationLocales().isEmpty) {
+        val currentAppLocales = AppCompatDelegate.getApplicationLocales()
+        val currentPrimaryTag = currentAppLocales.toLanguageTags()
+            .split(',')
+            .firstOrNull()
+            ?.trim()
+            ?.lowercase()
+            .orEmpty()
+        if (currentPrimaryTag == "br" || currentPrimaryTag.startsWith("br-") || currentPrimaryTag.startsWith("br_")) {
+            val targetTag = savedLanguage.ifBlank { com.synapsr.komz.data.settings.AppLanguageResolver.LANG_FR }
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(targetTag))
+        } else if (savedLanguage.isNotBlank() && currentAppLocales.isEmpty) {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(savedLanguage))
         }
         super.onCreate(savedInstanceState)

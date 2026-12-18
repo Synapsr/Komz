@@ -16,7 +16,7 @@ public struct FeedbackAppInfo: Codable, Sendable, Equatable {
     public let platform: String
     public let version: String
 
-    public init(platform: String = "ios", version: String = "0.1.0") {
+    public init(platform: String = "ios", version: String = "0.1.1") {
         self.platform = platform
         self.version = version
     }

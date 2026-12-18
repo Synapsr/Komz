@@ -470,6 +470,19 @@ CREATE INDEX IF NOT EXISTS idx_api_keys_owner_email ON api_keys(LOWER(owner_emai
 """
 
 
+SUPPORTED_UI_LOCALES = {"fr", "en"}
+
+
+def normalize_ui_locale(locale: str | None) -> str:
+    """Normalize UI/email locale to supported {'fr', 'en'} (legacy 'br' -> 'fr')."""
+    if not locale:
+        return "fr"
+    clean = locale.strip().lower()
+    if clean in SUPPORTED_UI_LOCALES:
+        return clean
+    return "fr"
+
+
 def _row_to_user(row: sqlite3.Row) -> UserRecord:
     return UserRecord(
         id=row["id"],
@@ -477,7 +490,7 @@ def _row_to_user(row: sqlite3.Row) -> UserRecord:
         name=row["name"],
         organization=row["organization"],
         usage_type=row["usage_type"],
-        locale=row["locale"] or "fr",
+        locale=normalize_ui_locale(row["locale"]),
         onboarding_completed_at=row["onboarding_completed_at"],
         created_at=row["created_at"],
         last_login_at=row["last_login_at"],
@@ -490,7 +503,7 @@ def _row_to_auth_challenge(row: sqlite3.Row) -> AuthChallengeRecord:
         email=row["email"],
         code_hash=row["code_hash"],
         magic_token_hash=row["magic_token_hash"],
-        locale=row["locale"] or "fr",
+        locale=normalize_ui_locale(row["locale"]),
         attempts=int(row["attempts"]),
         expires_at=row["expires_at"],
         consumed_at=row["consumed_at"],
@@ -735,7 +748,7 @@ class SQLiteRepository:
     ) -> UserRecord:
         normalized = email.strip().lower()
         now_iso = utc_now_iso()
-        clean_locale = locale if locale in {"fr", "br", "en"} else "fr"
+        clean_locale = normalize_ui_locale(locale)
         with self._lock:
             conn = self._connect()
             existing = conn.execute(
@@ -834,9 +847,9 @@ class SQLiteRepository:
             if usage_type_set:
                 updates.append("usage_type = ?")
                 params.append(usage_type)
-            if locale is not None and locale in {"fr", "br", "en"}:
+            if locale is not None and locale.strip().lower() in {"fr", "en", "br"}:
                 updates.append("locale = ?")
-                params.append(locale)
+                params.append(normalize_ui_locale(locale))
             if complete_onboarding and existing["onboarding_completed_at"] is None:
                 updates.append("onboarding_completed_at = ?")
                 params.append(utc_now_iso())
@@ -900,7 +913,7 @@ class SQLiteRepository:
         challenge_id = f"chl_{uuid.uuid4().hex[:16]}"
         created_at = utc_now_iso()
         normalized = email.strip().lower()
-        clean_locale = locale if locale in {"fr", "br", "en"} else "fr"
+        clean_locale = normalize_ui_locale(locale)
         with self._lock:
             conn = self._connect()
             conn.execute(

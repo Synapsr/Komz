@@ -170,7 +170,7 @@ jobs:
           lipo -info "${APP_PATH}/Komz"
 
           [[ "${BUNDLE_ID}" == "io.synapsr.komz" ]]
-          [[ "${VERSION}" == "0.1.0" ]]
+          [[ "${VERSION}" == "0.1.1" ]]
           [[ "${BUILD}" == "${GITHUB_RUN_NUMBER}" ]]
           [[ "${SDK_MAJOR}" -ge 26 ]]
           [[ "${PLATFORM_MAJOR}" -ge 26 ]]

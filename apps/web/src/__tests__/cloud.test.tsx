@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 describe('CloudPage routing, localized copy, code tabs, and access request form', () => {
-  it('resolves /cloud, /api, and localized /fr/cloud, /br/cloud, /en/cloud cleanly', () => {
+  it('resolves /cloud, /api, and localized /fr/cloud, /en/cloud, plus legacy /br/cloud redirect to /fr/cloud/', () => {
     expect(resolveRoute('/cloud')).toEqual({
       route: 'cloud',
       locale: null,
@@ -41,8 +41,8 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     });
     expect(resolveRoute('/br/cloud/')).toEqual({
       route: 'cloud',
-      locale: 'br',
-      canonicalPath: '/br/cloud/',
+      locale: 'fr',
+      canonicalPath: '/fr/cloud/',
       isRoot: false,
     });
     expect(resolveRoute('/en/cloud/')).toEqual({
@@ -113,9 +113,9 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     expect(container.querySelector('#lineup a[href="/fr/cloud/"]')).not.toBeNull();
   });
 
-  it('renders verified catalog metrics, Komz TTS roadmap, and switches FR -> BR -> EN cleanly', async () => {
+  it('renders verified catalog metrics, Komz TTS roadmap, and switches FR -> EN cleanly', async () => {
     window.history.replaceState(null, '', '/fr/cloud/');
-    const { container, getAllByRole } = render(<App />);
+    const { container, getAllByRole, queryByRole } = render(<App />);
 
     const frText = container.textContent ?? '';
     expect(frText).toContain('api.komz.bzh');
@@ -155,15 +155,7 @@ describe('CloudPage routing, localized copy, code tabs, and access request form'
     expect(container.querySelector('footer')?.getAttribute('data-footer-mode')).toBe('compact');
     expect(container.querySelector('[role="radiogroup"]')).not.toBeNull();
 
-    // Switch to Breton
-    fireEvent.click(getAllByRole('link', { name: 'BR' })[0]);
-    await waitFor(() => {
-      expect(window.location.pathname).toBe('/br/cloud/');
-      expect(document.documentElement.lang).toBe('br');
-      expect(document.title).toBe(t('br', 'cloud.meta.title'));
-    });
-    expect(container.textContent).toContain('Ar vouezh vrezhonek er produiñ');
-    expect(container.textContent).toContain('Open-weights · N° 1');
+    expect(queryByRole('link', { name: 'BR' })).toBeNull();
 
     // Switch to English
     fireEvent.click(getAllByRole('link', { name: 'EN' })[0]);

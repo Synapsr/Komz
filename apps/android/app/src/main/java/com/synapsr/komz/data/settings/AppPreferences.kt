@@ -18,7 +18,7 @@ data class SettingsSnapshot(
     val feedbackConsentGranted: Boolean = false,
     val telemetryEnabled: Boolean = true,
     val clientId: String = "",
-    val appLanguage: String, // "" = system, "fr", "br", "en"
+    val appLanguage: String, // "" = system, "fr", "en"
     val appearanceMode: String, // "system", "light", "dark"
     val keyboardBannerDismissed: Boolean = false,
     val keyboardTried: Boolean = false
@@ -26,34 +26,33 @@ data class SettingsSnapshot(
 
 object AppLanguageResolver {
     const val LANG_FR = "fr"
-    const val LANG_BR = "br"
     const val LANG_EN = "en"
 
-    val SUPPORTED_LANGUAGES: List<String> = listOf(LANG_FR, LANG_BR, LANG_EN)
+    val SUPPORTED_LANGUAGES: List<String> = listOf(LANG_FR, LANG_EN)
 
     /**
      * Normalizes a BCP-47 language tag (e.g. `br-FR`, `en-US`, `fr`) into one of Komz's
-     * supported language codes (`fr`, `br`, `en`), or empty string when system default is requested.
+     * supported UI language codes (`fr`, `en`), or empty string when system default is requested.
+     * Legacy `"br"` / `"br-*"` preferences fall back cleanly to `"fr"`.
      */
     fun normalizeLanguageTag(rawTag: String): String {
         val base = rawTag.trim().lowercase().substringBefore('-').substringBefore('_')
         return when (base) {
             "" -> ""
-            LANG_BR -> LANG_BR
             LANG_EN -> LANG_EN
             LANG_FR -> LANG_FR
+            "br" -> LANG_FR
             else -> LANG_FR
         }
     }
 
     /**
-     * Resolves which segment (`fr`, `br`, `en`) should be highlighted in Settings -> Language.
+     * Resolves which segment (`fr`, `en`) should be highlighted in Settings -> Language.
      */
     fun resolveSelectedLanguage(savedLanguage: String, currentUiLanguage: String): String {
         val normalizedSaved = normalizeLanguageTag(savedLanguage)
         if (normalizedSaved.isNotEmpty()) return normalizedSaved
         return when (currentUiLanguage.trim().lowercase().substringBefore('-').substringBefore('_')) {
-            LANG_BR -> LANG_BR
             LANG_EN -> LANG_EN
             else -> LANG_FR
         }
@@ -154,9 +153,13 @@ class AppPreferences(
     }
 
     var appLanguage: String
-        get() = prefs.getString(KEY_APP_LANGUAGE, "")?.trim().orEmpty()
+        get() {
+            val raw = prefs.getString(KEY_APP_LANGUAGE, "")?.trim().orEmpty()
+            return AppLanguageResolver.normalizeLanguageTag(raw)
+        }
         set(value) {
-            prefs.edit().putString(KEY_APP_LANGUAGE, value.trim()).apply()
+            val normalized = AppLanguageResolver.normalizeLanguageTag(value)
+            prefs.edit().putString(KEY_APP_LANGUAGE, normalized).apply()
             refresh()
         }
 

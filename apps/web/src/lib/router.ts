@@ -6,7 +6,7 @@ export interface ResolvedRoute {
   route: AppRoute;
   /** Explicit locale prefix found in pathname, or null for unprefixed paths (`/`, `/translate`, `/models`, `/modeles`, `/cloud`, `/api`, `/about`). */
   locale: Locale | null;
-  /** Canonical path with locale prefix and trailing slash (e.g. `/fr/`, `/fr/translate/`, `/br/models/`, `/en/cloud/`, `/fr/about/`). */
+  /** Canonical path with locale prefix and trailing slash (e.g. `/fr/`, `/fr/translate/`, `/fr/models/`, `/en/cloud/`, `/fr/about/`). */
   canonicalPath: string;
   /** True when the pathname is the bare root `/`. */
   isRoot: boolean;
@@ -70,44 +70,45 @@ export function resolveRoute(pathname: string, fallbackLocale: Locale = 'fr'): R
   const segments = trimmed.split('/');
   const first = segments[0];
 
-  if (isLocale(first)) {
+  if (isLocale(first) || first === 'br') {
+    const resolvedLocale: Locale = first === 'br' ? 'fr' : first;
     const rest = segments[1] ?? '';
     if (isTranslateSegment(rest)) {
       return {
         route: 'translate',
-        locale: first,
-        canonicalPath: getLocalizedPath(first, 'translate'),
+        locale: resolvedLocale,
+        canonicalPath: getLocalizedPath(resolvedLocale, 'translate'),
         isRoot: false,
       };
     }
     if (isModelsSegment(rest)) {
       return {
         route: 'models',
-        locale: first,
-        canonicalPath: getLocalizedPath(first, 'models'),
+        locale: resolvedLocale,
+        canonicalPath: getLocalizedPath(resolvedLocale, 'models'),
         isRoot: false,
       };
     }
     if (isCloudSegment(rest)) {
       return {
         route: 'cloud',
-        locale: first,
-        canonicalPath: getLocalizedPath(first, 'cloud'),
+        locale: resolvedLocale,
+        canonicalPath: getLocalizedPath(resolvedLocale, 'cloud'),
         isRoot: false,
       };
     }
     if (isAboutSegment(rest)) {
       return {
         route: 'about',
-        locale: first,
-        canonicalPath: getLocalizedPath(first, 'about'),
+        locale: resolvedLocale,
+        canonicalPath: getLocalizedPath(resolvedLocale, 'about'),
         isRoot: false,
       };
     }
     return {
       route: 'home',
-      locale: first,
-      canonicalPath: getLocalizedPath(first, 'home'),
+      locale: resolvedLocale,
+      canonicalPath: getLocalizedPath(resolvedLocale, 'home'),
       isRoot: false,
     };
   }

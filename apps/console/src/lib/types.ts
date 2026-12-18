@@ -1,4 +1,4 @@
-export type Locale = 'fr' | 'br' | 'en';
+export type Locale = 'fr' | 'en';
 export type ThemeMode = 'light' | 'dark';
 
 export type ModelCapability = 'asr' | 'tts' | 'translation';

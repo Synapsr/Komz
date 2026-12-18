@@ -207,17 +207,19 @@ public final class AppState {
             self.appearance = AppAppearance(rawValue: UserDefaults.standard.string(forKey: Self.appearanceKey) ?? "") ?? .system
         }
 
-        if args.contains("-UITestBR") {
-            self.language = .br
-            UserDefaults.standard.set(AppLanguage.br.rawValue, forKey: Self.languageKey)
-        } else if args.contains("-UITestFR") {
+        if args.contains("-UITestFR") {
             self.language = .fr
             UserDefaults.standard.set(AppLanguage.fr.rawValue, forKey: Self.languageKey)
         } else if args.contains("-UITestEN") {
             self.language = .en
             UserDefaults.standard.set(AppLanguage.en.rawValue, forKey: Self.languageKey)
         } else {
-            self.language = AppLanguage(rawValue: UserDefaults.standard.string(forKey: Self.languageKey) ?? "") ?? AppLanguage.systemDefault
+            let storedRaw = UserDefaults.standard.string(forKey: Self.languageKey)
+            let resolved = AppLanguage.resolve(savedRawValue: storedRaw)
+            self.language = resolved
+            if let storedRaw, storedRaw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().hasPrefix("br") {
+                UserDefaults.standard.set(resolved.rawValue, forKey: Self.languageKey)
+            }
         }
 
         if args.contains("-UITestOnboarding") {

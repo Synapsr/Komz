@@ -89,8 +89,7 @@ class KomzDesignV2ScreenshotTest {
                 name = "Komz Mini v4 — Breton (Recommended)",
                 names = mapOf(
                     "fr" to "Komz Mini v4 — Breton (Recommandé)",
-                    "en" to "Komz Mini v4 — Breton (Recommended)",
-                    "br" to "Komz Mini v4 — Brezhoneg (Erbedet)"
+                    "en" to "Komz Mini v4 — Breton (Recommended)"
                 ),
                 language = "br",
                 tier = "mini",

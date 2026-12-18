@@ -12,33 +12,24 @@ import javax.xml.parsers.DocumentBuilderFactory
 class LocalizationAndLanguageTest {
 
     private val placeholderRegex = Regex("""%\d+\$[sd]""")
-    private val unescapedAsciiApostropheRegex = Regex("""(?<!\\)'""")
 
     @Test
-    fun androidLocalBretonStringsMatchFrenchAndEnglishKeysAndPlaceholders() {
+    fun androidLocalStringsMatchFrenchAndEnglishKeysAndHaveNoBretonResourceDir() {
+        assertFalse(
+            "values-br resource directory must not exist",
+            File("src/main/res/values-br").exists()
+        )
         val frStrings = parseStringResources(File("src/main/res/values/strings.xml"))
         val enStrings = parseStringResources(File("src/main/res/values-en/strings.xml"))
-        val brStrings = parseStringResources(File("src/main/res/values-br/strings.xml"))
 
-        assertEquals("values-br/strings.xml must contain all keys from values/strings.xml", frStrings.keys, brStrings.keys)
         assertEquals("values-en/strings.xml must contain all keys from values/strings.xml", frStrings.keys, enStrings.keys)
 
         for ((key, frValue) in frStrings) {
-            val brValue = brStrings.getValue(key)
             val enValue = enStrings.getValue(key)
-
-            assertTrue("Breton value for '$key' must not be blank", brValue.isNotBlank())
-            assertFalse(
-                "Unescaped ASCII apostrophe found in values-br '$key': $brValue",
-                unescapedAsciiApostropheRegex.containsMatchIn(brValue)
-            )
+            assertTrue("French value for '$key' must not be blank", frValue.isNotBlank())
+            assertTrue("English value for '$key' must not be blank", enValue.isNotBlank())
 
             val expectedPlaceholders = extractPlaceholders(frValue)
-            assertEquals(
-                "Placeholders mismatch in values-br for '$key'",
-                expectedPlaceholders,
-                extractPlaceholders(brValue)
-            )
             assertEquals(
                 "Placeholders mismatch in values-en for '$key'",
                 expectedPlaceholders,
@@ -48,30 +39,34 @@ class LocalizationAndLanguageTest {
     }
 
     @Test
-    fun generatedDesignBretonStringsExistAndDoNotCollideWithLocalOverrides() {
+    fun generatedDesignStringsExistOnlyForFrAndEnAndDoNotCollideWithLocalOverrides() {
         val designFrFile = File("../../../design/generated/android/res/values/strings.xml")
-        val designBrFile = File("../../../design/generated/android/res/values-br/strings.xml")
-        assertTrue("Expected generated design values-br/strings.xml at ${designBrFile.canonicalPath}", designBrFile.isFile)
+        val designEnFile = File("../../../design/generated/android/res/values-en/strings.xml")
+        val designBrDir = File("../../../design/generated/android/res/values-br")
+
+        assertTrue("Expected generated design values/strings.xml at ${designFrFile.canonicalPath}", designFrFile.isFile)
+        assertTrue("Expected generated design values-en/strings.xml at ${designEnFile.canonicalPath}", designEnFile.isFile)
+        assertFalse("Generated design values-br directory must not exist", designBrDir.exists())
 
         val designFrStrings = parseStringResources(designFrFile)
-        val designBrStrings = parseStringResources(designBrFile)
-        val localBrStrings = parseStringResources(File("src/main/res/values-br/strings.xml"))
+        val designEnStrings = parseStringResources(designEnFile)
+        val localFrStrings = parseStringResources(File("src/main/res/values/strings.xml"))
 
         assertEquals(
-            "Generated design values-br/strings.xml must match design values/strings.xml keys",
+            "Generated design values-en/strings.xml must match design values/strings.xml keys",
             designFrStrings.keys,
-            designBrStrings.keys
+            designEnStrings.keys
         )
-        val collisions = designBrStrings.keys.intersect(localBrStrings.keys)
+        val collisions = designFrStrings.keys.intersect(localFrStrings.keys)
         assertTrue(
             "Duplicate string keys between design/generated and app/src/main/res: $collisions",
             collisions.isEmpty()
         )
-        assertEquals("Brezhoneg", designBrStrings["settings_language_br"])
+        assertFalse("settings_language_br must be removed", "settings_language_br" in designFrStrings)
     }
 
     @Test
-    fun localesConfigDeclaresFrenchBretonAndEnglish() {
+    fun localesConfigDeclaresOnlyFrenchAndEnglish() {
         val localesFile = File("src/main/res/xml/locales_config.xml")
         assertTrue(localesFile.isFile)
         val doc = DocumentBuilderFactory.newInstance().apply {
@@ -85,30 +80,30 @@ class LocalizationAndLanguageTest {
                 .ifBlank { el.getAttribute("android:name") }
             if (name.isNotBlank()) declared.add(name)
         }
-        assertEquals(setOf("fr", "br", "en"), declared)
+        assertEquals(setOf("fr", "en"), declared)
     }
 
     @Test
-    fun languageResolverHandlesFrenchBretonAndEnglishSelection() {
-        assertEquals(listOf("fr", "br", "en"), AppLanguageResolver.SUPPORTED_LANGUAGES)
+    fun languageResolverSupportsFrenchAndEnglishAndFallsBackLegacyBretonToFrench() {
+        assertEquals(listOf("fr", "en"), AppLanguageResolver.SUPPORTED_LANGUAGES)
 
-        assertEquals("br", AppLanguageResolver.normalizeLanguageTag("br"))
-        assertEquals("br", AppLanguageResolver.normalizeLanguageTag("br-FR"))
-        assertEquals("br", AppLanguageResolver.normalizeLanguageTag("BR"))
+        assertEquals("fr", AppLanguageResolver.normalizeLanguageTag("br"))
+        assertEquals("fr", AppLanguageResolver.normalizeLanguageTag("br-FR"))
+        assertEquals("fr", AppLanguageResolver.normalizeLanguageTag("BR"))
         assertEquals("en", AppLanguageResolver.normalizeLanguageTag("en-US"))
         assertEquals("fr", AppLanguageResolver.normalizeLanguageTag("fr-FR"))
         assertEquals("", AppLanguageResolver.normalizeLanguageTag(""))
         assertEquals("fr", AppLanguageResolver.normalizeLanguageTag("de"))
 
-        // Explicit user preference always wins over device locale (even when OS lacks Breton)
-        assertEquals("br", AppLanguageResolver.resolveSelectedLanguage(savedLanguage = "br", currentUiLanguage = "fr"))
-        assertEquals("br", AppLanguageResolver.resolveSelectedLanguage(savedLanguage = "br", currentUiLanguage = "en"))
+        // Legacy saved "br" preference falls back cleanly to French
+        assertEquals("fr", AppLanguageResolver.resolveSelectedLanguage(savedLanguage = "br", currentUiLanguage = "fr"))
+        assertEquals("fr", AppLanguageResolver.resolveSelectedLanguage(savedLanguage = "br", currentUiLanguage = "en"))
         assertEquals("en", AppLanguageResolver.resolveSelectedLanguage(savedLanguage = "en", currentUiLanguage = "br"))
         assertEquals("fr", AppLanguageResolver.resolveSelectedLanguage(savedLanguage = "fr", currentUiLanguage = "en"))
 
-        // Empty preference follows current UI locale with French fallback
-        assertEquals("br", AppLanguageResolver.resolveSelectedLanguage(savedLanguage = "", currentUiLanguage = "br"))
-        assertEquals("br", AppLanguageResolver.resolveSelectedLanguage(savedLanguage = "", currentUiLanguage = "br-FR"))
+        // Empty preference follows current UI locale with br* falling back to French
+        assertEquals("fr", AppLanguageResolver.resolveSelectedLanguage(savedLanguage = "", currentUiLanguage = "br"))
+        assertEquals("fr", AppLanguageResolver.resolveSelectedLanguage(savedLanguage = "", currentUiLanguage = "br-FR"))
         assertEquals("en", AppLanguageResolver.resolveSelectedLanguage(savedLanguage = "", currentUiLanguage = "en-GB"))
         assertEquals("fr", AppLanguageResolver.resolveSelectedLanguage(savedLanguage = "", currentUiLanguage = "es"))
     }

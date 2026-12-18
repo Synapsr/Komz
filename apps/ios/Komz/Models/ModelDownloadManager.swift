@@ -199,7 +199,7 @@ public final class ModelDownloadManager {
         fallbackCatalogURL: String = ModelCatalog.fallbackCatalogURLString,
         userDefaults: UserDefaults = .standard,
         telemetryClient: TelemetryClient? = nil,
-        appVersion: String = "0.1.0",
+        appVersion: String = "0.1.1",
         nowProvider: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     ) {
         self.buildCatalogURL = buildCatalogURL

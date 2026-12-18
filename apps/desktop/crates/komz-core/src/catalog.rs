@@ -33,8 +33,7 @@ pub const EMBEDDED_CATALOG_JSON: &str = r#"{
       "name": "Komz Mini v4 — Breton (Recommended)",
       "names": {
         "fr": "Komz Mini v4 — Breton (Recommandé)",
-        "en": "Komz Mini v4 — Breton (Recommended)",
-        "br": "Komz Mini v4 — Brezhoneg (Erbedet)"
+        "en": "Komz Mini v4 — Breton (Recommended)"
       },
       "language": "br",
       "tier": "mini",
@@ -78,8 +77,7 @@ pub const EMBEDDED_CATALOG_JSON: &str = r#"{
       "name": "Komz Pro v4 — Breton (Parakeet-TDT)",
       "names": {
         "fr": "Komz Pro v4 — Breton (Parakeet-TDT)",
-        "en": "Komz Pro v4 — Breton (Parakeet-TDT)",
-        "br": "Komz Pro v4 — Brezhoneg (Parakeet-TDT)"
+        "en": "Komz Pro v4 — Breton (Parakeet-TDT)"
       },
       "language": "br",
       "tier": "pro",
@@ -384,10 +382,6 @@ mod tests {
             mini.localized_name("en"),
             "Komz Mini v4 — Breton (Recommended)"
         );
-        assert_eq!(
-            mini.localized_name("br"),
-            "Komz Mini v4 — Brezhoneg (Erbedet)"
-        );
         assert!(mini.archive.is_none());
         let mini_files = mini.files.as_ref().unwrap();
         assert_eq!(mini_files.len(), 4);
@@ -415,10 +409,6 @@ mod tests {
         assert_eq!(
             pro.localized_name("en"),
             "Komz Pro v4 — Breton (Parakeet-TDT)"
-        );
-        assert_eq!(
-            pro.localized_name("br"),
-            "Komz Pro v4 — Brezhoneg (Parakeet-TDT)"
         );
         let pro_files = pro.files.as_ref().unwrap();
         assert_eq!(pro_files.len(), 4);

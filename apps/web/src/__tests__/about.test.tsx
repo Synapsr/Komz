@@ -52,8 +52,8 @@ describe('AboutSection', () => {
   });
 });
 
-describe('AboutPage (/fr/about/, /br/about/, /en/about/)', () => {
-  it('resolves canonical about routes and aliases (/about, /qui-sommes-nous, /a-propos, /diwar-benn)', () => {
+describe('AboutPage (/fr/about/, /en/about/)', () => {
+  it('resolves canonical about routes and redirects legacy /br/about and /br/diwar-benn to /fr/about/', () => {
     expect(resolveRoute('/fr/about/')).toEqual({
       route: 'about',
       locale: 'fr',
@@ -62,8 +62,8 @@ describe('AboutPage (/fr/about/, /br/about/, /en/about/)', () => {
     });
     expect(resolveRoute('/br/about/')).toEqual({
       route: 'about',
-      locale: 'br',
-      canonicalPath: '/br/about/',
+      locale: 'fr',
+      canonicalPath: '/fr/about/',
       isRoot: false,
     });
     expect(resolveRoute('/en/about/')).toEqual({
@@ -98,8 +98,8 @@ describe('AboutPage (/fr/about/, /br/about/, /en/about/)', () => {
     });
     expect(resolveRoute('/br/diwar-benn/')).toEqual({
       route: 'about',
-      locale: 'br',
-      canonicalPath: '/br/about/',
+      locale: 'fr',
+      canonicalPath: '/fr/about/',
       isRoot: false,
     });
   });
@@ -143,17 +143,11 @@ describe('AboutPage (/fr/about/, /br/about/, /en/about/)', () => {
     expect(container.querySelector('footer [data-footer-full-cta]')).toBeNull();
   });
 
-  it('switches AboutPage cleanly between FR, BR, and EN', async () => {
+  it('switches AboutPage cleanly between FR and EN (no BR link)', async () => {
     window.history.replaceState(null, '', '/fr/about/');
-    const { container, getAllByRole } = render(<App />);
+    const { container, getAllByRole, queryByRole } = render(<App />);
 
-    fireEvent.click(getAllByRole('link', { name: 'BR' })[0]);
-    await waitFor(() => {
-      expect(window.location.pathname).toBe('/br/about/');
-      expect(document.title).toBe(t('br', 'aboutPage.meta.title'));
-    });
-    expect(container.textContent).toContain('Tud tomm ouzh an deknologiezh, stag ouzh o yezh.');
-    expect(container.textContent).toContain('Diwan');
+    expect(queryByRole('link', { name: 'BR' })).toBeNull();
 
     fireEvent.click(getAllByRole('link', { name: 'EN' })[0]);
     await waitFor(() => {

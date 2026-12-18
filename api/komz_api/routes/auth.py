@@ -39,12 +39,26 @@ from komz_api.errors import APIError
 router = APIRouter(prefix="/v1", tags=["Auth & Account"])
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-LocaleKind = Literal["fr", "br", "en"]
+LocaleKind = Literal["fr", "en"]
+
+
+def _coerce_legacy_locale(value: Any) -> Any:
+    if isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered == "br" or lowered.startswith("br-") or lowered.startswith("br_"):
+            return "fr"
+        return lowered
+    return value
 
 
 class AuthRequestBody(BaseModel):
     email: str = Field(..., min_length=5, max_length=254)
     locale: LocaleKind = "fr"
+
+    @field_validator("locale", mode="before")
+    @classmethod
+    def _normalize_locale(cls, value: Any) -> Any:
+        return _coerce_legacy_locale(value)
 
     @field_validator("email")
     @classmethod
@@ -79,6 +93,13 @@ class UpdateMeBody(BaseModel):
     usage_type: UsageType | None = None
     locale: LocaleKind | None = None
     complete_onboarding: bool = False
+
+    @field_validator("locale", mode="before")
+    @classmethod
+    def _normalize_locale(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        return _coerce_legacy_locale(value)
 
 
 class CreatePersonalKeyBody(BaseModel):

@@ -165,7 +165,7 @@ describe('Komz Cloud API client', () => {
           JSON.stringify({
             session_token: 'kmz_sess_abc123',
             expires_at: '2027-01-05T00:00:00Z',
-            user: { id: 'usr_1', email: 'ana@bzh.org', name: null, organization: null, usage_type: null, locale: 'br', onboarding_completed_at: null, created_at: '2026-12-06T00:00:00Z', last_login_at: '2026-12-06T00:00:00Z' },
+            user: { id: 'usr_1', email: 'ana@bzh.org', name: null, organization: null, usage_type: null, locale: 'fr', onboarding_completed_at: null, created_at: '2026-12-06T00:00:00Z', last_login_at: '2026-12-06T00:00:00Z' },
             keys: [],
             needs_onboarding: true,
           }),
@@ -175,7 +175,7 @@ describe('Komz Cloud API client', () => {
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            user: { id: 'usr_1', email: 'ana@bzh.org', name: 'Ana', organization: null, usage_type: 'open_source', locale: 'br', onboarding_completed_at: null, created_at: '2026-12-06T00:00:00Z', last_login_at: '2026-12-06T00:00:00Z' },
+            user: { id: 'usr_1', email: 'ana@bzh.org', name: 'Ana', organization: null, usage_type: 'open_source', locale: 'fr', onboarding_completed_at: null, created_at: '2026-12-06T00:00:00Z', last_login_at: '2026-12-06T00:00:00Z' },
             keys: [],
             pending_access_requests: [],
             self_serve_enabled: true,
@@ -186,7 +186,7 @@ describe('Komz Cloud API client', () => {
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            user: { id: 'usr_1', email: 'ana@bzh.org', name: 'Ana', organization: 'Skol', usage_type: 'open_source', locale: 'br', onboarding_completed_at: '2026-12-06T00:01:00Z', created_at: '2026-12-06T00:00:00Z', last_login_at: '2026-12-06T00:00:00Z' },
+            user: { id: 'usr_1', email: 'ana@bzh.org', name: 'Ana', organization: 'Skol', usage_type: 'open_source', locale: 'fr', onboarding_completed_at: '2026-12-06T00:01:00Z', created_at: '2026-12-06T00:00:00Z', last_login_at: '2026-12-06T00:00:00Z' },
             needs_onboarding: false,
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } }
@@ -228,7 +228,7 @@ describe('Komz Cloud API client', () => {
       );
     vi.stubGlobal('fetch', fetchMock);
 
-    const reqRes = await requestLoginCode('ana@bzh.org', 'br', 'https://api.komz.bzh');
+    const reqRes = await requestLoginCode('ana@bzh.org', 'fr', 'https://api.komz.bzh');
     expect(reqRes.ok).toBe(true);
 
     const verRes = await verifyLoginCode({ email: 'ana@bzh.org', code: '123456' }, 'https://api.komz.bzh');

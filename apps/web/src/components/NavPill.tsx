@@ -7,7 +7,6 @@ import { KomzMark } from './KomzLogo';
 
 const LOCALE_TITLES: Record<Locale, string> = {
   fr: 'Français',
-  br: 'Brezhoneg',
   en: 'English',
 };
 

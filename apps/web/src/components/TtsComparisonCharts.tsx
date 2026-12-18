@@ -46,9 +46,7 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
       name:
         locale === 'en'
           ? 'Komz-TTS Max v1 (3–8 s voice cloning)'
-          : locale === 'br'
-            ? 'Komz-TTS Max v1 (klonañ 3–8 s)'
-            : 'Komz-TTS Max v1 (clonage 3–8 s)',
+          : 'Komz-TTS Max v1 (clonage 3–8 s)',
       isOurs: true,
       value: maxIcl,
       widthPct: maxIcl,
@@ -57,9 +55,7 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
       detail:
         locale === 'en'
           ? 'Studio 24 kHz · 6 DPO emotions · 5 dialects · Apache-2.0'
-          : locale === 'br'
-            ? 'Studio 24 kHz · 6 fromm DPO · 5 rannyezh · Apache-2.0'
-            : 'Studio 24 kHz · 6 émotions DPO · 5 dialectes · Apache-2.0',
+          : 'Studio 24 kHz · 6 émotions DPO · 5 dialectes · Apache-2.0',
       huggingfaceUrl: TTS_MAX_V1.huggingface_url,
     },
     {
@@ -67,9 +63,7 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
       name:
         locale === 'en'
           ? 'Komz-TTS Max v1 (x-vector direct voice)'
-          : locale === 'br'
-            ? 'Komz-TTS Max v1 (mouezh eeun x-vector)'
-            : 'Komz-TTS Max v1 (voix directe x-vector)',
+          : 'Komz-TTS Max v1 (voix directe x-vector)',
       isOurs: true,
       value: maxXvec,
       widthPct: maxXvec,
@@ -78,9 +72,7 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
       detail:
         locale === 'en'
           ? 'Studio 24 kHz · 9.66% WER / 3.16% CER · 100% Pace Sane'
-          : locale === 'br'
-            ? 'Studio 24 kHz · 9,66 % WER / 3,16 % CER · 100 % Pace Sane'
-            : 'Studio 24 kHz · 9,66 % WER / 3,16 % CER · 100 % Pace Sane',
+          : 'Studio 24 kHz · 9,66 % WER / 3,16 % CER · 100 % Pace Sane',
       huggingfaceUrl: TTS_MAX_V1.huggingface_url,
     },
     {
@@ -97,9 +89,7 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
       detail:
         locale === 'en'
           ? '418 MB · 4.41× real-time on 4 CPU cores · beats 24L teacher · CC-BY-4.0'
-          : locale === 'br'
-            ? '418 Mo · 4,41× amzer wirion CPU 4 c’halon · trec’h war teacher 24L · CC-BY-4.0'
-            : '418 Mo · 4,41× temps réel 4 cœurs CPU · bat le teacher 24L · CC-BY-4.0',
+          : '418 Mo · 4,41× temps réel 4 cœurs CPU · bat le teacher 24L · CC-BY-4.0',
       huggingfaceUrl: TTS_MINI_V02.huggingface_url,
     },
     {
@@ -107,9 +97,7 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
       name:
         locale === 'en'
           ? 'Base model without Breton training'
-          : locale === 'br'
-            ? 'Patrom diazez hep brezhoneg'
-            : 'Modèle de base sans entraînement breton',
+          : 'Modèle de base sans entraînement breton',
       isOurs: false,
       value: baselineComposite,
       widthPct: baselineComposite,
@@ -126,9 +114,7 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
       name:
         locale === 'en'
           ? 'Komz-TTS Mini v0.2 (4-core CPU, 418 MB)'
-          : locale === 'br'
-            ? 'Komz-TTS Mini v0.2 (CPU 4 c’halon, 418 Mo)'
-            : 'Komz-TTS Mini v0.2 (CPU 4 cœurs, 418 Mo)',
+          : 'Komz-TTS Mini v0.2 (CPU 4 cœurs, 418 Mo)',
       isOurs: true,
       value: miniCpuRt,
       widthPct: 100,
@@ -136,15 +122,11 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
       badge:
         locale === 'en'
           ? '4.41× faster than real-time (RTF 0.227)'
-          : locale === 'br'
-            ? '4,41× buanoc’h eget an amzer wirion (RTF 0,227)'
-            : '4,41× plus rapide que le temps réel (RTF 0,227)',
+          : '4,41× plus rapide que le temps réel (RTF 0,227)',
       detail:
         locale === 'en'
           ? 'Generates 10 s of 24 kHz Breton audio in 2.3 s without GPU.'
-          : locale === 'br'
-            ? 'Krouiñ a ra 10 s a glevet 24 kHz e 2,3 s hep GPU.'
-            : 'Génère 10 s de voix bretonne 24 kHz en 2,3 s sans carte graphique.',
+          : 'Génère 10 s de voix bretonne 24 kHz en 2,3 s sans carte graphique.',
       huggingfaceUrl: TTS_MINI_V02.huggingface_url,
     },
     {
@@ -157,9 +139,7 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
       detail:
         locale === 'en'
           ? 'Minimum pace required to stream voice live without pauses.'
-          : locale === 'br'
-            ? 'Tizh bihanañ ret evit skignañ ar vouezh war-eeun hep paouez.'
-            : 'Rythme minimal pour lire une voix en direct sans coupure.',
+          : 'Rythme minimal pour lire une voix en direct sans coupure.',
     },
   ];
 
@@ -305,9 +285,7 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
             <p className="mt-1.5 text-[12px] text-[var(--text-secondary)]">
               {locale === 'en'
                 ? 'GPU throughput · 418 MB · 24 kHz Mimi codec.'
-                : locale === 'br'
-                  ? 'Tizh GPU · 418 Mo · kodek Mimi 24 kHz.'
-                  : 'Débit GPU · 418 Mo · codec Mimi 24 kHz.'}
+                : 'Débit GPU · 418 Mo · codec Mimi 24 kHz.'}
             </p>
           </div>
           <div className="rounded-[18px] bg-[var(--surface-variant)] p-4">
@@ -315,14 +293,12 @@ export function TtsComparisonCharts({ locale }: TtsComparisonChartsProps) {
               Komz-TTS Max v1 · Studio (v1.1.0)
             </p>
             <p className="komz-stat-sunset mt-1 text-[24px] leading-none font-semibold tabular-nums">
-              6 {locale === 'en' ? 'emotions' : locale === 'br' ? 'fromm' : 'émotions'}
+              6 {locale === 'en' ? 'emotions' : 'émotions'}
             </p>
             <p className="mt-1.5 text-[12px] text-[var(--text-secondary)]">
               {locale === 'en'
                 ? 'Codec-0 Prosody DPO · 3–8 s FR→BR cloning · 5 KLTG dialects · Apache-2.0.'
-                : locale === 'br'
-                  ? 'Codec-0 Prosody DPO · klonañ 3–8 s FR→BR · 5 rannyezh KLTG · Apache-2.0.'
-                  : 'Codec-0 Prosody DPO · clonage 3–8 s FR→BR · 5 dialectes KLTG · Apache-2.0.'}
+                : 'Codec-0 Prosody DPO · clonage 3–8 s FR→BR · 5 dialectes KLTG · Apache-2.0.'}
             </p>
           </div>
         </div>

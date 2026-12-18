@@ -820,8 +820,8 @@ pub fn update_settings(
 ) -> Result<AppSettings, String> {
     let mut settings = state.store.load_settings().map_err(|e| e.to_string())?;
     if let Some(lang) = patch.ui_language {
-        if matches!(lang.as_str(), "fr" | "br" | "en") {
-            settings.ui_language = lang;
+        if let Some(normalized) = komz_core::storage::parse_ui_language_patch(&lang) {
+            settings.ui_language = normalized.to_string();
             settings.ui_language_explicit = true;
         }
     }
@@ -897,10 +897,23 @@ mod tests {
         assert_eq!(reset.input_device, Some(None));
 
         let chosen: SettingsPatch = serde_json::from_str(
-            r#"{"uiLanguage":"br","inputDevice":"USB Mic","feedbackConsentAccepted":true,"telemetryEnabled":false}"#,
+            r#"{"uiLanguage":"en","inputDevice":"USB Mic","feedbackConsentAccepted":true,"telemetryEnabled":false}"#,
         )
         .unwrap();
-        assert_eq!(chosen.ui_language.as_deref(), Some("br"));
+        assert_eq!(chosen.ui_language.as_deref(), Some("en"));
+        assert_eq!(
+            komz_core::storage::parse_ui_language_patch("fr"),
+            Some("fr")
+        );
+        assert_eq!(
+            komz_core::storage::parse_ui_language_patch("en"),
+            Some("en")
+        );
+        assert_eq!(
+            komz_core::storage::parse_ui_language_patch("br"),
+            Some("fr")
+        );
+        assert_eq!(komz_core::storage::parse_ui_language_patch("de"), None);
         assert_eq!(chosen.input_device, Some(Some("USB Mic".to_string())));
         assert_eq!(chosen.feedback_consent_accepted, Some(true));
         assert_eq!(chosen.telemetry_enabled, Some(false));

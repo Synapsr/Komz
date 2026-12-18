@@ -10,7 +10,7 @@ import {
   updateAuthMe,
 } from '@/lib/api';
 import { STORAGE_KEYS } from '@/lib/config';
-import { isLocale, translate, type TranslationKey } from '@/lib/i18n';
+import { normalizeLocale, translate, type TranslationKey } from '@/lib/i18n';
 import type {
   AccessRequestRecord,
   AuthMeResponse,
@@ -153,8 +153,12 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
     let storedSelectedKey: string | null = null;
     try {
       const storedLocale = window.localStorage.getItem(STORAGE_KEYS.locale);
-      if (isLocale(storedLocale)) {
-        setLocaleState(storedLocale);
+      const normalizedStoredLocale = normalizeLocale(storedLocale);
+      if (normalizedStoredLocale) {
+        setLocaleState(normalizedStoredLocale);
+        if (storedLocale !== normalizedStoredLocale) {
+          window.localStorage.setItem(STORAGE_KEYS.locale, normalizedStoredLocale);
+        }
       }
 
       const storedTheme = window.localStorage.getItem(STORAGE_KEYS.theme);
@@ -295,8 +299,9 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
       setNeedsOnboarding(res.needs_onboarding);
       syncSelectedKey(res.keys, selectedKeyIdState);
       setAuthStatus('authenticated');
-      if (isLocale(res.user.locale)) {
-        setLocaleState(res.user.locale);
+      const normalizedUserLocale = normalizeLocale(res.user.locale);
+      if (normalizedUserLocale) {
+        setLocaleState(normalizedUserLocale);
       }
       try {
         window.localStorage.setItem(STORAGE_KEYS.sessionToken, token);
@@ -316,8 +321,9 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
       const res = await updateAuthMe(sessionToken, body);
       setUser(res.user);
       setNeedsOnboarding(res.needs_onboarding);
-      if (isLocale(res.user.locale)) {
-        setLocaleState(res.user.locale);
+      const normalizedUserLocale = normalizeLocale(res.user.locale);
+      if (normalizedUserLocale) {
+        setLocaleState(normalizedUserLocale);
       }
       return res;
     },

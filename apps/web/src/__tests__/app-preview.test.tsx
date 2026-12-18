@@ -180,9 +180,8 @@ describe('AppPreview', () => {
   it('shows an airplane-mode status bar on both phones and the on-device badge in every locale', () => {
     mockMedia({ mobile: false, reducedMotion: false });
 
-    const cases: Array<{ locale: 'fr' | 'br' | 'en'; appTab: string }> = [
+    const cases: Array<{ locale: 'fr' | 'en'; appTab: string }> = [
       { locale: 'fr', appTab: 'Application' },
-      { locale: 'br', appTab: 'Arload' },
       { locale: 'en', appTab: 'App' },
     ];
 
@@ -262,13 +261,13 @@ describe('AppPreview', () => {
     vi.useFakeTimers();
     mockMedia({ mobile: false, reducedMotion: false });
 
-    const { container, getByTestId, queryByTestId } = render(<AppPreview locale="br" />);
+    const { container, getByTestId, queryByTestId } = render(<AppPreview locale="fr" />);
 
     const kbPreview = getByTestId('keyboard-preview');
     expect(kbPreview.getAttribute('data-keyboard-phase')).toBe('tap-mic');
     expect(getByTestId('keyboard-mic-tap-halo')).toBeTruthy();
     expect(queryByTestId('keyboard-sent-bubble')).toBeNull();
-    expect(container.textContent).toContain('Da bet eur e tegouezhez ?');
+    expect(container.textContent).toContain('T’arrives vers quelle heure ?');
 
     // Step 2: listening (Dynamic Island activates)
     act(() => {
@@ -296,10 +295,10 @@ describe('AppPreview', () => {
 
     expect(kbPreview.getAttribute('data-keyboard-phase')).toBe('sent');
     expect(getByTestId('keyboard-sent-bubble').textContent).toBe(
-      translations.br['preview.keyboardDictation']
+      translations.fr['preview.keyboardDictation']
     );
     expect(getByTestId('keyboard-sent-caption').textContent).toContain(
-      translations.br['preview.keyboardSentCaption']
+      translations.fr['preview.keyboardSentCaption']
     );
   });
 

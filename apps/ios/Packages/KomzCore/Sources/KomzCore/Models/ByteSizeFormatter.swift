@@ -60,7 +60,7 @@ public enum ByteSizeFormatter {
 
     private static func unitSymbols(for locale: Locale) -> [String] {
         let code = locale.language.languageCode?.identifier.lowercased()
-        if code == "fr" || code == "br" {
+        if code == "fr" {
             return frenchUnits
         }
         return englishUnits

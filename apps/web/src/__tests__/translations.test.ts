@@ -13,66 +13,61 @@ afterEach(() => {
 });
 
 describe('translations', () => {
-  it('supports FR, BR, and EN locales', () => {
-    expect(SUPPORTED_LOCALES).toEqual(['fr', 'br', 'en']);
+  it('supports FR and EN locales only (no BR UI locale)', () => {
+    expect(SUPPORTED_LOCALES).toEqual(['fr', 'en']);
   });
 
-  it('has identical key sets across FR, BR, and EN with non-empty values', () => {
+  it('has identical key sets across FR and EN with non-empty values', () => {
     const frKeys = Object.keys(translations.fr).sort();
-    const brKeys = Object.keys(translations.br).sort();
     const enKeys = Object.keys(translations.en).sort();
 
-    expect(brKeys).toEqual(frKeys);
     expect(enKeys).toEqual(frKeys);
 
     for (const key of frKeys as TranslationKey[]) {
       expect(translations.fr[key].trim().length, `fr.${key}`).toBeGreaterThan(0);
-      expect(translations.br[key].trim().length, `br.${key}`).toBeGreaterThan(0);
       expect(translations.en[key].trim().length, `en.${key}`).toBeGreaterThan(0);
     }
   });
 
-  it('preserves interpolation placeholders across FR, BR, and EN', () => {
+  it('preserves interpolation placeholders across FR and EN', () => {
     const placeholderRegex = /\{[a-zA-Z0-9_]+\}/g;
     for (const key of Object.keys(translations.fr) as TranslationKey[]) {
       const frPlaceholders = (translations.fr[key].match(placeholderRegex) ?? []).sort();
-      const brPlaceholders = (translations.br[key].match(placeholderRegex) ?? []).sort();
       const enPlaceholders = (translations.en[key].match(placeholderRegex) ?? []).sort();
-      expect(brPlaceholders, `BR placeholder mismatch on ${key}`).toEqual(frPlaceholders);
       expect(enPlaceholders, `EN placeholder mismatch on ${key}`).toEqual(frPlaceholders);
     }
   });
 
-  it('interpolates parameters cleanly in FR, BR, and EN', () => {
+  it('interpolates parameters cleanly in FR and EN', () => {
     expect(t('fr', 'hero.ctaDownloadPlatform', { platform: 'macOS' })).toBe(
       'Télécharger pour macOS'
-    );
-    expect(t('br', 'hero.ctaDownloadPlatform', { platform: 'macOS' })).toBe(
-      'Pellgargañ evit macOS'
     );
     expect(t('en', 'hero.ctaDownloadPlatform', { platform: 'Linux' })).toBe(
       'Download for Linux'
     );
   });
 
-  it('detects browser locale (br* -> br, fr* -> fr, else en) and respects ?lang and localStorage', () => {
-    expect(detectBrowserLocale({ language: 'br' })).toBe('br');
-    expect(detectBrowserLocale({ language: 'br-FR', languages: ['br-FR', 'fr-FR'] })).toBe('br');
+  it('detects browser locale (br*/fr* -> fr, else en) and normalizes legacy br in ?lang and localStorage', () => {
+    expect(detectBrowserLocale({ language: 'br' })).toBe('fr');
+    expect(detectBrowserLocale({ language: 'br-FR', languages: ['br-FR', 'en-US'] })).toBe('fr');
     expect(detectBrowserLocale({ language: 'fr-FR', languages: ['fr-FR', 'en-US'] })).toBe('fr');
     expect(detectBrowserLocale({ language: 'en-US', languages: ['en-US'] })).toBe('en');
     expect(detectBrowserLocale({ language: 'de-DE', languages: ['de-DE'] })).toBe('en');
     expect(detectBrowserLocale(null)).toBe('en');
 
-    expect(getLocaleFromSearch('?lang=br')).toBe('br');
+    expect(getLocaleFromSearch('?lang=br')).toBe('fr');
     expect(getLocaleFromSearch('?lang=FR')).toBe('fr');
     expect(getLocaleFromSearch('?lang=en')).toBe('en');
     expect(getLocaleFromSearch('?lang=es')).toBeNull();
 
-    window.localStorage.setItem('komz-web-locale', 'fr');
+    window.localStorage.setItem('komz-web-locale', 'br');
     expect(getInitialLocale()).toBe('fr');
 
+    window.localStorage.setItem('komz-web-locale', 'en');
+    expect(getInitialLocale()).toBe('en');
+
     window.history.replaceState(null, '', '/?lang=br');
-    expect(getInitialLocale()).toBe('br');
+    expect(getInitialLocale()).toBe('fr');
   });
 
   it('keeps public-facing sections free of developer jargon in FR, BR, and EN', () => {

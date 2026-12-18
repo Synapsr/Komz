@@ -4,7 +4,6 @@ import SwiftUI
 
 public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     case fr
-    case br
     case en
 
     public var id: String { rawValue }
@@ -12,7 +11,6 @@ public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     public var locale: Locale {
         switch self {
         case .fr: return Locale(identifier: "fr_FR")
-        case .br: return Locale(identifier: "br_FR")
         case .en: return Locale(identifier: "en_US")
         }
     }
@@ -20,31 +18,43 @@ public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     public var displayName: String {
         switch self {
         case .fr: return "Français"
-        case .br: return "Brezhoneg"
         case .en: return "English"
         }
     }
 
+    public static func resolveSystemDefault(preferredLanguages: [String] = Locale.preferredLanguages) -> AppLanguage {
+        let preferred = preferredLanguages.first?.lowercased() ?? "fr"
+        if preferred.hasPrefix("fr") || preferred.hasPrefix("br") { return .fr }
+        return .en
+    }
+
     public static var systemDefault: AppLanguage {
-        let preferred = Locale.preferredLanguages.first?.lowercased() ?? "fr"
-        if preferred.hasPrefix("br") { return .br }
-        if preferred.hasPrefix("en") { return .en }
-        return .fr
+        resolveSystemDefault(preferredLanguages: Locale.preferredLanguages)
+    }
+
+    public static func resolve(
+        savedRawValue: String?,
+        preferredLanguages: [String] = Locale.preferredLanguages
+    ) -> AppLanguage {
+        let normalized = savedRawValue?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+        if !normalized.isEmpty {
+            if normalized.hasPrefix("br") { return .fr }
+            if let lang = AppLanguage(rawValue: normalized) {
+                return lang
+            }
+        }
+        return resolveSystemDefault(preferredLanguages: preferredLanguages)
     }
 }
 
 /// Helper for looking up strings from `design/generated/ios/Localizable.xcstrings`
 /// and the `KomzOverrides.strings` table for iOS-specific / updated copy,
-/// supporting runtime in-app language switching across FR, BR, and EN.
+/// supporting runtime in-app language switching across FR and EN.
 public enum KomzStrings {
     private static let languageKey = "komz.appLanguage"
 
     public static var activeLanguage: AppLanguage {
-        if let raw = UserDefaults.standard.string(forKey: languageKey),
-           let lang = AppLanguage(rawValue: raw) {
-            return lang
-        }
-        return AppLanguage.systemDefault
+        AppLanguage.resolve(savedRawValue: UserDefaults.standard.string(forKey: languageKey))
     }
 
     public static var activeLocale: Locale {
@@ -104,7 +114,7 @@ public enum KomzStrings {
 public enum KomzFormatters {
     private static func usesOctetUnits(_ locale: Locale) -> Bool {
         let code = locale.language.languageCode?.identifier.lowercased()
-        return code == "fr" || code == "br"
+        return code == "fr"
     }
 
     public static func duration(seconds: TimeInterval) -> String {
@@ -157,14 +167,12 @@ public enum KomzFormatters {
         let code = locale.language.languageCode?.identifier.lowercased()
         if calendar.isDateInToday(date) {
             switch code {
-            case "br": return "Hiziv"
             case "en": return "Today"
             default: return "Aujourd’hui"
             }
         }
         if calendar.isDateInYesterday(date) {
             switch code {
-            case "br": return "Dec’h"
             case "en": return "Yesterday"
             default: return "Hier"
             }

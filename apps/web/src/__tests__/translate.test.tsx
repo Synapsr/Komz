@@ -273,11 +273,11 @@ describe('PublicTranslator and /translate route', () => {
     });
   });
 
-  it('renders dedicated /translate route across FR, BR, and EN with localized title and 3 Troer model cards', async () => {
+  it('renders dedicated /translate route across FR and EN with localized title and 3 Troer model cards', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
     window.history.replaceState(null, '', '/traduire');
 
-    const { container, getAllByRole } = render(<App />);
+    const { container, getAllByRole, queryByRole } = render(<App />);
 
     await waitFor(() => {
       expect(window.location.pathname).toBe('/fr/translate/');
@@ -291,14 +291,7 @@ describe('PublicTranslator and /translate route', () => {
     expect(
       container.querySelector('header a[href="/fr/translate/"]')?.getAttribute('aria-current')
     ).toBe('page');
-
-    // Switch to BR
-    fireEvent.click(getAllByRole('link', { name: 'BR' })[0]);
-    await waitFor(() => {
-      expect(window.location.pathname).toBe('/br/translate/');
-      expect(document.title).toBe(t('br', 'translate.meta.title'));
-      expect(container.textContent).toContain('Esaeit Troer war-eeun');
-    });
+    expect(queryByRole('link', { name: 'BR' })).toBeNull();
 
     // Switch to EN
     fireEvent.click(getAllByRole('link', { name: 'EN' })[0]);

@@ -19,7 +19,6 @@ import javax.xml.parsers.DocumentBuilderFactory
 class KeyboardStatusAndSetupTest {
 
     private val placeholderRegex = Regex("""%\d+\$[sd]""")
-    private val unescapedAsciiApostropheRegex = Regex("""(?<!\\)'""")
 
     @Test
     fun checklistProgressionAndNextStepFollowUserOrder() {
@@ -211,13 +210,11 @@ class KeyboardStatusAndSetupTest {
     }
 
     @Test
-    fun keyboardAndSetupResourcesAreCompleteAndConsistentAcrossFrBrEn() {
+    fun keyboardAndSetupResourcesAreCompleteAndConsistentAcrossFrEn() {
         val frFile = File("src/main/res/values/strings.xml")
-        val brFile = File("src/main/res/values-br/strings.xml")
         val enFile = File("src/main/res/values-en/strings.xml")
 
         val frStrings = parseStrings(frFile)
-        val brStrings = parseStrings(brFile)
         val enStrings = parseStrings(enFile)
 
         val requiredKeyboardKeys = listOf(
@@ -255,33 +252,20 @@ class KeyboardStatusAndSetupTest {
 
         for (key in requiredKeyboardKeys) {
             val fr = frStrings[key]
-            val br = brStrings[key]
             val en = enStrings[key]
             assertTrue("Missing FR string '$key'", !fr.isNullOrBlank())
-            assertTrue("Missing BR string '$key'", !br.isNullOrBlank())
             assertTrue("Missing EN string '$key'", !en.isNullOrBlank())
-            assertFalse(
-                "Unescaped ASCII apostrophe in BR string '$key': $br",
-                unescapedAsciiApostropheRegex.containsMatchIn(br!!)
-            )
-            assertEquals(
-                "Placeholder mismatch in BR for '$key'",
-                extractPlaceholders(fr!!),
-                extractPlaceholders(br)
-            )
             assertEquals(
                 "Placeholder mismatch in EN for '$key'",
-                extractPlaceholders(fr),
+                extractPlaceholders(fr!!),
                 extractPlaceholders(en!!)
             )
         }
 
-        // Verify plurals consistency across FR, BR, EN
+        // Verify plurals consistency across FR and EN
         val frPlurals = parsePlurals(frFile)
-        val brPlurals = parsePlurals(brFile)
         val enPlurals = parsePlurals(enFile)
         assertTrue("settings_keyboard_status_to_enable" in frPlurals)
-        assertEquals(frPlurals.keys, brPlurals.keys)
         assertEquals(frPlurals.keys, enPlurals.keys)
     }
 

@@ -59,9 +59,11 @@ def hash_api_key(raw_key: str) -> str:
     return hash_secret(raw_key)
 
 
-def hash_ip(ip_address: str) -> str:
-    """Hash a client IP address with SHA-256 for privacy-preserving rate limits."""
-    return hashlib.sha256(ip_address.strip().encode("utf-8")).hexdigest()[:32]
+def hash_ip(ip_address: str, *, salt: str = "") -> str:
+    """Hash a client IP address with SHA-256 (optional salt) for privacy-preserving rate limits."""
+    normalized = ip_address.strip()
+    payload = f"{salt}:{normalized}" if salt else normalized
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:32]
 
 
 def extract_client_ip(request: Request, *, trust_proxy_headers: bool = True) -> str:
@@ -269,4 +271,45 @@ def require_admin(request: Request) -> None:
             "Invalid admin token.",
             error_type="authentication_error",
             code="invalid_admin_token",
+        )
+
+
+def require_study_admin(request: Request) -> None:
+    """Validate researcher/admin access for /v1/admin/study/* endpoints.
+
+    Accepts Authorization: Bearer <token> or X-Study-Token: <token>, matching either
+    KOMZ_STUDY_ADMIN_TOKEN or KOMZ_API_ADMIN_TOKEN / KOMZ_ADMIN_TOKEN.
+    """
+    settings = request.app.state.settings
+    valid_tokens = [tok for tok in (settings.study_admin_token, settings.admin_token) if tok]
+    if not valid_tokens:
+        raise APIError(
+            503,
+            (
+                "Study admin API is disabled because neither KOMZ_STUDY_ADMIN_TOKEN "
+                "nor KOMZ_API_ADMIN_TOKEN is configured."
+            ),
+            error_type="server_error",
+            code="study_admin_not_configured",
+        )
+
+    provided = _extract_bearer_token(request) or request.headers.get("x-study-token")
+    if not provided or not provided.strip():
+        raise APIError(
+            401,
+            (
+                "Missing study admin credentials. Provide 'Authorization: Bearer <token>' "
+                "or 'X-Study-Token'."
+            ),
+            error_type="authentication_error",
+            code="missing_study_admin_token",
+        )
+
+    candidate = provided.strip().encode("utf-8")
+    if not any(hmac.compare_digest(candidate, tok.encode("utf-8")) for tok in valid_tokens):
+        raise APIError(
+            403,
+            "Invalid study admin token.",
+            error_type="authentication_error",
+            code="invalid_study_admin_token",
         )

@@ -53,7 +53,6 @@ jobs:
       - name: Verify static JSON, SEO/GEO, and SSG assets in dist
         run: |
           test -f dist/catalog.json
-          test -f dist/models-catalog.json
           test -f dist/serve.json
           test -f dist/robots.txt
           test -f dist/sitemap.xml
@@ -62,9 +61,15 @@ jobs:
           test -f dist/og-image.png
           test -f dist/index.html
           test -f dist/fr/index.html
-          test ! -e dist/br
           test -f dist/en/index.html
-          test -f dist/models/index.html
-          test -f dist/modeles/index.html
-          test -f dist/fr/models/index.html
-          test -f dist/en/models/index.html
+          test -f dist/etude/index.html
+          test -f dist/fr/etude/index.html
+          test -f dist/en/study/index.html
+          test -f dist/etude/admin/index.html
+          test -f dist/fr/etude/admin/index.html
+          test -f dist/en/study/admin/index.html
+          test ! -e dist/br
+          test ! -e dist/models
+          test ! -e dist/cloud
+          test ! -e dist/about
+          test ! -e dist/translate

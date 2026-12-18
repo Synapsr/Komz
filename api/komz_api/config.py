@@ -93,6 +93,7 @@ class Settings:
 
     cors_origins: list[str] = field(default_factory=lambda: list(DEFAULT_CORS_ORIGINS))
     admin_token: str = ""
+    study_admin_token: str = ""
     trust_proxy_headers: bool = True
 
     inference_backend: Literal["auto", "real", "mock"] = "auto"
@@ -100,6 +101,16 @@ class Settings:
     whisper_device: Literal["auto", "cuda", "cpu"] = "auto"
     whisper_compute_type: Literal["auto", "float16", "int8_float16", "int8"] = "auto"
     sherpa_threads: int = 4
+
+    # Public Speech-to-Text test endpoint (komz.bzh)
+    public_transcribe_rate_limit_per_min: int = 6
+    public_transcribe_rate_limit_per_day: int = 40
+    public_transcribe_max_file_size_mb: int = 15
+    public_transcribe_max_duration_seconds: int = 120
+
+    # CNRS qualitative study settings
+    study_response_rate_limit_per_hour: int = 5
+    study_ip_salt: str = "komz-cnrs-study-v1"
 
     # Troer Mini v2 CPU translation settings
     troer_dtype: Literal["bfloat16", "float32"] = "bfloat16"
@@ -217,13 +228,39 @@ class Settings:
                 )
             ),
             cors_origins=_parse_csv(cors_raw, DEFAULT_CORS_ORIGINS),
-            admin_token=_env_str("KOMZ_API_ADMIN_TOKEN", ""),
+            admin_token=_env_str(
+                "KOMZ_API_ADMIN_TOKEN",
+                "",
+                fallback_name="KOMZ_ADMIN_TOKEN",
+            ),
+            study_admin_token=_env_str(
+                "KOMZ_STUDY_ADMIN_TOKEN",
+                "",
+                fallback_name="KOMZ_API_STUDY_ADMIN_TOKEN",
+            ),
             trust_proxy_headers=_env_bool("KOMZ_API_TRUST_PROXY_HEADERS", True),
             inference_backend=backend_raw,  # type: ignore[arg-type]
             max_concurrent_jobs=max_jobs,
             whisper_device=whisper_device_raw,  # type: ignore[arg-type]
             whisper_compute_type=whisper_compute_raw,  # type: ignore[arg-type]
             sherpa_threads=sherpa_threads,
+            public_transcribe_rate_limit_per_min=max(
+                1, _env_int("KOMZ_PUBLIC_TRANSCRIBE_RATE_LIMIT_PER_MIN", 6)
+            ),
+            public_transcribe_rate_limit_per_day=max(
+                1, _env_int("KOMZ_PUBLIC_TRANSCRIBE_RATE_LIMIT_PER_DAY", 40)
+            ),
+            public_transcribe_max_file_size_mb=max(
+                1, _env_int("KOMZ_PUBLIC_TRANSCRIBE_MAX_FILE_SIZE_MB", 15)
+            ),
+            public_transcribe_max_duration_seconds=max(
+                5, _env_int("KOMZ_PUBLIC_TRANSCRIBE_MAX_DURATION_SECONDS", 120)
+            ),
+            study_response_rate_limit_per_hour=max(
+                1, _env_int("KOMZ_STUDY_RESPONSE_RATE_LIMIT_PER_HOUR", 5)
+            ),
+            study_ip_salt=_env_str("KOMZ_STUDY_IP_SALT", "komz-cnrs-study-v1")
+            or "komz-cnrs-study-v1",
             troer_dtype=troer_dtype_raw,  # type: ignore[arg-type]
             troer_num_beams=troer_num_beams,
             troer_threads=troer_threads,

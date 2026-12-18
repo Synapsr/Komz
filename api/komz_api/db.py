@@ -12,6 +12,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
+from komz_api.study_defaults import get_default_study_config
+
 TierKind = Literal["community_free", "commercial"]
 KeyStatus = Literal["active", "revoked"]
 UsageType = Literal["open_source", "non_commercial", "commercial"]
@@ -176,6 +178,44 @@ class RateLimitResult:
     limit: int
     remaining: int
     reset_epoch: int
+
+
+@dataclass(frozen=True)
+class StudyConfigRecord:
+    config: dict[str, Any]
+    updated_at: str
+
+    def to_dict(self, *, response_count: int | None = None) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            **self.config,
+            "updated_at": self.updated_at,
+        }
+        if response_count is not None:
+            payload["response_count"] = response_count
+        return payload
+
+
+@dataclass(frozen=True)
+class StudyResponseRecord:
+    id: str
+    created_at: str
+    locale: str
+    answers: dict[str, str | list[str]]
+    tested_stt: bool
+    consent_accepted: bool
+    contact_email: str | None
+    ip_hash: str | None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "created_at": self.created_at,
+            "locale": self.locale,
+            "answers": dict(self.answers),
+            "tested_stt": self.tested_stt,
+            "consent_accepted": self.consent_accepted,
+            "contact_email": self.contact_email,
+        }
 
 
 class Repository(Protocol):
@@ -356,6 +396,27 @@ class Repository(Protocol):
         review_note: str | None = None,
     ) -> AccessRequestRecord | None: ...
 
+    def get_study_config(self) -> StudyConfigRecord: ...
+
+    def save_study_config(self, config: dict[str, Any]) -> StudyConfigRecord: ...
+
+    def count_study_responses(self) -> int: ...
+
+    def create_study_response(
+        self,
+        *,
+        locale: str,
+        answers: dict[str, str | list[str]],
+        tested_stt: bool,
+        consent_accepted: bool,
+        contact_email: str | None,
+        ip_hash: str | None,
+    ) -> StudyResponseRecord: ...
+
+    def list_study_responses(self, *, limit: int = 5000) -> list[StudyResponseRecord]: ...
+
+    def delete_study_response(self, response_id: str) -> bool: ...
+
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS users (
@@ -452,6 +513,23 @@ CREATE TABLE IF NOT EXISTS rate_limit_windows (
     PRIMARY KEY (scope_key, window_start)
 );
 
+CREATE TABLE IF NOT EXISTS study_config (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    config_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS study_responses (
+    id TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    locale TEXT NOT NULL DEFAULT 'fr',
+    answers_json TEXT NOT NULL,
+    tested_stt INTEGER NOT NULL DEFAULT 0,
+    consent_accepted INTEGER NOT NULL DEFAULT 1,
+    contact_email TEXT,
+    ip_hash TEXT
+);
+
 CREATE INDEX IF NOT EXISTS idx_api_keys_hash ON api_keys(key_hash);
 CREATE INDEX IF NOT EXISTS idx_usage_events_key_month ON usage_events(api_key_id, billing_month);
 CREATE INDEX IF NOT EXISTS idx_usage_events_month_model ON usage_events(billing_month, model_id);
@@ -462,6 +540,7 @@ CREATE INDEX IF NOT EXISTS idx_auth_challenges_email ON auth_challenges(email, c
 CREATE INDEX IF NOT EXISTS idx_auth_challenges_magic ON auth_challenges(magic_token_hash);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_token ON user_sessions(token_hash);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_study_responses_created_at ON study_responses(created_at DESC);
 """
 
 POST_MIGRATION_INDEXES_SQL = """
@@ -600,6 +679,19 @@ class SQLiteRepository:
             if "user_id" not in columns:
                 conn.execute("ALTER TABLE api_keys ADD COLUMN user_id TEXT REFERENCES users(id)")
             conn.executescript(POST_MIGRATION_INDEXES_SQL)
+            # Seed default CNRS study configuration if not already present.
+            existing_study = conn.execute(
+                "SELECT id FROM study_config WHERE id = 1"
+            ).fetchone()
+            if existing_study is None:
+                now_iso = utc_now_iso()
+                conn.execute(
+                    """
+                    INSERT INTO study_config (id, config_json, updated_at)
+                    VALUES (1, ?, ?)
+                    """,
+                    (json.dumps(get_default_study_config(), ensure_ascii=False), now_iso),
+                )
             conn.commit()
 
     def close(self) -> None:
@@ -1529,3 +1621,136 @@ class SQLiteRepository:
             ).fetchone()
             assert updated is not None
             return _row_to_access_request(updated)
+
+    def get_study_config(self) -> StudyConfigRecord:
+        with self._lock:
+            conn = self._connect()
+            row = conn.execute(
+                "SELECT config_json, updated_at FROM study_config WHERE id = 1"
+            ).fetchone()
+            if row is None:
+                default_cfg = get_default_study_config()
+                now_iso = utc_now_iso()
+                conn.execute(
+                    """
+                    INSERT INTO study_config (id, config_json, updated_at)
+                    VALUES (1, ?, ?)
+                    """,
+                    (json.dumps(default_cfg, ensure_ascii=False), now_iso),
+                )
+                conn.commit()
+                return StudyConfigRecord(config=default_cfg, updated_at=now_iso)
+            return StudyConfigRecord(
+                config=json.loads(row["config_json"]),
+                updated_at=row["updated_at"],
+            )
+
+    def save_study_config(self, config: dict[str, Any]) -> StudyConfigRecord:
+        now_iso = utc_now_iso()
+        serialized = json.dumps(config, ensure_ascii=False)
+        with self._lock:
+            conn = self._connect()
+            conn.execute(
+                """
+                INSERT INTO study_config (id, config_json, updated_at)
+                VALUES (1, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    config_json = excluded.config_json,
+                    updated_at = excluded.updated_at
+                """,
+                (serialized, now_iso),
+            )
+            conn.commit()
+            return StudyConfigRecord(config=json.loads(serialized), updated_at=now_iso)
+
+    def count_study_responses(self) -> int:
+        with self._lock:
+            conn = self._connect()
+            row = conn.execute("SELECT COUNT(*) AS cnt FROM study_responses").fetchone()
+            return int(row["cnt"]) if row is not None else 0
+
+    def create_study_response(
+        self,
+        *,
+        locale: str,
+        answers: dict[str, str | list[str]],
+        tested_stt: bool,
+        consent_accepted: bool,
+        contact_email: str | None,
+        ip_hash: str | None,
+    ) -> StudyResponseRecord:
+        response_id = str(uuid.uuid4())
+        created_at = utc_now_iso()
+        normalized_locale = normalize_ui_locale(locale)
+        cleaned_email = (
+            contact_email.strip().lower() if contact_email and contact_email.strip() else None
+        )
+        with self._lock:
+            conn = self._connect()
+            conn.execute(
+                """
+                INSERT INTO study_responses (
+                    id, created_at, locale, answers_json, tested_stt,
+                    consent_accepted, contact_email, ip_hash
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    response_id,
+                    created_at,
+                    normalized_locale,
+                    json.dumps(answers, ensure_ascii=False),
+                    1 if tested_stt else 0,
+                    1 if consent_accepted else 0,
+                    cleaned_email,
+                    ip_hash,
+                ),
+            )
+            conn.commit()
+        return StudyResponseRecord(
+            id=response_id,
+            created_at=created_at,
+            locale=normalized_locale,
+            answers=dict(answers),
+            tested_stt=tested_stt,
+            consent_accepted=consent_accepted,
+            contact_email=cleaned_email,
+            ip_hash=ip_hash,
+        )
+
+    def list_study_responses(self, *, limit: int = 5000) -> list[StudyResponseRecord]:
+        with self._lock:
+            conn = self._connect()
+            rows = conn.execute(
+                """
+                SELECT id, created_at, locale, answers_json, tested_stt,
+                       consent_accepted, contact_email, ip_hash
+                FROM study_responses
+                ORDER BY created_at DESC, rowid DESC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+            return [
+                StudyResponseRecord(
+                    id=row["id"],
+                    created_at=row["created_at"],
+                    locale=normalize_ui_locale(row["locale"]),
+                    answers=json.loads(row["answers_json"]),
+                    tested_stt=bool(row["tested_stt"]),
+                    consent_accepted=bool(row["consent_accepted"]),
+                    contact_email=row["contact_email"],
+                    ip_hash=row["ip_hash"],
+                )
+                for row in rows
+            ]
+
+    def delete_study_response(self, response_id: str) -> bool:
+        with self._lock:
+            conn = self._connect()
+            cursor = conn.execute(
+                "DELETE FROM study_responses WHERE id = ?",
+                (response_id,),
+            )
+            conn.commit()
+            return cursor.rowcount > 0

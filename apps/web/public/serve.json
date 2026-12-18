@@ -1,394 +1,121 @@
 {
   "redirects": [
-    {
-      "source": "/br",
-      "destination": "/fr/",
-      "type": 301
-    },
-    {
-      "source": "/br/",
-      "destination": "/fr/",
-      "type": 301
-    },
-    {
-      "source": "/br/models",
-      "destination": "/fr/models/",
-      "type": 301
-    },
-    {
-      "source": "/br/models/",
-      "destination": "/fr/models/",
-      "type": 301
-    },
-    {
-      "source": "/br/patromou",
-      "destination": "/fr/models/",
-      "type": 301
-    },
-    {
-      "source": "/br/patromou/",
-      "destination": "/fr/models/",
-      "type": 301
-    },
-    {
-      "source": "/br/cloud",
-      "destination": "/fr/cloud/",
-      "type": 301
-    },
-    {
-      "source": "/br/cloud/",
-      "destination": "/fr/cloud/",
-      "type": 301
-    },
-    {
-      "source": "/br/api",
-      "destination": "/fr/cloud/",
-      "type": 301
-    },
-    {
-      "source": "/br/api/",
-      "destination": "/fr/cloud/",
-      "type": 301
-    },
-    {
-      "source": "/br/about",
-      "destination": "/fr/about/",
-      "type": 301
-    },
-    {
-      "source": "/br/about/",
-      "destination": "/fr/about/",
-      "type": 301
-    },
-    {
-      "source": "/br/diwar-benn",
-      "destination": "/fr/about/",
-      "type": 301
-    },
-    {
-      "source": "/br/diwar-benn/",
-      "destination": "/fr/about/",
-      "type": 301
-    },
-    {
-      "source": "/diwar-benn",
-      "destination": "/fr/about/",
-      "type": 301
-    },
-    {
-      "source": "/diwar-benn/",
-      "destination": "/fr/about/",
-      "type": 301
-    },
-    {
-      "source": "/br/translate",
-      "destination": "/fr/translate/",
-      "type": 301
-    },
-    {
-      "source": "/br/translate/",
-      "destination": "/fr/translate/",
-      "type": 301
-    },
-    {
-      "source": "/br/trein",
-      "destination": "/fr/translate/",
-      "type": 301
-    },
-    {
-      "source": "/br/trein/",
-      "destination": "/fr/translate/",
-      "type": 301
-    },
-    {
-      "source": "/br/:path*",
-      "destination": "/fr/",
-      "type": 301
-    }
+    { "source": "/br", "destination": "/fr/", "type": 301 },
+    { "source": "/br/", "destination": "/fr/", "type": 301 },
+    { "source": "/br/:path*", "destination": "/fr/", "type": 301 },
+    { "source": "/models", "destination": "/fr/", "type": 301 },
+    { "source": "/models/", "destination": "/fr/", "type": 301 },
+    { "source": "/modeles", "destination": "/fr/", "type": 301 },
+    { "source": "/modeles/", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/models", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/models/", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/modeles", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/modeles/", "destination": "/fr/", "type": 301 },
+    { "source": "/en/models", "destination": "/en/", "type": 301 },
+    { "source": "/en/models/", "destination": "/en/", "type": 301 },
+    { "source": "/cloud", "destination": "/fr/", "type": 301 },
+    { "source": "/cloud/", "destination": "/fr/", "type": 301 },
+    { "source": "/api", "destination": "/fr/", "type": 301 },
+    { "source": "/api/", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/cloud", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/cloud/", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/api", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/api/", "destination": "/fr/", "type": 301 },
+    { "source": "/en/cloud", "destination": "/en/", "type": 301 },
+    { "source": "/en/cloud/", "destination": "/en/", "type": 301 },
+    { "source": "/en/api", "destination": "/en/", "type": 301 },
+    { "source": "/en/api/", "destination": "/en/", "type": 301 },
+    { "source": "/about", "destination": "/fr/", "type": 301 },
+    { "source": "/about/", "destination": "/fr/", "type": 301 },
+    { "source": "/qui-sommes-nous", "destination": "/fr/", "type": 301 },
+    { "source": "/qui-sommes-nous/", "destination": "/fr/", "type": 301 },
+    { "source": "/a-propos", "destination": "/fr/", "type": 301 },
+    { "source": "/a-propos/", "destination": "/fr/", "type": 301 },
+    { "source": "/diwar-benn", "destination": "/fr/", "type": 301 },
+    { "source": "/diwar-benn/", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/about", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/about/", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/qui-sommes-nous", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/qui-sommes-nous/", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/a-propos", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/a-propos/", "destination": "/fr/", "type": 301 },
+    { "source": "/en/about", "destination": "/en/", "type": 301 },
+    { "source": "/en/about/", "destination": "/en/", "type": 301 },
+    { "source": "/translate", "destination": "/fr/", "type": 301 },
+    { "source": "/translate/", "destination": "/fr/", "type": 301 },
+    { "source": "/traduire", "destination": "/fr/", "type": 301 },
+    { "source": "/traduire/", "destination": "/fr/", "type": 301 },
+    { "source": "/troer", "destination": "/fr/", "type": 301 },
+    { "source": "/troer/", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/translate", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/translate/", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/traduire", "destination": "/fr/", "type": 301 },
+    { "source": "/fr/traduire/", "destination": "/fr/", "type": 301 },
+    { "source": "/en/translate", "destination": "/en/", "type": 301 },
+    { "source": "/en/translate/", "destination": "/en/", "type": 301 }
   ],
   "rewrites": [
-    {
-      "source": "/fr",
-      "destination": "/fr/index.html"
-    },
-    {
-      "source": "/fr/",
-      "destination": "/fr/index.html"
-    },
-    {
-      "source": "/en",
-      "destination": "/en/index.html"
-    },
-    {
-      "source": "/en/",
-      "destination": "/en/index.html"
-    },
-    {
-      "source": "/fr/models",
-      "destination": "/fr/models/index.html"
-    },
-    {
-      "source": "/fr/models/",
-      "destination": "/fr/models/index.html"
-    },
-    {
-      "source": "/fr/modeles",
-      "destination": "/fr/models/index.html"
-    },
-    {
-      "source": "/fr/modeles/",
-      "destination": "/fr/models/index.html"
-    },
-    {
-      "source": "/en/models",
-      "destination": "/en/models/index.html"
-    },
-    {
-      "source": "/en/models/",
-      "destination": "/en/models/index.html"
-    },
-    {
-      "source": "/models",
-      "destination": "/models/index.html"
-    },
-    {
-      "source": "/models/",
-      "destination": "/models/index.html"
-    },
-    {
-      "source": "/modeles",
-      "destination": "/modeles/index.html"
-    },
-    {
-      "source": "/modeles/",
-      "destination": "/modeles/index.html"
-    },
-    {
-      "source": "/fr/cloud",
-      "destination": "/fr/cloud/index.html"
-    },
-    {
-      "source": "/fr/cloud/",
-      "destination": "/fr/cloud/index.html"
-    },
-    {
-      "source": "/fr/api",
-      "destination": "/fr/cloud/index.html"
-    },
-    {
-      "source": "/fr/api/",
-      "destination": "/fr/cloud/index.html"
-    },
-    {
-      "source": "/en/cloud",
-      "destination": "/en/cloud/index.html"
-    },
-    {
-      "source": "/en/cloud/",
-      "destination": "/en/cloud/index.html"
-    },
-    {
-      "source": "/en/api",
-      "destination": "/en/cloud/index.html"
-    },
-    {
-      "source": "/en/api/",
-      "destination": "/en/cloud/index.html"
-    },
-    {
-      "source": "/cloud",
-      "destination": "/cloud/index.html"
-    },
-    {
-      "source": "/cloud/",
-      "destination": "/cloud/index.html"
-    },
-    {
-      "source": "/api",
-      "destination": "/cloud/index.html"
-    },
-    {
-      "source": "/api/",
-      "destination": "/cloud/index.html"
-    },
-    {
-      "source": "/fr/about",
-      "destination": "/fr/about/index.html"
-    },
-    {
-      "source": "/fr/about/",
-      "destination": "/fr/about/index.html"
-    },
-    {
-      "source": "/fr/qui-sommes-nous",
-      "destination": "/fr/about/index.html"
-    },
-    {
-      "source": "/fr/qui-sommes-nous/",
-      "destination": "/fr/about/index.html"
-    },
-    {
-      "source": "/fr/a-propos",
-      "destination": "/fr/about/index.html"
-    },
-    {
-      "source": "/fr/a-propos/",
-      "destination": "/fr/about/index.html"
-    },
-    {
-      "source": "/en/about",
-      "destination": "/en/about/index.html"
-    },
-    {
-      "source": "/en/about/",
-      "destination": "/en/about/index.html"
-    },
-    {
-      "source": "/about",
-      "destination": "/about/index.html"
-    },
-    {
-      "source": "/about/",
-      "destination": "/about/index.html"
-    },
-    {
-      "source": "/qui-sommes-nous",
-      "destination": "/about/index.html"
-    },
-    {
-      "source": "/qui-sommes-nous/",
-      "destination": "/about/index.html"
-    },
-    {
-      "source": "/a-propos",
-      "destination": "/about/index.html"
-    },
-    {
-      "source": "/a-propos/",
-      "destination": "/about/index.html"
-    },
-    {
-      "source": "/fr/translate",
-      "destination": "/fr/translate/index.html"
-    },
-    {
-      "source": "/fr/translate/",
-      "destination": "/fr/translate/index.html"
-    },
-    {
-      "source": "/fr/traduire",
-      "destination": "/fr/translate/index.html"
-    },
-    {
-      "source": "/fr/traduire/",
-      "destination": "/fr/translate/index.html"
-    },
-    {
-      "source": "/en/translate",
-      "destination": "/en/translate/index.html"
-    },
-    {
-      "source": "/en/translate/",
-      "destination": "/en/translate/index.html"
-    },
-    {
-      "source": "/translate",
-      "destination": "/translate/index.html"
-    },
-    {
-      "source": "/translate/",
-      "destination": "/translate/index.html"
-    },
-    {
-      "source": "/traduire",
-      "destination": "/traduire/index.html"
-    },
-    {
-      "source": "/traduire/",
-      "destination": "/traduire/index.html"
-    },
-    {
-      "source": "/troer",
-      "destination": "/translate/index.html"
-    },
-    {
-      "source": "/troer/",
-      "destination": "/translate/index.html"
-    }
+    { "source": "/fr", "destination": "/fr/index.html" },
+    { "source": "/fr/", "destination": "/fr/index.html" },
+    { "source": "/en", "destination": "/en/index.html" },
+    { "source": "/en/", "destination": "/en/index.html" },
+    { "source": "/etude", "destination": "/etude/index.html" },
+    { "source": "/etude/", "destination": "/etude/index.html" },
+    { "source": "/fr/etude", "destination": "/fr/etude/index.html" },
+    { "source": "/fr/etude/", "destination": "/fr/etude/index.html" },
+    { "source": "/en/study", "destination": "/en/study/index.html" },
+    { "source": "/en/study/", "destination": "/en/study/index.html" },
+    { "source": "/study", "destination": "/en/study/index.html" },
+    { "source": "/study/", "destination": "/en/study/index.html" },
+    { "source": "/etude/admin", "destination": "/etude/admin/index.html" },
+    { "source": "/etude/admin/", "destination": "/etude/admin/index.html" },
+    { "source": "/fr/etude/admin", "destination": "/fr/etude/admin/index.html" },
+    { "source": "/fr/etude/admin/", "destination": "/fr/etude/admin/index.html" },
+    { "source": "/en/study/admin", "destination": "/en/study/admin/index.html" },
+    { "source": "/en/study/admin/", "destination": "/en/study/admin/index.html" },
+    { "source": "/study/admin", "destination": "/en/study/admin/index.html" },
+    { "source": "/study/admin/", "destination": "/en/study/admin/index.html" }
   ],
   "headers": [
     {
       "source": "/*.json",
       "headers": [
-        {
-          "key": "Access-Control-Allow-Origin",
-          "value": "*"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=300"
-        }
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Cache-Control", "value": "public, max-age=300" }
       ]
     },
     {
       "source": "/llms.txt",
       "headers": [
-        {
-          "key": "Content-Type",
-          "value": "text/markdown; charset=utf-8"
-        },
-        {
-          "key": "Access-Control-Allow-Origin",
-          "value": "*"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=3600"
-        }
+        { "key": "Content-Type", "value": "text/markdown; charset=utf-8" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
       ]
     },
     {
       "source": "/llms-full.txt",
       "headers": [
-        {
-          "key": "Content-Type",
-          "value": "text/markdown; charset=utf-8"
-        },
-        {
-          "key": "Access-Control-Allow-Origin",
-          "value": "*"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=3600"
-        }
+        { "key": "Content-Type", "value": "text/markdown; charset=utf-8" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
       ]
     },
     {
       "source": "/robots.txt",
       "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=3600"
-        }
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
       ]
     },
     {
       "source": "/sitemap.xml",
       "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=3600"
-        }
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
       ]
     },
     {
       "source": "/og-image.png",
       "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=86400"
-        }
+        { "key": "Cache-Control", "value": "public, max-age=86400" }
       ]
     }
   ]

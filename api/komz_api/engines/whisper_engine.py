@@ -96,6 +96,14 @@ class FasterWhisperEngine:
         self._lock = threading.Lock()
         self._models: dict[str, Any] = {}
 
+    def preload(self, model: ModelSpec) -> None:
+        """Eagerly download and load a Whisper model into memory/VRAM."""
+        self._get_or_load_model(model)
+
+    def is_loaded(self, model_id: str) -> bool:
+        with self._lock:
+            return model_id in self._models
+
     def _get_or_load_model(self, model: ModelSpec) -> Any:
         with self._lock:
             cached = self._models.get(model.id)

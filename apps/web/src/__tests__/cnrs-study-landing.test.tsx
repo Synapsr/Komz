@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { renderPage } from '../entry-server';
 import { SUPPORTED_LOCALES } from '../i18n/translations';
-import { DEFAULT_STUDY_CONFIG } from '../lib/api';
+import { DEFAULT_PUBLIC_TRANSCRIBE_MODELS, DEFAULT_STUDY_CONFIG } from '../lib/api';
 import { resolveRoute } from '../lib/router';
 
 describe('CNRS Study STT-only landing page', () => {
@@ -30,18 +30,22 @@ describe('CNRS Study STT-only landing page', () => {
       expect(rendered.headTags).toContain('hreflang="x-default"');
       expect(rendered.headTags).not.toContain('hreflang="br"');
 
-      // Ensure zero mention of Troer, translation, TTS, Cloud/API console, models/benchmarks, or team
+      // Ensure zero mention of Troer, translation, TTS, Cloud/API console, benchmarks, or team
       const visibleText = `${rendered.seo.title}\n${rendered.seo.description}\n${rendered.html.replace(/<[^>]+>/g, ' ')}`;
       expect(visibleText).not.toMatch(/troer/i);
       expect(visibleText).not.toMatch(/console\.komz\.bzh/i);
       expect(visibleText).not.toMatch(/synth[èe]se vocale/i);
       expect(visibleText).not.toMatch(/\bTTS\b/);
       expect(visibleText).not.toMatch(/komz-max|komz-mini|komz-pro/i);
+      expect(visibleText).not.toMatch(/\bWER\b|\bCER\b|\bbenchmark/i);
       expect(visibleText).not.toMatch(/traduction|\btranslate\b|\btranslation\b/i);
       expect(rendered.html).not.toMatch(/href="[^"]*\/(models|modeles|cloud|about|translate|traduire|troer|br)\b/i);
     }
 
     expect(frHome.html).toContain('Testez la transcription vocale du breton');
+    expect(frHome.html).toContain('Komz Max');
+    expect(frHome.html).toContain('Komz Pro');
+    expect(frHome.html).toContain('Komz Mini');
     expect(frHome.html).toContain('Vous voulez aller plus loin ?');
     expect(frHome.html).toContain('Mélanie Jouitteau');
     expect(enHome.html).toContain('Try Breton speech-to-text');
@@ -88,10 +92,27 @@ describe('CNRS Study STT-only landing page', () => {
           headers: { 'Content-Type': 'application/json' },
         });
       }
+      if (
+        url.endsWith('/v1/public/transcribe/models') &&
+        (!init?.method || init.method === 'GET')
+      ) {
+        return new Response(
+          JSON.stringify({
+            default_model: 'komz-max-v1',
+            gpu_ready: true,
+            models: DEFAULT_PUBLIC_TRANSCRIBE_MODELS,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
       if (url.endsWith('/v1/public/transcribe') && init?.method === 'POST') {
+        const form = init.body as FormData;
+        expect(form.get('model')).toBe('komz-max-v1');
+        expect(form.get('language')).toBe('br');
         return new Response(
           JSON.stringify({
             text: "Demat deoc'h holl, setu un taol-esa e brezhoneg.",
+            model: 'komz-max-v1',
             language: 'br',
             duration_seconds: 3.4,
             latency_ms: 420,
@@ -146,6 +167,109 @@ describe('CNRS Study STT-only landing page', () => {
     await waitFor(() => {
       expect(screen.getByText(/Merci beaucoup pour votre contribution/i)).toBeTruthy();
     });
+  });
+
+  it('switches between Max, Pro, and Mini and locks Mini strictly to Breton', async () => {
+    const sentRequests: Array<{ model: string | null; language: string | null }> = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/v1/public/study') && (!init?.method || init.method === 'GET')) {
+        return new Response(JSON.stringify({ ...DEFAULT_STUDY_CONFIG, response_count: 1 }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (
+        url.endsWith('/v1/public/transcribe/models') &&
+        (!init?.method || init.method === 'GET')
+      ) {
+        return new Response(
+          JSON.stringify({
+            default_model: 'komz-max-v1',
+            gpu_ready: true,
+            models: DEFAULT_PUBLIC_TRANSCRIBE_MODELS,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url.endsWith('/v1/public/transcribe') && init?.method === 'POST') {
+        const form = init.body as FormData;
+        const model = form.get('model') as string | null;
+        const language = form.get('language') as string | null;
+        sentRequests.push({ model, language });
+        return new Response(
+          JSON.stringify({
+            text: `Transcrit avec ${model} (${language})`,
+            model: model ?? 'komz-max-v1',
+            language: (language ?? 'br') as 'br' | 'fr',
+            duration_seconds: 1.5,
+            latency_ms: 180,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response('Not Found', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App initialLocale="fr" initialRoute="home" />);
+
+    const maxRadio = screen.getByRole('radio', { name: /Komz Max/i });
+    const proRadio = screen.getByRole('radio', { name: /Komz Pro/i });
+    const miniRadio = screen.getByRole('radio', { name: /Komz Mini/i });
+
+    expect(maxRadio.getAttribute('aria-checked')).toBe('true');
+
+    // On Komz Max, both Breton and Français buttons are available; select Français
+    const frBtn = screen.getByRole('button', { name: /^Français$/i });
+    fireEvent.click(frBtn);
+    expect(frBtn.getAttribute('aria-pressed')).toBe('true');
+
+    // Switch to Komz Pro: Français remains selectable and is sent on upload
+    fireEvent.click(proRadio);
+    expect(proRadio.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('button', { name: /^Français$/i }).getAttribute('aria-pressed')).toBe(
+      'true'
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: /Envoyer un fichier audio/i }));
+    const wavFile = new File([new Uint8Array([82, 73, 70, 70])], 'clip.wav', { type: 'audio/wav' });
+    fireEvent.change(screen.getByLabelText(/Choisir un fichier/i), {
+      target: { files: [wavFile] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/Transcrit avec komz-pro-v0\.5 \(fr\)/i)).toBeTruthy();
+    });
+
+    // Reset to try Komz Mini
+    fireEvent.click(screen.getByRole('button', { name: /Nouvel essai/i }));
+
+    // Switch to Komz Mini: Français button disappears and badge shows Breton uniquement
+    fireEvent.click(miniRadio);
+    expect(miniRadio.getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByRole('button', { name: /^Français$/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Breton$/i })).toBeNull();
+    expect(screen.getByTestId('language-locked-badge').textContent).toBe('Breton uniquement');
+
+    // Upload again on Komz Mini -> language MUST be forced to 'br'
+    fireEvent.change(screen.getByLabelText(/Choisir un fichier/i), {
+      target: { files: [wavFile] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/Transcrit avec komz-mini-v0\.5 \(br\)/i)).toBeTruthy();
+    });
+
+    expect(sentRequests).toEqual([
+      { model: 'komz-pro-v0.5', language: 'fr' },
+      { model: 'komz-mini-v0.5', language: 'br' },
+    ]);
+
+    // Switching back to Komz Max restores the Breton / Français toggle
+    fireEvent.click(maxRadio);
+    expect(screen.getByRole('button', { name: /^Français$/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Breton$/i })).toBeTruthy();
   });
 
   it('lets the researcher sign in, edit & save study config, and view/delete responses', async () => {

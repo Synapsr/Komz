@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { t, type Locale } from '../i18n/translations';
-import { ApiClientError, transcribePublicAudio, type PublicTranscribeResult } from '../lib/api';
+import {
+  ApiClientError,
+  DEFAULT_PUBLIC_TRANSCRIBE_MODELS,
+  fetchPublicTranscribeModels,
+  transcribePublicAudio,
+  type PublicTranscribeModel,
+  type PublicTranscribeResult,
+} from '../lib/api';
 import {
   ArrowDownIcon,
   CheckIcon,
@@ -57,6 +64,10 @@ function formatTimer(seconds: number): string {
 
 export function SttTester({ locale, onTested, onGoToStudy }: SttTesterProps) {
   const [mode, setMode] = useState<'mic' | 'file'>('mic');
+  const [models, setModels] = useState<PublicTranscribeModel[]>(DEFAULT_PUBLIC_TRANSCRIBE_MODELS);
+  const [selectedModelId, setSelectedModelId] = useState<string>(
+    DEFAULT_PUBLIC_TRANSCRIBE_MODELS[0].id
+  );
   const [spokenLang, setSpokenLang] = useState<'br' | 'fr'>('br');
   const [isRecording, setIsRecording] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -66,11 +77,56 @@ export function SttTester({ locale, onTested, onGoToStudy }: SttTesterProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const selectedModel =
+    models.find((m) => m.id === selectedModelId) ??
+    models[0] ??
+    DEFAULT_PUBLIC_TRANSCRIBE_MODELS[0];
+  const supportsMultipleLanguages = selectedModel.languages.length > 1;
+
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void fetchPublicTranscribeModels()
+      .then((data) => {
+        if (!active || !Array.isArray(data.models) || data.models.length === 0) return;
+        setModels(data.models);
+        setSelectedModelId((current) => {
+          if (data.models.some((m) => m.id === current)) return current;
+          if (data.default_model && data.models.some((m) => m.id === data.default_model)) {
+            return data.default_model;
+          }
+          return data.models[0].id;
+        });
+      })
+      .catch(() => {
+        // Keep built-in default models when offline or unreachable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedModel.languages.includes(spokenLang)) {
+      setSpokenLang(selectedModel.default_language);
+    }
+  }, [selectedModel, spokenLang]);
+
+  const handleSelectModel = useCallback(
+    (model: PublicTranscribeModel) => {
+      setSelectedModelId(model.id);
+      setErrorMessage(null);
+      if (!model.languages.includes(spokenLang)) {
+        setSpokenLang(model.default_language);
+      }
+    },
+    [spokenLang]
+  );
 
   const stopMediaTracks = useCallback(() => {
     if (timerRef.current !== null) {
@@ -110,6 +166,9 @@ export function SttTester({ locale, onTested, onGoToStudy }: SttTesterProps) {
         if (err.status === 429) {
           return t(locale, 'tester.errRateLimit');
         }
+        if (err.code === 'unsupported_language_for_model') {
+          return t(locale, 'tester.errUnsupportedLanguageForModel');
+        }
       }
       return t(locale, 'tester.errGeneric');
     },
@@ -122,7 +181,10 @@ export function SttTester({ locale, onTested, onGoToStudy }: SttTesterProps) {
       setIsTranscribing(true);
       setCopied(false);
       try {
-        const res = await transcribePublicAudio(blob, filename, spokenLang);
+        const effectiveLang = selectedModel.languages.includes(spokenLang)
+          ? spokenLang
+          : selectedModel.default_language;
+        const res = await transcribePublicAudio(blob, filename, effectiveLang, selectedModel.id);
         setResult(res);
         onTested(source);
       } catch (err) {
@@ -131,7 +193,7 @@ export function SttTester({ locale, onTested, onGoToStudy }: SttTesterProps) {
         setIsTranscribing(false);
       }
     },
-    [mapApiError, onTested, spokenLang]
+    [mapApiError, onTested, selectedModel, spokenLang]
   );
 
   const stopRecording = useCallback(() => {
@@ -264,6 +326,58 @@ export function SttTester({ locale, onTested, onGoToStudy }: SttTesterProps) {
           className="mt-10 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-8"
           style={{ boxShadow: 'var(--shadow-card)' }}
         >
+          {/* Simple 1-click model selector */}
+          <div className="pb-4">
+            <div className="mb-2 flex items-center justify-between">
+              <span
+                id="stt-model-selector-label"
+                className="text-xs font-medium text-[var(--text-secondary)]"
+              >
+                {t(locale, 'tester.modelLabel')}
+              </span>
+            </div>
+            <div
+              role="radiogroup"
+              aria-labelledby="stt-model-selector-label"
+              className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+            >
+              {models.map((model) => {
+                const isSelected = model.id === selectedModel.id;
+                const shortDesc =
+                  locale === 'fr' ? model.short_description_fr : model.short_description_en;
+                return (
+                  <button
+                    key={model.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    disabled={isRecording || isTranscribing}
+                    onClick={() => handleSelectModel(model)}
+                    className={`flex cursor-pointer flex-col items-start rounded-2xl border px-3.5 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                      isSelected
+                        ? 'border-[var(--signature)] bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)] shadow-xs'
+                        : 'border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                    }`}
+                  >
+                    <span className="flex w-full items-center justify-between gap-2 text-sm font-semibold">
+                      <span>{model.label}</span>
+                      {isSelected && <CheckIcon size={14} className="shrink-0" />}
+                    </span>
+                    <span
+                      className={`mt-0.5 text-xs ${
+                        isSelected
+                          ? 'text-[var(--text-on-signature-subtle)]/85'
+                          : 'text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {shortDesc}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Top toolbar: Mode switcher + Spoken language */}
           <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-center sm:justify-between">
             <div
@@ -312,24 +426,33 @@ export function SttTester({ locale, onTested, onGoToStudy }: SttTesterProps) {
 
             <div className="flex items-center gap-2 text-xs">
               <span className="text-[var(--text-secondary)]">{t(locale, 'tester.langLabel')}</span>
-              <div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--bg)] p-0.5">
-                {(['br', 'fr'] as const).map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    disabled={isRecording || isTranscribing}
-                    onClick={() => setSpokenLang(code)}
-                    aria-pressed={spokenLang === code}
-                    className={`cursor-pointer rounded-full px-3 py-1 font-medium transition disabled:opacity-60 ${
-                      spokenLang === code
-                        ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    {code === 'br' ? t(locale, 'tester.langBr') : t(locale, 'tester.langFr')}
-                  </button>
-                ))}
-              </div>
+              {supportsMultipleLanguages ? (
+                <div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--bg)] p-0.5">
+                  {selectedModel.languages.map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      disabled={isRecording || isTranscribing}
+                      onClick={() => setSpokenLang(code)}
+                      aria-pressed={spokenLang === code}
+                      className={`cursor-pointer rounded-full px-3 py-1 font-medium transition disabled:opacity-60 ${
+                        spokenLang === code
+                          ? 'bg-[var(--signature-subtle)] text-[var(--text-on-signature-subtle)]'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {code === 'br' ? t(locale, 'tester.langBr') : t(locale, 'tester.langFr')}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <span
+                  data-testid="language-locked-badge"
+                  className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-medium text-[var(--text-secondary)]"
+                >
+                  {t(locale, 'tester.langBretonOnly')}
+                </span>
+              )}
             </div>
           </div>
 
@@ -365,6 +488,7 @@ export function SttTester({ locale, onTested, onGoToStudy }: SttTesterProps) {
                       {t(locale, 'tester.resultLabel')}
                     </span>
                     <span className="text-xs text-[var(--text-secondary)]">
+                      {(models.find((m) => m.id === result.model)?.label ?? selectedModel.label)} ·{' '}
                       {result.duration_seconds.toFixed(1)} s
                     </span>
                   </div>

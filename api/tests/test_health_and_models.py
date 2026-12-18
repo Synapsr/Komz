@@ -14,10 +14,16 @@ def test_health_endpoint(client: TestClient) -> None:
     assert body["db"] == "ok"
     assert body["inference_backend"] == "mock"
     assert set(body["models_available"]) == {
-        "komz-max-v5",
-        "komz-mini-v4",
-        "komz-pro-v4",
+        "komz-max-v1",
+        "komz-pro-v0.5",
+        "komz-mini-v0.5",
         "troer-mini-v2",
+    }
+    assert body["gpu_worker"] == {
+        "connected": False,
+        "host": None,
+        "device": None,
+        "models": [],
     }
     assert body["translation_models"] == {
         "troer-max-v4": "gpu_only",
@@ -34,9 +40,9 @@ def test_list_models_openai_compatible(client: TestClient) -> None:
     assert body["object"] == "list"
     ids = [m["id"] for m in body["data"]]
     assert ids == [
-        "komz-max-v5",
-        "komz-mini-v4",
-        "komz-pro-v4",
+        "komz-max-v1",
+        "komz-pro-v0.5",
+        "komz-mini-v0.5",
         "komz-tts-max-v1",
         "komz-tts-mini-v1",
         "troer-max-v4",
@@ -46,20 +52,26 @@ def test_list_models_openai_compatible(client: TestClient) -> None:
     ]
 
     by_id = {m["id"]: m for m in body["data"]}
-    assert by_id["komz-max-v5"]["object"] == "model"
-    assert by_id["komz-max-v5"]["owned_by"] == "synapsr"
-    assert by_id["komz-max-v5"]["komz"]["name"] == "Komz Max v5"
-    assert by_id["komz-max-v5"]["komz"]["version"] == "5.0"
-    assert by_id["komz-max-v5"]["komz"]["huggingface_repo"] == "Synapsr/komz-max-v5"
+    assert by_id["komz-max-v1"]["object"] == "model"
+    assert by_id["komz-max-v1"]["owned_by"] == "synapsr"
+    assert by_id["komz-max-v1"]["komz"]["name"] == "Komz Max v1"
+    assert by_id["komz-max-v1"]["komz"]["version"] == "1.0"
+    assert by_id["komz-max-v1"]["komz"]["huggingface_repo"] == "Synapsr/komz-max-v1"
     assert (
-        by_id["komz-max-v5"]["komz"]["huggingface_url"]
-        == "https://huggingface.co/Synapsr/komz-max-v5"
+        by_id["komz-max-v1"]["komz"]["huggingface_url"]
+        == "https://huggingface.co/Synapsr/komz-max-v1"
     )
-    assert by_id["komz-max-v5"]["komz"]["aliases"] == ["komz-max", "komz-max-v4"]
-    assert by_id["komz-max-v5"]["komz"]["languages"] == ["br", "fr"]
-    assert by_id["komz-max-v5"]["komz"]["license"] == "MIT"
-    assert by_id["komz-max-v5"]["komz"]["engine"] == "faster_whisper"
-    max_bench = by_id["komz-max-v5"]["komz"]["benchmarks"]
+    assert by_id["komz-max-v1"]["komz"]["aliases"] == [
+        "komz-max",
+        "komz-max-v5",
+        "komz-max-v0.5",
+        "komz-max-v4",
+    ]
+    assert by_id["komz-max-v1"]["komz"]["languages"] == ["br", "fr"]
+    assert by_id["komz-max-v1"]["komz"]["license"] == "MIT"
+    assert by_id["komz-max-v1"]["komz"]["engine"] == "faster_whisper"
+    assert by_id["komz-max-v1"]["komz"]["size_mb"] == 777.0
+    max_bench = by_id["komz-max-v1"]["komz"]["benchmarks"]
     assert max_bench["selaou_gold_wer_int8"] == 14.42
     assert max_bench["selaou_gold_wer_fp16"] == 14.11
     assert max_bench["public_gold_wer_int8"] == 39.44
@@ -67,19 +79,23 @@ def test_list_models_openai_compatible(client: TestClient) -> None:
     assert max_bench["gwenedeg_wer_fp16"] == 12.50
     assert max_bench["radio_fr_wer_fp16"] == 11.28
     assert max_bench["hallucination_loops"] == 0
-    # The superseded v4 checkpoint is no longer a separate entry, only a legacy alias.
+    # Superseded checkpoints are aliases, not separate entries.
+    assert "komz-max-v5" not in by_id
     assert "komz-max-v4" not in by_id
 
-    assert by_id["komz-mini-v4"]["komz"]["engine"] == "sherpa_onnx"
-    assert by_id["komz-mini-v4"]["komz"]["license"] == "CC-BY-4.0"
-    assert by_id["komz-mini-v4"]["komz"]["feature_dim"] == 80
+    assert by_id["komz-mini-v0.5"]["komz"]["engine"] == "sherpa_onnx"
+    assert by_id["komz-mini-v0.5"]["komz"]["huggingface_repo"] == "Synapsr/komz-mini-v0.5"
+    assert by_id["komz-mini-v0.5"]["komz"]["license"] == "CC-BY-4.0"
+    assert by_id["komz-mini-v0.5"]["komz"]["size_mb"] == 194.0
+    assert by_id["komz-mini-v0.5"]["komz"]["feature_dim"] == 80
+    assert by_id["komz-mini-v0.5"]["komz"]["languages"] == ["br"]
 
-    pro_meta = by_id["komz-pro-v4"]["komz"]
+    pro_meta = by_id["komz-pro-v0.5"]["komz"]
     assert pro_meta["engine"] == "sherpa_onnx"
-    assert pro_meta["huggingface_repo"] == "Synapsr/komz-pro-v4"
+    assert pro_meta["huggingface_repo"] == "Synapsr/komz-pro-v0.5"
     assert pro_meta["license"] == "CC-BY-4.0"
     assert pro_meta["parameters_m"] == 627
-    assert pro_meta["size_mb"] == 922.7
+    assert pro_meta["size_mb"] == 923.0
     assert pro_meta["feature_dim"] == 128
     assert pro_meta["languages"] == ["br", "fr"]
     assert pro_meta["benchmarks"]["selaou_gold_wer_int8"] == 18.15
@@ -176,12 +192,18 @@ def test_list_models_openai_compatible(client: TestClient) -> None:
 
 def test_get_model_and_aliases(client: TestClient) -> None:
     for alias, canonical in [
-        ("komz-max", "komz-max-v5"),
-        ("komz-max-v4", "komz-max-v5"),
-        ("KOMZ-MAX-V4", "komz-max-v5"),
-        ("komz-mini", "komz-mini-v4"),
-        ("komz-pro", "komz-pro-v4"),
-        ("komz-pro-v3", "komz-pro-v4"),
+        ("komz-max", "komz-max-v1"),
+        ("komz-max-v5", "komz-max-v1"),
+        ("komz-max-v0.5", "komz-max-v1"),
+        ("komz-max-v4", "komz-max-v1"),
+        ("KOMZ-MAX-V4", "komz-max-v1"),
+        ("komz-pro", "komz-pro-v0.5"),
+        ("komz-pro-v4", "komz-pro-v0.5"),
+        ("komz-pro-v0.4", "komz-pro-v0.5"),
+        ("komz-pro-v3", "komz-pro-v0.5"),
+        ("komz-mini", "komz-mini-v0.5"),
+        ("komz-mini-v4", "komz-mini-v0.5"),
+        ("komz-mini-v0.4", "komz-mini-v0.5"),
         ("komz-tts", "komz-tts-max-v1"),
         ("komz-tts-v1", "komz-tts-max-v1"),
         ("komz-tts-max", "komz-tts-max-v1"),
@@ -232,6 +254,8 @@ def test_openapi_schema_exposes_expected_routes(client: TestClient) -> None:
         "/v1/models/{model_id}",
         "/v1/audio/transcriptions",
         "/v1/audio/speech",
+        "/v1/public/transcribe",
+        "/v1/public/transcribe/models",
         "/v1/translate",
         "/v1/public/translate",
         "/v1/public/translate/models",

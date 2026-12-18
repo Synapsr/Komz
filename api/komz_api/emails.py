@@ -631,7 +631,7 @@ class EmailService:
             f"curl -sS {public_v1}/audio/transcriptions \\\n"
             f'  -H "Authorization: Bearer {raw_key}" \\\n'
             '  -F "file=@sample.wav" \\\n'
-            '  -F "model=komz-max-v5" \\\n'
+            '  -F "model=komz-max-v1" \\\n'
             '  -F "language=br"'
         )
         python_snippet = (
@@ -642,7 +642,7 @@ class EmailService:
             ")\n\n"
             'with open("sample.wav", "rb") as audio_file:\n'
             "    transcript = client.audio.transcriptions.create(\n"
-            '        model="komz-pro-v4",  # ou komz-mini-v4 / komz-max-v5\n'
+            '        model="komz-pro-v0.5",  # ou komz-mini-v0.5 / komz-max-v1\n'
             "        file=audio_file,\n"
             '        language="br",\n'
             "    )\n\n"
@@ -664,7 +664,7 @@ class EmailService:
                 _html_row("Base URL (OpenAI)", html.escape(public_v1), mono=True, accent=True),
                 _html_row(
                     "Modèles disponibles",
-                    "komz-mini-v4, komz-pro-v4, komz-max-v5",
+                    "komz-max-v1, komz-pro-v0.5, komz-mini-v0.5",
                     mono=True,
                 ),
             ]
@@ -735,7 +735,7 @@ class EmailService:
             f"- Quota audio mensuel : {monthly_str}\n"
             f"- Taille max. par fichier : {max_file_str}\n"
             f"- Base URL OpenAI-compatible : {public_v1}\n"
-            "- Modèles disponibles : komz-mini-v4, komz-pro-v4, komz-max-v5\n\n"
+            "- Modèles disponibles : komz-max-v1, komz-pro-v0.5, komz-mini-v0.5\n\n"
             "Exemple cURL :\n"
             f"{curl_snippet}\n\n"
             "Exemple Python (SDK OpenAI) :\n"

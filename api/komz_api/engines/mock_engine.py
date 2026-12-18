@@ -7,9 +7,9 @@ from komz_api.engines.base import TranscriptionResult, TranscriptionSegment, Tra
 from komz_api.models_registry import ModelSpec
 
 _MOCK_TRANSCRIPTS: dict[str, str] = {
-    "komz-max-v5": "Demat deoc'h, brav eo an amzer e Brest hiziv !",
-    "komz-mini-v4": "Demat deoc'h, komz a reomp brezhoneg gant Komz Mini.",
-    "komz-pro-v4": "Demat deoc'h, gellout a rit komz brezhoneg ha galleg gant Komz Pro v4.",
+    "komz-max-v1": "Demat deoc'h, brav eo an amzer e Brest hiziv !",
+    "komz-pro-v0.5": "Demat deoc'h, gellout a rit komz brezhoneg ha galleg gant Komz Pro v0.5.",
+    "komz-mini-v0.5": "Demat deoc'h, komz a reomp brezhoneg gant Komz Mini.",
 }
 
 

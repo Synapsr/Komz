@@ -30,6 +30,7 @@ class TranscriptionResult(BaseModel):
     language: str
     duration_seconds: float
     model_id: str
+    backend: str = "local"
 
 
 class TranscriptionEngine(Protocol):

@@ -83,23 +83,23 @@ class ModelSpec:
 
 _MODELS: tuple[ModelSpec, ...] = (
     ModelSpec(
-        id="komz-max-v5",
-        name="Komz Max v5",
+        id="komz-max-v1",
+        name="Komz Max v1",
         tier="max",
-        version="5.0",
+        version="1.0",
         capability="asr",
         status="available",
         engine="faster_whisper",
         owned_by="synapsr",
         created=1796726261,
-        huggingface_repo="Synapsr/komz-max-v5",
+        huggingface_repo="Synapsr/komz-max-v1",
         license="MIT",
         parameters_m=809,
-        size_mb=819.1,
+        size_mb=777.0,
         languages=("br", "fr"),
         default_language="br",
         priority_gpu=True,
-        speed_note="GPU FP16 65.8x RT / INT8 72.2x RT (beam=5, RTX 5080; CPU INT8 fallback)",
+        speed_note="GPU FP16 / INT8 (CPU INT8 fallback)",
         benchmarks={
             "selaou_gold_wer_int8": 14.42,
             "selaou_gold_cer_int8": 7.72,
@@ -116,61 +116,31 @@ _MODELS: tuple[ModelSpec, ...] = (
             "radio_fr_wer_int8": 11.47,
             "hallucination_loops": 0,
         },
-        aliases=("komz-max", "komz-max-v4"),
+        aliases=("komz-max", "komz-max-v5", "komz-max-v0.5", "komz-max-v4"),
         description=(
             "Flagship Breton & French speech-to-text model (Whisper Large-v3-Turbo CTranslate2, "
-            "809M, MIT), fine-tuned from komz-max-v4. 14.11% Selaou Gold WER (FP16) / 14.42% "
-            "(INT8), 12.50% WER on blind Gwenedeg with initial_prompt=\"Gwenedeg\", and 11.28% "
-            "WER on French radio. Runs on GPU FP16/INT8 with automatic CPU INT8 fallback."
+            "809M, MIT). Runs on GPU FP16/INT8 with automatic CPU INT8 fallback."
         ),
     ),
     ModelSpec(
-        id="komz-mini-v4",
-        name="Komz Mini v4",
-        tier="mini",
-        version="4.0",
-        capability="asr",
-        status="available",
-        engine="sherpa_onnx",
-        owned_by="synapsr",
-        created=1740800000,
-        huggingface_repo="Synapsr/komz-mini-v4",
-        license="CC-BY-4.0",
-        parameters_m=115,
-        size_mb=177.8,
-        feature_dim=80,
-        languages=("br",),
-        default_language="br",
-        priority_gpu=False,
-        speed_note="CPU 125.5x RT (sherpa-onnx INT8)",
-        benchmarks={
-            "public_gold_wer": 44.48,
-        },
-        aliases=("komz-mini",),
-        description=(
-            "Ultra-fast Breton speech-to-text model (FastConformer 115M, 177.8 MB). "
-            "125.5x real-time on CPU and 44.48% WER on Public Gold."
-        ),
-    ),
-    ModelSpec(
-        id="komz-pro-v4",
-        name="Komz Pro v4",
+        id="komz-pro-v0.5",
+        name="Komz Pro v0.5",
         tier="pro",
-        version="4.0",
+        version="0.5",
         capability="asr",
         status="available",
         engine="sherpa_onnx",
         owned_by="synapsr",
         created=1741100000,
-        huggingface_repo="Synapsr/komz-pro-v4",
+        huggingface_repo="Synapsr/komz-pro-v0.5",
         license="CC-BY-4.0",
         parameters_m=627,
-        size_mb=922.7,
+        size_mb=923.0,
         feature_dim=128,
         languages=("br", "fr"),
         default_language="br",
         priority_gpu=False,
-        speed_note="CPU 49.0x RT (sherpa-onnx INT8) / GPU 610.2x RT (BF16)",
+        speed_note="Balanced Breton & French (sherpa-onnx INT8)",
         benchmarks={
             "selaou_gold_wer_int8": 18.15,
             "selaou_gold_cer_int8": 9.47,
@@ -187,12 +157,38 @@ _MODELS: tuple[ModelSpec, ...] = (
             "radio_fr_wer": 10.71,
             "hallucination_loops": 0,
         },
-        aliases=("komz-pro", "komz-pro-v3"),
+        aliases=("komz-pro", "komz-pro-v4", "komz-pro-v0.4", "komz-pro-v3"),
         description=(
-            "High-accuracy Breton & French speech-to-text model (Parakeet-TDT 627M, 922.7 MB, "
-            "dedicated Peurunvan Breton + French 2,048-token BPE). #1 non-Whisper Breton model "
-            "(18.15% Selaou WER / 9.47% CER INT8, 0 hallucination loops), 49.0x real-time on CPU "
-            "and 610.2x real-time on GPU (BF16)."
+            "Balanced Breton & French speech-to-text model (Parakeet-TDT 627M, 923 MB, "
+            "CC-BY-4.0, sherpa-onnx)."
+        ),
+    ),
+    ModelSpec(
+        id="komz-mini-v0.5",
+        name="Komz Mini v0.5",
+        tier="mini",
+        version="0.5",
+        capability="asr",
+        status="available",
+        engine="sherpa_onnx",
+        owned_by="synapsr",
+        created=1740800000,
+        huggingface_repo="Synapsr/komz-mini-v0.5",
+        license="CC-BY-4.0",
+        parameters_m=115,
+        size_mb=194.0,
+        feature_dim=80,
+        languages=("br",),
+        default_language="br",
+        priority_gpu=False,
+        speed_note="Fast Breton-only (sherpa-onnx INT8)",
+        benchmarks={
+            "public_gold_wer": 44.48,
+        },
+        aliases=("komz-mini", "komz-mini-v4", "komz-mini-v0.4"),
+        description=(
+            "Ultra-fast Breton-only speech-to-text model (FastConformer 115M, 194 MB, "
+            "CC-BY-4.0, sherpa-onnx)."
         ),
     ),
     ModelSpec(

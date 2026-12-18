@@ -47,7 +47,7 @@ def test_transcriptions_all_models_and_formats(
     assert vbody["segments"][0]["start"] == 0.0
     assert vbody["segments"][-1]["end"] == vbody["duration"]
 
-    # 3. plain text on komz-pro-v4 (via alias komz-pro)
+    # 3. plain text on komz-pro-v0.5 (via alias komz-pro)
     r_text = client.post(
         "/v1/audio/transcriptions",
         headers=auth,
@@ -55,9 +55,9 @@ def test_transcriptions_all_models_and_formats(
         files={"file": ("sample.wav", wav_2s, "audio/wav")},
     )
     assert r_text.status_code == 200
-    assert "Komz Pro v4" in r_text.text
+    assert "Komz Pro v0.5" in r_text.text
 
-    # 4. SRT format (legacy komz-max-v4 ID keeps working as an alias of komz-max-v5)
+    # 4. SRT format (legacy komz-max-v4 ID keeps working as an alias of komz-max-v1)
     r_srt = client.post(
         "/v1/audio/transcriptions",
         headers=auth,
@@ -68,7 +68,7 @@ def test_transcriptions_all_models_and_formats(
     assert "00:00:00,000 -->" in r_srt.text
     assert "Demat deoc'h," in r_srt.text
 
-    # 5. VTT format
+    # 5. VTT format (legacy komz-max-v5 alias resolves to komz-max-v1)
     r_vtt = client.post(
         "/v1/audio/transcriptions",
         headers=auth,
@@ -86,7 +86,7 @@ def test_transcriptions_all_models_and_formats(
     assert me_body["current_month"]["requests_count"] == 5
     assert me_body["current_month"]["audio_seconds_used"] > 12.0
     model_ids = {item["model_id"] for item in me_body["by_model"]}
-    assert model_ids == {"komz-max-v5", "komz-mini-v4", "komz-pro-v4"}
+    assert model_ids == {"komz-max-v1", "komz-mini-v0.5", "komz-pro-v0.5"}
 
     admin_usage = client.get("/v1/admin/usage", headers=admin_headers)
     assert admin_usage.status_code == 200

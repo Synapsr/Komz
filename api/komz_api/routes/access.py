@@ -29,11 +29,11 @@ class AccessRequestCreate(BaseModel):
     project_url: str | None = Field(default=None, max_length=500)
     usage_type: Literal["open_source", "non_commercial", "commercial"]
     models: list[str] = Field(
-        default_factory=lambda: ["komz-max-v5", "komz-mini-v4"],
+        default_factory=lambda: ["komz-max-v1", "komz-mini-v0.5"],
         min_length=1,
         max_length=12,
         description=(
-            "Requested model IDs or aliases (STT: komz-max-v5, komz-mini-v4, komz-pro-v4; "
+            "Requested model IDs or aliases (STT: komz-max-v1, komz-pro-v0.5, komz-mini-v0.5; "
             "TTS: komz-tts-max-v1, komz-tts-mini-v1; "
             "Translation: troer-max-v4, troer-pro-v1, troer-mini-v2)."
         ),

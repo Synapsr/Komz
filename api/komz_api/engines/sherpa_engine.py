@@ -105,6 +105,14 @@ class SherpaOnnxEngine:
         self._lock = threading.Lock()
         self._recognizers: dict[str, Any] = {}
 
+    def preload(self, model: ModelSpec) -> None:
+        """Eagerly download and load a sherpa-onnx recognizer into memory."""
+        self._get_or_load_recognizer(model)
+
+    def is_loaded(self, model_id: str) -> bool:
+        with self._lock:
+            return model_id in self._recognizers
+
     def _get_or_load_recognizer(self, model: ModelSpec) -> Any:
         with self._lock:
             cached = self._recognizers.get(model.id)

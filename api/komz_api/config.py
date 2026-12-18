@@ -94,6 +94,7 @@ class Settings:
     cors_origins: list[str] = field(default_factory=lambda: list(DEFAULT_CORS_ORIGINS))
     admin_token: str = ""
     study_admin_token: str = ""
+    gpu_worker_token: str | None = None
     trust_proxy_headers: bool = True
 
     inference_backend: Literal["auto", "real", "mock"] = "auto"
@@ -238,6 +239,12 @@ class Settings:
                 "",
                 fallback_name="KOMZ_API_STUDY_ADMIN_TOKEN",
             ),
+            gpu_worker_token=_env_str(
+                "KOMZ_GPU_WORKER_TOKEN",
+                "",
+                fallback_name="KOMZ_API_GPU_WORKER_TOKEN",
+            )
+            or None,
             trust_proxy_headers=_env_bool("KOMZ_API_TRUST_PROXY_HEADERS", True),
             inference_backend=backend_raw,  # type: ignore[arg-type]
             max_concurrent_jobs=max_jobs,

@@ -46,8 +46,55 @@ export interface StudyResponseItem {
   contact_email: string | null;
 }
 
+export interface PublicTranscribeModel {
+  id: string;
+  label: string;
+  short_description_fr: string;
+  short_description_en: string;
+  tier: string;
+  languages: Array<'br' | 'fr'>;
+  default_language: 'br' | 'fr';
+}
+
+export interface PublicTranscribeModelsResponse {
+  default_model: string;
+  gpu_ready: boolean;
+  models: PublicTranscribeModel[];
+}
+
+export const DEFAULT_PUBLIC_TRANSCRIBE_MODELS: PublicTranscribeModel[] = [
+  {
+    id: 'komz-max-v1',
+    label: 'Komz Max',
+    short_description_fr: 'Le plus précis · Breton & Français',
+    short_description_en: 'Most accurate · Breton & French',
+    tier: 'max',
+    languages: ['br', 'fr'],
+    default_language: 'br',
+  },
+  {
+    id: 'komz-pro-v0.5',
+    label: 'Komz Pro',
+    short_description_fr: 'Équilibré · Breton & Français',
+    short_description_en: 'Balanced · Breton & French',
+    tier: 'pro',
+    languages: ['br', 'fr'],
+    default_language: 'br',
+  },
+  {
+    id: 'komz-mini-v0.5',
+    label: 'Komz Mini',
+    short_description_fr: 'Rapide · Breton uniquement',
+    short_description_en: 'Fast · Breton only',
+    tier: 'mini',
+    languages: ['br'],
+    default_language: 'br',
+  },
+];
+
 export interface PublicTranscribeResult {
   text: string;
+  model?: string;
   language: 'br' | 'fr';
   duration_seconds: number;
   latency_ms: number;
@@ -264,14 +311,28 @@ async function parseError(response: Response): Promise<ApiClientError> {
   return new ApiClientError(response.status, code, message);
 }
 
+export async function fetchPublicTranscribeModels(): Promise<PublicTranscribeModelsResponse> {
+  const response = await fetch(`${API_BASE_URL}/v1/public/transcribe/models`, {
+    headers: { Accept: 'application/json' },
+  });
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return (await response.json()) as PublicTranscribeModelsResponse;
+}
+
 export async function transcribePublicAudio(
   audioFile: File | Blob,
   filename: string,
-  language: 'br' | 'fr' = 'br'
+  language: 'br' | 'fr' = 'br',
+  modelId?: string
 ): Promise<PublicTranscribeResult> {
   const form = new FormData();
   form.append('file', audioFile, filename);
   form.append('language', language);
+  if (modelId) {
+    form.append('model', modelId);
+  }
 
   const response = await fetch(`${API_BASE_URL}/v1/public/transcribe`, {
     method: 'POST',

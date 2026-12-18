@@ -29,9 +29,11 @@ const fr = {
     'Parlez au micro ou importez un extrait audio pour essayer l’outil en direct, puis partagez librement votre point de vue dans le cadre de l’étude scientifique.',
   'tester.modeMic': 'Parler au micro',
   'tester.modeFile': 'Envoyer un fichier audio',
+  'tester.modelLabel': 'Modèle',
   'tester.langLabel': 'Langue parlée',
   'tester.langBr': 'Breton',
   'tester.langFr': 'Français',
+  'tester.langBretonOnly': 'Breton uniquement',
   'tester.micStart': 'Appuyez pour parler',
   'tester.micStop': 'Arrêter et transcrire',
   'tester.micHint': 'Jusqu’à 2 minutes · Traitement immédiat sans compte',
@@ -57,6 +59,7 @@ const fr = {
   'tester.errAudioTooLong': 'L’extrait audio dépasse la durée maximale de 2 minutes.',
   'tester.errRateLimit':
     'Trop d’essais sur une courte période. Patientez un instant ou installez l’application hors ligne ci-dessous.',
+  'tester.errUnsupportedLanguageForModel': 'Ce modèle ne prend en charge que le breton.',
   'tester.errGeneric':
     'La transcription n’a pas pu aboutir pour le moment. Réessayez dans quelques instants.',
 
@@ -196,9 +199,11 @@ const en: Record<TranslationKey, string> = {
     'Speak into your microphone or upload an audio clip to try speech-to-text live, then freely share your perspective for the CNRS scientific study.',
   'tester.modeMic': 'Speak into microphone',
   'tester.modeFile': 'Upload an audio file',
+  'tester.modelLabel': 'Model',
   'tester.langLabel': 'Spoken language',
   'tester.langBr': 'Breton',
   'tester.langFr': 'French',
+  'tester.langBretonOnly': 'Breton only',
   'tester.micStart': 'Click to speak',
   'tester.micStop': 'Stop & transcribe',
   'tester.micHint': 'Up to 2 minutes · Instant transcription, no account needed',
@@ -224,6 +229,7 @@ const en: Record<TranslationKey, string> = {
   'tester.errAudioTooLong': 'This audio clip exceeds the 2-minute duration limit.',
   'tester.errRateLimit':
     'Too many attempts in a short time. Please wait a moment or install the offline app below.',
+  'tester.errUnsupportedLanguageForModel': 'This model only supports Breton.',
   'tester.errGeneric': 'Transcription could not be completed right now. Please try again shortly.',
 
   // Section "Want to go further?" — App

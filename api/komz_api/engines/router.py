@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import Any
 
 from komz_api.audio import PreparedAudio
@@ -18,19 +19,51 @@ from komz_api.engines.sherpa_engine import SherpaOnnxEngine
 from komz_api.engines.troer_engine import TroerM2M100Engine
 from komz_api.engines.whisper_engine import FasterWhisperEngine
 from komz_api.errors import APIError
+from komz_api.gpu_worker_hub import GpuWorkerError, GpuWorkerHub
 from komz_api.models_registry import ModelSpec, resolve_model
+
+logger = logging.getLogger(__name__)
 
 
 class InferenceRouter:
     """Routes transcription requests to the appropriate engine under a concurrency semaphore."""
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        *,
+        gpu_worker_hub: GpuWorkerHub | None = None,
+    ) -> None:
         self._settings = settings
         self._semaphore = asyncio.Semaphore(settings.max_concurrent_jobs)
+        self._gpu_worker_hub = gpu_worker_hub or GpuWorkerHub()
         self._mock_engine = MockEngine()
         self._whisper_engine = FasterWhisperEngine(settings)
         self._sherpa_engine = SherpaOnnxEngine(settings)
         self._troer_engine = TroerM2M100Engine(settings)
+        self._local_cuda_gpu: bool | None = None
+
+    @property
+    def gpu_worker_hub(self) -> GpuWorkerHub:
+        return self._gpu_worker_hub
+
+    def has_local_cuda_gpu(self) -> bool:
+        """Detect whether a local CUDA GPU is available for CTranslate2 inference."""
+        if self._local_cuda_gpu is not None:
+            return self._local_cuda_gpu
+        cuda_ok = False
+        try:
+            import ctranslate2  # type: ignore[import-not-found]
+
+            cuda_ok = int(ctranslate2.get_cuda_device_count()) > 0
+        except Exception:
+            cuda_ok = False
+        self._local_cuda_gpu = cuda_ok
+        return cuda_ok
+
+    def is_gpu_ready(self) -> bool:
+        """Return True if a remote GPU worker is connected or a local CUDA GPU is present."""
+        return self._gpu_worker_hub.is_connected or self.has_local_cuda_gpu()
 
     @property
     def backend_mode(self) -> str:
@@ -175,6 +208,29 @@ class InferenceRouter:
         temperature: float = 0.0,
     ) -> tuple[ModelSpec, TranscriptionResult]:
         spec = self.resolve_asr_model(model_id)
+
+        if self._gpu_worker_hub.is_connected and self._gpu_worker_hub.supports_model(spec.id):
+            try:
+                wav_bytes = await asyncio.to_thread(audio.wav_path.read_bytes)
+                result = await self._gpu_worker_hub.transcribe(
+                    wav_bytes,
+                    model_id=spec.id,
+                    language=language,
+                    prompt=prompt,
+                    temperature=temperature,
+                )
+                if result.duration_seconds <= 0.0:
+                    result = result.model_copy(
+                        update={"duration_seconds": round(audio.duration_seconds, 3)}
+                    )
+                return spec, result
+            except GpuWorkerError as exc:
+                logger.warning(
+                    "GPU worker failed for model '%s' (%s); falling back to local engine.",
+                    spec.id,
+                    exc,
+                )
+
         engine = self._select_engine(spec)
         async with self._semaphore:
             result = await asyncio.to_thread(

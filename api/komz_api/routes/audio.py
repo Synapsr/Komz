@@ -64,7 +64,10 @@ class SpeechSynthesisRequest(BaseModel):
 async def create_transcription(
     request: Request,
     file: UploadFile = File(..., description="Audio file to transcribe (wav, mp3, ogg, m4a, etc.)"),
-    model: str = Form(..., description="Model ID or alias (e.g. komz-max-v5, komz-mini-v4)."),
+    model: str = Form(
+        ...,
+        description="Model ID or alias (e.g. komz-max-v1, komz-pro-v0.5, komz-mini-v0.5).",
+    ),
     language: str | None = Form(
         default=None,
         description="Optional ISO-639-1 language code (default: 'br' for Breton).",
@@ -151,7 +154,10 @@ async def create_transcription(
     return build_transcription_response(
         result,
         response_format=fmt,
-        headers=updated_quota.to_headers(),
+        headers={
+            **updated_quota.to_headers(),
+            "X-Komz-Inference-Backend": result.backend,
+        },
     )
 
 
@@ -213,11 +219,30 @@ async def create_speech(
     )
 
 
+_PUBLIC_MODEL_COPY: dict[str, dict[str, str]] = {
+    "max": {
+        "label": "Komz Max",
+        "short_description_fr": "Le plus précis · Breton & Français",
+        "short_description_en": "Most accurate · Breton & French",
+    },
+    "pro": {
+        "label": "Komz Pro",
+        "short_description_fr": "Équilibré · Breton & Français",
+        "short_description_en": "Balanced · Breton & French",
+    },
+    "mini": {
+        "label": "Komz Mini",
+        "short_description_fr": "Rapide · Breton uniquement",
+        "short_description_en": "Fast · Breton only",
+    },
+}
+
+
 def _select_default_public_asr_model(inference_router: InferenceRouter) -> str:
     """Choose the best available ASR model for the public komz.bzh transcription endpoint."""
     available_ids = list_available_asr_model_ids()
-    if "komz-max-v5" in available_ids:
-        return inference_router.resolve_asr_model("komz-max-v5").id
+    if "komz-max-v1" in available_ids:
+        return inference_router.resolve_asr_model("komz-max-v1").id
     if available_ids:
         return inference_router.resolve_asr_model(available_ids[0]).id
     raise APIError(
@@ -225,6 +250,47 @@ def _select_default_public_asr_model(inference_router: InferenceRouter) -> str:
         "No speech-to-text model is currently available on this server.",
         error_type="service_unavailable_error",
         code="no_asr_model_available",
+    )
+
+
+@router.get("/public/transcribe/models")
+def list_public_transcription_models(request: Request) -> JSONResponse:
+    """List speech-to-text models selectable on the public komz.bzh tester."""
+    inference_router: InferenceRouter = request.app.state.inference_router
+    default_model = _select_default_public_asr_model(inference_router)
+
+    models_payload: list[dict[str, object]] = []
+    for model_id in list_available_asr_model_ids():
+        spec = resolve_model(model_id)
+        if spec is None:
+            continue
+        copy = _PUBLIC_MODEL_COPY.get(
+            spec.tier,
+            {
+                "label": spec.name,
+                "short_description_fr": spec.name,
+                "short_description_en": spec.name,
+            },
+        )
+        models_payload.append(
+            {
+                "id": spec.id,
+                "label": copy["label"],
+                "short_description_fr": copy["short_description_fr"],
+                "short_description_en": copy["short_description_en"],
+                "tier": spec.tier,
+                "languages": list(spec.languages),
+                "default_language": spec.default_language,
+            }
+        )
+
+    return JSONResponse(
+        status_code=200,
+        content={
+            "default_model": default_model,
+            "gpu_ready": inference_router.is_gpu_ready(),
+            "models": models_payload,
+        },
     )
 
 
@@ -238,6 +304,10 @@ async def create_public_transcription(
     language: str = Form(
         default="br",
         description="Target language code ('br' for Breton or 'fr' for French).",
+    ),
+    model: str | None = Form(
+        default=None,
+        description="Optional ASR model ID or alias (defaults to 'komz-max-v1').",
     ),
 ) -> JSONResponse:
     """Public Breton/French speech-to-text endpoint for komz.bzh (no API key, IP rate-limited)."""
@@ -255,7 +325,25 @@ async def create_public_transcription(
     repo: Repository = request.app.state.repo
     inference_router: InferenceRouter = request.app.state.inference_router
 
-    model_id = _select_default_public_asr_model(inference_router)
+    if model and model.strip():
+        spec = inference_router.resolve_asr_model(model.strip())
+    else:
+        spec = inference_router.resolve_asr_model(
+            _select_default_public_asr_model(inference_router)
+        )
+
+    if lang not in spec.languages:
+        allowed = ", ".join(f"'{code}'" for code in spec.languages)
+        raise APIError(
+            400,
+            (
+                f"Model '{spec.id}' only supports languages: {allowed}. "
+                f"Language '{lang}' is not supported by this model."
+            ),
+            error_type="invalid_request_error",
+            code="unsupported_language_for_model",
+            param="language",
+        )
 
     client_ip = extract_client_ip(request, trust_proxy_headers=settings.trust_proxy_headers)
     ip_digest = hash_ip(client_ip)
@@ -299,7 +387,7 @@ async def create_public_transcription(
             )
         _, result = await inference_router.transcribe(
             prepared,
-            model_id,
+            spec.id,
             language=lang,
         )
         duration_seconds = round(prepared.duration_seconds, 2)
@@ -308,11 +396,13 @@ async def create_public_transcription(
     headers = {
         **rate_headers,
         "X-Komz-Latency-Ms": str(latency_ms),
+        "X-Komz-Inference-Backend": result.backend,
     }
     return JSONResponse(
         status_code=200,
         content={
             "text": result.text,
+            "model": spec.id,
             "language": lang,
             "duration_seconds": duration_seconds,
             "latency_ms": latency_ms,

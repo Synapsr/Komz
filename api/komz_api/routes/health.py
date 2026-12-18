@@ -17,7 +17,7 @@ router = APIRouter(tags=["Health"])
 
 @router.get("/health")
 def health_check(request: Request) -> dict[str, Any]:
-    """Liveness and readiness probe used by Docker, Easypanel, and load balancers."""
+    """Liveness and readiness probe used by container orchestrators and load balancers."""
     db_ok = False
     try:
         db_ok = request.app.state.repo.ping()
@@ -25,6 +25,7 @@ def health_check(request: Request) -> dict[str, Any]:
         db_ok = False
 
     inference_info = request.app.state.inference_router.status_summary()
+    gpu_worker_info = request.app.state.gpu_worker_hub.status_dict()
     translation_models = {
         spec.id: spec.status for spec in list_translation_models(include_legacy=False)
     }
@@ -35,5 +36,6 @@ def health_check(request: Request) -> dict[str, Any]:
         "db": "ok" if db_ok else "error",
         "models_available": list_available_model_ids(),
         "translation_models": translation_models,
+        "gpu_worker": gpu_worker_info,
         **inference_info,
     }

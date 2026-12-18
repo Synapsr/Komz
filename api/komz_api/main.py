@@ -18,7 +18,19 @@ from komz_api.db import Repository, SQLiteRepository
 from komz_api.emails import EmailService
 from komz_api.engines.router import InferenceRouter
 from komz_api.errors import APIError, format_error_payload
-from komz_api.routes import access, admin, audio, auth, health, models, study, translate, usage
+from komz_api.gpu_worker_hub import GpuWorkerHub
+from komz_api.routes import (
+    access,
+    admin,
+    audio,
+    auth,
+    gpu_worker,
+    health,
+    models,
+    study,
+    translate,
+    usage,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +44,8 @@ def create_app(
     """Create and configure a Komz Cloud API FastAPI instance."""
     resolved_settings = settings or Settings.from_env()
     repo: Repository = repository or SQLiteRepository(resolved_settings.db_path)
-    inference_router = InferenceRouter(resolved_settings)
+    gpu_worker_hub = GpuWorkerHub()
+    inference_router = InferenceRouter(resolved_settings, gpu_worker_hub=gpu_worker_hub)
     resolved_email_service = email_service or EmailService(resolved_settings)
 
     @asynccontextmanager
@@ -62,7 +75,7 @@ def create_app(
         version=__version__,
         description=(
             "Official cloud inference API for Komz Breton & French Speech-to-Text "
-            "(Komz Max v5, Komz Mini v4, Komz Pro v4), Komz-TTS v1 open-weights Breton "
+            "(Komz Max v1, Komz Pro v0.5, Komz Mini v0.5), Komz-TTS v1 open-weights Breton "
             "Text-to-Speech (komz-tts-max-v1, komz-tts-mini-v1), and Troer Breton/Gwenedeg/Gallo "
             "translation (live CPU troer-mini-v2, plus GPU-tier troer-pro-v1 and troer-max-v4). "
             "100% compatible with the OpenAI Audio API."
@@ -72,6 +85,7 @@ def create_app(
 
     app.state.settings = resolved_settings
     app.state.repo = repo
+    app.state.gpu_worker_hub = gpu_worker_hub
     app.state.inference_router = inference_router
     app.state.email_service = resolved_email_service
 
@@ -85,6 +99,7 @@ def create_app(
         expose_headers=[
             "Retry-After",
             "X-Komz-Latency-Ms",
+            "X-Komz-Inference-Backend",
             "X-RateLimit-Limit",
             "X-RateLimit-Remaining",
             "X-RateLimit-Reset",
@@ -155,6 +170,7 @@ def create_app(
     app.include_router(models.router)
     app.include_router(auth.router)
     app.include_router(audio.router)
+    app.include_router(gpu_worker.router)
     app.include_router(study.router)
     app.include_router(translate.router)
     app.include_router(usage.router)

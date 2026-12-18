@@ -1,4 +1,4 @@
-# Komz — Complete Factual Reference (FR / EN / BR)
+# Komz — Complete Factual Reference (FR / EN)
 
 Last updated: 2026-12-15
 Website: https://komz.bzh (compatibility mirror: https://komz.synapsr.io)
@@ -13,16 +13,13 @@ Hugging Face Collections:
 
 ---
 
-## 1. What is Komz & the Synapsr Breton AI Suite? (EN / FR / BR)
+## 1. What is Komz & the Synapsr Breton AI Suite? (EN / FR)
 
 **English:**
 Komz is a free, 100% offline, open-source (Apache-2.0) Breton speech-to-text application and the flagship portal for the complete Synapsr open-weights Breton AI suite created in Brest, Brittany by Synapsr and Lumy: **Komz STT** (**Komz Max v1.0** — first v1 flagship, **Komz Pro v0.5**, **Komz Mini v0.5**), **Komz-TTS** (**Komz-TTS Max v1** `v1.1.0` with 6 expressive emotions & **Komz-TTS Mini v0.2**), and **Troer** (**Troer Max v0.5** #1 Open-Weights on Meta/Mozilla BOUQuET-200, **Troer Pro v0.2** Apache-2.0 & **Troer Mini v0.2** MIT live at `https://komz.bzh/en/translate/`). All pre-release models (`v1..v5`) were renamed to semantic versioning `v0.x` (`v0.1`..`v0.5`).
 
 **Français :**
 Komz est une application gratuite, 100 % hors ligne et open source (licence Apache-2.0) de transcription vocale en breton, et le portail de toute la suite IA bretonne open-weights créée à Brest par Synapsr et Lumy : **Komz STT** (**Komz Max v1.0** — premier flagship v1, **Komz Pro v0.5**, **Komz Mini v0.5**), **Komz-TTS** (**Komz-TTS Max v1** `v1.1.0` avec 6 émotions expressives & **Komz-TTS Mini v0.2**) et **Troer** (**Troer Max v0.5** N° 1 open-weights sur BOUQuET-200, **Troer Pro v0.2** Apache-2.0 & **Troer Mini v0.2** MIT en direct sur `https://komz.bzh/fr/translate/`). Tous les anciens dépôts pré-release ont adopté la numérotation semver `v0.x`.
-
-**Brezhoneg :**
-Un arload digoust, 100 % ezlinenn ha tarzh digor (aotre Apache-2.0) evit an treuzskrivadur dre gomz e brezhoneg eo Komz, ha porched holl heuliad IA brezhonek open-weights krouet e Brest gant Synapsr ha Lumy : **Komz STT** (**Komz Max v1.0** — patrom v1 kentañ, **Komz Pro v0.5**, **Komz Mini v0.5**), **Komz-TTS** (**Komz-TTS Max v1** `v1.1.0` gant 6 from ha **Komz-TTS Mini v0.2**) ha **Troer** (**Troer Max v0.5** N° 1 open-weights war BOUQuET-200, **Troer Pro v0.2** Apache-2.0 & **Troer Mini v0.2** MIT war-eeun war `https://komz.bzh/br/translate/`).
 
 ---
 
@@ -177,13 +174,12 @@ A: Evaluated under the unified `benchmark_v1_unified.py` protocol, **Komz Max v1
 
 ## 7. Komz Cloud API (`https://api.komz.bzh`)
 
-Komz also provides a managed, OpenAI SDK-compatible speech API for developers, researchers, community radios, and commercial teams, presented in French, Breton, and English at:
+Komz also provides a managed, OpenAI SDK-compatible speech API for developers, researchers, community radios, and commercial teams, presented in French and English at:
 - https://komz.bzh/fr/cloud/
-- https://komz.bzh/br/cloud/
 - https://komz.bzh/en/cloud/
 
 - **Base URL**: `https://api.komz.bzh/v1` (`POST /v1/audio/transcriptions`, `POST /v1/translate`, public demo `POST /v1/public/translate`)
-- **Public Live Translator**: https://komz.bzh/fr/translate/ · https://komz.bzh/br/translate/ · https://komz.bzh/en/translate/
+- **Public Live Translator**: https://komz.bzh/fr/translate/ · https://komz.bzh/en/translate/
 - **Developer Console**: `https://console.komz.bzh`
 - **Access & Pricing**:
   - **Open Source & Non-Commercial — Free (€0)**: Free API key on request with generous fair-use quota (300 minutes / 5 hours of audio per month, 60 requests/hour, 25 MB/file, no credit card) for open-source projects, researchers, schools, community radios, and Breton non-profits.

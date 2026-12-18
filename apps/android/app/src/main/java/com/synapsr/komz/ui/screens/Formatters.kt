@@ -31,15 +31,11 @@ object UiFormatters {
 
     private fun usesOctetUnits(locale: Locale): Boolean {
         val lang = locale.language.lowercase(Locale.ROOT)
-        return lang == "fr" || lang == "br"
+        return lang == "fr"
     }
 
     private fun decimalSymbolsFor(locale: Locale): DecimalFormatSymbols =
-        if (locale.language.equals("br", ignoreCase = true)) {
-            DecimalFormatSymbols.getInstance(Locale.FRANCE)
-        } else {
-            DecimalFormatSymbols.getInstance(locale)
-        }
+        DecimalFormatSymbols.getInstance(locale)
 
     fun formatBytesForLocale(bytes: Long, locale: Locale): String {
         val safe = bytes.coerceAtLeast(0L)
@@ -131,8 +127,7 @@ object UiFormatters {
     fun formatTodayLabel(languageTag: String): String = when (
         languageTag.trim().lowercase(Locale.ROOT).substringBefore('-').substringBefore('_')
     ) {
-        "fr" -> "Aujourd’hui"
-        "br" -> "Hiziv"
+        "fr", "br" -> "Aujourd’hui"
         else -> "Today"
     }
 

@@ -33,16 +33,12 @@ Audited on **BOUQuET-200** (Meta/Mozilla, 200 sentences, 8 domains, 0% leakage) 
 ## Canonical Pages
 
 - [Komz — Français](https://komz.bzh/fr/): Official French landing page, interactive app preview, Breton AI suite overview, direct downloads, and FAQ.
-- [Komz — Brezhoneg](https://komz.bzh/br/): Official Breton landing page (treuzskrivadur dre gomz e brezhoneg, 100 % ezlinenn ha tarzh digor).
 - [Komz — English](https://komz.bzh/en/): Official English landing page for offline Breton speech-to-text and the Synapsr Breton AI suite.
 - [Traducteur — Français](https://komz.bzh/fr/translate/): Free live Breton, Oral Breton, Vannetais (Gwenedeg), and Gallo translator powered by Troer (`POST /v1/public/translate`).
-- [Troer — Brezhoneg](https://komz.bzh/br/translate/): Free live Breton & Gallo translator in Breton.
 - [Translator — English](https://komz.bzh/en/translate/): Free live Breton & Gallo translator in English.
 - [Modèles — Français](https://komz.bzh/fr/models/): Complete 3-family catalog (Komz STT v1/v0.5, Komz-TTS v1/v0.2, Troer v0.5/v0.2), unified benchmarks, BOUQuET-200 & BrezhBench v1 comparisons.
-- [Patromoù — Brezhoneg](https://komz.bzh/br/models/): Complete 3-family catalog, benchmarks, dialects, and comparisons in Breton.
 - [Models — English](https://komz.bzh/en/models/): Complete 3-family catalog, unified benchmarks, BOUQuET-200 & BrezhBench v1 comparisons in English.
 - [Komz Cloud & API — Français](https://komz.bzh/fr/cloud/): OpenAI SDK-compatible Breton speech API (`https://api.komz.bzh`), free open-source/non-commercial tier, Komz-TTS v1 & Troer open weights.
-- [Komz Kload & API — Brezhoneg](https://komz.bzh/br/cloud/): Breton Cloud API page (`https://api.komz.bzh`), free tier for open-source and non-commercial projects.
 - [Komz Cloud & API — English](https://komz.bzh/en/cloud/): Managed Breton Speech-to-Text API (`https://api.komz.bzh`), developer console (`https://console.komz.bzh`), free open-source access, and open-weights suite.
 
 > Compatibility mirror: `https://komz.synapsr.io` remains live as a backwards-compatible mirror.
@@ -56,7 +52,7 @@ Audited on **BOUQuET-200** (Meta/Mozilla, 200 sentences, 8 domains, 0% leakage) 
 
 ## Machine-Readable Catalogs & Extended Reference
 
-- [Full LLM Reference (FR / EN / BR)](https://komz.bzh/llms-full.txt): Detailed citable facts, unified STT, TTS, BOUQuET-200, and BrezhBench v1 tables, direct download URLs, and Q&A.
+- [Full LLM Reference (FR / EN)](https://komz.bzh/llms-full.txt): Detailed citable facts, unified STT, TTS, BOUQuET-200, and BrezhBench v1 tables, direct download URLs, and Q&A.
 - [Models Benchmarks Catalog JSON](https://komz.bzh/models-catalog.json): Structured JSON containing all verified Komz STT v1/v0.5, Komz-TTS v1/v0.2, and Troer v0.5/v0.2 benchmarks, sizes, speeds, and Hugging Face links.
 - [App Model Pack Catalog JSON](https://komz.bzh/catalog.json): Canonical ONNX model pack manifest consumed by Komz apps.
 

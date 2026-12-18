@@ -216,7 +216,7 @@ def _render_html_layout(
     esc_title = html.escape(title)
     esc_eyebrow = html.escape(eyebrow)
     esc_reply = html.escape(reply_to)
-    html_lang = lang if lang in {"fr", "br", "en"} else "fr"
+    html_lang = lang if lang in {"fr", "en"} else "fr"
     return (
         "<!DOCTYPE html>\n"
         f'<html lang="{html_lang}">\n'
@@ -832,8 +832,8 @@ class EmailService:
         locale: str = "fr",
         expires_in_minutes: int = 15,
     ) -> EmailSendResult:
-        """Send passwordless 6-digit OTP code + 1-click magic link email (FR / BR / EN)."""
-        lang = locale if locale in {"fr", "br", "en"} else "fr"
+        """Send passwordless 6-digit OTP code + 1-click magic link email (FR / EN)."""
+        lang = locale if locale in {"fr", "en"} else "fr"
         reply_to = self._settings.email_reply_to or "contact@synapsr.io"
 
         copy_by_lang: dict[str, dict[str, str]] = {
@@ -856,26 +856,6 @@ class EmailService:
                     "simplement ignorer cet e-mail."
                 ),
                 "link_fallback": "Ou copiez ce lien dans votre navigateur :",
-            },
-            "br": {
-                "subject": f"[Komz Cloud] Ho kod kevreañ : {code}",
-                "eyebrow": "Kevreañ hep ger-tremen · Komz Cloud",
-                "title": "Ho kod kevreañ Komz Cloud",
-                "intro": (
-                    "Implijit ar c’hod 6 sifr amañ dindan pe klikit war-eeun war an afell "
-                    "evit kevreañ ouzh konsolenn Komz Cloud."
-                ),
-                "code_label": "Ho kod un-implij",
-                "cta": "Kevreañ en 1 c’hlik",
-                "validity": (
-                    f"Talvoudek eo ar c’hod hag al liamm-mañ e-pad {expires_in_minutes} munutenn "
-                    "ha ne c’hallont bezañ implijet nemet ur wech."
-                ),
-                "ignore": (
-                    "Ma n’ho peus ket goulennet ar c’hevreañ-mañ e c’hallit lezel "
-                    "ar postel-mañ a-gostez."
-                ),
-                "link_fallback": "Pe eilit al liamm-mañ en ho merdeer :",
             },
             "en": {
                 "subject": f"[Komz Cloud] Your sign-in code: {code}",

@@ -131,9 +131,8 @@ describe('Komz Cloud Console flows', () => {
     expect(screen.getByText('Connexion à Komz Cloud')).toBeInTheDocument();
     expect(screen.queryByText('Protected Body')).not.toBeInTheDocument();
 
-    // Switch language FR -> BR -> EN and toggle dark mode
-    await user.click(screen.getByRole('button', { name: 'BR' }));
-    expect(screen.getByText('Kevreañ ouzh Komz Cloud')).toBeInTheDocument();
+    // Switch language FR -> EN (no BR button) and toggle dark mode
+    expect(screen.queryByRole('button', { name: 'BR' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'EN' }));
     expect(screen.getByText('Sign in to Komz Cloud')).toBeInTheDocument();
@@ -562,9 +561,7 @@ describe('Komz Cloud Console flows', () => {
     expect(screen.getByText('Live · CPU · MIT')).toBeInTheDocument();
     expect(screen.getByText('Documentation API — POST /v1/translate')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'BR' }));
-    expect(screen.getByText('Katalog ofisiel')).toBeInTheDocument();
-    expect(screen.getByText('Troidigezh — Troer (Brezhoneg, Gwenedeg & Gallaoueg ↔ Galleg)')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'BR' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'EN' }));
     expect(screen.getByText('Official catalog')).toBeInTheDocument();

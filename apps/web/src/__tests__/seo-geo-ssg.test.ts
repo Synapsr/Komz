@@ -12,7 +12,7 @@ import { getLocalizedPath, resolveRoute, type AppRoute } from '../lib/router';
 import { getPageSeo, SITE_ORIGIN } from '../lib/seo';
 
 describe('multilingual prefix routing', () => {
-  it('resolves canonical /fr/, /br/, /en/ and /models/ routes plus aliases', () => {
+  it('resolves canonical /fr/, /en/ and /models/ routes and maps legacy /br/* to /fr/*', () => {
     expect(resolveRoute('/')).toEqual({
       route: 'home',
       locale: null,
@@ -27,8 +27,8 @@ describe('multilingual prefix routing', () => {
     });
     expect(resolveRoute('/br')).toEqual({
       route: 'home',
-      locale: 'br',
-      canonicalPath: '/br/',
+      locale: 'fr',
+      canonicalPath: '/fr/',
       isRoot: false,
     });
     expect(resolveRoute('/en/')).toEqual({
@@ -51,8 +51,8 @@ describe('multilingual prefix routing', () => {
     });
     expect(resolveRoute('/br/patromou/')).toEqual({
       route: 'models',
-      locale: 'br',
-      canonicalPath: '/br/models/',
+      locale: 'fr',
+      canonicalPath: '/fr/models/',
       isRoot: false,
     });
     expect(resolveRoute('/en/models')).toEqual({
@@ -93,8 +93,8 @@ describe('multilingual prefix routing', () => {
     });
     expect(resolveRoute('/br/cloud')).toEqual({
       route: 'cloud',
-      locale: 'br',
-      canonicalPath: '/br/cloud/',
+      locale: 'fr',
+      canonicalPath: '/fr/cloud/',
       isRoot: false,
     });
     expect(resolveRoute('/en/cloud/')).toEqual({
@@ -123,8 +123,8 @@ describe('multilingual prefix routing', () => {
     });
     expect(resolveRoute('/br/diwar-benn/')).toEqual({
       route: 'about',
-      locale: 'br',
-      canonicalPath: '/br/about/',
+      locale: 'fr',
+      canonicalPath: '/fr/about/',
       isRoot: false,
     });
     expect(resolveRoute('/en/about/')).toEqual({
@@ -153,8 +153,8 @@ describe('multilingual prefix routing', () => {
     });
     expect(resolveRoute('/br/trein/')).toEqual({
       route: 'translate',
-      locale: 'br',
-      canonicalPath: '/br/translate/',
+      locale: 'fr',
+      canonicalPath: '/fr/translate/',
       isRoot: false,
     });
     expect(resolveRoute('/en/translate/')).toEqual({
@@ -166,18 +166,16 @@ describe('multilingual prefix routing', () => {
   });
 
   it('builds localized paths with optional hash anchors', () => {
-    expect(getLocalizedPath('br', 'home')).toBe('/br/');
-    expect(getLocalizedPath('br', 'home', '#faq')).toBe('/br/#faq');
+    expect(getLocalizedPath('fr', 'home')).toBe('/fr/');
+    expect(getLocalizedPath('fr', 'home', '#faq')).toBe('/fr/#faq');
     expect(getLocalizedPath('fr', 'translate')).toBe('/fr/translate/');
-    expect(getLocalizedPath('br', 'translate')).toBe('/br/translate/');
     expect(getLocalizedPath('en', 'translate')).toBe('/en/translate/');
     expect(getLocalizedPath('fr', 'models')).toBe('/fr/models/');
     expect(getLocalizedPath('en', 'models')).toBe('/en/models/');
     expect(getLocalizedPath('fr', 'cloud')).toBe('/fr/cloud/');
-    expect(getLocalizedPath('br', 'cloud', '#request-access')).toBe('/br/cloud/#request-access');
+    expect(getLocalizedPath('fr', 'cloud', '#request-access')).toBe('/fr/cloud/#request-access');
     expect(getLocalizedPath('en', 'cloud')).toBe('/en/cloud/');
     expect(getLocalizedPath('fr', 'about')).toBe('/fr/about/');
-    expect(getLocalizedPath('br', 'about')).toBe('/br/about/');
     expect(getLocalizedPath('en', 'about')).toBe('/en/about/');
   });
 });
@@ -186,27 +184,22 @@ describe('SSR prerendering, SEO head tags, and Schema.org JSON-LD', () => {
   const routes: readonly AppRoute[] = ['home', 'translate', 'models', 'cloud', 'about'];
   const expectedHomeCopy: Record<Locale, string> = {
     fr: 'Télécharger',
-    br: 'Pellgargañ',
     en: 'Download',
   };
   const expectedTranslateCopy: Record<Locale, string> = {
     fr: 'Essayez Troer en direct',
-    br: 'Esaeit Troer war-eeun',
     en: 'Try Troer live',
   };
   const expectedModelsCopy: Record<Locale, string> = {
     fr: 'Parler → Écrire',
-    br: 'Komz → Skrivañ',
     en: 'Speak → Write',
   };
   const expectedCloudCopy: Record<Locale, string> = {
     fr: 'api.komz.bzh',
-    br: 'Ar vouezh vrezhonek er produiñ',
     en: 'Breton speech AI in production',
   };
   const expectedAboutCopy: Record<Locale, string> = {
     fr: 'Des passionnés de tech',
-    br: 'Tud tomm ouzh an deknologiezh',
     en: 'Tech builders who',
   };
 
@@ -229,9 +222,8 @@ describe('SSR prerendering, SEO head tags, and Schema.org JSON-LD', () => {
                   : expectedAboutCopy[locale]
         );
 
-        // Crawlable language links exist in static HTML
+        // Crawlable language links exist in static HTML (FR and EN only)
         expect(html).toContain(`href="${getLocalizedPath('fr', route)}"`);
-        expect(html).toContain(`href="${getLocalizedPath('br', route)}"`);
         expect(html).toContain(`href="${getLocalizedPath('en', route)}"`);
 
         // Head metadata
@@ -239,7 +231,7 @@ describe('SSR prerendering, SEO head tags, and Schema.org JSON-LD', () => {
         expect(headTags).toContain(`<title>${seo.title}</title>`);
         expect(headTags).toContain(`<link rel="canonical" href="${expectedCanonical}" />`);
         expect(headTags).toContain('hreflang="fr"');
-        expect(headTags).toContain('hreflang="br"');
+        expect(headTags).not.toContain('hreflang="br"');
         expect(headTags).toContain('hreflang="en"');
         expect(headTags).toContain('hreflang="x-default"');
         expect(headTags).toContain('property="og:image" content="https://komz.bzh/og-image.png"');
@@ -305,9 +297,9 @@ describe('SSR prerendering, SEO head tags, and Schema.org JSON-LD', () => {
   }
 
   it('produces valid SEO structures via getPageSeo', () => {
-    const brHome = getPageSeo('br', 'home');
-    expect(brHome.ogLocale).toBe('br_FR');
-    expect(brHome.alternates.map((a) => a.hreflang)).toEqual(['fr', 'br', 'en', 'x-default']);
+    const frHome = getPageSeo('fr', 'home');
+    expect(frHome.ogLocale).toBe('fr_FR');
+    expect(frHome.alternates.map((a) => a.hreflang)).toEqual(['fr', 'en', 'x-default']);
   });
 });
 
@@ -331,43 +323,38 @@ describe('SEO and GEO static assets', () => {
     expect(robotsTxt).toContain('Sitemap: https://komz.bzh/sitemap.xml');
   });
 
-  it('lists all 15 canonical URLs with complete hreflang alternates in sitemap.xml', () => {
+  it('lists all 10 canonical URLs with complete FR/EN hreflang alternates in sitemap.xml (no /br/)', () => {
     expect(sitemapXml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
 
     const canonicalUrls = [
       'https://komz.bzh/fr/',
-      'https://komz.bzh/br/',
       'https://komz.bzh/en/',
       'https://komz.bzh/fr/models/',
-      'https://komz.bzh/br/models/',
       'https://komz.bzh/en/models/',
       'https://komz.bzh/fr/cloud/',
-      'https://komz.bzh/br/cloud/',
       'https://komz.bzh/en/cloud/',
       'https://komz.bzh/fr/about/',
-      'https://komz.bzh/br/about/',
       'https://komz.bzh/en/about/',
       'https://komz.bzh/fr/translate/',
-      'https://komz.bzh/br/translate/',
       'https://komz.bzh/en/translate/',
     ];
 
     for (const url of canonicalUrls) {
       expect(sitemapXml).toContain(`<loc>${url}</loc>`);
     }
-    expect((sitemapXml.match(/hreflang="fr"/g) ?? []).length).toBe(15);
-    expect((sitemapXml.match(/hreflang="br"/g) ?? []).length).toBe(15);
-    expect((sitemapXml.match(/hreflang="en"/g) ?? []).length).toBe(15);
-    expect((sitemapXml.match(/hreflang="x-default"/g) ?? []).length).toBe(15);
+    expect(sitemapXml).not.toContain('/br/');
+    expect((sitemapXml.match(/hreflang="fr"/g) ?? []).length).toBe(10);
+    expect((sitemapXml.match(/hreflang="br"/g) ?? []).length).toBe(0);
+    expect((sitemapXml.match(/hreflang="en"/g) ?? []).length).toBe(10);
+    expect((sitemapXml.match(/hreflang="x-default"/g) ?? []).length).toBe(10);
   });
 
   it('provides concise llms.txt and comprehensive factual llms-full.txt with verified metrics', () => {
     expect(llmsTxt).toContain('# Komz');
     expect(llmsTxt).toContain('https://komz.bzh/fr/');
-    expect(llmsTxt).toContain('https://komz.bzh/br/');
+    expect(llmsTxt).not.toContain('https://komz.bzh/br/');
     expect(llmsTxt).toContain('https://komz.bzh/en/');
     expect(llmsTxt).toContain('https://komz.bzh/fr/cloud/');
-    expect(llmsTxt).toContain('https://komz.bzh/br/cloud/');
     expect(llmsTxt).toContain('https://komz.bzh/en/cloud/');
     expect(llmsTxt).toContain('https://api.komz.bzh');
     expect(llmsTxt).toContain('https://console.komz.bzh');
@@ -428,7 +415,7 @@ describe('SEO and GEO static assets', () => {
     expect(llmsFullTxt).toContain('https://api.komz.bzh');
     expect(llmsFullTxt).toContain('https://console.komz.bzh');
     expect(llmsFullTxt).toContain('https://komz.bzh/fr/cloud/');
-    expect(llmsFullTxt).toContain('https://komz.bzh/br/cloud/');
+    expect(llmsFullTxt).not.toContain('https://komz.bzh/br/');
     expect(llmsFullTxt).toContain('https://komz.bzh/en/cloud/');
     expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-max-v1');
     expect(llmsFullTxt).toContain('https://huggingface.co/Synapsr/komz-pro-v0.5');
@@ -452,49 +439,56 @@ describe('SEO and GEO static assets', () => {
     expect(llmsFullTxt).toContain('Bro-Naoned');
   });
 
-  it('exposes og-image.png and configures serve.json rewrites and markdown headers', () => {
+  it('exposes og-image.png and configures serve.json redirects for legacy /br/*, rewrites, and markdown headers', () => {
     expect(ogImageUrl).toBeTruthy();
 
     const serveConfig = JSON.parse(serveJsonRaw) as {
+      redirects: Array<{ source: string; destination: string; type?: number }>;
       rewrites: Array<{ source: string; destination: string }>;
       headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
     };
+
+    const redirectMap = Object.fromEntries(serveConfig.redirects.map((r) => [r.source, r.destination]));
+    expect(redirectMap['/br']).toBe('/fr/');
+    expect(redirectMap['/br/']).toBe('/fr/');
+    expect(redirectMap['/br/models']).toBe('/fr/models/');
+    expect(redirectMap['/br/patromou']).toBe('/fr/models/');
+    expect(redirectMap['/br/cloud']).toBe('/fr/cloud/');
+    expect(redirectMap['/br/about']).toBe('/fr/about/');
+    expect(redirectMap['/br/diwar-benn']).toBe('/fr/about/');
+    expect(redirectMap['/diwar-benn']).toBe('/fr/about/');
+    expect(redirectMap['/br/translate']).toBe('/fr/translate/');
+    expect(redirectMap['/br/trein']).toBe('/fr/translate/');
+    expect(redirectMap['/br/:path*']).toBe('/fr/');
 
     const rewriteSources = serveConfig.rewrites.map((r) => r.source);
     for (const requiredRoute of [
       '/fr',
       '/fr/',
-      '/br',
-      '/br/',
       '/en',
       '/en/',
       '/fr/models',
       '/fr/modeles',
-      '/br/models',
-      '/br/patromou',
       '/en/models',
       '/models',
       '/modeles',
       '/fr/cloud',
-      '/br/cloud',
       '/en/cloud',
       '/cloud',
       '/api',
       '/fr/about',
-      '/br/about',
       '/en/about',
       '/about',
       '/qui-sommes-nous',
       '/a-propos',
-      '/diwar-benn',
       '/fr/translate',
-      '/br/translate',
       '/en/translate',
       '/translate',
       '/traduire',
     ]) {
       expect(rewriteSources).toContain(requiredRoute);
     }
+    expect(serveConfig.rewrites.some((r) => r.destination.includes('/br/'))).toBe(false);
 
     for (const mdPath of ['/llms.txt', '/llms-full.txt']) {
       const rule = serveConfig.headers.find((h) => h.source === mdPath);

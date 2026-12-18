@@ -1,4 +1,3 @@
-import brDesign from "@design/i18n/br.json";
 import enDesign from "@design/i18n/en.json";
 import frDesign from "@design/i18n/fr.json";
 import { describe, expect, it } from "vitest";
@@ -15,73 +14,35 @@ function extractPlaceholders(text: string): string[] {
 }
 
 describe("shared design i18n integration", () => {
-  it("keeps desktop overrides and design catalogs in full key and placeholder parity across FR, BR, and EN", () => {
+  it("keeps desktop overrides and design catalogs in full key and placeholder parity across FR and EN", () => {
     const frKeys = Object.keys(desktopOverrides.fr).sort();
-    const brKeys = Object.keys(desktopOverrides.br).sort();
     const enKeys = Object.keys(desktopOverrides.en).sort();
-    expect(brKeys).toEqual(frKeys);
     expect(enKeys).toEqual(frKeys);
 
     const designKeys = new Set(Object.keys(frDesign));
     for (const key of frKeys) {
       expect(designKeys.has(key)).toBe(false);
       const frVal = desktopOverrides.fr[key as keyof typeof desktopOverrides.fr];
-      const brVal = desktopOverrides.br[key as keyof typeof desktopOverrides.br];
       const enVal = desktopOverrides.en[key as keyof typeof desktopOverrides.en];
-      expect(brVal.trim().length).toBeGreaterThan(0);
-      expect(extractPlaceholders(brVal)).toEqual(extractPlaceholders(frVal));
+      expect(enVal.trim().length).toBeGreaterThan(0);
       expect(extractPlaceholders(enVal)).toEqual(extractPlaceholders(frVal));
     }
 
     const designFrKeys = Object.keys(frDesign).sort();
-    expect(Object.keys(brDesign).sort()).toEqual(designFrKeys);
     expect(Object.keys(enDesign).sort()).toEqual(designFrKeys);
-
-    for (const key of designFrKeys) {
-      const frEntry = (frDesign as Record<string, unknown>)[key];
-      const brEntry = (brDesign as Record<string, unknown>)[key];
-      if (typeof frEntry === "string") {
-        expect(typeof brEntry).toBe("string");
-        expect((brEntry as string).trim().length).toBeGreaterThan(0);
-        expect(extractPlaceholders(brEntry as string)).toEqual(extractPlaceholders(frEntry));
-      } else if (frEntry && typeof frEntry === "object") {
-        const frPlural = frEntry as { one: string; other: string };
-        const brPlural = brEntry as { one: string; other: string };
-        expect(extractPlaceholders(brPlural.one)).toEqual(extractPlaceholders(frPlural.one));
-        expect(extractPlaceholders(brPlural.other)).toEqual(extractPlaceholders(frPlural.other));
-      }
-    }
   });
 
-  it("exposes language autonyms and switches cleanly between FR, BR, and EN", () => {
+  it("exposes language autonyms and switches cleanly between FR and EN", () => {
     const fr = createTranslator("fr");
-    const br = createTranslator("br");
     const en = createTranslator("en");
 
-    for (const tr of [fr, br, en]) {
+    for (const tr of [fr, en]) {
       expect(tr.t("settings.language.fr")).toBe("Français");
-      expect(tr.t("settings.language.br")).toBe("Brezhoneg");
       expect(tr.t("settings.language.en")).toBe("English");
     }
 
     expect(fr.t("main.nav.record")).toBe("Enregistrer");
-    expect(br.t("main.nav.record")).toBe("Enrollañ");
     expect(en.t("main.nav.record")).toBe("Record");
-
-    expect(br.t("main.nav.history")).toBe("Roll istor");
-    expect(br.t("main.nav.settings")).toBe("Arventennoù");
-    expect(br.t("onboarding.welcome.title")).toBe("Komzit, skrivet eo.");
-    expect(br.t("models.mini.badge")).toBe("Erbedet");
-    expect(br.t("packs.status.active")).toBe("Oberiant");
-    expect(br.t("models.update_available_badge")).toBe("Hizivadenn hegerz");
-    expect(br.t("feedback.consent_once.accept")).toBe("Asantiñ ha kas");
-    expect(br.t("feedback.consent_once.later")).toBe("N’eo ket bremañ");
-    expect(br.t("feedback.thanks")).toBe("Trugarez !");
-    expect(br.t("settings.about.team_body")).toContain("Synapsr & Lumy");
-
-    expect(br.tp("history.count", 1)).toBe("1 treuzskrivadur");
-    expect(br.tp("history.count", 3)).toBe("3 treuzskrivadur");
-    expect(br.t("packs.status.downloading", { percent: 42.5 })).toBe("O pellgargañ… 42,5 %");
   });
 
   it("interpolates placeholders and selects singular/plural forms", () => {
@@ -110,15 +71,14 @@ describe("shared design i18n integration", () => {
     expect(en.t("packs.status.downloading", { percent: 42.5 })).toBe("Downloading… 42.5%");
 
     expect(getLocaleCode("fr")).toBe("fr-FR");
-    expect(getLocaleCode("br")).toBe("br-FR");
     expect(getLocaleCode("en")).toBe("en-US");
   });
 
-  it("detects initial UI language from OS/browser locales (br* -> br, fr* -> fr, else en)", () => {
-    expect(detectInitialLanguage("br")).toBe("br");
-    expect(detectInitialLanguage("br-FR")).toBe("br");
-    expect(detectInitialLanguage("BR_FR")).toBe("br");
-    expect(detectInitialLanguage(["br-FR", "fr-FR"])).toBe("br");
+  it("detects initial UI language from OS/browser locales (br*/fr* -> fr, else en)", () => {
+    expect(detectInitialLanguage("br")).toBe("fr");
+    expect(detectInitialLanguage("br-FR")).toBe("fr");
+    expect(detectInitialLanguage("BR_FR")).toBe("fr");
+    expect(detectInitialLanguage(["br-FR", "en-US"])).toBe("fr");
 
     expect(detectInitialLanguage("fr")).toBe("fr");
     expect(detectInitialLanguage("fr-FR")).toBe("fr");
@@ -138,39 +98,29 @@ describe("shared design i18n integration", () => {
       name: "Komz Mini v3 — Breton (Recommended)",
       names: {
         fr: "Komz Mini v3 — Breton (Recommandé)",
-        br: "Komz Mini v3 — Brezhoneg (Erbedet)",
         en: "Komz Mini v3 — Breton (Recommended)",
       },
     };
     expect(localizedPackName(pack, "fr")).toBe("Komz Mini v3 — Breton (Recommandé)");
-    expect(localizedPackName(pack, "br")).toBe("Komz Mini v3 — Brezhoneg (Erbedet)");
     expect(localizedPackName(pack, "en")).toBe("Komz Mini v3 — Breton (Recommended)");
-    expect(localizedPackName({ name: "Custom Pack" }, "br")).toBe("Custom Pack");
+    expect(localizedPackName({ name: "Custom Pack" }, "fr")).toBe("Custom Pack");
   });
 
   it("provides Breton v3 UX and 1-tap feedback copy without technical jargon", () => {
     const fr = createTranslator("fr");
-    const br = createTranslator("br");
     const en = createTranslator("en");
 
     expect(fr.t("models.mini.badge")).toBe("Recommandé");
-    expect(br.t("models.mini.badge")).toBe("Erbedet");
     expect(en.t("models.mini.badge")).toBe("Recommended");
     expect(fr.t("feedback.consent_once.accept")).toBe("Accepter et envoyer");
     expect(fr.t("feedback.consent_once.later")).toBe("Pas maintenant");
     expect(fr.t("feedback.bad_followup")).toContain("corriger le texte");
-    expect(br.t("feedback.bad_followup")).toContain("reizhañ an destenn");
     expect(fr.t("settings.about.team_body")).toContain("Synapsr & Lumy");
-    expect(br.t("settings.about.team_body")).toContain("Synapsr & Lumy");
     expect(en.t("settings.about.team_body")).toContain("Synapsr & Lumy");
 
     expect(fr.t("settings.telemetry.toggle_label")).toBe("Statistiques d’utilisation anonymes");
     expect(fr.t("settings.telemetry.helper")).toBe(
       "Envoie anonymement les téléchargements de modèles et la durée des transcriptions pour améliorer Komz. Aucun audio, texte ni identifiant n’est transmis.",
-    );
-    expect(br.t("settings.telemetry.toggle_label")).toBe("Statistikoù implij dizanv");
-    expect(br.t("settings.telemetry.helper")).toBe(
-      "Kas a ra en un doare dizanv pellgargadurioù ar patromoù ha padelezh an treuzskrivadurioù evit gwellaat Komz. Son, testenn na heñvelder ebet ne vez kaset.",
     );
     expect(en.t("settings.telemetry.toggle_label")).toBe("Anonymous usage telemetry");
     expect(en.t("settings.telemetry.helper")).toBe(

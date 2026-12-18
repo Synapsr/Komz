@@ -24,7 +24,6 @@ export const ROBOTS_DIRECTIVE =
 
 export const OG_LOCALE_MAP: Record<Locale, string> = {
   fr: 'fr_FR',
-  br: 'br_FR',
   en: 'en_US',
 };
 
@@ -71,14 +70,6 @@ const FEATURE_LIST: Record<Locale, readonly string[]> = {
     'Dictée en direct au microphone et import de fichiers audio',
     'Couvre les 6 grands dialectes bretons et le code-switching breton-français',
   ],
-  br: [
-    'Treuzskrivadur dre gomz e brezhoneg 100 % ezlinenn war ho trevnad',
-    'Patromoù brezhonek digor Komz Max v1.0 (v1 kentañ, 777 Mo INT8, 0 % beradur CV22), Komz Mini v0.5 (193,7 Mo, 96–144× RT CPU, #1 HardNegs-100) ha Komz Pro v0.5 (922,7 Mo, #1 e-maez Whisper)',
-    'Digoust, tarzh digor Apache-2.0, hep kont na kload',
-    'Hegerz war iPhone, Android, macOS, Windows ha Linux',
-    'Diktañ war-eeun er mikro hag enporzhiañ restroù son',
-    'Goleiñ a ra ar 6 rannyezh vrezhonek hag ar c’hode-switching brezhoneg-galleg',
-  ],
   en: [
     '100% offline on-device Breton speech-to-text',
     'Open Breton models Komz Max v1.0 (first v1 flagship, 777 MB INT8, 0% CV22 leak), Komz Mini v0.5 (193.7 MB, 96–144× CPU RT, #1 HardNegs-100) and Komz Pro v0.5 (922.7 MB, #1 non-Whisper)',
@@ -124,7 +115,7 @@ function buildWebsiteNode() {
     '@id': `${SITE_ORIGIN}/#website`,
     name: 'Komz',
     url: `${SITE_ORIGIN}/`,
-    inLanguage: ['fr', 'br', 'en'],
+    inLanguage: ['fr', 'en'],
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
   };
 }

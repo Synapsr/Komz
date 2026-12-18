@@ -4,18 +4,16 @@ import XCTest
 
 final class ByteSizeFormatterTests: XCTestCase {
     private let fr = Locale(identifier: "fr_FR")
-    private let br = Locale(identifier: "br_FR")
     private let en = Locale(identifier: "en_US")
 
     func testCatalogPackSizesRoundToWholeNumbersAbove100() {
         // Light pack: 106,902,947 bytes -> 107 Mo / 107 MB
         XCTAssertEqual(ByteSizeFormatter.format(106_902_947, locale: fr), "107 Mo")
-        XCTAssertEqual(ByteSizeFormatter.format(106_902_947, locale: br), "107 Mo")
         XCTAssertEqual(ByteSizeFormatter.format(106_902_947, locale: en), "107 MB")
 
         // Mini v3 & Pro v3 packs
-        XCTAssertEqual(ByteSizeFormatter.format(136_487_451, locale: br), "136 Mo")
-        XCTAssertEqual(ByteSizeFormatter.format(670_576_822, locale: br), "671 Mo")
+        XCTAssertEqual(ByteSizeFormatter.format(136_487_451, locale: fr), "136 Mo")
+        XCTAssertEqual(ByteSizeFormatter.format(670_576_822, locale: fr), "671 Mo")
 
         // Pro pack: 670,576,784 bytes -> 671 Mo / 671 MB
         XCTAssertEqual(ByteSizeFormatter.format(670_576_784, locale: fr), "671 Mo")
@@ -23,7 +21,6 @@ final class ByteSizeFormatterTests: XCTestCase {
 
         // Silero VAD: 643,854 bytes -> 644 ko / 644 KB
         XCTAssertEqual(ByteSizeFormatter.format(643_854, locale: fr), "644 ko")
-        XCTAssertEqual(ByteSizeFormatter.format(643_854, locale: br), "644 ko")
         XCTAssertEqual(ByteSizeFormatter.format(643_854, locale: en), "644 KB")
     }
 

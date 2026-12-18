@@ -635,43 +635,34 @@ final class KomzAppUnitTests: XCTestCase {
         }
 
         let fr = Locale(identifier: "fr_FR")
-        let br = Locale(identifier: "br_FR")
         let en = Locale(identifier: "en_US")
         XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: fr), "~177 Mo")
         XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: fr), "~922 Mo")
-        XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: br), "~177 Mo")
-        XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: br), "~922 Mo")
         XCTAssertEqual(KomzFormatters.approximateSize(mini.downloadSize, locale: en), "~177 MB")
         XCTAssertEqual(KomzFormatters.approximateSize(pro.downloadSize, locale: en), "~922 MB")
         XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: fr), "177,8 Mo")
         XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: fr), "922,7 Mo")
-        XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: br), "177,8 Mo")
-        XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: br), "922,7 Mo")
         XCTAssertEqual(KomzFormatters.exactMegabytes(mini.downloadSize, locale: en), "177.8 MB")
         XCTAssertEqual(KomzFormatters.exactMegabytes(pro.downloadSize, locale: en), "922.7 MB")
     }
 
-    func testBretonLocalizationCompletenessAndDynamicLanguageSwitching() {
-        XCTAssertEqual(AppLanguage.allCases, [.fr, .br, .en])
-        XCTAssertEqual(AppLanguage.allCases.map(\.displayName), ["Français", "Brezhoneg", "English"])
+    func testLocalizationCompletenessAndDynamicLanguageSwitching() {
+        XCTAssertEqual(AppLanguage.allCases, [.fr, .en])
+        XCTAssertEqual(AppLanguage.allCases.map(\.displayName), ["Français", "English"])
 
-        // Verify br.lproj is bundled in Komz.app
-        XCTAssertNotNil(
+        // Verify br.lproj is NOT bundled in Komz.app
+        XCTAssertNil(
             Bundle.main.path(forResource: "br", ofType: "lproj"),
-            "br.lproj must be bundled in Komz.app for runtime Breton localization"
+            "br.lproj must not be bundled in Komz.app"
         )
 
-        // Core Localizable.xcstrings keys in Breton
-        XCTAssertEqual(KomzStrings.text("main.nav.record", language: .br), "Enrollañ")
-        XCTAssertEqual(KomzStrings.text("main.nav.history", language: .br), "Roll istor")
-        XCTAssertEqual(KomzStrings.text("main.nav.settings", language: .br), "Arventennoù")
-        XCTAssertEqual(KomzStrings.text("packs.status.active", language: .br), "Oberiant")
-        XCTAssertEqual(KomzStrings.text("packs.status.installed", language: .br), "Staliet")
-        XCTAssertEqual(KomzStrings.text("packs.status.available", language: .br), "Hegerz")
-        XCTAssertEqual(KomzStrings.text("settings.language.label", language: .br), "Yezh")
-        XCTAssertEqual(KomzStrings.text("settings.appearance.label", language: .br), "Neuz")
+        // Core Localizable.xcstrings keys in FR and EN
+        XCTAssertEqual(KomzStrings.text("main.nav.record", language: .fr), "Enregistrer")
+        XCTAssertEqual(KomzStrings.text("main.nav.settings", language: .fr), "Réglages")
+        XCTAssertEqual(KomzStrings.text("main.nav.record", language: .en), "Record")
+        XCTAssertEqual(KomzStrings.text("main.nav.settings", language: .en), "Settings")
 
-        // Key iOS overrides in FR, BR, and EN — never raw keys
+        // Key iOS overrides in FR and EN — never raw keys
         let requiredOverrides = [
             "onboarding.breton_badge",
             "onboarding.install_cta",
@@ -710,27 +701,26 @@ final class KomzAppUnitTests: XCTestCase {
             }
         }
 
-        XCTAssertEqual(KomzStrings.override("packs.title", language: .br), "Mouezh vrezhonek")
-        XCTAssertEqual(KomzStrings.override("packs.mini.badge", language: .br), "Erbedet")
-        XCTAssertEqual(KomzStrings.override("packs.update_banner.title", language: .br), "Hizivadenn hegerz")
-        XCTAssertEqual(KomzStrings.override("feedback.consent.accept_and_send", language: .br), "Asantiñ ha kas")
-        XCTAssertEqual(KomzStrings.override("feedback.thumb_good", language: .br), "Mat")
-        XCTAssertEqual(KomzStrings.override("feedback.thumb_bad", language: .br), "Da wellaat")
         XCTAssertEqual(KomzStrings.override("settings.telemetry.toggle", language: .fr), "Statistiques d’utilisation anonymes")
-        XCTAssertEqual(KomzStrings.override("settings.telemetry.toggle", language: .br), "Statistikoù implij dizanv")
         XCTAssertEqual(KomzStrings.override("settings.telemetry.toggle", language: .en), "Anonymous usage telemetry")
 
-        // Verify InfoPlist.strings in br.lproj
-        let brBundle = KomzStrings.bundle(for: .br)
-        let micUsageBR = brBundle.localizedString(forKey: "NSMicrophoneUsageDescription", value: nil, table: "InfoPlist")
-        XCTAssertTrue(micUsageBR.contains("Komz"), "Breton InfoPlist microphone description must be localized, got '\(micUsageBR)'")
-        XCTAssertNotEqual(micUsageBR, "NSMicrophoneUsageDescription")
-
-        // Relative date headers in Breton
-        let brLocale = AppLanguage.br.locale
-        XCTAssertEqual(KomzFormatters.relativeDateHeader(Date(), locale: brLocale), "Hiziv")
+        // Relative date headers in FR and EN
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
-        XCTAssertEqual(KomzFormatters.relativeDateHeader(yesterday, locale: brLocale), "Dec’h")
+        XCTAssertEqual(KomzFormatters.relativeDateHeader(Date(), locale: AppLanguage.fr.locale), "Aujourd’hui")
+        XCTAssertEqual(KomzFormatters.relativeDateHeader(yesterday, locale: AppLanguage.fr.locale), "Hier")
+        XCTAssertEqual(KomzFormatters.relativeDateHeader(Date(), locale: AppLanguage.en.locale), "Today")
+        XCTAssertEqual(KomzFormatters.relativeDateHeader(yesterday, locale: AppLanguage.en.locale), "Yesterday")
+
+        // System default resolution: br* and fr* -> .fr, other -> .en
+        XCTAssertEqual(AppLanguage.resolveSystemDefault(preferredLanguages: ["br-FR"]), .fr)
+        XCTAssertEqual(AppLanguage.resolveSystemDefault(preferredLanguages: ["br"]), .fr)
+        XCTAssertEqual(AppLanguage.resolveSystemDefault(preferredLanguages: ["fr-FR"]), .fr)
+        XCTAssertEqual(AppLanguage.resolveSystemDefault(preferredLanguages: ["en-US"]), .en)
+        XCTAssertEqual(AppLanguage.resolveSystemDefault(preferredLanguages: ["de-DE"]), .en)
+
+        // Legacy saved "br" preference migrates cleanly to .fr
+        XCTAssertEqual(AppLanguage.resolve(savedRawValue: "br", preferredLanguages: ["en-US"]), .fr)
+        XCTAssertEqual(AppLanguage.resolve(savedRawValue: "br-FR", preferredLanguages: ["en-US"]), .fr)
 
         // Dynamic runtime language switching via UserDefaults ("komz.appLanguage")
         let defaults = UserDefaults.standard
@@ -748,10 +738,9 @@ final class KomzAppUnitTests: XCTestCase {
         XCTAssertEqual(KomzStrings.text("main.nav.settings"), "Réglages")
         XCTAssertEqual(KomzStrings.override("packs.mini.badge"), "Recommandé")
 
-        defaults.set(AppLanguage.br.rawValue, forKey: "komz.appLanguage")
-        XCTAssertEqual(KomzStrings.activeLanguage, .br)
-        XCTAssertEqual(KomzStrings.text("main.nav.settings"), "Arventennoù")
-        XCTAssertEqual(KomzStrings.override("packs.mini.badge"), "Erbedet")
+        defaults.set("br", forKey: "komz.appLanguage")
+        XCTAssertEqual(KomzStrings.activeLanguage, .fr)
+        XCTAssertEqual(KomzStrings.text("main.nav.settings"), "Réglages")
 
         defaults.set(AppLanguage.en.rawValue, forKey: "komz.appLanguage")
         XCTAssertEqual(KomzStrings.activeLanguage, .en)
@@ -1589,13 +1578,12 @@ final class KomzAppUnitTests: XCTestCase {
 
     func testDownloadDisclosureAndConfirmationCopyCompliance() throws {
         // App Review 4.2.3(ii): disclose model download size and prompt users explicitly
-        // before starting any additional resource download, across FR, BR, and EN.
+        // before starting any additional resource download, across FR and EN.
         let mini = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-mini-v4" }))
         let pro = try XCTUnwrap(ModelCatalog.embeddedDefault.packs.first(where: { $0.id == "komz-pro-v4" }))
 
         let expectedLaterByLang: [AppLanguage: String] = [
             .fr: "Plus tard",
-            .br: "Diwezhatoc’h",
             .en: "Later",
         ]
 

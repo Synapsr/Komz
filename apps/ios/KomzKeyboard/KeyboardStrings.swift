@@ -3,18 +3,19 @@ import KomzCore
 
 enum KeyboardLanguage: String, Sendable {
     case fr
-    case br
     case en
 
     static func resolve(from store: KeyboardBridgeStore) -> KeyboardLanguage {
-        if let code = store.readLanguageCode(),
-           let parsed = KeyboardLanguage(rawValue: code.lowercased()) {
-            return parsed
+        if let code = store.readLanguageCode()?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+           !code.isEmpty {
+            if code.hasPrefix("br") { return .fr }
+            if let parsed = KeyboardLanguage(rawValue: code) {
+                return parsed
+            }
         }
         let preferred = Locale.preferredLanguages.first?.lowercased() ?? "fr"
-        if preferred.hasPrefix("br") { return .br }
-        if preferred.hasPrefix("en") { return .en }
-        return .fr
+        if preferred.hasPrefix("fr") || preferred.hasPrefix("br") { return .fr }
+        return .en
     }
 }
 
@@ -22,7 +23,6 @@ enum KeyboardCopy {
     static func offlineBadge(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "Hors ligne"
-        case .br: return "Ezlinenn"
         case .en: return "Offline"
         }
     }
@@ -30,7 +30,6 @@ enum KeyboardCopy {
     static func warmMinutes(_ minutes: Int, _ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "\(minutes) min"
-        case .br: return "\(minutes) mun"
         case .en: return "\(minutes) min"
         }
     }
@@ -38,7 +37,6 @@ enum KeyboardCopy {
     static func tapToSpeak(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "Toucher pour parler"
-        case .br: return "Pouezit evit komz"
         case .en: return "Tap to speak"
         }
     }
@@ -46,7 +44,6 @@ enum KeyboardCopy {
     static func starting(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "Préparation…"
-        case .br: return "O prientiñ…"
         case .en: return "Starting…"
         }
     }
@@ -54,7 +51,6 @@ enum KeyboardCopy {
     static func listening(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "Écoute… Toucher pour terminer"
-        case .br: return "O selaou… Pouezit evit echuiñ"
         case .en: return "Listening… Tap to finish"
         }
     }
@@ -62,7 +58,6 @@ enum KeyboardCopy {
     static func transcribing(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "Transcription…"
-        case .br: return "O treuzskrivañ…"
         case .en: return "Transcribing…"
         }
     }
@@ -70,7 +65,6 @@ enum KeyboardCopy {
     static func readyInserted(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "Texte inséré"
-        case .br: return "Testenn enlakaet"
         case .en: return "Text inserted"
         }
     }
@@ -78,7 +72,6 @@ enum KeyboardCopy {
     static func noModelHint(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "Installez la voix bretonne dans Komz"
-        case .br: return "Staliit ar vouezh vrezhonek e Komz"
         case .en: return "Install the Breton voice in Komz"
         }
     }
@@ -86,7 +79,6 @@ enum KeyboardCopy {
     static func fullAccessBanner(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "Activez l’accès complet dans Réglages pour dicter hors ligne"
-        case .br: return "Gweredekait ar moned klok en Arventennoù evit diktañ ezlinenn"
         case .en: return "Enable Full Access in Settings to dictate offline"
         }
     }
@@ -94,7 +86,6 @@ enum KeyboardCopy {
     static func openKomz(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "Ouvrir Komz"
-        case .br: return "Digeriñ Komz"
         case .en: return "Open Komz"
         }
     }
@@ -102,7 +93,6 @@ enum KeyboardCopy {
     static func spaceKey(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "espace"
-        case .br: return "esaouenn"
         case .en: return "space"
         }
     }
@@ -110,7 +100,6 @@ enum KeyboardCopy {
     static func returnKey(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "retour"
-        case .br: return "distreiñ"
         case .en: return "return"
         }
     }
@@ -118,7 +107,6 @@ enum KeyboardCopy {
     static func sendKey(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "envoyer"
-        case .br: return "kas"
         case .en: return "send"
         }
     }
@@ -126,7 +114,6 @@ enum KeyboardCopy {
     static func searchKey(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "rechercher"
-        case .br: return "klask"
         case .en: return "search"
         }
     }
@@ -134,7 +121,6 @@ enum KeyboardCopy {
     static func goKey(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "aller"
-        case .br: return "mont"
         case .en: return "go"
         }
     }
@@ -142,7 +128,6 @@ enum KeyboardCopy {
     static func cancelA11y(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "Annuler la dictée"
-        case .br: return "Nullañ an diktañ"
         case .en: return "Cancel dictation"
         }
     }
@@ -150,7 +135,6 @@ enum KeyboardCopy {
     static func nextKeyboardA11y(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "Clavier suivant"
-        case .br: return "Klavier da-heul"
         case .en: return "Next keyboard"
         }
     }
@@ -158,7 +142,6 @@ enum KeyboardCopy {
     static func deleteA11y(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "Effacer"
-        case .br: return "Diverkañ"
         case .en: return "Delete"
         }
     }
@@ -166,7 +149,6 @@ enum KeyboardCopy {
     static func switchToLettersA11y(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "Afficher le clavier lettres"
-        case .br: return "Diskouez ar c’hlavier lizherennoù"
         case .en: return "Show letter keyboard"
         }
     }
@@ -174,7 +156,6 @@ enum KeyboardCopy {
     static func switchToVoiceA11y(_ lang: KeyboardLanguage) -> String {
         switch lang {
         case .fr: return "Dicter en breton"
-        case .br: return "Diktañ e brezhoneg"
         case .en: return "Dictate in Breton"
         }
     }

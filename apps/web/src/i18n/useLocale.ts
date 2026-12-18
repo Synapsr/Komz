@@ -18,7 +18,7 @@ export function isLikelyBot(userAgent?: string): boolean {
 
 /**
  * Resolves a browser language list to a supported Komz locale:
- * - `br*` -> `'br'`
+ * - `br*` -> `'fr'`
  * - `fr*` -> `'fr'`
  * - otherwise -> `'en'`
  */
@@ -44,7 +44,7 @@ export function detectBrowserLocale(nav?: LocaleNavigatorLike | null): Locale {
     const tag = rawTag.trim().toLowerCase();
     if (!tag) continue;
     if (tag === 'br' || tag.startsWith('br-') || tag.startsWith('br_')) {
-      return 'br';
+      return 'fr';
     }
     if (tag === 'fr' || tag.startsWith('fr-') || tag.startsWith('fr_')) {
       return 'fr';
@@ -60,7 +60,11 @@ export function detectBrowserLocale(nav?: LocaleNavigatorLike | null): Locale {
 export function getLocaleFromSearch(search: string): Locale | null {
   try {
     const raw = new URLSearchParams(search).get('lang')?.trim().toLowerCase();
-    if (raw && isLocale(raw)) {
+    if (!raw) return null;
+    if (raw === 'br' || raw.startsWith('br-') || raw.startsWith('br_')) {
+      return 'fr';
+    }
+    if (isLocale(raw)) {
       return raw;
     }
   } catch {
@@ -72,8 +76,13 @@ export function getLocaleFromSearch(search: string): Locale | null {
 export function getSavedLocale(): Locale | null {
   if (typeof window === 'undefined') return null;
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved && isLocale(saved)) {
+    const saved = window.localStorage.getItem(STORAGE_KEY)?.trim().toLowerCase();
+    if (!saved) return null;
+    if (saved === 'br' || saved.startsWith('br-') || saved.startsWith('br_')) {
+      window.localStorage.setItem(STORAGE_KEY, 'fr');
+      return 'fr';
+    }
+    if (isLocale(saved)) {
       return saved;
     }
   } catch {

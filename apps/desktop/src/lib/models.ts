@@ -20,7 +20,6 @@ export const FALLBACK_CATALOG: Catalog = {
       names: {
         fr: "Komz Mini v4 — Breton (Recommandé)",
         en: "Komz Mini v4 — Breton (Recommended)",
-        br: "Komz Mini v4 — Brezhoneg (Erbedet)",
       },
       language: "br",
       tier: "mini",
@@ -38,7 +37,6 @@ export const FALLBACK_CATALOG: Catalog = {
       names: {
         fr: "Komz Pro v4 — Breton (Parakeet-TDT)",
         en: "Komz Pro v4 — Breton (Parakeet-TDT)",
-        br: "Komz Pro v4 — Brezhoneg (Parakeet-TDT)",
       },
       language: "br",
       tier: "pro",

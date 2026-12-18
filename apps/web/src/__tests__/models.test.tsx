@@ -68,8 +68,8 @@ describe('routing and ModelsPage', () => {
     });
     expect(resolveRoute('/br/patromou/')).toEqual({
       route: 'models',
-      locale: 'br',
-      canonicalPath: '/br/models/',
+      locale: 'fr',
+      canonicalPath: '/fr/models/',
       isRoot: false,
     });
     expect(resolveRoute('/unknown')).toEqual({
@@ -388,57 +388,51 @@ describe('routing and ModelsPage', () => {
     expect(container.textContent).toContain('50.02');
   });
 
-  it('switches / and /models cleanly to Breton (BR) via crawlable FR · BR · EN links and updates <html lang>', async () => {
+  it('switches / and /models cleanly between FR and EN via crawlable switcher links (no BR button)', async () => {
     window.history.replaceState(null, '', '/fr/');
-    const { container, getAllByRole } = render(<App />);
+    const { container, getAllByRole, queryByRole } = render(<App />);
 
-    // Both header and footer expose crawlable FR, BR, EN switcher links
-    const brLinks = getAllByRole('link', { name: 'BR' });
+    // Both header and footer expose crawlable FR and EN switcher links only
+    expect(queryByRole('link', { name: 'BR' })).toBeNull();
     const frLinks = getAllByRole('link', { name: 'FR' });
     const enLinks = getAllByRole('link', { name: 'EN' });
-    expect(brLinks.length).toBeGreaterThanOrEqual(2);
     expect(frLinks.length).toBeGreaterThanOrEqual(2);
     expect(enLinks.length).toBeGreaterThanOrEqual(2);
-    expect(brLinks[0].getAttribute('href')).toBe('/br/');
+    expect(enLinks[0].getAttribute('href')).toBe('/en/');
 
-    fireEvent.click(brLinks[0]);
+    fireEvent.click(enLinks[0]);
 
     await waitFor(() => {
-      expect(window.location.pathname).toBe('/br/');
-      expect(document.documentElement.lang).toBe('br');
-      expect(document.title).toBe(t('br', 'meta.title'));
+      expect(window.location.pathname).toBe('/en/');
+      expect(document.documentElement.lang).toBe('en');
+      expect(document.title).toBe(t('en', 'meta.title'));
     });
 
-    expect(brLinks[0].getAttribute('aria-current')).toBe('page');
-    expect(container.textContent).toContain('Komzit. Ho testenn a zeu war wel, ezlinenn.');
-    expect(container.textContent).toContain('Douget gant Synapsr ha Lumy, e Brest.');
-    expect(container.textContent).toContain(t('br', 'faq.q1'));
+    expect(enLinks[0].getAttribute('aria-current')).toBe('page');
+    expect(container.textContent).toContain(t('en', 'faq.q1'));
 
-    // Navigate to /br/models/ in Breton
-    const modelsLink = container.querySelector('header a[href="/br/models/"]');
+    // Navigate to /en/models/
+    const modelsLink = container.querySelector('header a[href="/en/models/"]');
     expect(modelsLink).not.toBeNull();
     fireEvent.click(modelsLink!);
 
     await waitFor(() => {
-      expect(window.location.pathname).toBe('/br/models/');
-      expect(document.title).toBe(t('br', 'models.meta.title'));
+      expect(window.location.pathname).toBe('/en/models/');
+      expect(document.title).toBe(t('en', 'models.meta.title'));
     });
 
     const modelsText = container.textContent ?? '';
-    expect(modelsText).toContain('An IA vrezhonek, eeun, buan ha frank.');
-    expect(modelsText).toContain('Komz → Skrivañ');
-    expect(modelsText).toContain('Skrivañ → Komz');
-    expect(modelsText).toContain('Treiñ');
+    expect(modelsText).toContain('Speak → Write');
     expect(modelsText).toContain('Komz Max v1.0');
     expect(modelsText).toContain('Komz Pro v0.5');
     expect(modelsText).toContain('Komz Mini v0.5');
     for (const dialect of [
-      'Leon',
-      'Kernev',
-      'Treger',
-      'Gwened',
-      'Kreiz-Breizh',
-      'Bro-Naoned',
+      'Léon',
+      'Cornouaille',
+      'Trégor',
+      'Vannetais',
+      'Central Brittany',
+      'Pays Nantais',
     ]) {
       expect(modelsText).toContain(dialect);
     }

@@ -157,7 +157,7 @@ final class ModelCatalogTests: XCTestCase {
             {
               "id": "komz-mini-v4",
               "name": "Komz Mini v4",
-              "names": { "fr": "Komz Mini v4 (FR)", "en": "Komz Mini v4 (EN)", "br": "Brezhoneg" },
+              "names": { "fr": "Komz Mini v4 (FR)", "en": "Komz Mini v4 (EN)" },
               "language": "br",
               "tier": "mini",
               "version": "4.0",
@@ -179,7 +179,6 @@ final class ModelCatalogTests: XCTestCase {
         let localized = catalog.packs[0]
         XCTAssertEqual(localized.localizedName(for: Locale(identifier: "fr_FR")), "Komz Mini v4 (FR)")
         XCTAssertEqual(localized.localizedName(for: Locale(identifier: "en_US")), "Komz Mini v4 (EN)")
-        XCTAssertEqual(localized.localizedName(for: Locale(identifier: "br")), "Brezhoneg")
         XCTAssertEqual(localized.localizedName(for: Locale(identifier: "de_DE")), "Komz Mini v4")
         XCTAssertEqual(localized.tier, "mini")
         XCTAssertEqual(localized.version, "4.0")

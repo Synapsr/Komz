@@ -1,4 +1,111 @@
 {
+  "redirects": [
+    {
+      "source": "/br",
+      "destination": "/fr/",
+      "type": 301
+    },
+    {
+      "source": "/br/",
+      "destination": "/fr/",
+      "type": 301
+    },
+    {
+      "source": "/br/models",
+      "destination": "/fr/models/",
+      "type": 301
+    },
+    {
+      "source": "/br/models/",
+      "destination": "/fr/models/",
+      "type": 301
+    },
+    {
+      "source": "/br/patromou",
+      "destination": "/fr/models/",
+      "type": 301
+    },
+    {
+      "source": "/br/patromou/",
+      "destination": "/fr/models/",
+      "type": 301
+    },
+    {
+      "source": "/br/cloud",
+      "destination": "/fr/cloud/",
+      "type": 301
+    },
+    {
+      "source": "/br/cloud/",
+      "destination": "/fr/cloud/",
+      "type": 301
+    },
+    {
+      "source": "/br/api",
+      "destination": "/fr/cloud/",
+      "type": 301
+    },
+    {
+      "source": "/br/api/",
+      "destination": "/fr/cloud/",
+      "type": 301
+    },
+    {
+      "source": "/br/about",
+      "destination": "/fr/about/",
+      "type": 301
+    },
+    {
+      "source": "/br/about/",
+      "destination": "/fr/about/",
+      "type": 301
+    },
+    {
+      "source": "/br/diwar-benn",
+      "destination": "/fr/about/",
+      "type": 301
+    },
+    {
+      "source": "/br/diwar-benn/",
+      "destination": "/fr/about/",
+      "type": 301
+    },
+    {
+      "source": "/diwar-benn",
+      "destination": "/fr/about/",
+      "type": 301
+    },
+    {
+      "source": "/diwar-benn/",
+      "destination": "/fr/about/",
+      "type": 301
+    },
+    {
+      "source": "/br/translate",
+      "destination": "/fr/translate/",
+      "type": 301
+    },
+    {
+      "source": "/br/translate/",
+      "destination": "/fr/translate/",
+      "type": 301
+    },
+    {
+      "source": "/br/trein",
+      "destination": "/fr/translate/",
+      "type": 301
+    },
+    {
+      "source": "/br/trein/",
+      "destination": "/fr/translate/",
+      "type": 301
+    },
+    {
+      "source": "/br/:path*",
+      "destination": "/fr/",
+      "type": 301
+    }
+  ],
   "rewrites": [
     {
       "source": "/fr",
@@ -7,14 +114,6 @@
     {
       "source": "/fr/",
       "destination": "/fr/index.html"
-    },
-    {
-      "source": "/br",
-      "destination": "/br/index.html"
-    },
-    {
-      "source": "/br/",
-      "destination": "/br/index.html"
     },
     {
       "source": "/en",
@@ -39,22 +138,6 @@
     {
       "source": "/fr/modeles/",
       "destination": "/fr/models/index.html"
-    },
-    {
-      "source": "/br/models",
-      "destination": "/br/models/index.html"
-    },
-    {
-      "source": "/br/models/",
-      "destination": "/br/models/index.html"
-    },
-    {
-      "source": "/br/patromou",
-      "destination": "/br/models/index.html"
-    },
-    {
-      "source": "/br/patromou/",
-      "destination": "/br/models/index.html"
     },
     {
       "source": "/en/models",
@@ -95,22 +178,6 @@
     {
       "source": "/fr/api/",
       "destination": "/fr/cloud/index.html"
-    },
-    {
-      "source": "/br/cloud",
-      "destination": "/br/cloud/index.html"
-    },
-    {
-      "source": "/br/cloud/",
-      "destination": "/br/cloud/index.html"
-    },
-    {
-      "source": "/br/api",
-      "destination": "/br/cloud/index.html"
-    },
-    {
-      "source": "/br/api/",
-      "destination": "/br/cloud/index.html"
     },
     {
       "source": "/en/cloud",
@@ -169,22 +236,6 @@
       "destination": "/fr/about/index.html"
     },
     {
-      "source": "/br/about",
-      "destination": "/br/about/index.html"
-    },
-    {
-      "source": "/br/about/",
-      "destination": "/br/about/index.html"
-    },
-    {
-      "source": "/br/diwar-benn",
-      "destination": "/br/about/index.html"
-    },
-    {
-      "source": "/br/diwar-benn/",
-      "destination": "/br/about/index.html"
-    },
-    {
       "source": "/en/about",
       "destination": "/en/about/index.html"
     },
@@ -217,14 +268,6 @@
       "destination": "/about/index.html"
     },
     {
-      "source": "/diwar-benn",
-      "destination": "/br/about/index.html"
-    },
-    {
-      "source": "/diwar-benn/",
-      "destination": "/br/about/index.html"
-    },
-    {
       "source": "/fr/translate",
       "destination": "/fr/translate/index.html"
     },
@@ -239,22 +282,6 @@
     {
       "source": "/fr/traduire/",
       "destination": "/fr/translate/index.html"
-    },
-    {
-      "source": "/br/translate",
-      "destination": "/br/translate/index.html"
-    },
-    {
-      "source": "/br/translate/",
-      "destination": "/br/translate/index.html"
-    },
-    {
-      "source": "/br/trein",
-      "destination": "/br/translate/index.html"
-    },
-    {
-      "source": "/br/trein/",
-      "destination": "/br/translate/index.html"
     },
     {
       "source": "/en/translate",

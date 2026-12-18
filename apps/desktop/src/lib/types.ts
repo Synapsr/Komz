@@ -1,4 +1,4 @@
-export type UiLanguage = "fr" | "br" | "en";
+export type UiLanguage = "fr" | "en";
 export type Locale = UiLanguage;
 export type ThemeMode = "system" | "light" | "dark";
 export type FeedbackRating = "good" | "bad";

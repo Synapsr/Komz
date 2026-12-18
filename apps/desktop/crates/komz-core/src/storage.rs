@@ -75,6 +75,25 @@ fn default_ui_language() -> String {
     "fr".to_string()
 }
 
+/// Normalizes a persisted UI language code to one of Komz's supported locales (`"fr"` or `"en"`).
+/// Legacy `"br"` values are silently migrated to `"fr"`.
+pub fn normalize_ui_language(raw: &str) -> String {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "en" => "en".to_string(),
+        _ => "fr".to_string(),
+    }
+}
+
+/// Validates and normalizes an incoming UI language patch.
+/// Accepts `"fr"`, `"en"`, and legacy `"br"` (migrated to `"fr"`).
+pub fn parse_ui_language_patch(raw: &str) -> Option<&'static str> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "fr" | "br" => Some("fr"),
+        "en" => Some("en"),
+        _ => None,
+    }
+}
+
 fn default_theme() -> String {
     "system".to_string()
 }
@@ -239,6 +258,11 @@ impl LocalStore {
             settings.feedback_url = default_feedback_url();
             changed = true;
         }
+        let normalized_lang = normalize_ui_language(&settings.ui_language);
+        if settings.ui_language != normalized_lang {
+            settings.ui_language = normalized_lang;
+            changed = true;
+        }
         if changed {
             write_json_atomic(&p, &settings)?;
         }
@@ -247,7 +271,9 @@ impl LocalStore {
 
     pub fn save_settings(&self, settings: &AppSettings) -> KomzResult<()> {
         let _guard = self.settings_lock.lock().unwrap();
-        write_json_atomic(&self.settings_path(), settings)
+        let mut normalized = settings.clone();
+        normalized.ui_language = normalize_ui_language(&normalized.ui_language);
+        write_json_atomic(&self.settings_path(), &normalized)
     }
 
     fn load_history_unlocked(&self) -> KomzResult<Vec<HistoryItem>> {
@@ -413,6 +439,7 @@ mod tests {
         fs::write(tmp.path().join("settings.json"), old_domain_json).unwrap();
         let migrated = store.load_settings().unwrap();
         assert_eq!(migrated.feedback_url, default_feedback_url());
+        assert_eq!(migrated.ui_language, "fr");
         assert!(migrated.telemetry_enabled);
     }
 
@@ -478,19 +505,26 @@ mod tests {
     }
 
     #[test]
-    fn settings_persists_breton_ui_language_and_explicit_flag() {
+    fn settings_persists_supported_ui_language_and_migrates_legacy_br_to_fr() {
         let tmp = tempdir().unwrap();
         let store = LocalStore::new(tmp.path().to_path_buf()).unwrap();
         let mut s = store.load_settings().unwrap();
         assert!(!s.ui_language_explicit);
 
-        s.ui_language = "br".into();
+        s.ui_language = "en".into();
         s.ui_language_explicit = true;
         store.save_settings(&s).unwrap();
 
         let reloaded = store.load_settings().unwrap();
-        assert_eq!(reloaded.ui_language, "br");
+        assert_eq!(reloaded.ui_language, "en");
         assert!(reloaded.ui_language_explicit);
+
+        // Saving legacy "br" migrates silently to "fr"
+        let mut legacy = reloaded;
+        legacy.ui_language = "br".into();
+        store.save_settings(&legacy).unwrap();
+        let migrated = store.load_settings().unwrap();
+        assert_eq!(migrated.ui_language, "fr");
     }
 
     #[test]

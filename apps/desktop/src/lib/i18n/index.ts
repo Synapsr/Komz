@@ -1,4 +1,3 @@
-import brDesign from "@design/i18n/br.json";
 import enDesign from "@design/i18n/en.json";
 import frDesign from "@design/i18n/fr.json";
 import type { Locale, UiLanguage } from "../types";
@@ -22,7 +21,6 @@ type EntryValue = string | { one: string; other: string };
 
 const catalogs: Record<UiLanguage, Record<string, EntryValue>> = {
   fr: { ...(frDesign as Record<string, EntryValue>), ...desktopOverrides.fr },
-  br: { ...(brDesign as Record<string, EntryValue>), ...desktopOverrides.br },
   en: { ...(enDesign as Record<string, EntryValue>), ...desktopOverrides.en },
 };
 
@@ -62,7 +60,7 @@ export function createTranslator(lang: UiLanguage): Translator {
 
 /**
  * Detect initial UI language from OS/browser locale string(s):
- * `br*` -> `"br"`, `fr*` -> `"fr"`, otherwise `"en"`.
+ * `fr*` or `br*` -> `"fr"`, otherwise `"en"`.
  */
 export function detectInitialLanguage(
   locale?: string | readonly string[] | null,
@@ -75,17 +73,20 @@ export function detectInitialLanguage(
         : [];
   const primary = candidates.find((c) => typeof c === "string" && c.trim().length > 0) ?? "";
   const lower = primary.trim().toLowerCase();
-  if (lower === "br" || lower.startsWith("br-") || lower.startsWith("br_")) {
-    return "br";
-  }
-  if (lower === "fr" || lower.startsWith("fr-") || lower.startsWith("fr_")) {
+  if (
+    lower === "fr" ||
+    lower.startsWith("fr-") ||
+    lower.startsWith("fr_") ||
+    lower === "br" ||
+    lower.startsWith("br-") ||
+    lower.startsWith("br_")
+  ) {
     return "fr";
   }
   return "en";
 }
 
 export function getLocaleCode(lang: UiLanguage): string {
-  if (lang === "br") return "br-FR";
   if (lang === "en") return "en-US";
   return "fr-FR";
 }

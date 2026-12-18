@@ -149,16 +149,9 @@
     stickToBottom = distanceFromBottom <= 48;
   }
 
-  // Split "Espace ou déposez un fichier audio" / "Stokell esaouenn pe laoskit ur restr son" / "Space or drop an audio file"
+  // Split "Espace ou déposez un fichier audio" / "Space or drop an audio file"
   let shortcutParts = $derived.by(() => {
     const raw = i18n.t("main.idle.desktop_shortcut");
-    if (i18n.lang === "br") {
-      const sep = " pe ";
-      const idx = raw.indexOf(sep);
-      if (idx > 0) {
-        return { keycap: raw.slice(0, idx), rest: raw.slice(idx + 1) };
-      }
-    }
     const spaceIdx = raw.indexOf(" ");
     if (spaceIdx <= 0) return { keycap: raw, rest: "" };
     return { keycap: raw.slice(0, spaceIdx), rest: raw.slice(spaceIdx + 1) };

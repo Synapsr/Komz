@@ -6,7 +6,6 @@ options:
   developmentLanguage: fr
   knownRegions:
     - fr
-    - br
     - en
   xcodeVersion: "16.0"
 
@@ -18,7 +17,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "0.1.1"
     CURRENT_PROJECT_VERSION: "1"
     KOMZ_FEEDBACK_URL: "https://feedback.komz.bzh"
     KOMZ_CATALOG_URL: "https://komz.bzh/catalog.json"

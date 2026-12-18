@@ -357,7 +357,7 @@ export function getParetoFrontierModels(): readonly ComparisonModel[] {
 }
 
 function usesFrenchFormat(locale: Locale): boolean {
-  return locale === 'fr' || locale === 'br';
+  return locale === 'fr';
 }
 
 export function formatChartNumber(value: number, locale: Locale, decimals: number): string {

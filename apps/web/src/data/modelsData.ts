@@ -272,20 +272,19 @@ export const HUGGINGFACE_TTS_COLLECTION_URL = MODELS_CATALOG.huggingface_tts_col
 export const HUGGINGFACE_TROER_COLLECTION_URL = MODELS_CATALOG.huggingface_troer_collection;
 export const HUGGINGFACE_ORG_URL = MODELS_CATALOG.huggingface_org;
 
-function localized(fr: string, en: string, br: string = fr): Record<Locale, string> {
-  return { fr, br, en };
+function localized(fr: string, en: string): Record<Locale, string> {
+  return { fr, en };
 }
 
 function localizedBy(fn: (locale: Locale) => string): Record<Locale, string> {
   return {
     fr: fn('fr'),
-    br: fn('br'),
     en: fn('en'),
   };
 }
 
 function usesFrenchNumberStyle(locale: Locale): boolean {
-  return locale === 'fr' || locale === 'br';
+  return locale === 'fr';
 }
 
 function formatNumber(value: number, locale: Locale, decimals: number): string {
@@ -629,7 +628,6 @@ export const LINEUP_SPECS: Record<'mini' | 'pro' | 'max', LineupModelSpec> = {
     featured: false,
     formats: {
       fr: ['Mobile & edge', '100 % local', 'CC-BY-4.0'],
-      br: ['Hezoug & edge', '100 % lec’hel', 'CC-BY-4.0'],
       en: ['Mobile & edge', '100% local', 'CC-BY-4.0'],
     },
     huggingfaceUrl: miniV05.huggingface_url,
@@ -648,7 +646,6 @@ export const LINEUP_SPECS: Record<'mini' | 'pro' | 'max', LineupModelSpec> = {
     featured: false,
     formats: {
       fr: ['Ordinateur & studio', 'BPE-2048 BR+FR', 'CC-BY-4.0'],
-      br: ['Urzhiataer & studio', 'BPE-2048 BR+FR', 'CC-BY-4.0'],
       en: ['Desktop & studio', 'BPE-2048 BR+FR', 'CC-BY-4.0'],
     },
     huggingfaceUrl: proV05.huggingface_url,
@@ -667,7 +664,6 @@ export const LINEUP_SPECS: Record<'mini' | 'pro' | 'max', LineupModelSpec> = {
     featured: maxV1.recommended,
     formats: {
       fr: ['Premier v1', 'Calm-Whisper', '0 % fuite CV22', 'MIT'],
-      br: ['v1 kentañ', 'Calm-Whisper', '0 % beradur CV22', 'MIT'],
       en: ['First v1', 'Calm-Whisper', '0% CV22 leak', 'MIT'],
     },
     huggingfaceUrl: maxV1.huggingface_url,
@@ -735,23 +731,21 @@ export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
     params: `${maxV1.params_m}M`,
     size: localizedBy((locale) => `${CATALOG_METRICS.maxSizeInt8[locale]} (INT8)`),
     cpu: localized('—', '—'),
-    cpuDetail: localized('Serveur GPU', 'Server GPU', 'Dafariad GPU'),
+    cpuDetail: localized('Serveur GPU', 'Server GPU'),
     gpu: CATALOG_METRICS.maxGpuSpeed,
-    gpuDetail: localized('RTX 5090 INT8', 'RTX 5090 INT8', 'RTX 5090 INT8'),
+    gpuDetail: localized('RTX 5090 INT8', 'RTX 5090 INT8'),
     selaouGold: CATALOG_METRICS.maxSelaouWer,
     selaouGoldNote: localized(
       `Expert ${CATALOG_METRICS.maxSelaouExpertWer.fr} · FP16 ${CATALOG_METRICS.maxSelaouWerFp16.fr} · 0 boucle`,
-      `Expert ${CATALOG_METRICS.maxSelaouExpertWer.en} · FP16 ${CATALOG_METRICS.maxSelaouWerFp16.en} · 0 loops`,
-      `Expert ${CATALOG_METRICS.maxSelaouExpertWer.br} · FP16 ${CATALOG_METRICS.maxSelaouWerFp16.br} · 0 boukl`
+      `Expert ${CATALOG_METRICS.maxSelaouExpertWer.en} · FP16 ${CATALOG_METRICS.maxSelaouWerFp16.en} · 0 loops`
     ),
     publicGold: CATALOG_METRICS.maxPublicGoldWer,
     publicGoldNote: localized(
       `${CATALOG_METRICS.maxDialectDelta.fr} vs Whisper · Vannetais ${CATALOG_METRICS.maxGwenedegWer.fr}`,
-      `${CATALOG_METRICS.maxDialectDelta.en} vs Whisper · Vannetais ${CATALOG_METRICS.maxGwenedegWer.en}`,
-      `${CATALOG_METRICS.maxDialectDelta.br} e-keñver Whisper · Gwenedeg ${CATALOG_METRICS.maxGwenedegWer.br}`
+      `${CATALOG_METRICS.maxDialectDelta.en} vs Whisper · Vannetais ${CATALOG_METRICS.maxGwenedegWer.en}`
     ),
     cv22: localizedBy((locale) => formatWerCer(maxCv22Wer, maxCv22Cer, locale)),
-    cv22Note: localized('0 % fuite CV · 0 boucle', '0% CV leak · 0 loops', '0 % beradur CV · 0 boukl'),
+    cv22Note: localized('0 % fuite CV · 0 boucle', '0% CV leak · 0 loops'),
     radioFr: CATALOG_METRICS.maxRadioFr,
     hardNegs: CATALOG_METRICS.maxHardNegsRaw,
     hardNegsBadge: true,
@@ -764,23 +758,21 @@ export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
     params: `${proV05.params_m}M`,
     size: localizedBy((locale) => `${formatSizeMb(proV05.size_mb_int8, locale)} (INT8)`),
     cpu: CATALOG_METRICS.proCpuSpeed,
-    cpuDetail: localized('Sherpa INT8', 'Sherpa INT8', 'Sherpa INT8'),
+    cpuDetail: localized('Sherpa INT8', 'Sherpa INT8'),
     gpu: CATALOG_METRICS.proGpuSpeed,
-    gpuDetail: localized('NeMo BF16 · 2,4 Go', 'NeMo BF16 · 2.4 GB', 'NeMo BF16 · 2,4 Go'),
+    gpuDetail: localized('NeMo BF16 · 2,4 Go', 'NeMo BF16 · 2.4 GB'),
     selaouGold: CATALOG_METRICS.proSelaouWer,
     selaouGoldNote: localized(
       `Expert ${CATALOG_METRICS.proSelaouExpertWer.fr} (BF16 ${formatPercent(proSelaouExpertBf16, 'fr')}) · #1 non-Whisper`,
-      `Expert ${CATALOG_METRICS.proSelaouExpertWer.en} (BF16 ${formatPercent(proSelaouExpertBf16, 'en')}) · #1 non-Whisper`,
-      `Expert ${CATALOG_METRICS.proSelaouExpertWer.br} (BF16 ${formatPercent(proSelaouExpertBf16, 'br')}) · #1 e-maez Whisper`
+      `Expert ${CATALOG_METRICS.proSelaouExpertWer.en} (BF16 ${formatPercent(proSelaouExpertBf16, 'en')}) · #1 non-Whisper`
     ),
     publicGold: CATALOG_METRICS.proPublicGoldWer,
     publicGoldNote: localized(
       `${CATALOG_METRICS.proDialectDelta.fr} vs Whisper · Vannetais ${CATALOG_METRICS.proGwenedegWer.fr}`,
-      `${CATALOG_METRICS.proDialectDelta.en} vs Whisper · Vannetais ${CATALOG_METRICS.proGwenedegWer.en}`,
-      `${CATALOG_METRICS.proDialectDelta.br} e-keñver Whisper · Gwenedeg ${CATALOG_METRICS.proGwenedegWer.br}`
+      `${CATALOG_METRICS.proDialectDelta.en} vs Whisper · Vannetais ${CATALOG_METRICS.proGwenedegWer.en}`
     ),
     cv22: localizedBy((locale) => formatWerCer(proCv22Wer, proCv22Cer, locale)),
-    cv22Note: localized('0 % fuite · +LM 14,02 %', '0% leak · +LM 14.02%', '0 % beradur · +LM 14,02 %'),
+    cv22Note: localized('0 % fuite · +LM 14,02 %', '0% leak · +LM 14.02%'),
     radioFr: CATALOG_METRICS.proRadioFr,
     hardNegs: CATALOG_METRICS.proHardNegs,
     hardNegsBadge: true,
@@ -797,22 +789,20 @@ export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
       `${formatSizeMb(miniV05.size_mb_int8, 'en')} (INT8)`
     ),
     cpu: CATALOG_METRICS.miniCpuSpeed,
-    cpuDetail: localized('Sherpa INT8', 'Sherpa INT8', 'Sherpa INT8'),
+    cpuDetail: localized('Sherpa INT8', 'Sherpa INT8'),
     gpu: localized('—', '—'),
     selaouGold: CATALOG_METRICS.miniSelaouWer,
     selaouGoldNote: localized(
       `Expert ${CATALOG_METRICS.miniSelaouExpertWer.fr} · CER ${CATALOG_METRICS.miniSelaouCer.fr}`,
-      `Expert ${CATALOG_METRICS.miniSelaouExpertWer.en} · CER ${CATALOG_METRICS.miniSelaouCer.en}`,
-      `Expert ${CATALOG_METRICS.miniSelaouExpertWer.br} · CER ${CATALOG_METRICS.miniSelaouCer.br}`
+      `Expert ${CATALOG_METRICS.miniSelaouExpertWer.en} · CER ${CATALOG_METRICS.miniSelaouCer.en}`
     ),
     publicGold: CATALOG_METRICS.miniPublicGoldWer,
     publicGoldNote: localized(
       `${CATALOG_METRICS.miniDialectDelta.fr} vs Whisper · Vannetais ${CATALOG_METRICS.miniGwenedegWer.fr}`,
-      `${CATALOG_METRICS.miniDialectDelta.en} vs Whisper · Vannetais ${CATALOG_METRICS.miniGwenedegWer.en}`,
-      `${CATALOG_METRICS.miniDialectDelta.br} e-keñver Whisper · Gwenedeg ${CATALOG_METRICS.miniGwenedegWer.br}`
+      `${CATALOG_METRICS.miniDialectDelta.en} vs Whisper · Vannetais ${CATALOG_METRICS.miniGwenedegWer.en}`
     ),
     cv22: localizedBy((locale) => formatWerCer(miniCv22Wer, miniCv22Cer, locale)),
-    cv22Note: localized('0 % fuite · +LM 14,36 %', '0% leak · +LM 14.36%', '0 % beradur · +LM 14,36 %'),
+    cv22Note: localized('0 % fuite · +LM 14,36 %', '0% leak · +LM 14.36%'),
     radioFr: CATALOG_METRICS.miniRadioFr,
     hardNegs: CATALOG_METRICS.miniHardNegs,
     hardNegsBadge: true,
@@ -824,7 +814,7 @@ export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
     params: `${baseline.params_m}M`,
     size: localizedBy((locale) => `${formatSizeMb(baseline.size_mb, locale)} (FP16)`),
     cpu: localizedBy((locale) => formatSpeed(baseline.speed_cpu_x, locale)),
-    cpuDetail: localized('8 cœurs', '8 cores', '8 kalon'),
+    cpuDetail: localized('8 cœurs', '8 cores'),
     gpu: localized(
       formatSpeed(baseline.speed_gpu_x, 'fr'),
       formatSpeed(baseline.speed_gpu_x, 'en')
@@ -843,14 +833,13 @@ export const BENCHMARK_ROWS: readonly BenchmarkRow[] = [
     ),
     publicGoldNote: localized(
       `Vannetais ${formatPercent(baseline.benchmarks.gwenedeg_wer!, 'fr')}`,
-      `Vannetais ${formatPercent(baseline.benchmarks.gwenedeg_wer!, 'en')}`,
-      `Gwenedeg ${formatPercent(baseline.benchmarks.gwenedeg_wer!, 'br')}`
+      `Vannetais ${formatPercent(baseline.benchmarks.gwenedeg_wer!, 'en')}`
     ),
     cv22: localized(
       `${formatPercent(baseline.benchmarks.cv22_test_wer, 'fr')}*`,
       `${formatPercent(baseline.benchmarks.cv22_test_wer, 'en')}*`
     ),
-    cv22Note: localized('Fuite Common Voice', 'Common Voice leak', 'Beradur Common Voice'),
+    cv22Note: localized('Fuite Common Voice', 'Common Voice leak'),
     radioFr: localized(
       formatPercent(baseline.benchmarks.french_radio_wer!, 'fr'),
       formatPercent(baseline.benchmarks.french_radio_wer!, 'en')
@@ -920,7 +909,7 @@ export const CPU_SPEED_CHART: readonly ChartBarEntry[] = [
     id: 'mini-v0.5',
     label: miniV05.name,
     valueLabel: CATALOG_METRICS.miniCpuSpeed,
-    subLabel: localized('Sherpa INT8', 'Sherpa INT8', 'Sherpa INT8'),
+    subLabel: localized('Sherpa INT8', 'Sherpa INT8'),
     percent: Number(((miniCpuSpeed / maxCpuSpeed) * 100).toFixed(1)),
     tone: 'primary',
   },
@@ -928,7 +917,7 @@ export const CPU_SPEED_CHART: readonly ChartBarEntry[] = [
     id: 'pro-v0.5',
     label: proV05.name,
     valueLabel: CATALOG_METRICS.proCpuSpeed,
-    subLabel: localized('Sherpa INT8', 'Sherpa INT8', 'Sherpa INT8'),
+    subLabel: localized('Sherpa INT8', 'Sherpa INT8'),
     percent: Number(((proCpuSpeed / maxCpuSpeed) * 100).toFixed(1)),
     tone: 'secondary',
   },
@@ -936,7 +925,7 @@ export const CPU_SPEED_CHART: readonly ChartBarEntry[] = [
     id: 'whisper-baseline',
     label: baseline.id,
     valueLabel: localizedBy((locale) => formatSpeed(baseline.speed_cpu_x, locale)),
-    subLabel: localized('8 cœurs', '8 cores', '8 kalon'),
+    subLabel: localized('8 cœurs', '8 cores'),
     percent: Math.max(4, Number(((baseline.speed_cpu_x / maxCpuSpeed) * 100).toFixed(1))),
     tone: 'baseline',
   },
@@ -1084,7 +1073,6 @@ export const TTS_LINEUP_SPECS: Record<'max' | 'mini', TtsCardSpec> = {
     huggingfaceUrl: TTS_MAX_V1.huggingface_url,
     formats: {
       fr: ['24 kHz studio', '6 émotions DPO', 'Clonage 3–8 s', 'Apache-2.0'],
-      br: ['24 kHz studio', '6 from DPO', 'Klonañ 3–8 s', 'Apache-2.0'],
       en: ['24 kHz studio', '6 DPO emotions', '3–8 s cloning', 'Apache-2.0'],
     },
     kpis: [
@@ -1113,7 +1101,6 @@ export const TTS_LINEUP_SPECS: Record<'max' | 'mini', TtsCardSpec> = {
     huggingfaceUrl: TTS_MINI_V02.huggingface_url,
     formats: {
       fr: ['24 kHz', '418 Mo', '4,41× RT CPU', 'CC-BY-4.0'],
-      br: ['24 kHz', '418 Mo', '4,41× RT CPU', 'CC-BY-4.0'],
       en: ['24 kHz', '418 MB', '4.41× CPU RT', 'CC-BY-4.0'],
     },
     kpis: [
@@ -1151,7 +1138,7 @@ export const TTS_BENCHMARK_ROWS: readonly TtsBenchmarkRow[] = [
   {
     id: 'komz-tts-max-v1-icl',
     name: 'Komz-TTS Max v1',
-    mode: localized('ICL (clonage 3–8 s · 6 émotions)', 'ICL (3–8 s cloning · 6 emotions)', 'ICL (klonañ 3–8 s · 6 from)'),
+    mode: localized('ICL (clonage 3–8 s · 6 émotions)', 'ICL (3–8 s cloning · 6 emotions)'),
     composite: localizedBy((l) => `${formatNumber(TTS_MAX_V1.benchmarks.composite_icl!, l, 1)} / 100`),
     werCer: localizedBy((l) =>
       formatWerCer(TTS_MAX_V1.benchmarks.wer_icl!, TTS_MAX_V1.benchmarks.cer_icl, l)
@@ -1161,14 +1148,14 @@ export const TTS_BENCHMARK_ROWS: readonly TtsBenchmarkRow[] = [
       (l) =>
         `${formatNumber(TTS_MAX_V1.benchmarks.dnsmos_ovrl, l, 2)} / ${formatNumber(TTS_MAX_V1.benchmarks.dnsmos_bak, l, 2)}`
     ),
-    speed: localized('Studio 24 kHz GPU', 'Studio 24 kHz GPU', 'Studio 24 kHz GPU'),
+    speed: localized('Studio 24 kHz GPU', 'Studio 24 kHz GPU'),
     isFeatured: true,
     huggingfaceUrl: TTS_MAX_V1.huggingface_url,
   },
   {
     id: 'komz-tts-max-v1-xvec',
     name: 'Komz-TTS Max v1',
-    mode: localized('x-vector', 'x-vector', 'x-vector'),
+    mode: localized('x-vector', 'x-vector'),
     composite: localizedBy(
       (l) => `${formatNumber(TTS_MAX_V1.benchmarks.composite_xvector!, l, 1)} / 100`
     ),
@@ -1180,13 +1167,13 @@ export const TTS_BENCHMARK_ROWS: readonly TtsBenchmarkRow[] = [
       (l) =>
         `${formatNumber(TTS_MAX_V1.benchmarks.dnsmos_ovrl, l, 2)} / ${formatNumber(TTS_MAX_V1.benchmarks.dnsmos_bak, l, 2)}`
     ),
-    speed: localized('Studio 24 kHz GPU', 'Studio 24 kHz GPU', 'Studio 24 kHz GPU'),
+    speed: localized('Studio 24 kHz GPU', 'Studio 24 kHz GPU'),
     huggingfaceUrl: TTS_MAX_V1.huggingface_url,
   },
   {
     id: 'komz-tts-mini-v0.2',
     name: 'Komz-TTS Mini v0.2',
-    mode: localized('CPU / Edge · 418 Mo', 'CPU / Edge · 418 MB', 'CPU / Edge · 418 Mo'),
+    mode: localized('CPU / Edge · 418 Mo', 'CPU / Edge · 418 MB'),
     composite: localizedBy((l) => `${formatNumber(TTS_MINI_V02.benchmarks.composite!, l, 1)} / 100`),
     werCer: localizedBy((l) =>
       formatWerCer(TTS_MINI_V02.benchmarks.wer!, TTS_MINI_V02.benchmarks.cer, l)
@@ -1205,7 +1192,7 @@ export const TTS_BENCHMARK_ROWS: readonly TtsBenchmarkRow[] = [
   {
     id: 'tts-baseline',
     name: MODELS_CATALOG.tts_benchmark_suite.baseline.name,
-    mode: localized('Référence sans SFT', 'Zero-shot baseline', 'Dave hep SFT'),
+    mode: localized('Référence sans SFT', 'Zero-shot baseline'),
     composite: localizedBy(
       (l) => `${formatNumber(MODELS_CATALOG.tts_benchmark_suite.baseline.composite_score, l, 1)} / 100`
     ),
@@ -1234,8 +1221,7 @@ export const TTS_ARCHIVE_ROWS: readonly TtsArchiveRow[] = [
     composite: localizedBy((l) => `${formatNumber(TTS_MAX_V01.benchmarks.composite_icl!, l, 1)} / 100`),
     note: localized(
       'Pré-v1 sans émotions DPO',
-      'Pre-v1 without DPO emotions',
-      'Rak-v1 hep fromoù DPO'
+      'Pre-v1 without DPO emotions'
     ),
     huggingfaceUrl: TTS_MAX_V01.huggingface_url,
   },
@@ -1246,8 +1232,7 @@ export const TTS_ARCHIVE_ROWS: readonly TtsArchiveRow[] = [
     composite: localizedBy((l) => `${formatNumber(TTS_MINI_V01.benchmarks.composite!, l, 1)} / 100`),
     note: localized(
       '2,15× RT CPU · remplacé par Mini v0.2 (4,41×)',
-      '2.15× CPU RT · superseded by Mini v0.2 (4.41×)',
-      '2,15× RT CPU · erlec’hiet gant Mini v0.2 (4,41×)'
+      '2.15× CPU RT · superseded by Mini v0.2 (4.41×)'
     ),
     huggingfaceUrl: TTS_MINI_V01.huggingface_url,
   },
@@ -1278,7 +1263,6 @@ export const TROER_LINEUP_SPECS: Record<'max' | 'pro' | 'mini', TroerCardSpec> =
     huggingfaceUrl: TROER_MAX_V05.huggingface_url,
     formats: {
       fr: ['12B · 1 176 Mo', 'QLoRA 48L + TEaR-v2', 'Breton & Gallo', 'Gemma'],
-      br: ['12B · 1 176 Mo', 'QLoRA 48L + TEaR-v2', 'Brezhoneg & Gallo', 'Gemma'],
       en: ['12B · 1,176 MB', 'QLoRA 48L + TEaR-v2', 'Breton & Gallo', 'Gemma'],
     },
     kpis: [
@@ -1307,7 +1291,6 @@ export const TROER_LINEUP_SPECS: Record<'max' | 'pro' | 'mini', TroerCardSpec> =
     huggingfaceUrl: TROER_PRO_V02.huggingface_url,
     formats: {
       fr: ['MADLAD-3B QLoRA', '400 Mo', '< 4 Go VRAM', 'Apache-2.0'],
-      br: ['MADLAD-3B QLoRA', '400 Mo', '< 4 Go VRAM', 'Apache-2.0'],
       en: ['MADLAD-3B QLoRA', '400 MB', '< 4 GB VRAM', 'Apache-2.0'],
     },
     kpis: [
@@ -1336,7 +1319,6 @@ export const TROER_LINEUP_SPECS: Record<'max' | 'pro' | 'mini', TroerCardSpec> =
     huggingfaceUrl: TROER_MINI_V02.huggingface_url,
     formats: {
       fr: ['M2M-100 484M', 'CPU / mobile', 'En ligne', 'MIT'],
-      br: ['M2M-100 484M', 'CPU / hezoug', 'Enlinenn', 'MIT'],
       en: ['M2M-100 484M', 'CPU / mobile', 'Live online', 'MIT'],
     },
     kpis: [

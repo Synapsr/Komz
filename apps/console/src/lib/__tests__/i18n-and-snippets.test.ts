@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_KOMZ_API_URL, DEFAULT_KOMZ_WEB_URL, KOMZ_CONTACT_EMAIL } from '../config';
-import { SUPPORTED_LOCALES, TRANSLATIONS, type TranslationKey } from '../i18n';
+import { isLocale, normalizeLocale, SUPPORTED_LOCALES, TRANSLATIONS, type TranslationKey } from '../i18n';
 import {
   buildAccessRequestMailto,
   buildSttSnippet,
@@ -11,8 +11,13 @@ import {
   maskApiKey,
 } from '../snippets';
 
-describe('i18n completeness and Breton fidelity', () => {
-  it('has identical, non-empty keys across fr, br, and en', () => {
+describe('i18n completeness and locale normalization', () => {
+  it('supports only fr and en with identical non-empty keys', () => {
+    expect(SUPPORTED_LOCALES).toEqual(['fr', 'en']);
+    expect(isLocale('fr')).toBe(true);
+    expect(isLocale('en')).toBe(true);
+    expect(isLocale('br')).toBe(false);
+
     const frKeys = Object.keys(TRANSLATIONS.fr).sort() as TranslationKey[];
 
     for (const locale of SUPPORTED_LOCALES) {
@@ -27,34 +32,13 @@ describe('i18n completeness and Breton fidelity', () => {
     }
   });
 
-  it('contains zero untranslated French UI words in Breton strings', () => {
-    const forbiddenFrenchPatterns = [
-      /\bBientôt\b/i,
-      /\bTélécharger\b/i,
-      /\bCopier\b/i,
-      /\bEnregistrer\b/i,
-      /\bApprouver\b/i,
-      /\bRefuser\b/i,
-      /\bRévoquer\b/i,
-      /\bModèles\b/i,
-      /\bSynthèse\b/i,
-      /\bClés API\b/i,
-      /\bDemander\b/i,
-      /\bParamètres\b/i,
-      /\bRafraîchir\b/i,
-      /\bChargement\b/i,
-      /\bGratuit\b/i,
-      /\bDisponible\b/i,
-      /\bAnnuler\b/i,
-    ];
-
-    for (const [key, value] of Object.entries(TRANSLATIONS.br)) {
-      for (const pattern of forbiddenFrenchPatterns) {
-        expect(value, `Unexpected French word matching ${pattern} in br.${key}: "${value}"`).not.toMatch(
-          pattern
-        );
-      }
-    }
+  it('normalizes legacy br locale values cleanly to fr', () => {
+    expect(normalizeLocale('fr')).toBe('fr');
+    expect(normalizeLocale('en')).toBe('en');
+    expect(normalizeLocale('br')).toBe('fr');
+    expect(normalizeLocale('br-FR')).toBe('fr');
+    expect(normalizeLocale('de')).toBeNull();
+    expect(normalizeLocale(null)).toBeNull();
   });
 });
 

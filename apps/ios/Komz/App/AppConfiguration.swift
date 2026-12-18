@@ -25,7 +25,7 @@ public struct AppConfiguration: Sendable {
         let configuredCatalog = Self.sanitizedBuildValue(infoDictionary["KOMZ_CATALOG_URL"] as? String)
         self.catalogURL = configuredCatalog.isEmpty ? Self.defaultCatalogURL : configuredCatalog
         self.fallbackCatalogURL = Self.fallbackCatalogURL
-        self.appVersion = infoDictionary["CFBundleShortVersionString"] as? String ?? "0.1.0"
+        self.appVersion = infoDictionary["CFBundleShortVersionString"] as? String ?? "0.1.1"
 
         if let applicationSupportDirectory {
             self.applicationSupportDirectory = applicationSupportDirectory

@@ -26,27 +26,27 @@ final class KomzUITests: XCTestCase {
     }
 
     @MainActor
-    func testBretonLocaleSettingsAndVoiceManager() {
+    func testEnglishLocaleSettingsAndVoiceManager() {
         let app = XCUIApplication()
-        app.launchArguments = ["-UITestSeedDemo", "-UITestBR", "-UITestLight"]
+        app.launchArguments = ["-UITestSeedDemo", "-UITestEN", "-UITestLight"]
         app.launch()
 
         let tabSettings = app.buttons["tab_settings"]
         XCTAssertTrue(tabSettings.waitForExistence(timeout: 10))
-        XCTAssertEqual(tabSettings.label, "Arventennoù")
+        XCTAssertEqual(tabSettings.label, "Settings")
         tabSettings.tap()
 
         let modelManagerLink = app.buttons["settings_model_manager_link"]
         XCTAssertTrue(modelManagerLink.waitForExistence(timeout: 5))
         sleep(1)
-        attachScreenshot(name: "settings-br-light", app: app)
+        attachScreenshot(name: "settings-en-light", app: app)
 
         modelManagerLink.tap()
         let modelManagerTitle = app.staticTexts["model_manager_title"]
         XCTAssertTrue(modelManagerTitle.waitForExistence(timeout: 5))
-        XCTAssertEqual(modelManagerTitle.label, "Mouezh vrezhonek")
+        XCTAssertEqual(modelManagerTitle.label, "Breton voice")
         sleep(1)
-        attachScreenshot(name: "settings-packs-manager-br-light", app: app)
+        attachScreenshot(name: "settings-packs-manager-en-light", app: app)
 
         app.terminate()
     }

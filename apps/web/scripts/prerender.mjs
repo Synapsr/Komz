@@ -9,23 +9,15 @@ const ssrDir = path.join(webRoot, 'dist-ssr');
 const templatePath = path.join(distDir, 'index.html');
 
 const PAGES = [
-  { outFile: 'index.html', locale: 'fr', route: 'home', expectedCopy: 'Télécharger' },
-  { outFile: 'fr/index.html', locale: 'fr', route: 'home', expectedCopy: 'Télécharger' },
-  { outFile: 'en/index.html', locale: 'en', route: 'home', expectedCopy: 'Download' },
-  { outFile: 'models/index.html', locale: 'fr', route: 'models', expectedCopy: 'Parler → Écrire' },
-  { outFile: 'modeles/index.html', locale: 'fr', route: 'models', expectedCopy: 'Parler → Écrire' },
-  { outFile: 'fr/models/index.html', locale: 'fr', route: 'models', expectedCopy: 'Parler → Écrire' },
-  { outFile: 'en/models/index.html', locale: 'en', route: 'models', expectedCopy: 'Speak → Write' },
-  { outFile: 'cloud/index.html', locale: 'fr', route: 'cloud', expectedCopy: 'api.komz.bzh' },
-  { outFile: 'fr/cloud/index.html', locale: 'fr', route: 'cloud', expectedCopy: 'api.komz.bzh' },
-  { outFile: 'en/cloud/index.html', locale: 'en', route: 'cloud', expectedCopy: 'api.komz.bzh' },
-  { outFile: 'about/index.html', locale: 'fr', route: 'about', expectedCopy: 'Des passionnés de tech' },
-  { outFile: 'fr/about/index.html', locale: 'fr', route: 'about', expectedCopy: 'Des passionnés de tech' },
-  { outFile: 'en/about/index.html', locale: 'en', route: 'about', expectedCopy: 'Tech builders who' },
-  { outFile: 'translate/index.html', locale: 'fr', route: 'translate', expectedCopy: 'Troer Mini v0.2' },
-  { outFile: 'traduire/index.html', locale: 'fr', route: 'translate', expectedCopy: 'Troer Mini v0.2' },
-  { outFile: 'fr/translate/index.html', locale: 'fr', route: 'translate', expectedCopy: 'Essayez Troer en direct' },
-  { outFile: 'en/translate/index.html', locale: 'en', route: 'translate', expectedCopy: 'Try Troer live' },
+  { outFile: 'index.html', locale: 'fr', route: 'home', expectedCopy: 'Testez la transcription vocale du breton' },
+  { outFile: 'fr/index.html', locale: 'fr', route: 'home', expectedCopy: 'Testez la transcription vocale du breton' },
+  { outFile: 'en/index.html', locale: 'en', route: 'home', expectedCopy: 'Try Breton speech-to-text' },
+  { outFile: 'etude/index.html', locale: 'fr', route: 'study', expectedCopy: 'Mélanie Jouitteau' },
+  { outFile: 'fr/etude/index.html', locale: 'fr', route: 'study', expectedCopy: 'Mélanie Jouitteau' },
+  { outFile: 'en/study/index.html', locale: 'en', route: 'study', expectedCopy: 'Mélanie Jouitteau' },
+  { outFile: 'etude/admin/index.html', locale: 'fr', route: 'study-admin', expectedCopy: 'Espace chercheuse' },
+  { outFile: 'fr/etude/admin/index.html', locale: 'fr', route: 'study-admin', expectedCopy: 'Espace chercheuse' },
+  { outFile: 'en/study/admin/index.html', locale: 'en', route: 'study-admin', expectedCopy: 'Researcher workspace' },
 ];
 
 const SEO_HEAD_PATTERN = /<!--seo-head-start-->[\s\S]*?<!--seo-head-end-->/;
@@ -54,7 +46,6 @@ try {
     fs.mkdirSync(path.dirname(targetPath), { recursive: true });
     fs.writeFileSync(targetPath, renderedDoc, 'utf8');
 
-    // Verify generated HTML integrity immediately
     const written = fs.readFileSync(targetPath, 'utf8');
     if (!written.includes(`<html lang="${page.locale}">`)) {
       throw new Error(`Invalid <html lang> in ${page.outFile}`);

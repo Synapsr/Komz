@@ -1,0 +1,238 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../App';
+import { renderPage } from '../entry-server';
+import { SUPPORTED_LOCALES } from '../i18n/translations';
+import { DEFAULT_STUDY_CONFIG } from '../lib/api';
+import { resolveRoute } from '../lib/router';
+
+describe('CNRS Study STT-only landing page', () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    window.localStorage.clear();
+    window.history.replaceState(null, '', '/fr/');
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it('supports strictly FR and EN UI locales with zero Breton UI and zero legacy features', () => {
+    expect(SUPPORTED_LOCALES).toEqual(['fr', 'en']);
+
+    const frHome = renderPage('fr', 'home');
+    const enHome = renderPage('en', 'home');
+
+    for (const rendered of [frHome, enHome]) {
+      expect(rendered.headTags).toContain('hreflang="fr"');
+      expect(rendered.headTags).toContain('hreflang="en"');
+      expect(rendered.headTags).toContain('hreflang="x-default"');
+      expect(rendered.headTags).not.toContain('hreflang="br"');
+
+      // Ensure zero mention of Troer, translation, TTS, Cloud/API console, models/benchmarks, or team
+      const visibleText = `${rendered.seo.title}\n${rendered.seo.description}\n${rendered.html.replace(/<[^>]+>/g, ' ')}`;
+      expect(visibleText).not.toMatch(/troer/i);
+      expect(visibleText).not.toMatch(/console\.komz\.bzh/i);
+      expect(visibleText).not.toMatch(/synth[èe]se vocale/i);
+      expect(visibleText).not.toMatch(/\bTTS\b/);
+      expect(visibleText).not.toMatch(/komz-max|komz-mini|komz-pro/i);
+      expect(visibleText).not.toMatch(/traduction|\btranslate\b|\btranslation\b/i);
+      expect(rendered.html).not.toMatch(/href="[^"]*\/(models|modeles|cloud|about|translate|traduire|troer|br)\b/i);
+    }
+
+    expect(frHome.html).toContain('Testez la transcription vocale du breton');
+    expect(frHome.html).toContain('Vous voulez aller plus loin ?');
+    expect(frHome.html).toContain('Mélanie Jouitteau');
+    expect(enHome.html).toContain('Try Breton speech-to-text');
+    expect(enHome.html).toContain('Want to go further?');
+  });
+
+  it('redirects all legacy routes cleanly to home and resolves study & admin routes', () => {
+    const legacyPaths = [
+      '/models',
+      '/modeles',
+      '/fr/models',
+      '/en/models',
+      '/cloud',
+      '/api',
+      '/about',
+      '/qui-sommes-nous',
+      '/translate',
+      '/traduire',
+      '/troer',
+      '/br',
+      '/br/models',
+      '/br/translate',
+    ];
+    for (const legacy of legacyPaths) {
+      expect(resolveRoute(legacy).route, `expected ${legacy} -> home`).toBe('home');
+    }
+    expect(resolveRoute('/en/models').locale).toBe('en');
+    expect(resolveRoute('/br/models').locale).toBe('fr');
+
+    expect(resolveRoute('/etude').route).toBe('study');
+    expect(resolveRoute('/fr/etude/').route).toBe('study');
+    expect(resolveRoute('/en/study/')).toMatchObject({ route: 'study', locale: 'en' });
+    expect(resolveRoute('/etude/admin').route).toBe('study-admin');
+    expect(resolveRoute('/fr/etude/admin/')).toMatchObject({ route: 'study-admin', locale: 'fr' });
+    expect(resolveRoute('/en/study/admin/')).toMatchObject({ route: 'study-admin', locale: 'en' });
+  });
+
+  it('transcribes an uploaded audio file and submits the CNRS study questionnaire', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/v1/public/study') && (!init?.method || init.method === 'GET')) {
+        return new Response(JSON.stringify({ ...DEFAULT_STUDY_CONFIG, response_count: 3 }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/v1/public/transcribe') && init?.method === 'POST') {
+        return new Response(
+          JSON.stringify({
+            text: "Demat deoc'h holl, setu un taol-esa e brezhoneg.",
+            language: 'br',
+            duration_seconds: 3.4,
+            latency_ms: 420,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url.endsWith('/v1/public/study/responses') && init?.method === 'POST') {
+        const body = JSON.parse(String(init.body));
+        expect(body.tested_stt).toBe(true);
+        expect(body.consent_accepted).toBe(true);
+        expect(body.answers.role).toBe('teacher');
+        expect(body.answers.tested_tool).toBe('file_web');
+        return new Response(
+          JSON.stringify({ id: 'resp-123', created_at: '2026-12-18T10:00:00Z', status: 'recorded' }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response('Not Found', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App initialLocale="fr" initialRoute="home" />);
+
+    // Switch tester to file upload tab and upload a small audio file
+    fireEvent.click(screen.getByRole('tab', { name: /Envoyer un fichier audio/i }));
+    const fileInput = screen.getByLabelText(/Choisir un fichier/i);
+    const wavFile = new File([new Uint8Array([82, 73, 70, 70])], 'test.wav', { type: 'audio/wav' });
+    fireEvent.change(fileInput, { target: { files: [wavFile] } });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Demat deoc'h holl, setu un taol-esa e brezhoneg\./i)
+      ).toBeTruthy();
+    });
+    expect(
+      screen.getByText(/Vous avez testé \? Donnez votre avis pour l’étude CNRS/i)
+    ).toBeTruthy();
+
+    // Fill required qualitative study fields and submit
+    fireEvent.click(screen.getByLabelText(/Enseignant·e de breton/i));
+    fireEvent.click(screen.getByLabelText(/Locuteur·rice natif·ve ou quotidien·ne/i));
+
+    const positiveInput = document.getElementById('study-q-positive_impacts') as HTMLTextAreaElement;
+    const negativeInput = document.getElementById('study-q-negative_risks') as HTMLTextAreaElement;
+    fireEvent.change(positiveInput, { target: { value: 'Gain de temps pour la classe.' } });
+    fireEvent.change(negativeInput, { target: { value: 'Attention à la diversité dialectale.' } });
+
+    fireEvent.click(screen.getByLabelText(/J’accepte que mes réponses soient analysées/i));
+    fireEvent.click(screen.getByRole('button', { name: /Envoyer mes réponses/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Merci beaucoup pour votre contribution/i)).toBeTruthy();
+    });
+  });
+
+  it('lets the researcher sign in, edit & save study config, and view/delete responses', async () => {
+    const sampleResponses = [
+      {
+        id: 'r-1',
+        created_at: '2026-12-18T11:00:00Z',
+        locale: 'fr',
+        answers: {
+          role: 'teacher',
+          positive_impacts: 'Très utile pour transcrire les échanges.',
+        },
+        tested_stt: true,
+        consent_accepted: true,
+        contact_email: 'prof@diwan.bzh',
+      },
+    ];
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const headers = new Headers(init?.headers);
+      if (headers.get('X-Study-Token') !== 'secret-melanie-key') {
+        return new Response(JSON.stringify({ error: { code: 'invalid_study_admin_token' } }), {
+          status: 403,
+        });
+      }
+      if (url.endsWith('/v1/admin/study/config') && (!init?.method || init.method === 'GET')) {
+        return new Response(JSON.stringify({ ...DEFAULT_STUDY_CONFIG, response_count: 1 }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/v1/admin/study/config') && init?.method === 'PUT') {
+        const body = JSON.parse(String(init.body));
+        return new Response(JSON.stringify({ ...body, updated_at: '2026-12-18T12:00:00Z' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/v1/admin/study/responses') && (!init?.method || init.method === 'GET')) {
+        return new Response(JSON.stringify({ total: 1, responses: sampleResponses }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/v1/admin/study/responses/r-1') && init?.method === 'DELETE') {
+        return new Response(JSON.stringify({ id: 'r-1', deleted: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response('Not Found', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    window.history.replaceState(null, '', '/fr/etude/admin/');
+    render(<App initialLocale="fr" initialRoute="study-admin" />);
+
+    fireEvent.change(screen.getByLabelText(/Clé d’accès/i), {
+      target: { value: 'secret-melanie-key' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Se connecter/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Questions du questionnaire/i)).toBeTruthy();
+    });
+
+    // Token is stored in sessionStorage only
+    expect(window.sessionStorage.getItem('komz-study-admin-token')).toBe('secret-melanie-key');
+
+    // Add a question and save
+    fireEvent.click(screen.getByRole('button', { name: /Ajouter une question/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer les modifications/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Configuration enregistrée/i)).toBeTruthy();
+    });
+
+    // Switch to responses tab and delete the sample response
+    fireEvent.click(screen.getByRole('button', { name: /Réponses \(1\)/i }));
+    expect(screen.getByText(/Très utile pour transcrire les échanges\./i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Exporter en CSV/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Exporter en JSON/i })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Supprimer cette réponse/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Aucune réponse enregistrée pour le moment\./i)).toBeTruthy();
+    });
+  });
+});

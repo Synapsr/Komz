@@ -1,68 +1,16 @@
-# Komz
+# Komz — Breton Speech-to-Text & CNRS Scientific Study
 
-> Komz is a free, 100% offline, open-source (Apache-2.0) Breton speech-to-text application and the flagship portal for the complete Synapsr open-weights Breton AI suite: **Komz STT** (**Komz Max v1.0** — first v1 flagship, **Komz Pro v0.5**, **Komz Mini v0.5**), **Komz-TTS** (**Komz-TTS Max v1** `v1.1.0` with 6 expressive emotions & **Komz-TTS Mini v0.2**), and **Troer** (**Troer Max v0.5** #1 Open-Weights on BOUQuET-200, **Troer Pro v0.2** Apache-2.0 & **Troer Mini v0.2** MIT live on `https://komz.bzh/fr/translate/`), built in Brest, Brittany by Synapsr and Lumy.
+> Try Breton speech-to-text live with your microphone or an audio file, install the free offline app on mobile or desktop, and share your perspective for the qualitative CNRS study led by Mélanie Jouitteau.
 
-> Versioning note (Dec 2026): All pre-release repositories (`v1..v5`) have been migrated to semantic versioning **`v0.x`** (`v0.1`..`v0.5`), and the first production **`v1`** models (**Komz Max v1.0** and **Komz-TTS Max v1**) are now live on Hugging Face.
+## Pages
 
-## 1. Speech-to-Text — Komz STT (v1.0 & v0.5 · Unified `benchmark_v1_unified.py`)
+- [Accueil (FR)](https://komz.bzh/fr/): Test direct de transcription vocale du breton, téléchargement de l’application gratuite hors ligne et questionnaire qualitatif CNRS.
+- [Home (EN)](https://komz.bzh/en/): Live Breton speech-to-text test, free offline app downloads, and CNRS qualitative study questionnaire.
+- [Étude CNRS (FR)](https://komz.bzh/fr/etude/): Questionnaire qualitatif de l’étude scientifique CNRS pilotée par Mélanie Jouitteau.
+- [CNRS Study (EN)](https://komz.bzh/en/study/): Qualitative questionnaire for the CNRS scientific study led by Mélanie Jouitteau.
 
-Komz transcribes spoken Breton (and Breton/French code-switching) directly on iPhone, Android, macOS, Windows, and Linux with zero account and zero cloud dependency. Models cover all 6 major Breton dialects (Leon, Kernev, Treger, Gwened, Kreiz-Breizh, Bro-Naoned).
+## Offline Komz App
 
-- **Komz Max v1.0** (`https://huggingface.co/Synapsr/komz-max-v1`, **First v1 Flagship**, 809M `openai/whisper-large-v3-turbo` trained vanilla from scratch — **0% Common Voice leak**, MIT, 1,951.7 h unique / 2,338.7 h effective, ROVER-3, Top-3 SWA, 2D WiSE-FT, **Calm-Whisper** -45 pts noise hallucinations, **777 MB** INT8 `84–131× RT` RTX 5090 / **1,620 MB** FP16): **33.84% WER** on Public Gold Full (2,725 clips, INT8; 33.95% FP16), **13.55%** Selaou-Expert (365, 0 loops), **13.56%** Selaou-Gold v1 (410), **10.09%** Vannetais Blind (559, FP16 Gw, CER 3.50%, 0 loops; 10.23% INT8), **14.28%** CV22 Full (2,865, 0% leak, CER 4.68%), **9.18%** FR Radio 20, **31.0%** HardNegs-100 RAW (41.0% +VAD vs 100.0% on `bretagne-whisper` and vanilla Whisper).
-- **Komz Pro v0.5** (`https://huggingface.co/Synapsr/komz-pro-v0.5`, **#1 Non-Whisper**, 627M NVIDIA Parakeet-TDT, dedicated BPE-2048 BR+FR, CC-BY-4.0, 739.0 h unique / 903.7 h effective, **922.7 MB** Sherpa INT8 `31–46× RT` CPU / 2.4 GB NeMo BF16 `420× RT` GPU): **42.50%** Public Gold Full (CER 23.71%; 42.06% BF16; 40.97% +5-gram LM), **16.93%** Selaou-Expert (CER 8.88%; 16.71% BF16; 16.05% +LM), **17.08%** Selaou-Gold v1, **16.98%** Vannetais Blind (CER 6.39%; 16.29% +LM), **15.87%** CV22 Full (0% leak, CER 6.38%; 14.02% +LM), **9.75%** FR Radio (8.60% BF16), **46.0%** HardNegs-100 RAW.
-- **Komz Mini v0.5** (`https://huggingface.co/Synapsr/komz-mini-v0.5`, **Mobile / Edge / CPU**, 115M NVIDIA FastConformer Hybrid, dedicated BPE-1024 BR+FR, CC-BY-4.0, 739.0 h unique / 903.7 h effective, **193.7 MB** Sherpa INT8 `96–144× RT` CPU): **41.49%** Public Gold Full (CER 23.59%; 39.21% +LM), **17.77%** Selaou-Expert (CER 9.54%; 16.92% +LM), **17.68%** Selaou-Gold v1, **20.78%** Vannetais Blind (CER 7.31%, -10.49 pts vs Mini v0.4; 19.18% +LM), **16.23%** CV22 Full (0% leak, CER 6.79%; 14.36% +LM), **11.85%** FR Radio (8.99% +LM), **#1 HardNegs-100 RAW 30.0%**.
-- *(Archives `v0.x`)* `komz-max-v0.5`, `komz-max-v0.4`, `komz-pro-v0.4`, `komz-mini-v0.4`, `komz-pro-v0.3`, `komz-mini-v0.3`, `komz-pro-v0.2`, `komz-mini-v0.1`.
-
-## 2. Speech Synthesis — Komz-TTS (v1 & v0.2 · Available Now on Hugging Face)
-
-Audited on *Komz Voice Breton Gold Suite v1* (60 sentences, unseen studio speaker):
-
-- **Komz-TTS Max v1** (`https://huggingface.co/Synapsr/komz-tts-max-v1`, **`v1.1.0` · First v1 Studio & Expressive**, 1.92B `Qwen3-TTS-12Hz-1.7B-Base`, 24 kHz, **Apache-2.0**): 185 h Breton + **6 expressive emotions** (Neutral, Joy, Anger, Sadness, Soft/Intimate, Storytelling via Codec-0 Prosody DPO) + 5 KLTG dialects + 3–8 s FR → BR voice cloning + vigesimal base-20 normalizer; **85.2 / 100** composite (ICL & x-vector vs 69.2 base), **9.66% WER / 3.16% CER** (x-vector) · **9.90% / 3.74%** (ICL), **SECS 0.812** (ICL) / **0.807** (x-vector), **DNSMOS OVRL 3.30 / BAK 4.05**, 100% Pace Sane.
-- **Komz-TTS Mini v0.2** (`https://huggingface.co/Synapsr/komz-tts-mini-v0.2`, `v0.2.0`, 100M Kyutai Pocket TTS 6L FlowLM + Mimi 24 kHz, **418 MB** single file, **CC-BY-4.0**): **4.41× real-time on 4 CPU cores** (`RTF 0.227`) · **~100× GPU**; **84.2 / 100** composite (beats Mini v0.1 81.8 and 24L teacher 83.5), **9.94% WER / 4.08% CER**, **SECS 0.805**, **DNSMOS OVRL 3.26 / BAK 4.08**, 100% Pace Sane.
-- *(Archives `v0.x`)* `komz-tts-max-v0.1` (86.3 pre-v1 without DPO emotions), `komz-tts-mini-v0.1` (81.8, 2.15× CPU RT).
-
-## 3. Translation — Troer (v0.5 & v0.2 · #1 Open-Weights on BOUQuET-200)
-
-Audited on **BOUQuET-200** (Meta/Mozilla, 200 sentences, 8 domains, 0% leakage) and **BrezhBench v1** (48 items = 40 Breton + 8 Gallo, 6 tracks, 0% leakage):
-
-- **Troer Max v0.5** (`https://huggingface.co/Synapsr/troer-max-v0.5`, `v0.5.0`, Latest Recommended, **#1 Open-Weights on BOUQuET-200**, `google/translategemma-12b-it` + QLoRA 48 layers + TEaR-v2, **1,176 MB**, `gemma`): **BOUQuET-200 44.86 chrF++** (BLEU 22.07, BR → FR 47.03, FR → BR 42.54 — beats Max v0.4 43.20, TranslateGemma base 28.71, MADLAD-3B base 27.43, Apertium 21.07); **BrezhBench v1 59.42 chrF++** (Breton 40 = 63.30, Peurunvan 69.21, Mutations 81.29, Terminology 78.31, **Gallo 38.40 record**, symbolic grammar 99.64%).
-- **Troer Pro v0.2** (`https://huggingface.co/Synapsr/troer-pro-v0.2`, `v0.2.0`, `google/madlad400-3b-mt` + QLoRA, **400 MB**, `< 4 GB VRAM`, **100% Apache-2.0**): **BrezhBench v1 50.02 chrF++** (Breton 40 = 52.60, Peurunvan 63.20, Mutations 72.41, Terminology 65.76, Gallo 35.83, grammar 99.17%); **BOUQuET-200 40.31 chrF++** (+12.88 vs MADLAD-3B base, BR → FR 44.55, FR → BR 35.73).
-- **Troer Mini v0.2** (`https://huggingface.co/Synapsr/troer-mini-v0.2`, `v0.2.3`, M2M-100 484M, **975 MB**, CPU real-time / 0.04 s GPU, **100% MIT**): **BrezhBench v1 48.44 chrF++** (Breton 40 = 52.46, **BR → FR 67.4**, FR → BR 45.7, Gallo 26.5); **BOUQuET-200 34.80 chrF++** (BR → FR 42.17, FR → BR 26.79) — **live now on `komz.bzh/translate` and `api.komz.bzh`**.
-- *(Archives `v0.x`)* `troer-max-v0.4` (63.73 BrezhBench v1 / 43.20 BOUQuET-200), `troer-pro-v0.1` (49.30 BrezhBench v1), `troer-max-v0.3` (61.91 BrezhBench v1).
-
-## Canonical Pages
-
-- [Komz — Français](https://komz.bzh/fr/): Official French landing page, interactive app preview, Breton AI suite overview, direct downloads, and FAQ.
-- [Komz — English](https://komz.bzh/en/): Official English landing page for offline Breton speech-to-text and the Synapsr Breton AI suite.
-- [Traducteur — Français](https://komz.bzh/fr/translate/): Free live Breton, Oral Breton, Vannetais (Gwenedeg), and Gallo translator powered by Troer (`POST /v1/public/translate`).
-- [Translator — English](https://komz.bzh/en/translate/): Free live Breton & Gallo translator in English.
-- [Modèles — Français](https://komz.bzh/fr/models/): Complete 3-family catalog (Komz STT v1/v0.5, Komz-TTS v1/v0.2, Troer v0.5/v0.2), unified benchmarks, BOUQuET-200 & BrezhBench v1 comparisons.
-- [Models — English](https://komz.bzh/en/models/): Complete 3-family catalog, unified benchmarks, BOUQuET-200 & BrezhBench v1 comparisons in English.
-- [Komz Cloud & API — Français](https://komz.bzh/fr/cloud/): OpenAI SDK-compatible Breton speech API (`https://api.komz.bzh`), free open-source/non-commercial tier, Komz-TTS v1 & Troer open weights.
-- [Komz Cloud & API — English](https://komz.bzh/en/cloud/): Managed Breton Speech-to-Text API (`https://api.komz.bzh`), developer console (`https://console.komz.bzh`), free open-source access, and open-weights suite.
-
-> Compatibility mirror: `https://komz.synapsr.io` remains live as a backwards-compatible mirror.
-
-## Komz Cloud API
-
-- **API Endpoints**: `https://api.komz.bzh/v1/audio/transcriptions` (OpenAI SDK compatible) and `https://api.komz.bzh/v1/translate` (Troer Mini v0.2 live in production; public trial at `/v1/public/translate`).
-- **Developer Console**: `https://console.komz.bzh`.
-- **Open Source & Non-Commercial (Free, €0)**: Free API key on request with generous fair-use quota (300 min/month, 60 req/h, 25 MB/file) for open-source projects, researchers, schools, community radios, and Breton non-profits.
-- **Commercial & Scalable (Custom)**: Managed high-availability GPU/CPU infrastructure (Komz Max v1.0, Komz Mini v0.5, Komz Pro v0.5, plus dedicated hosting for Komz-TTS v1, Troer Pro v0.2, and Troer Max v0.5), custom quotas, SLA, and sovereign deployment via `contact@synapsr.io`.
-
-## Machine-Readable Catalogs & Extended Reference
-
-- [Full LLM Reference (FR / EN)](https://komz.bzh/llms-full.txt): Detailed citable facts, unified STT, TTS, BOUQuET-200, and BrezhBench v1 tables, direct download URLs, and Q&A.
-- [Models Benchmarks Catalog JSON](https://komz.bzh/models-catalog.json): Structured JSON containing all verified Komz STT v1/v0.5, Komz-TTS v1/v0.2, and Troer v0.5/v0.2 benchmarks, sizes, speeds, and Hugging Face links.
-- [App Model Pack Catalog JSON](https://komz.bzh/catalog.json): Canonical ONNX model pack manifest consumed by Komz apps.
-
-## Direct Downloads & Open Source
-
-- [macOS Universal (.dmg)](https://github.com/Synapsr/Komz/releases/latest/download/Komz-macOS-universal.dmg): Direct desktop installer for Apple Silicon & Intel Macs.
-- [Windows (.exe)](https://github.com/Synapsr/Komz/releases/latest/download/Komz-Windows-x64-setup.exe): Direct Windows x64 installer.
-- [Linux Debian/Ubuntu (.deb)](https://github.com/Synapsr/Komz/releases/latest/download/Komz-Linux-x64.deb): Direct Linux x64 Debian package.
-- [Linux Universal (.AppImage)](https://github.com/Synapsr/Komz/releases/latest/download/Komz-Linux-x64.AppImage): Direct portable Linux AppImage.
-- [Android on Google Play](https://play.google.com/store/apps/details?id=io.synapsr.komz): Official Komz Android app on Google Play.
-- [GitHub Repository](https://github.com/Synapsr/Komz): Full Apache-2.0 source code for mobile, desktop, CLI, and web apps.
-- [Synapsr on Hugging Face](https://huggingface.co/Synapsr): All published open weights — Komz STT (`komz-max-v1`, `komz-pro-v0.5`, `komz-mini-v0.5`), Komz-TTS (`komz-tts-max-v1`, `komz-tts-mini-v0.2`), and Troer (`troer-max-v0.5`, `troer-pro-v0.2`, `troer-mini-v0.2`).
-- [Komz STT Collection](https://huggingface.co/collections/Synapsr/komz-breton-speech-to-text-6b12d00fc342c49b1d325f03) · [Komz-TTS Collection](https://huggingface.co/collections/Synapsr/komz-tts-breton-text-to-speech-6b1563897b8accaa9b97fe61) · [Troer Collection](https://huggingface.co/collections/Synapsr/troer-breton-and-gallo-machine-translation-6b15633560e2f62b3309d5b1)
+- iPhone & iPad (App Store): https://apps.apple.com/fr/app/komz/id6842422971
+- Android (Google Play): https://play.google.com/store/apps/details?id=io.synapsr.komz
+- Computer (macOS, Windows, Linux): https://github.com/Synapsr/Komz/releases/latest

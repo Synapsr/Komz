@@ -1,18 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AboutPage } from './components/AboutPage';
-import { AboutSection } from './components/AboutSection';
-import { CloudPage } from './components/CloudPage';
-import { DownloadSection } from './components/DownloadSection';
-import { EditorialStatement } from './components/EditorialStatement';
-import { FaqSection } from './components/FaqSection';
+import { AppDownloadSection } from './components/AppDownloadSection';
 import { Footer } from './components/Footer';
-import { Hero } from './components/Hero';
-import { HomeModelComparator } from './components/HomeModelComparator';
-import { ModelsPage } from './components/ModelsPage';
-import { MomentsSection } from './components/MomentsSection';
-import { NavPill } from './components/NavPill';
-import { OpenSourceSection } from './components/OpenSourceSection';
-import { TranslatePage } from './components/TranslatePage';
+import { SiteHeader } from './components/SiteHeader';
+import { SttTester, type SttTestSource } from './components/SttTester';
+import { StudyAdminPage } from './components/StudyAdminPage';
+import { StudySection } from './components/StudySection';
 import type { Locale } from './i18n/translations';
 import {
   getInitialLocale,
@@ -20,7 +12,6 @@ import {
   isLikelyBot,
   saveLocale,
 } from './i18n/useLocale';
-import { detectPlatform, type DetectedPlatform } from './lib/platform';
 import {
   getLocalizedPath,
   resolveRoute,
@@ -29,7 +20,6 @@ import {
 } from './lib/router';
 import { applyPageSeoToDocument, getPageSeo } from './lib/seo';
 import { useTheme } from './lib/theme';
-import { useReveal } from './lib/useReveal';
 
 export interface AppProps {
   initialLocale?: Locale;
@@ -57,16 +47,11 @@ export function App({ initialLocale, initialRoute }: AppProps = {}) {
   const initialState = getInitialLocationState(initialLocale, initialRoute);
   const [locale, setLocaleState] = useState<Locale>(initialState.locale);
   const [route, setRouteState] = useState<AppRoute>(initialState.route);
-  const [platform, setPlatform] = useState<DetectedPlatform>('unknown');
+  const [testedStt, setTestedStt] = useState<boolean>(false);
+  const [testedSource, setTestedSource] = useState<SttTestSource | null>(null);
   const { theme, toggleTheme } = useTheme();
-  const rootRevealRef = useReveal<HTMLDivElement>([route, locale]);
 
-  // Detect OS client-side after mount to guarantee zero SSR hydration mismatch
-  useEffect(() => {
-    setPlatform(detectPlatform());
-  }, []);
-
-  // Sync URL, query ?lang=, browser preference on bare /, and popstate events
+  // Sync URL, query ?lang=, browser preference on bare /, legacy redirects, and popstate
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -88,8 +73,7 @@ export function App({ initialLocale, initialRoute }: AppProps = {}) {
 
       const targetPath = getLocalizedPath(targetLocale, resolved.route);
       const shouldNormalizeUrl =
-        !bot &&
-        (window.location.pathname !== targetPath || Boolean(fromQuery));
+        !bot && (window.location.pathname !== targetPath || Boolean(fromQuery));
 
       if (shouldNormalizeUrl) {
         const params = new URLSearchParams(window.location.search);
@@ -178,9 +162,18 @@ export function App({ initialLocale, initialRoute }: AppProps = {}) {
     [locale, route]
   );
 
+  const handleTested = useCallback((source: SttTestSource) => {
+    setTestedStt(true);
+    setTestedSource(source);
+  }, []);
+
+  const handleGoToStudy = useCallback(() => {
+    scrollToTarget('#etude');
+  }, []);
+
   return (
-    <div id="top" ref={rootRevealRef} className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
-      <NavPill
+    <div id="top" className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text-primary)]">
+      <SiteHeader
         locale={locale}
         setLocale={setLocale}
         theme={theme}
@@ -188,72 +181,37 @@ export function App({ initialLocale, initialRoute }: AppProps = {}) {
         route={route}
         onNavigate={navigate}
       />
-      <main>
-        {route === 'translate' ? (
-          <TranslatePage
+
+      <main className="flex-1">
+        {route === 'study-admin' ? (
+          <StudyAdminPage locale={locale} />
+        ) : route === 'study' ? (
+          <StudySection
             locale={locale}
-            setLocale={setLocale}
-            theme={theme}
-            toggleTheme={toggleTheme}
-            route={route}
-            onNavigate={navigate}
-          />
-        ) : route === 'models' ? (
-          <ModelsPage
-            locale={locale}
-            setLocale={setLocale}
-            theme={theme}
-            toggleTheme={toggleTheme}
-            route={route}
-            onNavigate={navigate}
-          />
-        ) : route === 'cloud' ? (
-          <CloudPage
-            locale={locale}
-            setLocale={setLocale}
-            theme={theme}
-            toggleTheme={toggleTheme}
-            route={route}
-            onNavigate={navigate}
-          />
-        ) : route === 'about' ? (
-          <AboutPage
-            locale={locale}
-            setLocale={setLocale}
-            theme={theme}
-            toggleTheme={toggleTheme}
-            route={route}
+            standalone
+            testedStt={testedStt}
+            testedSource={testedSource}
             onNavigate={navigate}
           />
         ) : (
           <>
-            <Hero
+            <SttTester
               locale={locale}
-              setLocale={setLocale}
-              theme={theme}
-              toggleTheme={toggleTheme}
-              platform={platform}
-              route={route}
+              onTested={handleTested}
+              onGoToStudy={handleGoToStudy}
+            />
+            <AppDownloadSection locale={locale} />
+            <StudySection
+              locale={locale}
+              testedStt={testedStt}
+              testedSource={testedSource}
               onNavigate={navigate}
             />
-            <EditorialStatement locale={locale} />
-            <MomentsSection locale={locale} onNavigate={navigate} />
-            <HomeModelComparator locale={locale} onNavigate={navigate} />
-            <DownloadSection locale={locale} platform={platform} onNavigate={navigate} />
-            <OpenSourceSection locale={locale} onNavigate={navigate} />
-            <AboutSection locale={locale} onNavigate={navigate} />
-            <FaqSection locale={locale} />
           </>
         )}
       </main>
-      <Footer
-        locale={locale}
-        setLocale={setLocale}
-        theme={theme}
-        toggleTheme={toggleTheme}
-        route={route}
-        onNavigate={navigate}
-      />
+
+      <Footer locale={locale} onNavigate={navigate} />
     </div>
   );
 }

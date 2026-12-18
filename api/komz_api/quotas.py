@@ -307,3 +307,138 @@ def enforce_public_translate_rate_limit(
         "X-RateLimit-Daily-Remaining": str(max(0, daily_rl.remaining)),
         "X-RateLimit-Daily-Reset": str(daily_rl.reset_epoch),
     }
+
+
+def enforce_public_transcribe_rate_limit(
+    repo: Repository,
+    *,
+    ip_hash: str,
+    limit_per_min: int,
+    limit_per_day: int,
+    now_ts: float | None = None,
+) -> dict[str, str]:
+    """Enforce per-minute and per-day IP rate limits on POST /v1/public/transcribe."""
+    now = int(now_ts if now_ts is not None else time.time())
+
+    # Check daily budget first so an exhausted daily IP does not burn minute slots.
+    daily_used, daily_reset = repo.get_rate_limit_count(
+        f"pub_stt_day:{ip_hash}",
+        now_ts=now_ts,
+        window_seconds=86400,
+    )
+    if daily_used >= limit_per_day:
+        retry_after = max(1, daily_reset - now)
+        raise APIError(
+            429,
+            (
+                f"Daily public transcription limit exceeded ({limit_per_day} requests/day). "
+                "Install the free offline Komz app for unlimited local transcription."
+            ),
+            error_type="rate_limit_error",
+            code="public_transcribe_daily_limit_exceeded",
+            headers={
+                "Retry-After": str(retry_after),
+                "X-RateLimit-Limit": str(limit_per_min),
+                "X-RateLimit-Remaining": "0",
+                "X-RateLimit-Reset": str(daily_reset),
+                "X-RateLimit-Daily-Limit": str(limit_per_day),
+                "X-RateLimit-Daily-Remaining": "0",
+                "X-RateLimit-Daily-Reset": str(daily_reset),
+            },
+        )
+
+    minute_rl = repo.consume_rate_limit(
+        f"pub_stt_min:{ip_hash}",
+        limit_per_min,
+        now_ts=now_ts,
+        window_seconds=60,
+    )
+    if not minute_rl.allowed:
+        retry_after = max(1, minute_rl.reset_epoch - now)
+        raise APIError(
+            429,
+            (
+                f"Public transcription rate limit exceeded ({limit_per_min} requests/minute). "
+                f"Retry after {retry_after} seconds."
+            ),
+            error_type="rate_limit_error",
+            code="public_transcribe_rate_limit_exceeded",
+            headers={
+                "Retry-After": str(retry_after),
+                "X-RateLimit-Limit": str(minute_rl.limit),
+                "X-RateLimit-Remaining": "0",
+                "X-RateLimit-Reset": str(minute_rl.reset_epoch),
+                "X-RateLimit-Daily-Limit": str(limit_per_day),
+                "X-RateLimit-Daily-Remaining": str(max(0, limit_per_day - daily_used)),
+                "X-RateLimit-Daily-Reset": str(daily_reset),
+            },
+        )
+
+    daily_rl = repo.consume_rate_limit(
+        f"pub_stt_day:{ip_hash}",
+        limit_per_day,
+        now_ts=now_ts,
+        window_seconds=86400,
+    )
+    if not daily_rl.allowed:
+        retry_after = max(1, daily_rl.reset_epoch - now)
+        raise APIError(
+            429,
+            (
+                f"Daily public transcription limit exceeded ({limit_per_day} requests/day). "
+                "Install the free offline Komz app for unlimited local transcription."
+            ),
+            error_type="rate_limit_error",
+            code="public_transcribe_daily_limit_exceeded",
+            headers={
+                "Retry-After": str(retry_after),
+                "X-RateLimit-Limit": str(minute_rl.limit),
+                "X-RateLimit-Remaining": str(max(0, minute_rl.remaining)),
+                "X-RateLimit-Reset": str(minute_rl.reset_epoch),
+                "X-RateLimit-Daily-Limit": str(daily_rl.limit),
+                "X-RateLimit-Daily-Remaining": "0",
+                "X-RateLimit-Daily-Reset": str(daily_rl.reset_epoch),
+            },
+        )
+
+    return {
+        "X-RateLimit-Limit": str(minute_rl.limit),
+        "X-RateLimit-Remaining": str(max(0, minute_rl.remaining)),
+        "X-RateLimit-Reset": str(minute_rl.reset_epoch),
+        "X-RateLimit-Daily-Limit": str(daily_rl.limit),
+        "X-RateLimit-Daily-Remaining": str(max(0, daily_rl.remaining)),
+        "X-RateLimit-Daily-Reset": str(daily_rl.reset_epoch),
+    }
+
+
+def enforce_study_response_rate_limit(
+    repo: Repository,
+    *,
+    ip_hash: str,
+    limit_per_hour: int,
+    now_ts: float | None = None,
+) -> dict[str, str]:
+    """Anti-spam hourly IP rate limit for POST /v1/public/study/responses."""
+    result = repo.consume_rate_limit(
+        f"study_resp:{ip_hash}",
+        limit_per_hour,
+        now_ts=now_ts,
+        window_seconds=3600,
+    )
+    headers = {
+        "X-RateLimit-Limit": str(result.limit),
+        "X-RateLimit-Remaining": str(max(0, result.remaining)),
+        "X-RateLimit-Reset": str(result.reset_epoch),
+    }
+    if not result.allowed:
+        now = int(now_ts if now_ts is not None else time.time())
+        retry_after = max(1, result.reset_epoch - now)
+        headers["Retry-After"] = str(retry_after)
+        raise APIError(
+            429,
+            f"Too many study responses from this IP. Retry after {retry_after} seconds.",
+            error_type="rate_limit_error",
+            code="study_response_rate_limit_exceeded",
+            headers=headers,
+        )
+    return headers

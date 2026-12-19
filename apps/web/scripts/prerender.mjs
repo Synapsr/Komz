@@ -8,13 +8,17 @@ const distDir = path.join(webRoot, 'dist');
 const ssrDir = path.join(webRoot, 'dist-ssr');
 const templatePath = path.join(distDir, 'index.html');
 
+const DRAFT_BANNER_COPY =
+  'Document interne de travail très intermédiaire - proposition de présentation';
+const EXPECTED_ROBOTS_META = '<meta name="robots" content="noindex, nofollow, noarchive" />';
+
 const PAGES = [
   { outFile: 'index.html', locale: 'fr', route: 'home', expectedCopy: 'Testez la transcription vocale du breton' },
   { outFile: 'fr/index.html', locale: 'fr', route: 'home', expectedCopy: 'Testez la transcription vocale du breton' },
   { outFile: 'en/index.html', locale: 'en', route: 'home', expectedCopy: 'Try Breton speech-to-text' },
-  { outFile: 'etude/index.html', locale: 'fr', route: 'study', expectedCopy: 'Mélanie Jouitteau' },
-  { outFile: 'fr/etude/index.html', locale: 'fr', route: 'study', expectedCopy: 'Mélanie Jouitteau' },
-  { outFile: 'en/study/index.html', locale: 'en', route: 'study', expectedCopy: 'Mélanie Jouitteau' },
+  { outFile: 'etude/index.html', locale: 'fr', route: 'study', expectedCopy: 'Maquette provisoire non validée' },
+  { outFile: 'fr/etude/index.html', locale: 'fr', route: 'study', expectedCopy: 'Maquette provisoire non validée' },
+  { outFile: 'en/study/index.html', locale: 'en', route: 'study', expectedCopy: 'Unvalidated provisional mockup' },
   { outFile: 'etude/admin/index.html', locale: 'fr', route: 'study-admin', expectedCopy: 'Espace chercheuse' },
   { outFile: 'fr/etude/admin/index.html', locale: 'fr', route: 'study-admin', expectedCopy: 'Espace chercheuse' },
   { outFile: 'en/study/admin/index.html', locale: 'en', route: 'study-admin', expectedCopy: 'Researcher workspace' },
@@ -60,6 +64,12 @@ try {
     }
     if (written.includes('hreflang="br"')) {
       throw new Error(`Unexpected hreflang="br" in ${page.outFile}`);
+    }
+    if (!written.includes(EXPECTED_ROBOTS_META)) {
+      throw new Error(`Missing noindex robots meta tag in ${page.outFile}`);
+    }
+    if (!written.includes(DRAFT_BANNER_COPY)) {
+      throw new Error(`Missing draft work banner text in ${page.outFile}`);
     }
     if (!written.includes(page.expectedCopy)) {
       throw new Error(`Missing expected localized copy "${page.expectedCopy}" in ${page.outFile}`);

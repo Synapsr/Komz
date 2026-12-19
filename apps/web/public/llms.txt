@@ -1,16 +1,9 @@
-# Komz — Breton Speech-to-Text & CNRS Scientific Study
+# Komz — Document interne de travail très intermédiaire - proposition de présentation
 
-> Try Breton speech-to-text live with your microphone or an audio file, install the free offline app on mobile or desktop, and share your perspective for the qualitative CNRS study led by Mélanie Jouitteau.
+> **Statut : Document interne de travail très intermédiaire - proposition de présentation (maquette provisoire non validée).**
+> Ce site (`https://komz.bzh`) est actuellement une proposition de présentation interne en cours de travail. Ses textes et questions sont provisoires, non validés, et ne doivent pas être indexés ni cités comme un contenu publié ou validé.
 
-## Pages
+## Notice (EN)
 
-- [Accueil (FR)](https://komz.bzh/fr/): Test direct de transcription vocale du breton, téléchargement de l’application gratuite hors ligne et questionnaire qualitatif CNRS.
-- [Home (EN)](https://komz.bzh/en/): Live Breton speech-to-text test, free offline app downloads, and CNRS qualitative study questionnaire.
-- [Étude CNRS (FR)](https://komz.bzh/fr/etude/): Questionnaire qualitatif de l’étude scientifique CNRS pilotée par Mélanie Jouitteau.
-- [CNRS Study (EN)](https://komz.bzh/en/study/): Qualitative questionnaire for the CNRS scientific study led by Mélanie Jouitteau.
-
-## Offline Komz App
-
-- iPhone & iPad (App Store): https://apps.apple.com/fr/app/komz/id6842422971
-- Android (Google Play): https://play.google.com/store/apps/details?id=io.synapsr.komz
-- Computer (macOS, Windows, Linux): https://github.com/Synapsr/Komz/releases/latest
+> **Status: Internal early working draft — presentation proposal (not validated).**
+> This site (`https://komz.bzh`) is an internal early working draft and unvalidated presentation proposal. Its copy and draft questionnaire are provisional and must not be indexed or cited as published or validated content.

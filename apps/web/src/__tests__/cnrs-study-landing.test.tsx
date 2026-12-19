@@ -1,10 +1,18 @@
+/// <reference types="vite/client" />
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import indexHtmlRaw from '../../index.html?raw';
+import llmsFullTxtRaw from '../../public/llms-full.txt?raw';
+import llmsTxtRaw from '../../public/llms.txt?raw';
+import robotsTxtRaw from '../../public/robots.txt?raw';
 import { App } from '../App';
 import { renderPage } from '../entry-server';
 import { SUPPORTED_LOCALES } from '../i18n/translations';
 import { DEFAULT_PUBLIC_TRANSCRIBE_MODELS, DEFAULT_STUDY_CONFIG } from '../lib/api';
 import { resolveRoute } from '../lib/router';
+
+const EXACT_DRAFT_BANNER_TEXT =
+  'Document interne de travail très intermédiaire - proposition de présentation';
 
 describe('CNRS Study STT-only landing page', () => {
   beforeEach(() => {
@@ -47,9 +55,52 @@ describe('CNRS Study STT-only landing page', () => {
     expect(frHome.html).toContain('Komz Pro');
     expect(frHome.html).toContain('Komz Mini');
     expect(frHome.html).toContain('Vous voulez aller plus loin ?');
-    expect(frHome.html).toContain('Mélanie Jouitteau');
+    expect(frHome.html).toContain(EXACT_DRAFT_BANNER_TEXT);
     expect(enHome.html).toContain('Try Breton speech-to-text');
     expect(enHome.html).toContain('Want to go further?');
+    expect(enHome.html).toContain(EXACT_DRAFT_BANNER_TEXT);
+  });
+
+  it('displays the exact internal working draft banner and noindex meta on every prerendered route', () => {
+    const routes = [
+      renderPage('fr', 'home'),
+      renderPage('en', 'home'),
+      renderPage('fr', 'study'),
+      renderPage('en', 'study'),
+      renderPage('fr', 'study-admin'),
+      renderPage('en', 'study-admin'),
+    ];
+
+    for (const rendered of routes) {
+      expect(rendered.html).toContain(EXACT_DRAFT_BANNER_TEXT);
+      expect(rendered.html).toContain('data-testid="draft-work-banner"');
+      expect(rendered.headTags).toContain(
+        '<meta name="robots" content="noindex, nofollow, noarchive" />'
+      );
+      expect(rendered.headTags).not.toContain('content="index, follow');
+
+      // Banner must appear above the site header
+      expect(rendered.html.indexOf('data-testid="draft-work-banner"')).toBeLessThan(
+        rendered.html.indexOf('<header')
+      );
+
+      // No unvalidated attribution to Mélanie Jouitteau or CNRS in rendered copy or SEO tags
+      expect(rendered.headTags).not.toMatch(/M[ée]lanie Jouitteau|\bCNRS\b/i);
+      expect(rendered.html).not.toMatch(/M[ée]lanie Jouitteau|\bCNRS\b/i);
+    }
+
+    // Also verify index.html template, robots.txt, and llms*.txt
+    expect(indexHtmlRaw).toContain('<meta name="robots" content="noindex, nofollow, noarchive" />');
+    expect(indexHtmlRaw).not.toMatch(/M[ée]lanie Jouitteau|\bCNRS\b/i);
+
+    expect(robotsTxtRaw).toContain('User-agent: *');
+    expect(robotsTxtRaw).toContain('Allow: /catalog.json');
+    expect(robotsTxtRaw).toContain('Disallow: /');
+
+    for (const llmsFile of [llmsTxtRaw, llmsFullTxtRaw]) {
+      expect(llmsFile).toContain(EXACT_DRAFT_BANNER_TEXT);
+      expect(llmsFile).not.toMatch(/M[ée]lanie Jouitteau|\bCNRS\b/i);
+    }
   });
 
   it('redirects all legacy routes cleanly to home and resolves study & admin routes', () => {
@@ -149,7 +200,7 @@ describe('CNRS Study STT-only landing page', () => {
       ).toBeTruthy();
     });
     expect(
-      screen.getByText(/Vous avez testé \? Donnez votre avis pour l’étude CNRS/i)
+      screen.getByText(/Vous avez testé \? Voir la maquette de questionnaire/i)
     ).toBeTruthy();
 
     // Fill required qualitative study fields and submit
@@ -161,7 +212,7 @@ describe('CNRS Study STT-only landing page', () => {
     fireEvent.change(positiveInput, { target: { value: 'Gain de temps pour la classe.' } });
     fireEvent.change(negativeInput, { target: { value: 'Attention à la diversité dialectale.' } });
 
-    fireEvent.click(screen.getByLabelText(/J’accepte que mes réponses soient analysées/i));
+    fireEvent.click(screen.getByLabelText(/Je comprends que ce formulaire est une maquette provisoire/i));
     fireEvent.click(screen.getByRole('button', { name: /Envoyer mes réponses/i }));
 
     await waitFor(() => {

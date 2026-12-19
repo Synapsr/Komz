@@ -13,20 +13,25 @@ export const APP_LINKS = {
 } as const;
 
 const fr = {
+  // Bandeau permanent document interne de travail
+  'draft.bannerTitle': 'Document interne de travail très intermédiaire - proposition de présentation',
+  'draft.bannerSubtitle':
+    'Textes et questions provisoires non validés — en attente de rédaction et validation.',
+
   // Header & Navigation
   'nav.try': 'Tester',
   'nav.app': 'L’application',
-  'nav.study': 'Étude CNRS',
+  'nav.study': 'Questionnaire (maquette)',
   'nav.homeAria': 'Retour à l’accueil Komz',
   'nav.themeLight': 'Passer en mode clair',
   'nav.themeDark': 'Passer en mode sombre',
   'nav.langLabel': 'Choisir la langue',
 
   // Hero & STT Tester
-  'hero.badge': 'Étude scientifique CNRS · Transcription vocale du breton',
+  'hero.badge': 'Proposition de travail · Transcription vocale du breton',
   'hero.title': 'Testez la transcription vocale du breton',
   'hero.subtitle':
-    'Parlez au micro ou importez un extrait audio pour essayer l’outil en direct, puis partagez librement votre point de vue dans le cadre de l’étude scientifique.',
+    'Parlez au micro ou importez un extrait audio pour essayer l’outil en direct, puis consultez la maquette de questionnaire provisoire ci-dessous.',
   'tester.modeMic': 'Parler au micro',
   'tester.modeFile': 'Envoyer un fichier audio',
   'tester.modelLabel': 'Modèle',
@@ -48,7 +53,7 @@ const fr = {
   'tester.copy': 'Copier',
   'tester.copied': 'Copié',
   'tester.retry': 'Nouvel essai',
-  'tester.studyCta': 'Vous avez testé ? Donnez votre avis pour l’étude CNRS',
+  'tester.studyCta': 'Vous avez testé ? Voir la maquette de questionnaire',
   'tester.privacyNote':
     'Aucun compte requis. Votre enregistrement audio n’est pas conservé après transcription.',
   'tester.errMicDenied':
@@ -81,25 +86,28 @@ const fr = {
   'app.desktopDesc': 'macOS, Windows et Linux.',
   'app.desktopCta': 'Télécharger',
 
-  // Section Étude CNRS
-  'study.eyebrow': 'Recherche scientifique · CNRS',
+  // Section Questionnaire (maquette provisoire)
+  'study.draftReminderTitle': 'Maquette provisoire non validée',
+  'study.draftReminderBody':
+    'Document interne de travail très intermédiaire - proposition de présentation : les textes et questions ci-dessous sont une maquette provisoire en attente de rédaction et validation.',
+  'study.eyebrow': 'Proposition de présentation · Maquette provisoire',
   'study.pilotNote':
-    'Étude qualitative pilotée par Mélanie Jouitteau (CNRS) — enseignement en maternelle/école, médias, recherche, développement, locuteur·rices… Il ne s’agit pas de noter l’outil, mais de recueillir librement vos observations, bénéfices envisagés et points de vigilance.',
+    'Maquette de travail provisoire : le questionnaire final est en cours de préparation et n’est pas encore rédigé ni validé. Les intitulés et questions ci-dessous servent uniquement de proposition de présentation.',
   'study.dedicatedLink': 'Ouvrir la page dédiée au questionnaire',
   'study.backHome': 'Retour au test de transcription',
   'study.loading': 'Chargement du questionnaire…',
   'study.fallbackNotice':
-    'Le serveur de l’étude est momentanément injoignable : le questionnaire s’affiche en mode hors ligne.',
+    'Le serveur du questionnaire est momentanément injoignable : la maquette s’affiche en mode hors ligne.',
   'study.closedTitle': 'Le questionnaire est actuellement fermé',
   'study.closedBody':
-    'La collecte de réponses est temporairement clôturée par l’équipe de recherche. Merci pour votre intérêt.',
+    'La collecte de réponses est temporairement clôturée. Merci pour votre intérêt.',
   'study.requiredBadge': 'Requis',
   'study.optionalBadge': 'Facultatif',
   'study.shortPlaceholder': 'Votre réponse…',
   'study.longPlaceholder': 'Partagez librement votre point de vue, vos exemples ou vos réserves…',
   'study.emailLabel': 'Adresse e-mail (facultatif)',
   'study.emailHelp':
-    'Uniquement si vous souhaitez être informé·e de la publication des résultats de l’étude.',
+    'Uniquement si vous souhaitez être recontacté·e ultérieurement (champ provisoire de maquette).',
   'study.emailPlaceholder': 'nom@exemple.fr',
   'study.submit': 'Envoyer mes réponses',
   'study.submitting': 'Envoi en cours…',
@@ -110,12 +118,12 @@ const fr = {
   'study.errSubmit': 'Impossible d’enregistrer vos réponses pour le moment. Réessayez dans un instant.',
   'study.successTitle': 'Merci beaucoup pour votre contribution',
   'study.successBody':
-    'Vos réponses ont bien été enregistrées pour l’étude scientifique CNRS. Elles seront analysées de manière anonymisée.',
+    'Vos réponses de test ont bien été enregistrées sur cette maquette provisoire.',
   'study.successAnother': 'Envoyer une autre réponse',
   'study.testedPill': 'Essai de transcription effectué sur cette page',
 
   // Admin page
-  'admin.eyebrow': 'Administration de l’étude CNRS',
+  'admin.eyebrow': 'Administration de la maquette',
   'admin.title': 'Espace chercheuse',
   'admin.loginSubtitle':
     'Saisissez votre clé d’accès pour modifier les questions du questionnaire et exporter les réponses.',
@@ -174,29 +182,35 @@ const fr = {
   'admin.testedNo': 'N’a pas testé sur la page',
 
   // Footer
-  'footer.tagline': 'Komz — Transcription vocale du breton · Étude scientifique CNRS',
+  'footer.tagline': 'Komz — Proposition de travail · Transcription vocale du breton',
   'footer.privacy': 'Confidentialité : les extraits audio testés sur cette page ne sont jamais conservés.',
-  'footer.studyLink': 'Questionnaire CNRS',
+  'footer.studyLink': 'Maquette de questionnaire',
   'footer.adminLink': 'Accès chercheuse',
 } as const;
 
 export type TranslationKey = keyof typeof fr;
 
 const en: Record<TranslationKey, string> = {
+  // Permanent internal working draft banner
+  'draft.bannerTitle':
+    'Document interne de travail très intermédiaire - proposition de présentation · Internal early working draft — presentation proposal (not validated)',
+  'draft.bannerSubtitle':
+    'Provisional unvalidated copy and questions — awaiting drafting and validation.',
+
   // Header & Navigation
   'nav.try': 'Try it',
   'nav.app': 'The app',
-  'nav.study': 'CNRS Study',
+  'nav.study': 'Questionnaire (draft)',
   'nav.homeAria': 'Back to Komz home',
   'nav.themeLight': 'Switch to light mode',
   'nav.themeDark': 'Switch to dark mode',
   'nav.langLabel': 'Select language',
 
   // Hero & STT Tester
-  'hero.badge': 'CNRS Scientific Study · Breton Speech-to-Text',
+  'hero.badge': 'Working draft · Breton Speech-to-Text',
   'hero.title': 'Try Breton speech-to-text',
   'hero.subtitle':
-    'Speak into your microphone or upload an audio clip to try speech-to-text live, then freely share your perspective for the CNRS scientific study.',
+    'Speak into your microphone or upload an audio clip to try speech-to-text live, then preview the provisional questionnaire mockup below.',
   'tester.modeMic': 'Speak into microphone',
   'tester.modeFile': 'Upload an audio file',
   'tester.modelLabel': 'Model',
@@ -218,7 +232,7 @@ const en: Record<TranslationKey, string> = {
   'tester.copy': 'Copy',
   'tester.copied': 'Copied',
   'tester.retry': 'Try again',
-  'tester.studyCta': 'Tried it out? Share your perspective for the CNRS study',
+  'tester.studyCta': 'Tried it out? View the draft questionnaire mockup',
   'tester.privacyNote':
     'No account required. Your audio recording is never stored after transcription.',
   'tester.errMicDenied':
@@ -250,24 +264,26 @@ const en: Record<TranslationKey, string> = {
   'app.desktopDesc': 'macOS, Windows, and Linux.',
   'app.desktopCta': 'Download',
 
-  // Section CNRS Study
-  'study.eyebrow': 'Scientific Research · CNRS',
+  // Section Questionnaire (provisional mockup)
+  'study.draftReminderTitle': 'Unvalidated provisional mockup',
+  'study.draftReminderBody':
+    'Document interne de travail très intermédiaire - proposition de présentation — the texts and questions below are a provisional mockup awaiting drafting and validation.',
+  'study.eyebrow': 'Presentation proposal · Working draft',
   'study.pilotNote':
-    'Qualitative study led by Mélanie Jouitteau (CNRS) — preschool & school teaching, media, research, software development, speakers… This is not about rating the tool, but gathering open observations, envisioned benefits, and concerns.',
+    'Provisional working mockup: the final questionnaire is still being prepared and has not yet been drafted or validated. The headings and questions shown here are only a presentation proposal.',
   'study.dedicatedLink': 'Open standalone questionnaire page',
   'study.backHome': 'Back to speech-to-text test',
   'study.loading': 'Loading questionnaire…',
   'study.fallbackNotice':
-    'The study server is temporarily unreachable: showing the questionnaire in offline fallback mode.',
+    'The questionnaire server is temporarily unreachable: showing the mockup in offline fallback mode.',
   'study.closedTitle': 'The questionnaire is currently closed',
-  'study.closedBody':
-    'Response collection is temporarily closed by the research team. Thank you for your interest.',
+  'study.closedBody': 'Response collection is temporarily closed. Thank you for your interest.',
   'study.requiredBadge': 'Required',
   'study.optionalBadge': 'Optional',
   'study.shortPlaceholder': 'Your answer…',
   'study.longPlaceholder': 'Freely share your thoughts, examples, or concerns…',
   'study.emailLabel': 'Email address (optional)',
-  'study.emailHelp': 'Only if you would like to be notified when the study results are published.',
+  'study.emailHelp': 'Only if you would like to be contacted later (provisional mockup field).',
   'study.emailPlaceholder': 'name@example.com',
   'study.submit': 'Submit my responses',
   'study.submitting': 'Submitting…',
@@ -277,13 +293,12 @@ const en: Record<TranslationKey, string> = {
   'study.errRateLimit': 'Several submissions were recently recorded from your connection. Please try again later.',
   'study.errSubmit': 'Unable to record your responses right now. Please try again shortly.',
   'study.successTitle': 'Thank you very much for participating',
-  'study.successBody':
-    'Your responses have been recorded for the CNRS scientific study and will be analyzed anonymously.',
+  'study.successBody': 'Your test responses have been recorded on this provisional mockup.',
   'study.successAnother': 'Submit another response',
   'study.testedPill': 'Speech-to-text test completed on this page',
 
   // Admin page
-  'admin.eyebrow': 'CNRS Study Administration',
+  'admin.eyebrow': 'Draft Questionnaire Administration',
   'admin.title': 'Researcher workspace',
   'admin.loginSubtitle':
     'Enter your access key to edit the study questions and export participant responses.',
@@ -342,9 +357,9 @@ const en: Record<TranslationKey, string> = {
   'admin.testedNo': 'Did not test on page',
 
   // Footer
-  'footer.tagline': 'Komz — Breton Speech-to-Text · CNRS Scientific Study',
+  'footer.tagline': 'Komz — Working draft · Breton Speech-to-Text',
   'footer.privacy': 'Privacy: audio clips tested on this page are never stored.',
-  'footer.studyLink': 'CNRS Questionnaire',
+  'footer.studyLink': 'Draft questionnaire',
   'footer.adminLink': 'Researcher access',
 };
 

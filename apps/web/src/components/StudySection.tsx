@@ -213,6 +213,17 @@ export function StudySection({
           </a>
         )}
 
+        <div
+          role="note"
+          data-testid="study-draft-notice"
+          className="mb-6 rounded-2xl border border-amber-400 bg-amber-100/85 px-4 py-3.5 text-sm leading-relaxed text-amber-950 dark:border-amber-600 dark:bg-amber-950/90 dark:text-amber-50"
+        >
+          <p className="font-semibold">{t(locale, 'study.draftReminderTitle')}</p>
+          <p className="mt-1 text-amber-900 dark:text-amber-200">
+            {t(locale, 'study.draftReminderBody')}
+          </p>
+        </div>
+
         <p className="text-xs font-semibold tracking-wider text-[var(--signature)] uppercase">
           {t(locale, 'study.eyebrow')}
         </p>

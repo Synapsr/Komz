@@ -1,24 +1,14 @@
-# Komz — Breton Speech-to-Text & CNRS Scientific Study (Full Overview)
+# Komz — Document interne de travail très intermédiaire - proposition de présentation
 
-Komz (`https://komz.bzh`) is a free, open Breton speech-to-text tool accompanied by a qualitative scientific study conducted at the CNRS and led by Mélanie Jouitteau.
+**Avis important / Notice :**
+`https://komz.bzh` présente actuellement un **document interne de travail très intermédiaire - proposition de présentation** (maquette provisoire non validée).
 
-## 1. Live Speech-to-Text Test
-Visitors on `https://komz.bzh/fr/` and `https://komz.bzh/en/` can test Breton (or French) speech-to-text directly without creating an account:
-- Speak into the microphone directly in the browser (up to 2 minutes).
-- Upload an audio clip (WAV, MP3, M4A, OGG, WebM, or FLAC, up to 15 MB and 2 minutes).
-- Audio clips tested on the page are never retained after transcription.
+- Les textes de présentation et les questions affichées sur le site sont des propositions de travail provisoires en attente de rédaction et de validation.
+- Ce contenu n’est pas validé et ne doit pas être indexé, archivé ni cité comme une publication officielle ou attribuée.
 
-## 2. Offline Komz Application
-For everyday use without duration limits or an Internet connection, Komz is available free of charge with no account required:
-- **iPhone & iPad**: https://apps.apple.com/fr/app/komz/id6842422971
-- **Android**: https://play.google.com/store/apps/details?id=io.synapsr.komz
-- **Computer (macOS, Windows, Linux)**: https://github.com/Synapsr/Komz/releases/latest
+## English Summary
 
-All audio processing in the mobile and desktop apps runs directly on the user's device.
+`https://komz.bzh` is currently an **internal early working draft — presentation proposal (not validated)**.
 
-## 3. CNRS Qualitative Scientific Study
-Led by **Mélanie Jouitteau (CNRS)**, the study investigates the uses, positive contributions, limitations, and potentially harmful effects of Breton speech-to-text tools across professions and practices (preschool and school teachers, speakers, learners, journalists, researchers, software developers, community members).
-
-- Standalone FR questionnaire: https://komz.bzh/fr/etude/
-- Standalone EN questionnaire: https://komz.bzh/en/study/
-- Responses are collected anonymously with explicit consent for scientific research.
+- All presentation copy and draft questionnaire items on this site are provisional working mockups awaiting drafting and validation.
+- This content is not validated and must not be indexed, archived, or cited as published or attributed material.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppDownloadSection } from './components/AppDownloadSection';
+import { DraftWorkBanner } from './components/DraftWorkBanner';
 import { Footer } from './components/Footer';
 import { SiteHeader } from './components/SiteHeader';
 import { SttTester, type SttTestSource } from './components/SttTester';
@@ -173,6 +174,7 @@ export function App({ initialLocale, initialRoute }: AppProps = {}) {
 
   return (
     <div id="top" className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text-primary)]">
+      <DraftWorkBanner locale={locale} />
       <SiteHeader
         locale={locale}
         setLocale={setLocale}

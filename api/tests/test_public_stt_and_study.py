@@ -166,6 +166,17 @@ def test_study_public_seed_submission_validation_and_rate_limit(tmp_path: Path) 
         assert cfg["is_open"] is True
         assert cfg["response_count"] == 0
         assert len(cfg["questions"]) == 10
+        assert (
+            "Document interne de travail très intermédiaire - proposition de présentation"
+            in cfg["intro_fr"]
+        )
+        assert (
+            "Document interne de travail très intermédiaire - proposition de présentation"
+            in cfg["intro_en"]
+        )
+        for field in ("title_fr", "title_en", "intro_fr", "intro_en", "consent_fr", "consent_en"):
+            assert "Jouitteau" not in cfg[field]
+            assert "CNRS" not in cfg[field]
         question_ids = [q["id"] for q in cfg["questions"]]
         assert question_ids[0] == "role"
         assert "positive_impacts" in question_ids

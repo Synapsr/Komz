@@ -8,7 +8,7 @@ export const OG_IMAGE_HEIGHT = 630;
 export const LLMS_TXT_URL = `${SITE_ORIGIN}/llms.txt`;
 export const ROBOTS_INDEX =
   'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
-export const ROBOTS_NOINDEX = 'noindex, nofollow';
+export const ROBOTS_NOINDEX = 'noindex, nofollow, noarchive';
 
 export const OG_LOCALE_MAP: Record<Locale, string> = {
   fr: 'fr_FR',
@@ -46,42 +46,42 @@ const META_COPY: Record<
 > = {
   home: {
     fr: {
-      title: 'Komz — Testez la transcription vocale du breton · Étude CNRS',
+      title: 'Komz — Proposition de travail (transcription vocale du breton)',
       description:
-        'Testez la transcription vocale du breton directement au micro ou avec un fichier audio, installez l’application gratuite hors ligne et partagez votre avis dans le cadre de l’étude scientifique CNRS.',
-      ogAlt: 'Komz — Transcription vocale du breton et étude scientifique CNRS',
+        'Document interne de travail très intermédiaire — proposition de présentation pour la transcription vocale du breton (maquette provisoire non validée).',
+      ogAlt: 'Komz — Proposition de travail (transcription vocale du breton)',
     },
     en: {
-      title: 'Komz — Try Breton Speech-to-Text · CNRS Study',
+      title: 'Komz — Working draft (Breton speech-to-text)',
       description:
-        'Try Breton speech-to-text live with your microphone or an audio file, download the free offline app, and share your perspective in the CNRS scientific study.',
-      ogAlt: 'Komz — Breton Speech-to-Text and CNRS Scientific Study',
+        'Internal early working draft — unvalidated presentation proposal for Breton speech-to-text.',
+      ogAlt: 'Komz — Working draft (Breton speech-to-text)',
     },
   },
   study: {
     fr: {
-      title: 'Étude CNRS — Transcription vocale du breton · Komz',
+      title: 'Maquette de questionnaire — Proposition de travail · Komz',
       description:
-        'Participez à l’étude qualitative CNRS pilotée par Mélanie Jouitteau sur les usages, apports et effets potentiellement néfastes de la transcription vocale du breton.',
-      ogAlt: 'Étude scientifique CNRS sur la transcription vocale du breton',
+        'Document interne de travail très intermédiaire — proposition de présentation provisoire et non validée d’un questionnaire sur la transcription vocale du breton.',
+      ogAlt: 'Proposition de présentation d’un questionnaire — Komz',
     },
     en: {
-      title: 'CNRS Study — Breton Speech-to-Text · Komz',
+      title: 'Draft questionnaire mockup — Working draft · Komz',
       description:
-        'Take part in the qualitative CNRS study led by Mélanie Jouitteau on the uses, benefits, and potential risks of Breton speech-to-text.',
-      ogAlt: 'CNRS scientific study on Breton speech-to-text',
+        'Internal early working draft — unvalidated presentation proposal for a questionnaire on Breton speech-to-text.',
+      ogAlt: 'Draft questionnaire presentation proposal — Komz',
     },
   },
   'study-admin': {
     fr: {
-      title: 'Administration étude CNRS — Komz',
-      description: 'Espace d’administration réservé à l’équipe de recherche CNRS.',
-      ogAlt: 'Administration de l’étude CNRS Komz',
+      title: 'Administration de la maquette — Komz',
+      description: 'Espace d’édition interne de la maquette de questionnaire.',
+      ogAlt: 'Administration de la maquette Komz',
     },
     en: {
-      title: 'CNRS Study Admin — Komz',
-      description: 'Administration workspace for the CNRS research team.',
-      ogAlt: 'Komz CNRS study administration',
+      title: 'Draft questionnaire admin — Komz',
+      description: 'Internal editing workspace for the draft questionnaire mockup.',
+      ogAlt: 'Komz draft questionnaire administration',
     },
   },
 };
@@ -148,7 +148,7 @@ export function getPageSeo(locale: Locale, route: AppRoute): PageSeo {
     description: copy.description,
     canonicalUrl,
     alternates,
-    robots: route === 'study-admin' ? ROBOTS_NOINDEX : ROBOTS_INDEX,
+    robots: ROBOTS_NOINDEX,
     ogType: 'website',
     ogLocale: OG_LOCALE_MAP[locale],
     ogLocaleAlternates,

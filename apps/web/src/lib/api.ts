@@ -113,16 +113,18 @@ export class ApiClientError extends Error {
 }
 
 export const DEFAULT_STUDY_CONFIG: StudyConfig = {
-  title_fr: 'Étude CNRS — Usages et effets de la transcription vocale du breton',
-  title_en: 'CNRS Study — Uses and impacts of Breton speech-to-text',
+  title_fr:
+    'Proposition de présentation — Usages et effets de la transcription vocale du breton (maquette provisoire)',
+  title_en:
+    'Presentation proposal — Uses and impacts of Breton speech-to-text (working draft)',
   intro_fr:
-    'Cette étude qualitative est menée dans le cadre d’une recherche scientifique au CNRS pilotée par Mélanie Jouitteau. Elle vise à comprendre les usages, les apports et les effets potentiellement néfastes de l’arrivée d’un outil de transcription vocale du breton dans différents métiers et pratiques (enseignement en maternelle et à l’école, médias, recherche, développement, locuteur·rices…). Il ne s’agit pas de noter l’outil : tous les points de vue libres et nuancés sont précieux.',
+    'Document interne de travail très intermédiaire - proposition de présentation. Ce questionnaire est une maquette provisoire non validée, en attente de rédaction et de validation : les textes et questions ci-dessous sont présentés uniquement comme support de travail.',
   intro_en:
-    'This qualitative study is part of a CNRS scientific research project led by Mélanie Jouitteau. It explores the uses, benefits, and potentially harmful effects of introducing Breton speech-to-text tools across professions and practices (preschool and school teaching, media, research, software development, speakers…). This is not a rating survey: every open, nuanced perspective is valuable.',
+    'Document interne de travail très intermédiaire - proposition de présentation. This questionnaire is an unvalidated provisional working draft awaiting drafting and validation: the texts and questions below are shared solely as a layout proposal.',
   consent_fr:
-    'J’accepte que mes réponses soient analysées de manière anonymisée dans le cadre de cette étude scientifique CNRS.',
+    'Je comprends que ce formulaire est une maquette provisoire de travail non validée et j’accepte que mes réponses de test soient enregistrées de manière anonymisée.',
   consent_en:
-    'I agree that my responses may be analyzed anonymously as part of this CNRS scientific study.',
+    'I understand that this form is an unvalidated provisional working draft and agree that my test responses may be recorded anonymously.',
   is_open: true,
   questions: [
     {

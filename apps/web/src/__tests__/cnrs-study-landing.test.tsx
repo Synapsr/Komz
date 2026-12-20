@@ -149,7 +149,7 @@ describe('CNRS Study STT-only landing page', () => {
       ) {
         return new Response(
           JSON.stringify({
-            default_model: 'komz-max-v1',
+            default_model: 'komz-max-v1.1',
             gpu_ready: true,
             models: DEFAULT_PUBLIC_TRANSCRIBE_MODELS,
           }),
@@ -158,12 +158,12 @@ describe('CNRS Study STT-only landing page', () => {
       }
       if (url.endsWith('/v1/public/transcribe') && init?.method === 'POST') {
         const form = init.body as FormData;
-        expect(form.get('model')).toBe('komz-max-v1');
+        expect(form.get('model')).toBe('komz-max-v1.1');
         expect(form.get('language')).toBe('br');
         return new Response(
           JSON.stringify({
             text: "Demat deoc'h holl, setu un taol-esa e brezhoneg.",
-            model: 'komz-max-v1',
+            model: 'komz-max-v1.1',
             language: 'br',
             duration_seconds: 3.4,
             latency_ms: 420,
@@ -236,7 +236,7 @@ describe('CNRS Study STT-only landing page', () => {
       ) {
         return new Response(
           JSON.stringify({
-            default_model: 'komz-max-v1',
+            default_model: 'komz-max-v1.1',
             gpu_ready: true,
             models: DEFAULT_PUBLIC_TRANSCRIBE_MODELS,
           }),
@@ -251,7 +251,7 @@ describe('CNRS Study STT-only landing page', () => {
         return new Response(
           JSON.stringify({
             text: `Transcrit avec ${model} (${language})`,
-            model: model ?? 'komz-max-v1',
+            model: model ?? 'komz-max-v1.1',
             language: (language ?? 'br') as 'br' | 'fr',
             duration_seconds: 1.5,
             latency_ms: 180,
@@ -290,7 +290,7 @@ describe('CNRS Study STT-only landing page', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/Transcrit avec komz-pro-v0\.5 \(fr\)/i)).toBeTruthy();
+      expect(screen.getByText(/Transcrit avec komz-pro-v1 \(fr\)/i)).toBeTruthy();
     });
 
     // Reset to try Komz Mini
@@ -309,12 +309,12 @@ describe('CNRS Study STT-only landing page', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/Transcrit avec komz-mini-v0\.5 \(br\)/i)).toBeTruthy();
+      expect(screen.getByText(/Transcrit avec komz-mini-v1 \(br\)/i)).toBeTruthy();
     });
 
     expect(sentRequests).toEqual([
-      { model: 'komz-pro-v0.5', language: 'fr' },
-      { model: 'komz-mini-v0.5', language: 'br' },
+      { model: 'komz-pro-v1', language: 'fr' },
+      { model: 'komz-mini-v1', language: 'br' },
     ]);
 
     // Switching back to Komz Max restores the Breton / Français toggle

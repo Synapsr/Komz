@@ -83,19 +83,19 @@ class ModelSpec:
 
 _MODELS: tuple[ModelSpec, ...] = (
     ModelSpec(
-        id="komz-max-v1",
-        name="Komz Max v1",
+        id="komz-max-v1.1",
+        name="Komz Max v1.1",
         tier="max",
-        version="1.0",
+        version="1.1",
         capability="asr",
         status="available",
         engine="faster_whisper",
         owned_by="synapsr",
         created=1796726261,
-        huggingface_repo="Synapsr/komz-max-v1",
+        huggingface_repo="Synapsr/komz-max-v1.1",
         license="MIT",
         parameters_m=809,
-        size_mb=777.0,
+        size_mb=814.1,
         languages=("br", "fr"),
         default_language="br",
         priority_gpu=True,
@@ -116,26 +116,34 @@ _MODELS: tuple[ModelSpec, ...] = (
             "radio_fr_wer_int8": 11.47,
             "hallucination_loops": 0,
         },
-        aliases=("komz-max", "komz-max-v5", "komz-max-v0.5", "komz-max-v4"),
+        aliases=(
+            "komz-max",
+            "komz-max-v1",
+            "komz-max-v1.0",
+            "komz-max-v5",
+            "komz-max-v0.5",
+            "komz-max-v4",
+        ),
         description=(
             "Flagship Breton & French speech-to-text model (Whisper Large-v3-Turbo CTranslate2, "
-            "809M, MIT). Runs on GPU FP16/INT8 with automatic CPU INT8 fallback."
+            "809M, 814.1 MB INT8 / 1617.9 MB FP16, MIT). Runs on GPU FP16/INT8 with automatic "
+            "CPU INT8 fallback."
         ),
     ),
     ModelSpec(
-        id="komz-pro-v0.5",
-        name="Komz Pro v0.5",
+        id="komz-pro-v1",
+        name="Komz Pro v1",
         tier="pro",
-        version="0.5",
+        version="1.0",
         capability="asr",
         status="available",
         engine="sherpa_onnx",
         owned_by="synapsr",
         created=1741100000,
-        huggingface_repo="Synapsr/komz-pro-v0.5",
+        huggingface_repo="Synapsr/komz-pro-v1",
         license="CC-BY-4.0",
         parameters_m=627,
-        size_mb=923.0,
+        size_mb=922.7,
         feature_dim=128,
         languages=("br", "fr"),
         default_language="br",
@@ -157,26 +165,26 @@ _MODELS: tuple[ModelSpec, ...] = (
             "radio_fr_wer": 10.71,
             "hallucination_loops": 0,
         },
-        aliases=("komz-pro", "komz-pro-v4", "komz-pro-v0.4", "komz-pro-v3"),
+        aliases=("komz-pro", "komz-pro-v0.5", "komz-pro-v4", "komz-pro-v0.4", "komz-pro-v3"),
         description=(
-            "Balanced Breton & French speech-to-text model (Parakeet-TDT 627M, 923 MB, "
+            "Balanced Breton & French speech-to-text model (Parakeet-TDT 627M, 922.7 MB, "
             "CC-BY-4.0, sherpa-onnx)."
         ),
     ),
     ModelSpec(
-        id="komz-mini-v0.5",
-        name="Komz Mini v0.5",
+        id="komz-mini-v1",
+        name="Komz Mini v1",
         tier="mini",
-        version="0.5",
+        version="1.0",
         capability="asr",
         status="available",
         engine="sherpa_onnx",
         owned_by="synapsr",
         created=1740800000,
-        huggingface_repo="Synapsr/komz-mini-v0.5",
+        huggingface_repo="Synapsr/komz-mini-v1",
         license="CC-BY-4.0",
         parameters_m=115,
-        size_mb=194.0,
+        size_mb=193.8,
         feature_dim=80,
         languages=("br",),
         default_language="br",
@@ -185,9 +193,9 @@ _MODELS: tuple[ModelSpec, ...] = (
         benchmarks={
             "public_gold_wer": 44.48,
         },
-        aliases=("komz-mini", "komz-mini-v4", "komz-mini-v0.4"),
+        aliases=("komz-mini", "komz-mini-v0.5", "komz-mini-v4", "komz-mini-v0.4"),
         description=(
-            "Ultra-fast Breton-only speech-to-text model (FastConformer 115M, 194 MB, "
+            "Ultra-fast Breton-only speech-to-text model (FastConformer 115M, 193.8 MB, "
             "CC-BY-4.0, sherpa-onnx)."
         ),
     ),

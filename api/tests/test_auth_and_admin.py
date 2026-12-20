@@ -118,7 +118,7 @@ def test_access_request_approval_and_rejection_flow(
     os_data = req_os.json()
     assert os_data["status"] == "pending"
     assert os_data["suggested_tier"] == "community_free"
-    assert os_data["models"] == ["komz-max-v1", "komz-mini-v0.5"]
+    assert os_data["models"] == ["komz-max-v1.1", "komz-mini-v1"]
 
     # 2. Commercial request -> defaults to commercial tier on approval
     req_comm = client.post(
@@ -136,7 +136,7 @@ def test_access_request_approval_and_rejection_flow(
     assert req_comm.status_code == 201
     comm_id = req_comm.json()["id"]
     assert req_comm.json()["suggested_tier"] == "commercial"
-    assert req_comm.json()["models"] == ["komz-max-v1", "komz-pro-v0.5"]
+    assert req_comm.json()["models"] == ["komz-max-v1.1", "komz-pro-v1"]
 
     # Filter pending
     pending = client.get("/v1/admin/access-requests?status=pending", headers=admin_headers)

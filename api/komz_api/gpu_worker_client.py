@@ -40,7 +40,7 @@ from komz_api.models_registry import ModelSpec, resolve_model
 logger = logging.getLogger("komz_api.gpu_worker_client")
 
 DEFAULT_HUB_URL = "wss://api.komz.bzh/v1/internal/gpu-worker"
-DEFAULT_PRELOAD_MODELS = "komz-max-v1,komz-pro-v0.5,komz-mini-v0.5"
+DEFAULT_PRELOAD_MODELS = "komz-max-v1.1,komz-pro-v1,komz-mini-v1"
 DEFAULT_CACHE_DIR = "~/.cache/komz-gpu-worker"
 DEFAULT_READY_FILE = "/tmp/komz-gpu-worker.ready"
 WS_MAX_SIZE_BYTES = 64 * 1024 * 1024

@@ -7,88 +7,88 @@
   },
   "packs": [
     {
-      "id": "komz-mini-v4",
-      "name": "Komz Mini v4 — Breton (Recommended)",
+      "id": "komz-mini-v1",
+      "name": "Komz Mini v1 — Breton (Recommended)",
       "names": {
-        "fr": "Komz Mini v4 — Breton (Recommandé)",
-        "en": "Komz Mini v4 — Breton (Recommended)"
+        "fr": "Komz Mini v1 — Breton (Recommandé)",
+        "en": "Komz Mini v1 — Breton (Recommended)"
       },
       "language": "br",
       "tier": "mini",
-      "version": "4.0",
+      "version": "1.0",
       "featureDim": 80,
-      "downloadSize": 177807530,
+      "downloadSize": 193780606,
       "recommendedFor": [
         "mobile",
         "desktop"
       ],
-      "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-mini-v4",
+      "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-mini-v1",
       "files": [
         {
           "name": "encoder.int8.onnx",
           "size": 172433701,
-          "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/encoder.int8.onnx",
-          "sha256": "2a34dc9b52ffc2c370986296c44d5b80831c17f8ca53c933070c8a0a4cf12a2a"
+          "url": "https://huggingface.co/Synapsr/komz-mini-v1/resolve/main/encoder.int8.onnx",
+          "sha256": "6cb60a7f9f761fb7f50075db10447896f2d09496a456097ace530abd92e7b08f"
         },
         {
           "name": "decoder.int8.onnx",
-          "size": 3955864,
-          "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/decoder.int8.onnx",
-          "sha256": "2f20ecafab2f3b3c127f4cf8fefcf350c9ae07c4d9beb50e77f24734a28a49ff"
+          "size": 15753087,
+          "url": "https://huggingface.co/Synapsr/komz-mini-v1/resolve/main/decoder.int8.onnx",
+          "sha256": "ea02651c22049eec00168c1e2c8696a47a2b06a1946023515ef3ba185703e597"
         },
         {
           "name": "joiner.int8.onnx",
-          "size": 1408182,
-          "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/joiner.int8.onnx",
-          "sha256": "4887baf483ddc2d58c063db2476f37697c30be20720ebeb78dd66fb5bcef8e15"
+          "size": 5584035,
+          "url": "https://huggingface.co/Synapsr/komz-mini-v1/resolve/main/joiner.int8.onnx",
+          "sha256": "f3002bccd4700d48e81f45d63a5bf0d9c31b1fefc61b27518495dfa63ecfdf47"
         },
         {
           "name": "tokens.txt",
           "size": 9783,
-          "url": "https://huggingface.co/Synapsr/komz-mini-v4/resolve/main/tokens.txt",
+          "url": "https://huggingface.co/Synapsr/komz-mini-v1/resolve/main/tokens.txt",
           "sha256": "0af0c111721518680ba2318aab533544958b99f5b951e58dcfd85230a51149ad"
         }
       ]
     },
     {
-      "id": "komz-pro-v4",
-      "name": "Komz Pro v4 — Breton (Parakeet-TDT)",
+      "id": "komz-pro-v1",
+      "name": "Komz Pro v1 — Breton (Parakeet-TDT)",
       "names": {
-        "fr": "Komz Pro v4 — Breton (Parakeet-TDT)",
-        "en": "Komz Pro v4 — Breton (Parakeet-TDT)"
+        "fr": "Komz Pro v1 — Breton (Parakeet-TDT)",
+        "en": "Komz Pro v1 — Breton (Parakeet-TDT)"
       },
       "language": "br",
       "tier": "pro",
-      "version": "4.0",
+      "version": "1.0",
       "featureDim": 128,
       "downloadSize": 922657650,
       "recommendedFor": [
         "desktop"
       ],
-      "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-pro-v4",
+      "huggingfaceUrl": "https://huggingface.co/Synapsr/komz-pro-v1",
       "files": [
         {
           "name": "encoder.int8.onnx",
           "size": 881596723,
-          "url": "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/encoder.int8.onnx",
-          "sha256": "f45dc8adbff33b9ed5294966f4ed54d2b815e472de18d4f9cc5871793b692123"
+          "url": "https://huggingface.co/Synapsr/komz-pro-v1/resolve/main/encoder.int8.onnx",
+          "sha256": "b1381ca46cc3ef6db4f871ebdfd9edca46fd32c388c9d9518072233871e81ecf"
         },
         {
           "name": "decoder.int8.onnx",
           "size": 31505104,
-          "url": "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/decoder.int8.onnx",
-          "sha256": "a2be34d76959d04fff1d4cce6fdc0f155e3c84fc13f56ddf307e12d7eae07919"
+          "url": "https://huggingface.co/Synapsr/komz-pro-v1/resolve/main/decoder.int8.onnx",
+          "sha256": "230ab93d725c49dc9a677cb792903c60dafd0bca1f106afe5082959bfe44466b"
         },
         {
           "name": "joiner.int8.onnx",
           "size": 9533113,
-          "url": "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/joiner.int8.onnx",
-          "sha256": "477184d07f991cfff9671d788f97822624791da3c357a58fd0572c56d34154a0"
+          "url": "https://huggingface.co/Synapsr/komz-pro-v1/resolve/main/joiner.int8.onnx",
+          "sha256": "155e4a444a61d7581189f632a17981087d2167a4004bbacb1a258a6da7998be5"
         },
         {
           "name": "tokens.txt",
           "size": 22710,
-          "url": "https://huggingface.co/Synapsr/komz-pro-v4/resolve/main/tokens.txt",
+          "url": "https://huggingface.co/Synapsr/komz-pro-v1/resolve/main/tokens.txt",
           "sha256": "e0cbea3b0d41b976d46f94cf6e8c0dc4d454413cbea5389e7cd4e2058abe6787"
         }
       ]

@@ -30,35 +30,35 @@ def test_public_transcribe_models_endpoint(tmp_path: Path) -> None:
         resp = client.get("/v1/public/transcribe/models")
         assert resp.status_code == 200, resp.text
         body = resp.json()
-        assert body["default_model"] == "komz-max-v1"
+        assert body["default_model"] == "komz-max-v1.1"
         assert isinstance(body["gpu_ready"], bool)
 
         models = body["models"]
         assert [m["id"] for m in models] == [
-            "komz-max-v1",
-            "komz-pro-v0.5",
-            "komz-mini-v0.5",
+            "komz-max-v1.1",
+            "komz-pro-v1",
+            "komz-mini-v1",
         ]
 
         by_id = {m["id"]: m for m in models}
-        assert by_id["komz-max-v1"]["label"] == "Komz Max"
-        assert by_id["komz-max-v1"]["tier"] == "max"
-        assert by_id["komz-max-v1"]["languages"] == ["br", "fr"]
-        assert by_id["komz-max-v1"]["default_language"] == "br"
-        assert "précis" in by_id["komz-max-v1"]["short_description_fr"].lower()
-        assert "accurate" in by_id["komz-max-v1"]["short_description_en"].lower()
+        assert by_id["komz-max-v1.1"]["label"] == "Komz Max"
+        assert by_id["komz-max-v1.1"]["tier"] == "max"
+        assert by_id["komz-max-v1.1"]["languages"] == ["br", "fr"]
+        assert by_id["komz-max-v1.1"]["default_language"] == "br"
+        assert "précis" in by_id["komz-max-v1.1"]["short_description_fr"].lower()
+        assert "accurate" in by_id["komz-max-v1.1"]["short_description_en"].lower()
 
-        assert by_id["komz-pro-v0.5"]["label"] == "Komz Pro"
-        assert by_id["komz-pro-v0.5"]["tier"] == "pro"
-        assert by_id["komz-pro-v0.5"]["languages"] == ["br", "fr"]
-        assert by_id["komz-pro-v0.5"]["default_language"] == "br"
+        assert by_id["komz-pro-v1"]["label"] == "Komz Pro"
+        assert by_id["komz-pro-v1"]["tier"] == "pro"
+        assert by_id["komz-pro-v1"]["languages"] == ["br", "fr"]
+        assert by_id["komz-pro-v1"]["default_language"] == "br"
 
-        assert by_id["komz-mini-v0.5"]["label"] == "Komz Mini"
-        assert by_id["komz-mini-v0.5"]["tier"] == "mini"
-        assert by_id["komz-mini-v0.5"]["languages"] == ["br"]
-        assert by_id["komz-mini-v0.5"]["default_language"] == "br"
-        assert "breton uniquement" in by_id["komz-mini-v0.5"]["short_description_fr"].lower()
-        assert "breton only" in by_id["komz-mini-v0.5"]["short_description_en"].lower()
+        assert by_id["komz-mini-v1"]["label"] == "Komz Mini"
+        assert by_id["komz-mini-v1"]["tier"] == "mini"
+        assert by_id["komz-mini-v1"]["languages"] == ["br"]
+        assert by_id["komz-mini-v1"]["default_language"] == "br"
+        assert "breton uniquement" in by_id["komz-mini-v1"]["short_description_fr"].lower()
+        assert "breton only" in by_id["komz-mini-v1"]["short_description_en"].lower()
 
 
 def test_public_transcribe_model_selection_and_mini_language_guard(tmp_path: Path) -> None:
@@ -74,72 +74,73 @@ def test_public_transcribe_model_selection_and_mini_language_guard(tmp_path: Pat
     wav = make_wav_bytes(duration_seconds=1.2)
 
     with TestClient(app) as client:
-        # 1. Default model resolves to komz-max-v1
+        # 1. Default model resolves to komz-max-v1.1
         r_default = client.post(
             "/v1/public/transcribe",
             headers={"X-Forwarded-For": "203.0.113.50"},
             files={"file": ("clip.wav", wav, "audio/wav")},
         )
         assert r_default.status_code == 200, r_default.text
-        assert r_default.json()["model"] == "komz-max-v1"
+        assert r_default.json()["model"] == "komz-max-v1.1"
         assert r_default.json()["language"] == "br"
         assert r_default.headers["X-Komz-Inference-Backend"] == "local"
 
-        # 2. komz-max-v1 accepts both br and fr
+        # 2. komz-max-v1.1 accepts both br and fr
         for lang in ("br", "fr"):
             resp = client.post(
                 "/v1/public/transcribe",
                 headers={"X-Forwarded-For": "203.0.113.51"},
                 files={"file": ("clip.wav", wav, "audio/wav")},
-                data={"model": "komz-max-v1", "language": lang},
+                data={"model": "komz-max-v1.1", "language": lang},
             )
             assert resp.status_code == 200, resp.text
-            assert resp.json()["model"] == "komz-max-v1"
+            assert resp.json()["model"] == "komz-max-v1.1"
             assert resp.json()["language"] == lang
 
-        # 3. komz-pro-v0.5 accepts both br and fr
+        # 3. komz-pro-v1 accepts both br and fr
         for lang in ("br", "fr"):
             resp = client.post(
                 "/v1/public/transcribe",
                 headers={"X-Forwarded-For": "203.0.113.52"},
                 files={"file": ("clip.wav", wav, "audio/wav")},
-                data={"model": "komz-pro-v0.5", "language": lang},
+                data={"model": "komz-pro-v1", "language": lang},
             )
             assert resp.status_code == 200, resp.text
-            assert resp.json()["model"] == "komz-pro-v0.5"
+            assert resp.json()["model"] == "komz-pro-v1"
             assert resp.json()["language"] == lang
 
-        # 4. komz-mini-v0.5 accepts br, rejects fr with 400 unsupported_language_for_model
+        # 4. komz-mini-v1 accepts br, rejects fr with 400 unsupported_language_for_model
         mini_br = client.post(
             "/v1/public/transcribe",
             headers={"X-Forwarded-For": "203.0.113.53"},
             files={"file": ("clip.wav", wav, "audio/wav")},
-            data={"model": "komz-mini-v0.5", "language": "br"},
+            data={"model": "komz-mini-v1", "language": "br"},
         )
         assert mini_br.status_code == 200, mini_br.text
-        assert mini_br.json()["model"] == "komz-mini-v0.5"
+        assert mini_br.json()["model"] == "komz-mini-v1"
         assert mini_br.json()["language"] == "br"
 
         mini_fr = client.post(
             "/v1/public/transcribe",
             headers={"X-Forwarded-For": "203.0.113.53"},
             files={"file": ("clip.wav", wav, "audio/wav")},
-            data={"model": "komz-mini-v0.5", "language": "fr"},
+            data={"model": "komz-mini-v1", "language": "fr"},
         )
         assert mini_fr.status_code == 400
         err = mini_fr.json()["error"]
         assert err["code"] == "unsupported_language_for_model"
         assert "br" in err["message"]
 
-        # Legacy alias komz-mini-v4 also enforces Breton-only
-        mini_alias_fr = client.post(
-            "/v1/public/transcribe",
-            headers={"X-Forwarded-For": "203.0.113.53"},
-            files={"file": ("clip.wav", wav, "audio/wav")},
-            data={"model": "komz-mini-v4", "language": "fr"},
-        )
-        assert mini_alias_fr.status_code == 400
-        assert mini_alias_fr.json()["error"]["code"] == "unsupported_language_for_model"
+        # Legacy aliases komz-mini-v0.5 and komz-mini-v4 also enforce Breton-only
+        for mini_alias in ("komz-mini-v0.5", "komz-mini-v4"):
+            mini_alias_fr = client.post(
+                "/v1/public/transcribe",
+                headers={"X-Forwarded-For": "203.0.113.53"},
+                files={"file": ("clip.wav", wav, "audio/wav")},
+                data={"model": mini_alias, "language": "fr"},
+            )
+            assert mini_alias_fr.status_code == 400
+            assert mini_alias_fr.json()["error"]["code"] == "unsupported_language_for_model"
 
 
 def test_gpu_worker_auth_rejection_and_admin_fallback(tmp_path: Path) -> None:
@@ -180,7 +181,7 @@ def test_gpu_worker_auth_rejection_and_admin_fallback(tmp_path: Path) -> None:
                     "type": "register",
                     "host": "epo2",
                     "device": "NVIDIA GeForce RTX 5070",
-                    "models": ["komz-max-v1"],
+                    "models": ["komz-max-v1.1"],
                 }
             )
             ack = ws.receive_json()
@@ -208,7 +209,7 @@ def test_gpu_worker_auth_rejection_and_admin_fallback(tmp_path: Path) -> None:
                 "type": "register",
                 "host": "epo2-fallback",
                 "device": "NVIDIA GeForce RTX 5070",
-                "models": ["komz-max-v1"],
+                "models": ["komz-max-v1.1"],
             }
         )
         ack = ws.receive_json()
@@ -248,14 +249,14 @@ def test_gpu_worker_registration_dispatch_and_disconnect_fallback(tmp_path: Path
                     "type": "register",
                     "host": "epo2",
                     "device": "NVIDIA GeForce RTX 5070",
-                    "models": ["komz-max-v1", "komz-pro-v0.5", "komz-mini-v0.5"],
+                    "models": ["komz-max-v1.1", "komz-pro-v1", "komz-mini-v1"],
                 }
             )
             ack = ws.receive_json()
             assert ack == {
                 "type": "registered",
                 "host": "epo2",
-                "models": ["komz-max-v1", "komz-pro-v0.5", "komz-mini-v0.5"],
+                "models": ["komz-max-v1.1", "komz-pro-v1", "komz-mini-v1"],
             }
 
             # Heartbeat ping/pong
@@ -268,7 +269,7 @@ def test_gpu_worker_registration_dispatch_and_disconnect_fallback(tmp_path: Path
                 "connected": True,
                 "host": "epo2",
                 "device": "NVIDIA GeForce RTX 5070",
-                "models": ["komz-max-v1", "komz-pro-v0.5", "komz-mini-v0.5"],
+                "models": ["komz-max-v1.1", "komz-pro-v1", "komz-mini-v1"],
             }
             models_resp = client.get("/v1/public/transcribe/models").json()
             assert models_resp["gpu_ready"] is True
@@ -280,12 +281,12 @@ def test_gpu_worker_registration_dispatch_and_disconnect_fallback(tmp_path: Path
                     "/v1/public/transcribe",
                     headers={"X-Forwarded-For": "203.0.113.70"},
                     files={"file": ("clip.wav", wav, "audio/wav")},
-                    data={"model": "komz-max-v1", "language": "br"},
+                    data={"model": "komz-max-v1.1", "language": "br"},
                 )
 
                 job = ws.receive_json()
                 assert job["type"] == "transcribe"
-                assert job["model"] == "komz-max-v1"
+                assert job["model"] == "komz-max-v1.1"
                 assert job["language"] == "br"
                 decoded_wav = base64.b64decode(job["wav_b64"])
                 assert decoded_wav[:4] == b"RIFF"
@@ -313,7 +314,7 @@ def test_gpu_worker_registration_dispatch_and_disconnect_fallback(tmp_path: Path
                 assert http_resp.status_code == 200, http_resp.text
                 body = http_resp.json()
                 assert body["text"] == "Demat deoc'h diwar ar GPU RTX 5070 !"
-                assert body["model"] == "komz-max-v1"
+                assert body["model"] == "komz-max-v1.1"
                 assert body["language"] == "br"
                 assert http_resp.headers["X-Komz-Inference-Backend"] == "gpu:epo2"
 
@@ -324,7 +325,7 @@ def test_gpu_worker_registration_dispatch_and_disconnect_fallback(tmp_path: Path
                     "/v1/public/transcribe",
                     headers={"X-Forwarded-For": "203.0.113.71"},
                     files={"file": ("clip.wav", wav, "audio/wav")},
-                    data={"model": "komz-max-v1", "language": "br"},
+                    data={"model": "komz-max-v1.1", "language": "br"},
                 )
                 in_flight_job = ws.receive_json()
                 assert in_flight_job["type"] == "transcribe"
@@ -345,21 +346,25 @@ def test_gpu_worker_registration_dispatch_and_disconnect_fallback(tmp_path: Path
             "/v1/public/transcribe",
             headers={"X-Forwarded-For": "203.0.113.72"},
             files={"file": ("clip.wav", wav, "audio/wav")},
-            data={"model": "komz-pro-v0.5", "language": "fr"},
+            data={"model": "komz-pro-v1", "language": "fr"},
         )
         assert local_resp.status_code == 200
         assert local_resp.headers["X-Komz-Inference-Backend"] == "local"
-        assert local_resp.json()["model"] == "komz-pro-v0.5"
+        assert local_resp.json()["model"] == "komz-pro-v1"
 
 
 def test_gpu_worker_client_config_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("KOMZ_GPU_WORKER_TOKEN", raising=False)
+    monkeypatch.delenv("KOMZ_GPU_PRELOAD_MODELS", raising=False)
     with pytest.raises(ValueError, match="KOMZ_GPU_WORKER_TOKEN"):
         WorkerConfig.from_env()
 
     monkeypatch.setenv("KOMZ_GPU_WORKER_TOKEN", "secret-token")
+    default_cfg = WorkerConfig.from_env()
+    assert default_cfg.preload_models == ("komz-max-v1.1", "komz-pro-v1", "komz-mini-v1")
+
     monkeypatch.setenv("KOMZ_GPU_HUB_URL", "wss://api.komz.bzh/v1/internal/gpu-worker")
-    monkeypatch.setenv("KOMZ_GPU_PRELOAD_MODELS", "komz-max-v1, komz-pro-v0.5 , komz-mini-v0.5")
+    monkeypatch.setenv("KOMZ_GPU_PRELOAD_MODELS", "komz-max-v1.1, komz-pro-v1 , komz-mini-v1")
     monkeypatch.setenv("KOMZ_GPU_WHISPER_DEVICE", "cuda")
     monkeypatch.setenv("KOMZ_GPU_WHISPER_COMPUTE_TYPE", "float16")
     monkeypatch.setenv("KOMZ_GPU_MAX_CONCURRENT_JOBS", "2")
@@ -368,7 +373,7 @@ def test_gpu_worker_client_config_from_env(monkeypatch: pytest.MonkeyPatch) -> N
     cfg = WorkerConfig.from_env()
     assert cfg.token == "secret-token"
     assert cfg.hub_url == "wss://api.komz.bzh/v1/internal/gpu-worker"
-    assert cfg.preload_models == ("komz-max-v1", "komz-pro-v0.5", "komz-mini-v0.5")
+    assert cfg.preload_models == ("komz-max-v1.1", "komz-pro-v1", "komz-mini-v1")
     assert cfg.whisper_device == "cuda"
     assert cfg.whisper_compute_type == "float16"
     assert cfg.max_concurrent_jobs == 2

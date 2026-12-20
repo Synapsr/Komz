@@ -66,7 +66,7 @@ async def create_transcription(
     file: UploadFile = File(..., description="Audio file to transcribe (wav, mp3, ogg, m4a, etc.)"),
     model: str = Form(
         ...,
-        description="Model ID or alias (e.g. komz-max-v1, komz-pro-v0.5, komz-mini-v0.5).",
+        description="Model ID or alias (e.g. komz-max-v1.1, komz-pro-v1, komz-mini-v1).",
     ),
     language: str | None = Form(
         default=None,
@@ -241,8 +241,8 @@ _PUBLIC_MODEL_COPY: dict[str, dict[str, str]] = {
 def _select_default_public_asr_model(inference_router: InferenceRouter) -> str:
     """Choose the best available ASR model for the public komz.bzh transcription endpoint."""
     available_ids = list_available_asr_model_ids()
-    if "komz-max-v1" in available_ids:
-        return inference_router.resolve_asr_model("komz-max-v1").id
+    if "komz-max-v1.1" in available_ids:
+        return inference_router.resolve_asr_model("komz-max-v1.1").id
     if available_ids:
         return inference_router.resolve_asr_model(available_ids[0]).id
     raise APIError(
@@ -307,7 +307,7 @@ async def create_public_transcription(
     ),
     model: str | None = Form(
         default=None,
-        description="Optional ASR model ID or alias (defaults to 'komz-max-v1').",
+        description="Optional ASR model ID or alias (defaults to 'komz-max-v1.1').",
     ),
 ) -> JSONResponse:
     """Public Breton/French speech-to-text endpoint for komz.bzh (no API key, IP rate-limited)."""

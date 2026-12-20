@@ -196,8 +196,8 @@ def test_access_request_sends_requester_and_admin_emails(tmp_path: Path) -> None
     assert requester_call.payload["subject"] == "[Komz Cloud] Demande d’accès API bien reçue"
     assert body["id"] in requester_call.payload["html"]
     assert body["id"] in requester_call.payload["text"]
-    assert "komz-max-v1" in requester_call.payload["html"]
-    assert "komz-pro-v0.5" in requester_call.payload["text"]
+    assert "komz-max-v1.1" in requester_call.payload["html"]
+    assert "komz-pro-v1" in requester_call.payload["text"]
     assert "https://console.komz.bzh" in requester_call.payload["html"]
     assert "https://komz.bzh/fr/cloud/" in requester_call.payload["html"]
     # XSS escaping check
@@ -306,9 +306,9 @@ def test_approve_sends_api_key_email_and_supports_opt_out(
             assert "25 Mo" in content
             assert "https://api.komz.bzh/v1" in content
             assert "https://console.komz.bzh/keys" in content
-            assert "komz-mini-v0.5" in content
-            assert "komz-pro-v0.5" in content
-            assert "komz-max-v1" in content
+            assert "komz-mini-v1" in content
+            assert "komz-pro-v1" in content
+            assert "komz-max-v1.1" in content
             assert "curl" in content
             assert "OpenAI" in content
             assert "Bienvenue dans Komz Cloud !" in content

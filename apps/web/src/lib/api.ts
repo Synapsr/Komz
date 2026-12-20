@@ -64,7 +64,7 @@ export interface PublicTranscribeModelsResponse {
 
 export const DEFAULT_PUBLIC_TRANSCRIBE_MODELS: PublicTranscribeModel[] = [
   {
-    id: 'komz-max-v1',
+    id: 'komz-max-v1.1',
     label: 'Komz Max',
     short_description_fr: 'Le plus précis · Breton & Français',
     short_description_en: 'Most accurate · Breton & French',
@@ -73,7 +73,7 @@ export const DEFAULT_PUBLIC_TRANSCRIBE_MODELS: PublicTranscribeModel[] = [
     default_language: 'br',
   },
   {
-    id: 'komz-pro-v0.5',
+    id: 'komz-pro-v1',
     label: 'Komz Pro',
     short_description_fr: 'Équilibré · Breton & Français',
     short_description_en: 'Balanced · Breton & French',
@@ -82,7 +82,7 @@ export const DEFAULT_PUBLIC_TRANSCRIBE_MODELS: PublicTranscribeModel[] = [
     default_language: 'br',
   },
   {
-    id: 'komz-mini-v0.5',
+    id: 'komz-mini-v1',
     label: 'Komz Mini',
     short_description_fr: 'Rapide · Breton uniquement',
     short_description_en: 'Fast · Breton only',

@@ -12,7 +12,7 @@ describe('catalog synchronization and static serving config', () => {
     expect(JSON.parse(publicCatalogRaw)).toEqual(JSON.parse(canonicalCatalogRaw));
   });
 
-  it('publishes valid Breton v4 packs in catalog.json with Komz naming', () => {
+  it('publishes valid Breton v1 packs in catalog.json with Komz naming', () => {
     const catalog = JSON.parse(canonicalCatalogRaw) as {
       version: number;
       packs: Array<{ id: string; language: string; downloadSize?: number; huggingfaceUrl?: string }>;
@@ -20,13 +20,13 @@ describe('catalog synchronization and static serving config', () => {
 
     expect(catalog.version).toBe(1);
     const packIds = catalog.packs.map((pack) => pack.id);
-    expect(packIds).toContain('komz-mini-v4');
-    expect(packIds).toContain('komz-pro-v4');
+    expect(packIds).toContain('komz-mini-v1');
+    expect(packIds).toContain('komz-pro-v1');
 
-    const miniPack = catalog.packs.find((pack) => pack.id === 'komz-mini-v4');
-    expect(miniPack?.downloadSize).toBe(177807530);
+    const miniPack = catalog.packs.find((pack) => pack.id === 'komz-mini-v1');
+    expect(miniPack?.downloadSize).toBe(193780606);
 
-    const proPack = catalog.packs.find((pack) => pack.id === 'komz-pro-v4');
+    const proPack = catalog.packs.find((pack) => pack.id === 'komz-pro-v1');
     expect(proPack?.downloadSize).toBe(922657650);
 
     for (const pack of catalog.packs) {

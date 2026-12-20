@@ -14,9 +14,9 @@ def test_health_endpoint(client: TestClient) -> None:
     assert body["db"] == "ok"
     assert body["inference_backend"] == "mock"
     assert set(body["models_available"]) == {
-        "komz-max-v1",
-        "komz-pro-v0.5",
-        "komz-mini-v0.5",
+        "komz-max-v1.1",
+        "komz-pro-v1",
+        "komz-mini-v1",
         "troer-mini-v2",
     }
     assert body["gpu_worker"] == {
@@ -40,9 +40,9 @@ def test_list_models_openai_compatible(client: TestClient) -> None:
     assert body["object"] == "list"
     ids = [m["id"] for m in body["data"]]
     assert ids == [
-        "komz-max-v1",
-        "komz-pro-v0.5",
-        "komz-mini-v0.5",
+        "komz-max-v1.1",
+        "komz-pro-v1",
+        "komz-mini-v1",
         "komz-tts-max-v1",
         "komz-tts-mini-v1",
         "troer-max-v4",
@@ -52,26 +52,28 @@ def test_list_models_openai_compatible(client: TestClient) -> None:
     ]
 
     by_id = {m["id"]: m for m in body["data"]}
-    assert by_id["komz-max-v1"]["object"] == "model"
-    assert by_id["komz-max-v1"]["owned_by"] == "synapsr"
-    assert by_id["komz-max-v1"]["komz"]["name"] == "Komz Max v1"
-    assert by_id["komz-max-v1"]["komz"]["version"] == "1.0"
-    assert by_id["komz-max-v1"]["komz"]["huggingface_repo"] == "Synapsr/komz-max-v1"
+    assert by_id["komz-max-v1.1"]["object"] == "model"
+    assert by_id["komz-max-v1.1"]["owned_by"] == "synapsr"
+    assert by_id["komz-max-v1.1"]["komz"]["name"] == "Komz Max v1.1"
+    assert by_id["komz-max-v1.1"]["komz"]["version"] == "1.1"
+    assert by_id["komz-max-v1.1"]["komz"]["huggingface_repo"] == "Synapsr/komz-max-v1.1"
     assert (
-        by_id["komz-max-v1"]["komz"]["huggingface_url"]
-        == "https://huggingface.co/Synapsr/komz-max-v1"
+        by_id["komz-max-v1.1"]["komz"]["huggingface_url"]
+        == "https://huggingface.co/Synapsr/komz-max-v1.1"
     )
-    assert by_id["komz-max-v1"]["komz"]["aliases"] == [
+    assert by_id["komz-max-v1.1"]["komz"]["aliases"] == [
         "komz-max",
+        "komz-max-v1",
+        "komz-max-v1.0",
         "komz-max-v5",
         "komz-max-v0.5",
         "komz-max-v4",
     ]
-    assert by_id["komz-max-v1"]["komz"]["languages"] == ["br", "fr"]
-    assert by_id["komz-max-v1"]["komz"]["license"] == "MIT"
-    assert by_id["komz-max-v1"]["komz"]["engine"] == "faster_whisper"
-    assert by_id["komz-max-v1"]["komz"]["size_mb"] == 777.0
-    max_bench = by_id["komz-max-v1"]["komz"]["benchmarks"]
+    assert by_id["komz-max-v1.1"]["komz"]["languages"] == ["br", "fr"]
+    assert by_id["komz-max-v1.1"]["komz"]["license"] == "MIT"
+    assert by_id["komz-max-v1.1"]["komz"]["engine"] == "faster_whisper"
+    assert by_id["komz-max-v1.1"]["komz"]["size_mb"] == 814.1
+    max_bench = by_id["komz-max-v1.1"]["komz"]["benchmarks"]
     assert max_bench["selaou_gold_wer_int8"] == 14.42
     assert max_bench["selaou_gold_wer_fp16"] == 14.11
     assert max_bench["public_gold_wer_int8"] == 39.44
@@ -80,24 +82,42 @@ def test_list_models_openai_compatible(client: TestClient) -> None:
     assert max_bench["radio_fr_wer_fp16"] == 11.28
     assert max_bench["hallucination_loops"] == 0
     # Superseded checkpoints are aliases, not separate entries.
+    assert "komz-max-v1" not in by_id
     assert "komz-max-v5" not in by_id
     assert "komz-max-v4" not in by_id
 
-    assert by_id["komz-mini-v0.5"]["komz"]["engine"] == "sherpa_onnx"
-    assert by_id["komz-mini-v0.5"]["komz"]["huggingface_repo"] == "Synapsr/komz-mini-v0.5"
-    assert by_id["komz-mini-v0.5"]["komz"]["license"] == "CC-BY-4.0"
-    assert by_id["komz-mini-v0.5"]["komz"]["size_mb"] == 194.0
-    assert by_id["komz-mini-v0.5"]["komz"]["feature_dim"] == 80
-    assert by_id["komz-mini-v0.5"]["komz"]["languages"] == ["br"]
+    assert by_id["komz-mini-v1"]["komz"]["name"] == "Komz Mini v1"
+    assert by_id["komz-mini-v1"]["komz"]["version"] == "1.0"
+    assert by_id["komz-mini-v1"]["komz"]["engine"] == "sherpa_onnx"
+    assert by_id["komz-mini-v1"]["komz"]["huggingface_repo"] == "Synapsr/komz-mini-v1"
+    assert by_id["komz-mini-v1"]["komz"]["license"] == "CC-BY-4.0"
+    assert by_id["komz-mini-v1"]["komz"]["size_mb"] == 193.8
+    assert by_id["komz-mini-v1"]["komz"]["feature_dim"] == 80
+    assert by_id["komz-mini-v1"]["komz"]["languages"] == ["br"]
+    assert by_id["komz-mini-v1"]["komz"]["aliases"] == [
+        "komz-mini",
+        "komz-mini-v0.5",
+        "komz-mini-v4",
+        "komz-mini-v0.4",
+    ]
 
-    pro_meta = by_id["komz-pro-v0.5"]["komz"]
+    pro_meta = by_id["komz-pro-v1"]["komz"]
+    assert pro_meta["name"] == "Komz Pro v1"
+    assert pro_meta["version"] == "1.0"
     assert pro_meta["engine"] == "sherpa_onnx"
-    assert pro_meta["huggingface_repo"] == "Synapsr/komz-pro-v0.5"
+    assert pro_meta["huggingface_repo"] == "Synapsr/komz-pro-v1"
     assert pro_meta["license"] == "CC-BY-4.0"
     assert pro_meta["parameters_m"] == 627
-    assert pro_meta["size_mb"] == 923.0
+    assert pro_meta["size_mb"] == 922.7
     assert pro_meta["feature_dim"] == 128
     assert pro_meta["languages"] == ["br", "fr"]
+    assert pro_meta["aliases"] == [
+        "komz-pro",
+        "komz-pro-v0.5",
+        "komz-pro-v4",
+        "komz-pro-v0.4",
+        "komz-pro-v3",
+    ]
     assert pro_meta["benchmarks"]["selaou_gold_wer_int8"] == 18.15
     assert pro_meta["benchmarks"]["selaou_gold_cer_int8"] == 9.47
     assert pro_meta["benchmarks"]["public_gold_wer_int8"] == 46.25
@@ -192,18 +212,22 @@ def test_list_models_openai_compatible(client: TestClient) -> None:
 
 def test_get_model_and_aliases(client: TestClient) -> None:
     for alias, canonical in [
-        ("komz-max", "komz-max-v1"),
-        ("komz-max-v5", "komz-max-v1"),
-        ("komz-max-v0.5", "komz-max-v1"),
-        ("komz-max-v4", "komz-max-v1"),
-        ("KOMZ-MAX-V4", "komz-max-v1"),
-        ("komz-pro", "komz-pro-v0.5"),
-        ("komz-pro-v4", "komz-pro-v0.5"),
-        ("komz-pro-v0.4", "komz-pro-v0.5"),
-        ("komz-pro-v3", "komz-pro-v0.5"),
-        ("komz-mini", "komz-mini-v0.5"),
-        ("komz-mini-v4", "komz-mini-v0.5"),
-        ("komz-mini-v0.4", "komz-mini-v0.5"),
+        ("komz-max", "komz-max-v1.1"),
+        ("komz-max-v1", "komz-max-v1.1"),
+        ("komz-max-v1.0", "komz-max-v1.1"),
+        ("komz-max-v5", "komz-max-v1.1"),
+        ("komz-max-v0.5", "komz-max-v1.1"),
+        ("komz-max-v4", "komz-max-v1.1"),
+        ("KOMZ-MAX-V4", "komz-max-v1.1"),
+        ("komz-pro", "komz-pro-v1"),
+        ("komz-pro-v0.5", "komz-pro-v1"),
+        ("komz-pro-v4", "komz-pro-v1"),
+        ("komz-pro-v0.4", "komz-pro-v1"),
+        ("komz-pro-v3", "komz-pro-v1"),
+        ("komz-mini", "komz-mini-v1"),
+        ("komz-mini-v0.5", "komz-mini-v1"),
+        ("komz-mini-v4", "komz-mini-v1"),
+        ("komz-mini-v0.4", "komz-mini-v1"),
         ("komz-tts", "komz-tts-max-v1"),
         ("komz-tts-v1", "komz-tts-max-v1"),
         ("komz-tts-max", "komz-tts-max-v1"),

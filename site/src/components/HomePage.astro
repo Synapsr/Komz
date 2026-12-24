@@ -1,0 +1,1410 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import KomzSky from './KomzSky.astro';
+import AppPreview from './AppPreview.astro';
+import SkyFooter from './SkyFooter.astro';
+import { HOME_CONTENT, LINKS, type Locale } from '../i18n/content';
+
+export interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const t = HOME_CONTENT[lang];
+const canonicalPath = lang === 'fr' ? '/' : '/en/';
+const altPath = lang === 'fr' ? '/en/' : '/';
+const altLangCode = lang === 'fr' ? 'en' : 'fr';
+const treeComments =
+  lang === 'fr'
+    ? {
+        server: '# Hono + SQLite (auto-hébergeable)',
+        design: '# Tokens, Allo Round 0, Komz Sky',
+        catalog: '# Contrat ouvert sherpa-onnx',
+      }
+    : {
+        server: '# Hono + SQLite (self-hostable)',
+        design: '# Tokens, Allo Round 0, Komz Sky',
+        catalog: '# Open sherpa-onnx contract',
+      };
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  canonicalPath={canonicalPath}
+  altPath={altPath}
+>
+  <div class="hero-stage">
+    <section class="hero-frame" aria-labelledby="hero-title">
+      <KomzSky initialTime={1.8} />
+      <div class="hero-scrim" aria-hidden="true"></div>
+
+      <header class="hero-header">
+        <a href={canonicalPath} class="hero-logo" aria-label={t.nav.homeAria}>
+          <img src="/images/komz-icon.svg" alt="" width="32" height="32" class="hero-logo-icon" />
+          <span class="hero-logo-wordmark">Komz</span>
+        </a>
+
+        <nav class="hero-nav" aria-label="Navigation">
+          <a
+            href={altPath}
+            class="hero-icon-pill lang-switch"
+            hreflang={altLangCode}
+            aria-label={t.nav.switchLangLabel}
+            title={t.nav.switchLangLabel}
+          >
+            <span class:list={{ 'lang-active': lang === 'fr' }}>FR</span>
+            <span class="lang-sep" aria-hidden="true">/</span>
+            <span class:list={{ 'lang-active': lang === 'en' }}>EN</span>
+          </a>
+
+          <button
+            type="button"
+            class="hero-icon-pill theme-btn"
+            data-theme-toggle
+            data-label-to-light={t.nav.themeToLight}
+            data-label-to-dark={t.nav.themeToDark}
+            aria-label={t.nav.themeToDark}
+          >
+            <svg class="icon-sun" width="17" height="17" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+              <path
+                d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"
+              />
+            </svg>
+            <svg class="icon-moon" width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+              <path
+                d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"
+              />
+            </svg>
+          </button>
+
+          <a
+            href={LINKS.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pill pill-sm pill-sky-glass nav-github"
+            aria-label="GitHub"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.94 10.94 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"
+              />
+            </svg>
+            <span class="nav-github-label">{t.nav.github}</span>
+          </a>
+
+          <a href="#download" class="pill pill-sm pill-sky-light">
+            {t.nav.download}
+          </a>
+        </nav>
+      </header>
+
+      <div class="hero-content">
+        <h1 id="hero-title" class="hero-title">
+          <span>{t.hero.titleLine1}</span>
+          <span>{t.hero.titleLine2}</span>
+        </h1>
+        <p class="hero-subtitle">{t.hero.subtitle}</p>
+
+        <div class="hero-actions">
+          <a href="#download" class="pill pill-lg pill-sky-light">
+            {t.hero.primaryCta}
+          </a>
+          <a
+            href={LINKS.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pill pill-lg pill-sky-glass"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.94 10.94 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"
+              />
+            </svg>
+            {t.hero.secondaryCta}
+          </a>
+        </div>
+
+        <p class="hero-trust">{t.hero.trustLine}</p>
+      </div>
+    </section>
+
+    <AppPreview preview={t.preview} />
+  </div>
+
+  <main id="main-content">
+    <!-- Section 1: Centered Statement -->
+    <section class="statement-section" aria-labelledby="statement-title">
+      <div class="container">
+        <div class="statement-inner">
+          <h2 id="statement-title" class="statement-title">
+            <span class="statement-line">{t.statement.line1}</span>
+            <span class="statement-line statement-halo-line">
+              <span class="statement-halo" aria-hidden="true"></span>
+              <span class="statement-line-text">{t.statement.line2}</span>
+            </span>
+          </h2>
+          <p class="statement-body">{t.statement.body}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Everyday Simplicity (3 columns) -->
+    <section class="section" aria-labelledby="simplicity-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">{t.simplicity.eyebrow}</span>
+          <h2 id="simplicity-title" class="section-title">{t.simplicity.title}</h2>
+        </div>
+
+        <div class="simplicity-grid">
+          {t.simplicity.cards.map((card) => (
+            <article class="tonal-card simplicity-card">
+              <div class="card-visual" aria-hidden="true">
+                {card.id === 'speak' && (
+                  <div class="mini-ui mini-ui-speak">
+                    <div class="mini-transcript">
+                      <span class="mini-done">{t.simplicity.ui.liveWordDone}</span>
+                      <span class="mini-draft">{t.simplicity.ui.liveWordDraft}</span>
+                      <span class="mini-caret"></span>
+                    </div>
+                    <div class="mini-speak-bar">
+                      <div class="mini-bars">
+                        <span style="height: 36%"></span>
+                        <span style="height: 68%"></span>
+                        <span style="height: 100%"></span>
+                        <span style="height: 76%"></span>
+                        <span style="height: 92%"></span>
+                        <span style="height: 54%"></span>
+                        <span style="height: 38%"></span>
+                      </div>
+                      <span class="mini-orb">
+                        <span class="mini-orb-sq"></span>
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {card.id === 'offline' && (
+                  <div class="mini-ui mini-ui-packs">
+                    <div class="mini-pack-row is-selected">
+                      <div>
+                        <div class="mini-pack-name">{t.simplicity.ui.packLightName}</div>
+                        <div class="mini-pack-meta">{t.simplicity.ui.packLightMeta}</div>
+                      </div>
+                      <span class="mini-check">
+                        <svg width="13" height="13" viewBox="0 0 256 256" fill="currentColor">
+                          <path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z" />
+                        </svg>
+                      </span>
+                    </div>
+                    <div class="mini-pack-row">
+                      <div>
+                        <div class="mini-pack-name">{t.simplicity.ui.packProName}</div>
+                        <div class="mini-pack-meta">{t.simplicity.ui.packProMeta}</div>
+                      </div>
+                      <span class="mini-pack-dot"></span>
+                    </div>
+                  </div>
+                )}
+
+                {card.id === 'import' && (
+                  <div class="mini-ui mini-ui-import">
+                    <div class="mini-file-head">
+                      <span class="mini-file-name">{t.simplicity.ui.importFile}</span>
+                      <span class="mini-file-pct">{t.simplicity.ui.importProgress}</span>
+                    </div>
+                    <div class="mini-progress-track">
+                      <div class="mini-progress-fill"></div>
+                    </div>
+                    <div class="mini-import-actions">
+                      <span class="mini-copy-pill">
+                        <svg width="13" height="13" viewBox="0 0 256 256" fill="currentColor">
+                          <path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z" />
+                        </svg>
+                        {t.simplicity.ui.importCopy}
+                      </span>
+                      <span class="mini-share-circle">
+                        <svg width="13" height="13" viewBox="0 0 256 256" fill="currentColor">
+                          <path d="M176,112H152a8,8,0,0,1,0-16h24a16,16,0,0,1,16,16v96a16,16,0,0,1-16,16H80a16,16,0,0,1-16-16V112A16,16,0,0,1,80,96h24a8,8,0,0,1,0,16H80v96h96ZM93.66,69.66,120,43.31V136a8,8,0,0,0,16,0V43.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,69.66Z" />
+                        </svg>
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <h3 class="card-title">{card.title}</h3>
+              <p class="card-desc">{card.description}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Open Source & Transparency -->
+    <section class="section" id="open-source" aria-labelledby="opensource-title">
+      <div class="container">
+        <div class="oss-grid">
+          <div class="oss-copy">
+            <span class="eyebrow">{t.openSource.eyebrow}</span>
+            <h2 id="opensource-title" class="section-title">{t.openSource.title}</h2>
+            <p class="oss-intro">{t.openSource.intro}</p>
+
+            <div class="oss-pillars">
+              {t.openSource.pillars.map((pillar) => (
+                <div class="oss-pillar">
+                  <h3 class="oss-pillar-title">{pillar.title}</h3>
+                  <p class="oss-pillar-body">{pillar.body}</p>
+                </div>
+              ))}
+            </div>
+
+            <div class="model-note">
+              <div class="model-note-head">
+                <span class="model-note-dot" aria-hidden="true"></span>
+                <span class="model-note-title">{t.openSource.modelNoteTitle}</span>
+              </div>
+              <p class="model-note-body">{t.openSource.modelNoteBody}</p>
+            </div>
+          </div>
+
+          <div class="oss-code-col">
+            <div class="code-card">
+              <div class="code-card-head">
+                <span class="code-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </span>
+                <span class="code-repo-label">{t.openSource.repoHeader}</span>
+              </div>
+
+              <pre class="code-tree" aria-label="Komz repository layout"><code><span class="c-accent">Komz/</span>
+├── <span class="c-bright">apps/</span>
+│   ├── ios/         <span class="c-muted"># Swift + SwiftUI</span>
+│   ├── android/     <span class="c-muted"># Kotlin + Jetpack Compose</span>
+│   └── desktop/     <span class="c-muted"># Tauri 2 + Rust + komz-cli</span>
+├── <span class="c-bright">server/</span>          <span class="c-muted">{treeComments.server}</span>
+├── <span class="c-bright">design/</span>          <span class="c-muted">{treeComments.design}</span>
+├── <span class="c-bright">models/</span>
+│   └── catalog.json <span class="c-muted">{treeComments.catalog}</span>
+└── <span class="c-sand">LICENSE</span>          <span class="c-muted"># Apache-2.0</span></code></pre>
+
+              <div class="code-divider" aria-hidden="true"></div>
+
+              <div class="code-cli">
+                <div class="code-cli-label">{t.openSource.cliLabel}</div>
+                <pre class="code-cmd"><code><span class="c-accent">$</span> komz-cli transcribe sample.wav \
+    --model-dir ./my-breton-pack</code></pre>
+              </div>
+
+              <div class="code-actions">
+                <a
+                  href={LINKS.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="pill pill-sm pill-sky-light"
+                >
+                  {t.openSource.ctaGithub}
+                </a>
+                <a
+                  href={LINKS.githubContributing}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="pill pill-sm code-pill-ghost"
+                >
+                  {t.openSource.ctaContributing}
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Try & Download -->
+    <section class="section" id="download" aria-labelledby="download-title">
+      <div class="container">
+        <div class="section-head section-head-center">
+          <span class="eyebrow">{t.download.eyebrow}</span>
+          <h2 id="download-title" class="section-title">{t.download.title}</h2>
+          <p class="section-subtitle">{t.download.subtitle}</p>
+        </div>
+
+        <div class="download-grid">
+          {t.download.platforms.map((platform) => (
+            <article class="tonal-card download-card">
+              <div class="download-card-top">
+                <span class="platform-icon" aria-hidden="true">
+                  {platform.id === 'ios' && (
+                    <svg width="22" height="22" viewBox="0 0 256 256" fill="currentColor">
+                      <path d="M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16Zm8,200a8,8,0,0,1-8,8H80a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h96a8,8,0,0,1,8,8ZM140,60a12,12,0,1,1-12-12A12,12,0,0,1,140,60Z" />
+                    </svg>
+                  )}
+                  {platform.id === 'android' && (
+                    <svg width="22" height="22" viewBox="0 0 256 256" fill="currentColor">
+                      <path d="M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM72,64H184V192H72ZM80,32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z" />
+                    </svg>
+                  )}
+                  {platform.id === 'desktop' && (
+                    <svg width="22" height="22" viewBox="0 0 256 256" fill="currentColor">
+                      <path d="M232,168h-8V72a24,24,0,0,0-24-24H56A24,24,0,0,0,32,72v96H24a8,8,0,0,0-8,8v16a24,24,0,0,0,24,24H216a24,24,0,0,0,24-24V176A8,8,0,0,0,232,168ZM48,72a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8v96H48ZM224,192a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8v-8H224Z" />
+                    </svg>
+                  )}
+                </span>
+                <span class="platform-badge">{platform.badge}</span>
+              </div>
+
+              <h3 class="download-name">{platform.name}</h3>
+              <p class="download-stack">{platform.stack}</p>
+              <p class="download-desc">{platform.description}</p>
+
+              <div class="download-actions">
+                <a
+                  href={platform.primaryHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class:list={[
+                    'pill',
+                    'pill-sm',
+                    platform.id === 'android' ? 'pill-primary' : 'pill-secondary',
+                  ]}
+                >
+                  {platform.primaryLabel}
+                </a>
+                {platform.secondaryLabel && platform.secondaryHref && (
+                  <a
+                    href={platform.secondaryHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="download-text-link"
+                  >
+                    {platform.secondaryLabel} →
+                  </a>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <div class="community-strip">
+          <p class="community-text">{t.download.communityLead}</p>
+          <a
+            href={LINKS.githubContributing}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="community-link"
+          >
+            {t.download.communityLink} →
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <SkyFooter lang={lang} currentPage="home" />
+</BaseLayout>
+
+<style>
+  /* Hero Stage */
+  .hero-stage {
+    width: 100%;
+    max-width: 1380px;
+    margin: 16px auto 0;
+    padding-inline: 16px;
+  }
+
+  .hero-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--komz-radius-xl);
+    color: #FFFFFF;
+    padding: 20px 32px 204px;
+  }
+
+  /* Coastal readability veil: lets Breton sea-glass & sunlit sand breathe while keeping text crisp (WCAG AA/AAA) */
+  .hero-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      linear-gradient(
+        180deg,
+        rgba(5, 30, 30, 0.34) 0%,
+        rgba(6, 36, 36, 0.22) 50%,
+        rgba(5, 28, 28, 0.16) 100%
+      ),
+      radial-gradient(
+        ellipse 66% 58% at 50% 42%,
+        rgba(5, 32, 32, 0.46) 0%,
+        rgba(5, 32, 32, 0.18) 64%,
+        transparent 100%
+      );
+    pointer-events: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .hero-scrim {
+      background:
+        linear-gradient(
+          180deg,
+          rgba(4, 16, 18, 0.42) 0%,
+          rgba(5, 22, 24, 0.28) 54%,
+          rgba(4, 18, 20, 0.22) 100%
+        ),
+        radial-gradient(
+          ellipse 66% 58% at 50% 42%,
+          rgba(4, 18, 20, 0.48) 0%,
+          rgba(4, 18, 20, 0.16) 66%,
+          transparent 100%
+        );
+    }
+  }
+
+  :global([data-theme="dark"]) .hero-scrim {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(4, 16, 18, 0.42) 0%,
+        rgba(5, 22, 24, 0.28) 54%,
+        rgba(4, 18, 20, 0.22) 100%
+      ),
+      radial-gradient(
+        ellipse 66% 58% at 50% 42%,
+        rgba(4, 18, 20, 0.48) 0%,
+        rgba(4, 18, 20, 0.16) 66%,
+        transparent 100%
+      );
+  }
+
+  .hero-header {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 1120px;
+    margin-inline: auto;
+  }
+
+  .hero-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 2px;
+  }
+
+  .hero-logo:focus-visible,
+  .hero-icon-pill:focus-visible {
+    outline-color: #FFFFFF;
+  }
+
+  .hero-logo-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28), 0 6px 16px rgba(4, 26, 26, 0.28);
+  }
+
+  .hero-logo-wordmark {
+    font-family: var(--komz-font-display);
+    font-size: 1.3rem;
+    font-weight: 640;
+    letter-spacing: -0.03em;
+    color: #FFFFFF;
+  }
+
+  .hero-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hero-icon-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 9999px;
+    background: rgba(6, 26, 26, 0.42);
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: background-color var(--komz-duration-fast) var(--komz-easing-standard);
+  }
+
+  .hero-icon-pill:hover {
+    background: rgba(6, 26, 26, 0.58);
+  }
+
+  .lang-switch {
+    gap: 4px;
+    letter-spacing: 0.02em;
+  }
+
+  .lang-switch span {
+    opacity: 0.68;
+  }
+
+  .lang-switch .lang-active {
+    opacity: 1;
+    color: #FFFFFF;
+  }
+
+  .lang-sep {
+    opacity: 0.45 !important;
+  }
+
+  .theme-btn {
+    width: 38px;
+    padding: 0;
+  }
+
+  .theme-btn .icon-sun {
+    display: none;
+  }
+
+  .theme-btn[data-effective-theme="dark"] .icon-sun {
+    display: block;
+  }
+
+  .theme-btn[data-effective-theme="dark"] .icon-moon {
+    display: none;
+  }
+
+  /* Hero center copy */
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 760px;
+    margin: 72px auto 0;
+    text-align: center;
+  }
+
+  .hero-title {
+    display: flex;
+    flex-direction: column;
+    font-size: clamp(2.55rem, 6vw, 4.5rem);
+    line-height: 1.04;
+    letter-spacing: -0.036em;
+    font-weight: 640;
+    color: #FFFFFF;
+    text-shadow: 0 3px 28px rgba(4, 24, 24, 0.28);
+  }
+
+  .hero-subtitle {
+    max-width: 600px;
+    margin: 22px auto 0;
+    font-size: clamp(1.0625rem, 1.8vw, 1.25rem);
+    line-height: 1.54;
+    font-weight: 450;
+    color: rgba(255, 255, 255, 0.94);
+    text-shadow: 0 1px 16px rgba(4, 24, 24, 0.34);
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 32px;
+  }
+
+  .hero-trust {
+    margin-top: 22px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    color: rgba(255, 255, 255, 0.9);
+    text-shadow: 0 1px 12px rgba(4, 24, 24, 0.38);
+  }
+
+  /* Section 1: Statement */
+  .statement-section {
+    padding: 132px 0 64px;
+  }
+
+  .statement-inner {
+    max-width: 760px;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .statement-title {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: clamp(2.45rem, 6vw, 4.35rem);
+    line-height: 1.06;
+    letter-spacing: -0.036em;
+    font-weight: 640;
+    color: var(--komz-color-text-primary);
+  }
+
+  .statement-halo-line {
+    position: relative;
+    display: inline-block;
+    padding-inline: 18px;
+  }
+
+  .statement-line-text {
+    position: relative;
+    z-index: 1;
+  }
+
+  .statement-halo {
+    position: absolute;
+    inset: -16px -34px;
+    z-index: 0;
+    border-radius: 9999px;
+    background: radial-gradient(
+      ellipse 64% 58% at 50% 56%,
+      rgba(46, 177, 164, 0.32) 0%,
+      rgba(153, 230, 216, 0.42) 38%,
+      rgba(240, 213, 184, 0.26) 62%,
+      transparent 78%
+    );
+    filter: blur(22px);
+    opacity: 0.92;
+    pointer-events: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .statement-halo {
+      background: radial-gradient(
+        ellipse 62% 54% at 50% 56%,
+        rgba(45, 212, 191, 0.32) 0%,
+        rgba(15, 118, 110, 0.22) 48%,
+        transparent 78%
+      );
+      opacity: 0.95;
+    }
+  }
+
+  :global([data-theme="dark"]) .statement-halo {
+    background: radial-gradient(
+      ellipse 62% 54% at 50% 56%,
+      rgba(45, 212, 191, 0.32) 0%,
+      rgba(15, 118, 110, 0.22) 48%,
+      transparent 78%
+    );
+    opacity: 0.95;
+  }
+
+  .statement-body {
+    max-width: 560px;
+    margin: 26px auto 0;
+    font-size: clamp(1.0625rem, 1.5vw, 1.1875rem);
+    line-height: 1.62;
+    color: var(--komz-color-text-secondary);
+  }
+
+  /* Shared sections */
+  .section {
+    padding: 84px 0;
+  }
+
+  .section-head {
+    max-width: 660px;
+    margin-bottom: 44px;
+  }
+
+  .section-head-center {
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .section-title {
+    font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+    line-height: 1.12;
+    letter-spacing: -0.032em;
+    text-wrap: balance;
+    color: var(--komz-color-text-primary);
+  }
+
+  .section-subtitle {
+    margin-top: 14px;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    color: var(--komz-color-text-secondary);
+  }
+
+  .tonal-card {
+    background: var(--komz-color-surface);
+    border-radius: 26px;
+    padding: 24px;
+  }
+
+  /* Section 2: Simplicity 3-column grid */
+  .simplicity-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .simplicity-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card-visual {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 184px;
+    padding: 20px;
+    margin-bottom: 24px;
+    border-radius: 18px;
+    background: var(--komz-color-surface-variant);
+  }
+
+  .mini-ui {
+    width: 100%;
+  }
+
+  /* Card 1 micro-UI: Tap & Speak */
+  .mini-ui-speak {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .mini-transcript {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--komz-color-background);
+    font-family: var(--komz-font-display);
+    font-size: 0.96rem;
+    line-height: 1.45;
+    box-shadow: var(--komz-shadow-sm);
+  }
+
+  .mini-done {
+    color: var(--komz-color-text-primary);
+  }
+
+  .mini-draft {
+    color: var(--komz-color-text-secondary);
+  }
+
+  .mini-caret {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    margin-left: 2px;
+    vertical-align: -0.14em;
+    border-radius: 9999px;
+    background: var(--komz-color-signature);
+  }
+
+  .mini-speak-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 6px;
+  }
+
+  .mini-bars {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 26px;
+  }
+
+  .mini-bars span {
+    width: 4px;
+    border-radius: 9999px;
+    background: var(--komz-color-signature);
+  }
+
+  .mini-orb {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    background: var(--komz-color-signature);
+  }
+
+  .mini-orb-sq {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    background: var(--komz-color-text-on-signature);
+  }
+
+  /* Card 2 micro-UI: Offline Packs */
+  .mini-ui-packs {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mini-pack-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--komz-color-background);
+    box-shadow: var(--komz-shadow-sm);
+  }
+
+  .mini-pack-name {
+    font-family: var(--komz-font-display);
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--komz-color-text-primary);
+    letter-spacing: -0.015em;
+  }
+
+  .mini-pack-meta {
+    margin-top: 2px;
+    font-size: 0.78rem;
+    color: var(--komz-color-text-secondary);
+  }
+
+  .mini-check {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background: var(--komz-color-signature);
+    color: var(--komz-color-text-on-signature);
+  }
+
+  .mini-pack-dot {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    border: 2px solid var(--komz-color-border);
+  }
+
+  /* Card 3 micro-UI: Import audio */
+  .mini-ui-import {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 14px;
+    background: var(--komz-color-background);
+    box-shadow: var(--komz-shadow-sm);
+  }
+
+  .mini-file-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.84rem;
+  }
+
+  .mini-file-name {
+    font-family: var(--komz-font-mono);
+    font-weight: 500;
+    color: var(--komz-color-text-primary);
+  }
+
+  .mini-file-pct {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--komz-color-signature);
+  }
+
+  .mini-progress-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--komz-color-surface-variant);
+    overflow: hidden;
+  }
+
+  .mini-progress-fill {
+    width: 68%;
+    height: 100%;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, var(--komz-color-signature), var(--komz-color-signature-mid));
+  }
+
+  .mini-import-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .mini-copy-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 9999px;
+    background: var(--komz-color-accent);
+    color: var(--komz-color-text-on-accent);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .mini-share-circle {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px;
+    background: var(--komz-color-surface-variant);
+    color: var(--komz-color-text-primary);
+  }
+
+  .card-title {
+    font-size: 1.25rem;
+    line-height: 1.28;
+    letter-spacing: -0.024em;
+    color: var(--komz-color-text-primary);
+  }
+
+  .card-desc {
+    margin-top: 10px;
+    font-size: 0.96875rem;
+    line-height: 1.58;
+    color: var(--komz-color-text-secondary);
+  }
+
+  /* Section 3: Open Source */
+  .oss-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 44px;
+    align-items: start;
+  }
+
+  .oss-copy,
+  .oss-code-col {
+    min-width: 0;
+  }
+
+  .oss-intro {
+    margin-top: 14px;
+    font-size: 1.0625rem;
+    line-height: 1.62;
+    color: var(--komz-color-text-secondary);
+  }
+
+  .oss-pillars {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 32px;
+  }
+
+  .oss-pillar {
+    padding: 20px 22px;
+    border-radius: 20px;
+    background: var(--komz-color-surface);
+  }
+
+  .oss-pillar-title {
+    font-size: 1.0625rem;
+    line-height: 1.35;
+    letter-spacing: -0.018em;
+    color: var(--komz-color-text-primary);
+  }
+
+  .oss-pillar-body {
+    margin-top: 6px;
+    font-size: 0.95rem;
+    line-height: 1.58;
+    color: var(--komz-color-text-secondary);
+  }
+
+  .model-note {
+    margin-top: 16px;
+    padding: 18px 22px;
+    border-radius: 20px;
+    background: var(--komz-color-surface-variant);
+  }
+
+  .model-note-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .model-note-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--komz-color-signature);
+  }
+
+  .model-note-title {
+    font-family: var(--komz-font-display);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--komz-color-text-primary);
+  }
+
+  .model-note-body {
+    margin-top: 6px;
+    font-size: 0.92rem;
+    line-height: 1.56;
+    color: var(--komz-color-text-secondary);
+  }
+
+  /* Code Showcase Card */
+  .oss-code-col {
+    position: sticky;
+    top: 32px;
+  }
+
+  .code-card {
+    background: var(--komz-code-bg);
+    color: var(--komz-code-text);
+    border-radius: 28px;
+    padding: 24px 26px 26px;
+    box-shadow: var(--komz-shadow-md);
+    border: 1px solid var(--komz-code-border);
+  }
+
+  .code-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .code-dots {
+    display: inline-flex;
+    gap: 6px;
+  }
+
+  .code-dots span {
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .code-repo-label {
+    font-family: var(--komz-font-mono);
+    font-size: 0.8rem;
+    color: var(--komz-code-muted);
+  }
+
+  .code-tree,
+  .code-cmd {
+    margin: 0;
+    overflow-x: auto;
+    font-family: var(--komz-font-mono);
+    font-size: 0.84rem;
+    line-height: 1.65;
+    color: var(--komz-code-text);
+  }
+
+  .c-accent {
+    color: var(--komz-code-accent);
+    font-weight: 600;
+  }
+
+  .c-bright {
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+
+  .c-muted {
+    color: var(--komz-code-muted);
+  }
+
+  .c-sand {
+    color: var(--komz-code-sand);
+    font-weight: 600;
+  }
+
+  .code-divider {
+    height: 1px;
+    margin: 22px 0;
+    background: var(--komz-code-border);
+  }
+
+  .code-cli-label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--komz-code-muted);
+    margin-bottom: 10px;
+  }
+
+  .code-cmd {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--komz-code-surface);
+  }
+
+  .code-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 22px;
+  }
+
+  .code-pill-ghost {
+    background: rgba(255, 255, 255, 0.08);
+    color: #FFFFFF;
+  }
+
+  .code-pill-ghost:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .code-pill-ghost:focus-visible {
+    outline-color: #FFFFFF;
+  }
+
+  /* Section 4: Download */
+  .download-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .download-card {
+    display: flex;
+    flex-direction: column;
+    padding: 28px;
+  }
+
+  .download-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+
+  .platform-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--komz-color-surface-variant);
+    color: var(--komz-color-text-primary);
+  }
+
+  .platform-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 9999px;
+    background: var(--komz-color-surface-variant);
+    color: var(--komz-color-text-secondary);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .download-name {
+    font-size: 1.32rem;
+    line-height: 1.24;
+    letter-spacing: -0.024em;
+    color: var(--komz-color-text-primary);
+  }
+
+  .download-stack {
+    margin-top: 4px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--komz-color-signature);
+  }
+
+  .download-desc {
+    margin-top: 14px;
+    font-size: 0.95rem;
+    line-height: 1.58;
+    color: var(--komz-color-text-secondary);
+  }
+
+  .download-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    margin-top: auto;
+    padding-top: 24px;
+  }
+
+  .download-text-link {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--komz-color-text-secondary);
+    transition: color var(--komz-duration-fast) var(--komz-easing-standard);
+  }
+
+  .download-text-link:hover {
+    color: var(--komz-color-text-primary);
+  }
+
+  .community-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 24px;
+    margin-top: 24px;
+    padding: 20px 26px;
+    border-radius: 22px;
+    background: var(--komz-color-surface-variant);
+  }
+
+  .community-text {
+    max-width: 700px;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: var(--komz-color-text-secondary);
+  }
+
+  .community-link {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--komz-color-text-primary);
+    white-space: nowrap;
+  }
+
+  .community-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* Responsive */
+  @media (max-width: 980px) {
+    .simplicity-grid,
+    .download-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .oss-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+
+    .oss-code-col {
+      position: static;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .hero-stage {
+      margin-top: 10px;
+      padding-inline: 10px;
+    }
+
+    .hero-frame {
+      border-radius: var(--komz-radius-lg);
+      padding: 16px 16px 118px;
+    }
+
+    .hero-content {
+      margin-top: 40px;
+    }
+
+    .hero-title {
+      font-size: clamp(2.15rem, 9.4vw, 3rem);
+    }
+
+    .hero-subtitle {
+      margin-top: 16px;
+      font-size: 1rem;
+    }
+
+    .hero-actions {
+      margin-top: 24px;
+    }
+
+    .hero-actions .pill {
+      width: 100%;
+    }
+
+    .hero-trust {
+      font-size: 0.8125rem;
+      line-height: 1.5;
+    }
+
+    .nav-github {
+      width: 36px;
+      min-height: 36px;
+      padding: 0;
+    }
+
+    .nav-github-label {
+      display: none;
+    }
+
+    .statement-section {
+      padding: 84px 0 40px;
+    }
+
+    .section {
+      padding: 56px 0;
+    }
+
+    .section-head {
+      margin-bottom: 30px;
+    }
+
+    .code-card {
+      padding: 18px;
+      border-radius: 22px;
+      max-width: 100%;
+    }
+
+    .code-tree,
+    .code-cmd {
+      font-size: 0.74rem;
+      max-width: 100%;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .hero-logo-icon {
+      width: 28px;
+      height: 28px;
+    }
+
+    .hero-logo-wordmark {
+      font-size: 1.15rem;
+    }
+
+    .hero-nav {
+      gap: 6px;
+    }
+
+    .nav-github {
+      display: none;
+    }
+
+    .hero-icon-pill {
+      min-height: 34px;
+      padding: 0 10px;
+      font-size: 0.75rem;
+    }
+
+    .theme-btn {
+      width: 34px;
+      padding: 0;
+    }
+
+    .hero-header .pill-sky-light {
+      min-height: 34px;
+      padding: 0 12px;
+      font-size: 0.78rem;
+    }
+  }
+</style>

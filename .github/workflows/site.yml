@@ -1,0 +1,49 @@
+name: Landing Site
+
+on:
+  push:
+    paths:
+      - 'site/**'
+      - 'design/sky/komz-sky.ts'
+      - '.github/workflows/site.yml'
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'design/sky/komz-sky.ts'
+      - '.github/workflows/site.yml'
+
+jobs:
+  build-and-verify:
+    name: Typecheck, static build & HTML/link verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'pnpm'
+          cache-dependency-path: site/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm --dir site install --frozen-lockfile
+
+      - name: Run Astro & TypeScript checks
+        run: pnpm --dir site check
+
+      - name: Build static site (root base)
+        run: pnpm --dir site build
+
+      - name: Verify HTML, internal links, zero CDN & size budget (root base)
+        run: pnpm --dir site verify
+
+      - name: Verify subpath deployment build (GitHub Pages SITE_BASE=/Komz/)
+        env:
+          SITE_BASE: /Komz/
+        run: |
+          pnpm --dir site build
+          pnpm --dir site verify

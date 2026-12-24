@@ -1,0 +1,21 @@
+{
+  "name": "@komz/site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Static landing page for Komz — offline, open-source speech-to-text built for Breton.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "verify": "node scripts/verify-dist.mjs"
+  },
+  "dependencies": {
+    "astro": "^5.7.10"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "typescript": "^5.8.3"
+  }
+}
